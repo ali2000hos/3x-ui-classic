@@ -581,6 +581,14 @@
 "useComma" = "Comma-separated items"
 
 [pages.xray.outbound]
+"reverseLink" = "Tunnel link"
+"reverseExit" = "Exit outbound"
+"reverseSaveHint" = "Tunnel client created. Press Save, then restart Xray."
+"reverseTagTaken" = "This tag is empty or already in use."
+"reverseFill" = "Fill all fields. A link must be a vless:// link."
+"reverseExitClosed" = "This outbound has no allow rule, so the tunnel would pass no traffic."
+"reverseDefault" = "The first outbound is the default one and cannot carry the tunnel."
+"reverseDeleteClients" = "These tunnel clients will be deleted:"
 "addOutbound" = "Add Outbound"
 "addReverse" = "Add Reverse"
 "editOutbound" = "Edit Outbound"

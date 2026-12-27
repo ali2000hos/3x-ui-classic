@@ -1,0 +1,122 @@
+{{define "modals/reverseModal"}}
+<a-modal id="reverse-modal" v-model="reverseModal.visible" :title="reverseModal.title" @ok="reverseModal.ok"
+    :confirm-loading="reverseModal.confirmLoading" :closable="true" :mask-closable="false"
+    ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
+    <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+        <a-form-item label='{{ i18n "pages.xray.outbound.type" }}'>
+            <a-select v-model="reverseModal.form.type" :disabled="reverseModal.isEdit"
+                :dropdown-class-name="themeSwitcher.currentTheme">
+                <a-select-option value="bridge">{{ i18n "pages.xray.outbound.bridge" }}</a-select-option>
+                <a-select-option value="portal">{{ i18n "pages.xray.outbound.portal" }}</a-select-option>
+            </a-select>
+        </a-form-item>
+        <a-form-item label='{{ i18n "pages.xray.outbound.tag" }}'>
+            <a-input v-model.trim="reverseModal.form.tag" :disabled="reverseModal.isEdit"></a-input>
+        </a-form-item>
+        <template v-if="reverseModal.form.type == 'bridge'">
+            <a-form-item label='{{ i18n "pages.xray.outbound.intercon" }}' v-if="!reverseModal.isEdit">
+                <a-select v-model="reverseModal.form.connection" :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option value="">{{ i18n "pages.xray.outbound.reverseLink" }}</a-select-option>
+                    <a-select-option v-for="x in reverseModal.connections" :key="x" :value="x">[[ x ]]</a-select-option>
+                </a-select>
+            </a-form-item>
+            <a-form-item label='{{ i18n "pages.xray.outbound.reverseLink" }}'
+                v-if="!reverseModal.isEdit && !reverseModal.form.connection">
+                <a-input v-model.trim="reverseModal.form.link" placeholder="vless://" @change="reverseModal.readLink()"></a-input>
+            </a-form-item>
+            <template v-if="reverseModal.form.outbound">
+                <a-form-item label='{{ i18n "pages.inbounds.address" }}'>
+                    <a-input v-model.trim="reverseModal.form.outbound.settings.address"></a-input>
+                </a-form-item>
+                <a-form-item label='{{ i18n "pages.inbounds.port" }}'>
+                    <a-input-number v-model.number="reverseModal.form.outbound.settings.port" :min="1" :max="65535"></a-input-number>
+                </a-form-item>
+            </template>
+            <a-form-item label='{{ i18n "pages.xray.outbound.reverseExit" }}'>
+                <a-select v-model="reverseModal.form.exit" :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option v-for="x in reverseModal.exits" :key="x" :value="x">[[ x ]]</a-select-option>
+                </a-select>
+            </a-form-item>
+        </template>
+        <template v-else>
+            <a-form-item label='{{ i18n "pages.xray.outbound.intercon" }}' v-if="!reverseModal.isEdit">
+                <a-select v-model="reverseModal.form.inboundId" :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option v-for="x in reverseModal.vlessInbounds" :key="x.id" :value="x.id">[[ x.remark || x.tag ]] ([[ x.port ]])</a-select-option>
+                </a-select>
+            </a-form-item>
+            <a-form-item label='{{ i18n "pages.xray.rules.inbound" }}'>
+                <a-checkbox-group v-model="reverseModal.form.inbounds" :options="reverseModal.inboundTags"></a-checkbox-group>
+            </a-form-item>
+        </template>
+    </a-form>
+</a-modal>
+<script>
+    const reverseModal = {
+        title: '',
+        visible: false,
+        confirmLoading: false,
+        isEdit: false,
+        confirm: null,
+        form: {},
+        connections: [],
+        exits: [],
+        vlessInbounds: [],
+        inboundTags: [],
+        readLink() {
+            let outbound = null;
+            try {
+                outbound = Outbound.fromLink(this.form.link)?.toJson();
+            } catch (e) {
+                outbound = null;
+            }
+            this.form.outbound = outbound?.protocol === 'vless' ? outbound : null;
+        },
+        ok() {
+            reverseModal.confirm(reverseModal.form);
+        },
+        show({ title, row, template, inbounds, inboundTags, confirm }) {
+            this.title = title;
+            this.confirm = confirm;
+            this.isEdit = !!row;
+            const outbounds = template.outbounds;
+            this.connections = outbounds.filter(o => o.protocol === 'vless' && o.tag && o.settings?.address && !o.settings.reverse)
+                .map(o => o.tag);
+            this.exits = outbounds.filter(o => o.tag && o.protocol !== 'blackhole' && !o.settings?.reverse).map(o => o.tag);
+            if (!this.exits.includes(ReverseTunnel.exitTag)) this.exits.unshift(ReverseTunnel.exitTag);
+            this.vlessInbounds = inbounds.filter(i => i.protocol === 'vless');
+            this.inboundTags = [...new Set([...(template.inbounds || []).map(i => i.tag), ...inboundTags])]
+                .filter(t => t && t !== 'api');
+            const outbound = row?.type === 'bridge' ? outbounds.find(o => o.tag === row.connection) : null;
+            this.form = {
+                type: row?.type || 'bridge',
+                tag: row?.tag || '',
+                connection: row?.connection || '',
+                link: '',
+                outbound: outbound ? JSON.parse(JSON.stringify(outbound)) : null,
+                exit: row?.exit || ReverseTunnel.exitTag,
+                inboundId: this.vlessInbounds[0]?.id,
+                inbounds: [...(row?.inbounds || [])],
+            };
+            this.visible = true;
+        },
+        close() {
+            reverseModal.visible = false;
+            reverseModal.confirmLoading = false;
+        },
+    };
+
+    new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#reverse-modal',
+        data: { reverseModal: reverseModal },
+        watch: {
+            'reverseModal.form.connection'(tag) {
+                if (reverseModal.isEdit) return;
+                const outbound = app.templateSettings.outbounds.find(o => o.tag === tag);
+                reverseModal.form.outbound = outbound ? JSON.parse(JSON.stringify(outbound)) : null;
+                if (!tag) reverseModal.readLink();
+            },
+        },
+    });
+</script>
+{{end}}

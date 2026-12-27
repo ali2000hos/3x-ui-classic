@@ -581,6 +581,14 @@
 "useComma" = "عناصر مفصولة بفواصل"
 
 [pages.xray.outbound]
+"reverseLink" = "رابط النفق"
+"reverseExit" = "المخرج النهائي"
+"reverseSaveHint" = "تم إنشاء عميل النفق. اضغط حفظ ثم أعد تشغيل Xray."
+"reverseTagTaken" = "الوسم فارغ أو مستخدم بالفعل."
+"reverseFill" = "املأ كل الحقول. يجب أن يكون الرابط vless://."
+"reverseExitClosed" = "لا توجد قاعدة سماح في هذا المخرج، فلن يمرر النفق أي بيانات."
+"reverseDefault" = "المخرج الأول هو الافتراضي ولا يمكنه حمل النفق."
+"reverseDeleteClients" = "سيتم حذف عملاء النفق هؤلاء:"
 "addOutbound" = "أضف مخرج"
 "addReverse" = "أضف عكسي"
 "editOutbound" = "عدل المخرج"

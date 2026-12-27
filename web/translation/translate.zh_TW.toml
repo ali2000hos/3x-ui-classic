@@ -581,6 +581,14 @@
 "useComma" = "逗號分隔的項目"
 
 [pages.xray.outbound]
+"reverseLink" = "隧道連結"
+"reverseExit" = "出口出站"
+"reverseSaveHint" = "隧道用戶端已建立。請按儲存，然後重啟 Xray。"
+"reverseTagTaken" = "標籤為空或已被使用。"
+"reverseFill" = "請填寫所有欄位。連結必須是 vless://。"
+"reverseExitClosed" = "此出站沒有放行規則，隧道不會通過任何流量。"
+"reverseDefault" = "第一個出站是預設出站，不能承載隧道。"
+"reverseDeleteClients" = "將刪除以下隧道用戶端："
 "addOutbound" = "新增出站"
 "addReverse" = "新增反向"
 "editOutbound" = "編輯出站"

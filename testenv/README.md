@@ -24,3 +24,15 @@ docker compose -f testenv/docker-compose.yml build a
 ```bash
 python3 testenv/tunnel_test.py
 ```
+
+## تست تب Reverse
+
+```bash
+python3 testenv/tab_test.py prepare
+```
+
+بعد در مرورگر روی `a` یک portal بساز، لینک تونل را کپی کن، روی `b1` با آن bridge بساز، ذخیره و ری‌استارت کن:
+
+```bash
+python3 testenv/tab_test.py check
+```

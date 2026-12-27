@@ -581,6 +581,14 @@
 "useComma" = "موارد جدا شده با کاما"
 
 [pages.xray.outbound]
+"reverseLink" = "لینک تونل"
+"reverseExit" = "خروجی نهایی"
+"reverseSaveHint" = "کاربر تونل ساخته شد. ذخیره را بزنید و Xray را ری‌استارت کنید."
+"reverseTagTaken" = "برچسب خالی یا تکراری است."
+"reverseFill" = "همه‌ی فیلدها را پر کنید. لینک باید vless:// باشد."
+"reverseExitClosed" = "این خروجی قانون اجازه ندارد و تونل هیچ ترافیکی عبور نمی‌دهد."
+"reverseDefault" = "اولین خروجی، خروجی پیش‌فرض است و نمی‌تواند تونل را حمل کند."
+"reverseDeleteClients" = "این کاربرهای تونل حذف می‌شوند:"
 "addOutbound" = "افزودن خروجی"
 "addReverse" = "افزودن معکوس"
 "editOutbound" = "ویرایش خروجی"

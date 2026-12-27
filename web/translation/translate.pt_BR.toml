@@ -581,6 +581,14 @@
 "useComma" = "Itens separados por vírgula"
 
 [pages.xray.outbound]
+"reverseLink" = "Link do túnel"
+"reverseExit" = "Saída final"
+"reverseSaveHint" = "Cliente do túnel criado. Clique em Salvar e reinicie o Xray."
+"reverseTagTaken" = "A tag está vazia ou já em uso."
+"reverseFill" = "Preencha todos os campos. O link deve ser vless://."
+"reverseExitClosed" = "Esta saída não tem regra de permissão, o túnel não passaria tráfego."
+"reverseDefault" = "A primeira saída é a padrão e não pode levar o túnel."
+"reverseDeleteClients" = "Estes clientes do túnel serão excluídos:"
 "addOutbound" = "Adicionar Saída"
 "addReverse" = "Adicionar Reverso"
 "editOutbound" = "Editar Saída"

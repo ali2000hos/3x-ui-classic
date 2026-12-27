@@ -581,6 +581,14 @@
 "useComma" = "カンマ区切りの項目"
 
 [pages.xray.outbound]
+"reverseLink" = "トンネルリンク"
+"reverseExit" = "出口アウトバウンド"
+"reverseSaveHint" = "トンネルクライアントを作成しました。保存してから Xray を再起動してください。"
+"reverseTagTaken" = "タグが空か、すでに使われています。"
+"reverseFill" = "すべての項目を入力してください。リンクは vless:// が必要です。"
+"reverseExitClosed" = "このアウトバウンドには許可ルールがないため、トンネルは通信を通しません。"
+"reverseDefault" = "最初のアウトバウンドは既定のため、トンネルには使えません。"
+"reverseDeleteClients" = "次のトンネルクライアントを削除します:"
 "addOutbound" = "アウトバウンド追加"
 "addReverse" = "リバース追加"
 "editOutbound" = "アウトバウンド編集"

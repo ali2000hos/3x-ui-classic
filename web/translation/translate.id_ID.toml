@@ -581,6 +581,14 @@
 "useComma" = "Item yang dipisahkan koma"
 
 [pages.xray.outbound]
+"reverseLink" = "Tautan tunnel"
+"reverseExit" = "Outbound keluar"
+"reverseSaveHint" = "Klien tunnel dibuat. Tekan Simpan, lalu mulai ulang Xray."
+"reverseTagTaken" = "Tag kosong atau sudah dipakai."
+"reverseFill" = "Isi semua kolom. Tautan harus vless://."
+"reverseExitClosed" = "Outbound ini tidak punya aturan allow, tunnel tidak akan meneruskan trafik."
+"reverseDefault" = "Outbound pertama adalah default dan tidak bisa membawa tunnel."
+"reverseDeleteClients" = "Klien tunnel berikut akan dihapus:"
 "addOutbound" = "Tambahkan Keluar"
 "addReverse" = "Tambahkan Revers"
 "editOutbound" = "Edit Keluar"

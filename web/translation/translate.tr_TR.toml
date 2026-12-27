@@ -581,6 +581,14 @@
 "useComma" = "Virgülle ayrılmış öğeler"
 
 [pages.xray.outbound]
+"reverseLink" = "Tünel bağlantısı"
+"reverseExit" = "Çıkış giden bağlantısı"
+"reverseSaveHint" = "Tünel istemcisi oluşturuldu. Kaydet'e basın ve Xray'i yeniden başlatın."
+"reverseTagTaken" = "Etiket boş ya da kullanımda."
+"reverseFill" = "Tüm alanları doldurun. Bağlantı vless:// olmalı."
+"reverseExitClosed" = "Bu giden bağlantıda izin kuralı yok, tünel trafik geçirmez."
+"reverseDefault" = "İlk giden bağlantı varsayılandır ve tüneli taşıyamaz."
+"reverseDeleteClients" = "Şu tünel istemcileri silinecek:"
 "addOutbound" = "Giden Ekle"
 "addReverse" = "Ters Ekle"
 "editOutbound" = "Gideni Düzenle"

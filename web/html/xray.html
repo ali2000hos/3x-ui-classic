@@ -84,6 +84,13 @@
                   </template>
                   {{ template "settings/xray/outbounds" . }}
                 </a-tab-pane>
+                <a-tab-pane key="tpl-reverse" :style="{ paddingTop: '20px' }" force-render="true">
+                  <template #tab>
+                    <a-icon type="import"></a-icon>
+                    <span>{{ i18n "pages.xray.outbound.reverse"}}</span>
+                  </template>
+                  {{ template "settings/xray/reverse" . }}
+                </a-tab-pane>
                 <a-tab-pane key="tpl-balancer" :style="{ paddingTop: '20px' }" force-render="true">
                   <template #tab>
                     <a-icon type="cluster"></a-icon>
@@ -115,6 +122,7 @@
 </a-layout>
 {{template "page/body_scripts" .}}
 <script src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
+<script src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
 <script src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
 <script src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script src="{{ .base_path }}assets/codemirror/jshint.js"></script>
@@ -131,6 +139,8 @@
 {{template "component/aSettingListItem" .}}
 {{template "modals/ruleModal" .}}
 {{template "modals/outModal" .}}
+{{template "modals/reverseModal" .}}
+{{template "modals/textModal" .}}
 {{template "modals/balancerModal" .}}
 {{template "modals/dnsModal" .}}
 {{template "modals/dnsPresetsModal" .}}
@@ -177,6 +187,13 @@
     { title: '{{ i18n "pages.inbounds.traffic" }}', align: 'left', width: 190, scopedSlots: { customRender: 'traffic' } },
     { title: '{{ i18n "pages.xray.outbound.testResult" }}', align: 'left', width: 130, scopedSlots: { customRender: 'testResult' } },
     { title: '{{ i18n "pages.xray.outbound.test" }}', align: 'center', width: 70, scopedSlots: { customRender: 'test' } },
+  ];
+
+  const reverseColumns = [
+    { title: "#", align: 'center', width: 20, scopedSlots: { customRender: 'action' } },
+    { title: '{{ i18n "pages.xray.outbound.type"}}', align: 'center', width: 50, scopedSlots: { customRender: 'type' } },
+    { title: '{{ i18n "pages.xray.outbound.tag"}}', dataIndex: 'tag', align: 'center', width: 50 },
+    { title: '{{ i18n "info" }}', align: 'center', width: 120, scopedSlots: { customRender: 'detail' } },
   ];
 
   const balancerColumns = [{
@@ -284,6 +301,7 @@
       oldOutboundTestUrl: 'https://www.google.com/generate_204',
       inboundTags: [],
       clientReverseTags: [],
+      reverseInbounds: [],
       outboundsTraffic: [],
       outboundTestStates: {}, // Track testing state and results for each outbound
       saveBtnDisable: true,
@@ -550,6 +568,112 @@
           this.outboundsTraffic = msg.obj;
         }
       },
+      async getReverseInbounds() {
+        const msg = await HttpUtil.get("/panel/api/inbounds/list");
+        if (msg.success) this.reverseInbounds = msg.obj || [];
+      },
+      addReverse() {
+        this.showReverseModal('{{ i18n "pages.xray.outbound.addReverse" }}', null);
+      },
+      editReverse(row) {
+        this.showReverseModal('{{ i18n "pages.xray.outbound.editReverse" }}', row);
+      },
+      showReverseModal(title, row) {
+        reverseModal.show({
+          title, row,
+          template: this.templateSettings,
+          inbounds: this.reverseInbounds,
+          inboundTags: this.inboundTags,
+          confirm: form => form.type == 'bridge' ? this.saveBridge(form, row) : this.savePortal(form, row),
+        });
+      },
+      reverseTagError(tag) {
+        return !tag || ReverseTunnel.tagTaken(this.templateSettings, this.reverseInbounds, this.reverseData, tag);
+      },
+      saveBridge(form, row) {
+        const template = this.templateSettings;
+        let exit = template.outbounds.find(o => o.tag == form.exit);
+        if (!row && this.reverseTagError(form.tag)) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseTagTaken" }}');
+        }
+        if (!form.outbound || !form.outbound.settings.address || !form.outbound.settings.port) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseFill" }}');
+        }
+        if (exit && !ReverseTunnel.exitPasses(exit)) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseExitClosed" }}');
+        }
+        if (!exit) template.outbounds.push(ReverseTunnel.newExit());
+        const outbound = form.outbound;
+        const current = row ? row.connection : form.connection;
+        outbound.settings.reverse = { ...outbound.settings.reverse, tag: form.tag };
+        // a pasted link becomes a new outbound at the end, so it is never the default one
+        if (!current) outbound.tag = 'tunnel-' + form.tag;
+        const at = current ? template.outbounds.findIndex(o => o.tag == current) : -1;
+        if (at == 0) return this.$message.error('{{ i18n "pages.xray.outbound.reverseDefault" }}');
+        at > 0 ? template.outbounds.splice(at, 1, outbound) : template.outbounds.push(outbound);
+        ReverseTunnel.setRule(template, 'bridge', form.tag, { type: 'field', inboundTag: [form.tag], outboundTag: form.exit });
+        this.templateSettings = template;
+        reverseModal.close();
+      },
+      async savePortal(form, row) {
+        if (!row && this.reverseTagError(form.tag)) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseTagTaken" }}');
+        }
+        if (form.inbounds.length == 0 || (!row && !form.inboundId)) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseFill" }}');
+        }
+        if (!row) {
+          reverseModal.confirmLoading = true;
+          const client = {
+            id: RandomUtil.randomUUID(), flow: '', email: 'tunnel-' + form.tag, limitIp: 0, totalGB: 0,
+            expiryTime: 0, enable: true, tgId: 0, subId: '', comment: '', reset: 0, reverse: { tag: form.tag },
+          };
+          const msg = await HttpUtil.post("/panel/api/inbounds/addClient", {
+            id: form.inboundId, settings: JSON.stringify({ clients: [client] }),
+          });
+          reverseModal.confirmLoading = false;
+          if (!msg.success) return;
+          await this.getReverseInbounds();
+          this.clientReverseTags = [...this.clientReverseTags, form.tag];
+        }
+        const template = this.templateSettings;
+        ReverseTunnel.setRule(template, 'portal', form.tag, { type: 'field', inboundTag: form.inbounds, outboundTag: form.tag });
+        this.templateSettings = template;
+        reverseModal.close();
+        this.$message.info('{{ i18n "pages.xray.outbound.reverseSaveHint" }}', 8);
+      },
+      async showReverseLink(client) {
+        const msg = await HttpUtil.post("/panel/xray/reverseLink", { inboundId: client.inboundId, email: client.email });
+        if (msg.success) txtModal.show('{{ i18n "pages.xray.outbound.reverseLink" }}', msg.obj);
+      },
+      deleteReverse(row) {
+        this.$confirm({
+          title: '{{ i18n "delete" }} ' + row.tag,
+          content: row.type == 'portal'
+            ? '{{ i18n "pages.xray.outbound.reverseDeleteClients" }} ' + row.clients.map(c => c.email).join(', ')
+            : '',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete" }}',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: async () => {
+            for (const client of row.clients || []) {
+              const msg = await HttpUtil.post(`/panel/api/inbounds/${client.inboundId}/delClient/${client.id}`);
+              if (!msg.success) return this.getReverseInbounds();
+            }
+            const template = this.templateSettings;
+            ReverseTunnel.removeRule(template, row.type, row.tag);
+            if (row.type == 'bridge') {
+              const at = template.outbounds.findIndex(o => o.tag == row.connection);
+              if (row.connection == 'tunnel-' + row.tag) template.outbounds.splice(at, 1);
+              else delete template.outbounds[at].settings.reverse;
+            } else {
+              await this.getReverseInbounds();
+              this.clientReverseTags = this.clientReverseTags.filter(t => t != row.tag);
+            }
+            this.templateSettings = template;
+          },
+        });
+      },
       async getXraySetting() {
         const msg = await HttpUtil.post("/panel/xray/");
 
@@ -578,6 +702,7 @@
         this.loading(false);
         if (msg.success) {
           await this.getXraySetting();
+          await this.getReverseInbounds();
         }
       },
       async restartXray() {
@@ -1248,6 +1373,7 @@
         this.showAlert = true;
       }
       await this.getXraySetting();
+      await this.getReverseInbounds();
       await this.loadCustomGeoAliases();
       await this.getXrayResult();
       await this.getOutboundsTraffic();
@@ -1324,6 +1450,9 @@
           }
           return data;
         },
+      },
+      reverseData: {
+        get: function () { return ReverseTunnel.rows(this.templateSettings, this.reverseInbounds); },
       },
       routingRuleSettings: {
         get: function() {

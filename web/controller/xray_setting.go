@@ -2,7 +2,11 @@ package controller
 
 import (
 	"encoding/json"
+	"net"
+	"slices"
+	"strconv"
 
+	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 
@@ -40,6 +44,37 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/update", a.updateSetting)
 	g.POST("/resetOutboundsTraffic", a.resetOutboundsTraffic)
 	g.POST("/testOutbound", a.testOutbound)
+	g.POST("/reverseLink", a.reverseLink)
+}
+
+// ClientShareLink builds a client's share link; the sub package sets it.
+var ClientShareLink func(inbound *model.Inbound, email string, host string) string
+
+// reverseLink returns the link a bridge server pastes to open a reverse tunnel.
+func (a *XraySettingController) reverseLink(c *gin.Context) {
+	id, err := strconv.Atoi(c.PostForm("inboundId"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	inbound, err := a.InboundService.GetInbound(id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	email := c.PostForm("email")
+	clients, err := a.InboundService.GetClients(inbound)
+	if err != nil || !slices.ContainsFunc(clients, func(client model.Client) bool {
+		return client.Email == email && client.Reverse != nil
+	}) {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), common.NewError("no tunnel client:", email))
+		return
+	}
+	host, _, err := net.SplitHostPort(c.Request.Host)
+	if err != nil {
+		host = c.Request.Host
+	}
+	jsonObj(c, ClientShareLink(inbound, email, host), nil)
 }
 
 // getXraySetting retrieves the Xray configuration template, inbound tags, and outbound test URL.

@@ -581,6 +581,14 @@
 "useComma" = "Các mục được phân tách bằng dấu phẩy"
 
 [pages.xray.outbound]
+"reverseLink" = "Liên kết đường hầm"
+"reverseExit" = "Outbound đầu ra"
+"reverseSaveHint" = "Đã tạo client đường hầm. Nhấn Lưu rồi khởi động lại Xray."
+"reverseTagTaken" = "Thẻ trống hoặc đã được dùng."
+"reverseFill" = "Điền đủ các trường. Liên kết phải là vless://."
+"reverseExitClosed" = "Outbound này không có quy tắc cho phép, đường hầm sẽ không chuyển dữ liệu."
+"reverseDefault" = "Outbound đầu tiên là mặc định và không thể mang đường hầm."
+"reverseDeleteClients" = "Các client đường hầm sau sẽ bị xóa:"
 "addOutbound" = "Thêm thư đi"
 "addReverse" = "Thêm đảo ngược"
 "editOutbound" = "Chỉnh sửa gửi đi"
