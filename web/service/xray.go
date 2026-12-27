@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -118,8 +119,65 @@ func dropLegacyReverse(config *xray.Config) {
 	if len(config.Reverse) == 0 || string(config.Reverse) == "null" {
 		return
 	}
+	var reverse struct {
+		Portals []struct{ Tag string } `json:"portals"`
+	}
+	if err := json.Unmarshal(config.Reverse, &reverse); err == nil {
+		var portals []string
+		for _, portal := range reverse.Portals {
+			portals = append(portals, portal.Tag)
+		}
+		closeDeadBalancers(config, portals)
+	}
 	config.Reverse = nil
 	logger.Warning("the old reverse tunnel is off: the Xray core no longer supports it")
+}
+
+// closeDeadBalancers covers balancers that could only pick a portal. With nothing to
+// pick, the core sends the traffic to the default outbound, so their rules are pointed
+// at the portal tag itself, which the core drops.
+func closeDeadBalancers(config *xray.Config, portals []string) {
+	var routing map[string]any
+	var outbounds []struct{ Tag string }
+	if json.Unmarshal(config.RouterConfig, &routing) != nil || json.Unmarshal(config.OutboundConfigs, &outbounds) != nil {
+		return
+	}
+	// selectors match tags by prefix
+	matches := func(tag string, selectors []any) bool {
+		return slices.ContainsFunc(selectors, func(v any) bool {
+			prefix, ok := v.(string)
+			return ok && prefix != "" && strings.HasPrefix(tag, prefix)
+		})
+	}
+	dead := map[any]string{}
+	balancers, _ := routing["balancers"].([]any)
+	for _, b := range balancers {
+		balancer, _ := b.(map[string]any)
+		selectors, _ := balancer["selector"].([]any)
+		if slices.ContainsFunc(outbounds, func(o struct{ Tag string }) bool { return matches(o.Tag, selectors) }) {
+			continue
+		}
+		if i := slices.IndexFunc(portals, func(tag string) bool { return matches(tag, selectors) }); i >= 0 {
+			dead[balancer["tag"]] = portals[i]
+		}
+	}
+	changed := false
+	rules, _ := routing["rules"].([]any)
+	for _, r := range rules {
+		rule, _ := r.(map[string]any)
+		name, ok := rule["balancerTag"].(string)
+		if portal, isDead := dead[name]; ok && isDead {
+			delete(rule, "balancerTag")
+			rule["outboundTag"] = portal
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	if raw, err := json.Marshal(routing); err == nil {
+		config.RouterConfig = raw
+	}
 }
 
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
