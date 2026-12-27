@@ -91,6 +91,10 @@ func EmbeddedAssets() embed.FS {
 	return assetsFS
 }
 
+type cronPanicLogger struct{}
+
+func (cronPanicLogger) Printf(format string, args ...any) { logger.Errorf(format, args...) }
+
 // Server represents the main web server for the 3x-ui panel with controllers, services, and scheduled jobs.
 type Server struct {
 	httpServer *http.Server
@@ -393,7 +397,9 @@ func (s *Server) Start() (err error) {
 	if err != nil {
 		return err
 	}
-	s.cron = cron.New(cron.WithLocation(loc), cron.WithSeconds())
+	// without Recover one panicking job takes the whole panel down
+	s.cron = cron.New(cron.WithLocation(loc), cron.WithSeconds(),
+		cron.WithChain(cron.Recover(cron.PrintfLogger(cronPanicLogger{}))))
 	s.cron.Start()
 
 	s.customGeoService = service.NewCustomGeoService()
