@@ -75,7 +75,7 @@
                         [[ outbound.protocol ]]
                     </span>
                     <template
-                        v-if="[Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(outbound.protocol)">
+                        v-if="outbound.streamSettings && [Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(outbound.protocol)">
                         <span class="outbound-pill"
                             :class="outboundNetworkTone(outbound.streamSettings.network)">
                             [[ outbound.streamSettings.network ]]

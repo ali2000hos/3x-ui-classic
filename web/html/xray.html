@@ -16,6 +16,9 @@
             message='{{ i18n "secAlertTitle" }}' color="red" description='{{ i18n "secAlertSsl" }}' show-icon closable>
           </a-alert>
         </transition>
+        <a-alert type="warning" v-if="loadingStates.fetched && hasLegacyReverse" :style="{ marginBottom: '10px' }"
+          message='{{ i18n "pages.xray.legacyReverseOff" }}' show-icon>
+        </a-alert>
         <transition name="list" appear>
           <a-row v-if="!loadingStates.fetched">
             <div :style="{ minHeight: 'calc(100vh - 120px)' }"></div>
@@ -1274,6 +1277,9 @@
       }
     },
     computed: {
+      hasLegacyReverse() {
+        try { return !!this.templateSettings?.reverse; } catch { return false; }
+      },
       templateSettings: {
         get: function() {
           const parsedSettings = this.xraySetting ? JSON.parse(this.xraySetting) : null;

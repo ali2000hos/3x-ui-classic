@@ -500,6 +500,7 @@
 "telegramBotLanguage" = "Bahasa Bot Telegram"
 
 [pages.xray]
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
 "title" = "Konfigurasi Xray"
 "save" = "Simpan"
 "restart" = "Restart Xray"

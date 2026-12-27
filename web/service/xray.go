@@ -110,6 +110,18 @@ func setShadowsocksClientMethods(settings map[string]any, clients []any) {
 	}
 }
 
+// dropLegacyReverse leaves the 2.9 "reverse" object out of the generated config,
+// because the core refuses even an empty one and does not start. Storage keeps it for
+// the tunnel conversion. Rules that point at a portal tag stay: the core drops their
+// traffic instead of sending it out directly.
+func dropLegacyReverse(config *xray.Config) {
+	if len(config.Reverse) == 0 || string(config.Reverse) == "null" {
+		return
+	}
+	config.Reverse = nil
+	logger.Warning("the old reverse tunnel is off: the Xray core no longer supports it")
+}
+
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
@@ -122,6 +134,8 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	dropLegacyReverse(xrayConfig)
 
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
 

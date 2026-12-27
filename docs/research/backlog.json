@@ -3793,5 +3793,27 @@
 "partial": false,
 "version": "2.9.4",
 "ev": "web/assets/js/model/outbound.js"
+},
+{
+"id": "F346",
+"phase": 2,
+"g": "پروتکل و انتقال",
+"title": "خروجی بدون streamSettings جدول را خراب می‌کرد",
+"desc": "از 2.9.4 بود (کامیت 8177f6dc).",
+"level": "medium",
+"partial": false,
+"version": "2.9.4",
+"ev": "web/html/settings/xray/outbounds.html"
+},
+{
+"id": "F347",
+"phase": 2,
+"g": "پروتکل و انتقال",
+"title": "دو گزینه‌ی فرم که هسته رد می‌کند",
+"desc": "TUN: فرم mtu را آرایه می‌فرستد و هر دو هسته عدد می‌خواهند. Shadowsocks 2022 چندکاربره فقط aes-gcm. فرم‌های 2.9.1 هم همین‌طور بودند.",
+"level": "medium",
+"partial": false,
+"version": "2.9.4",
+"ev": "web/assets/js/model/inbound.js"
 }
 ]
