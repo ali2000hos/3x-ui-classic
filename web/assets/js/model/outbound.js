@@ -1721,16 +1721,9 @@ Outbound.VmessSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        if (!ObjectUtil.isArrEmpty(json.vnext)) {
-            const v = json.vnext[0] || {};
-            const u = ObjectUtil.isArrEmpty(v.users) ? {} : v.users[0];
-            return new Outbound.VmessSettings(
-                v.address,
-                v.port,
-                u.id,
-                u.security,
-            );
-        }
+        const v = json.vnext?.[0] ?? json;
+        const u = v.users?.[0] ?? v;
+        return new Outbound.VmessSettings(v.address, v.port, u.id, u.security);
     }
 
     toJson() {
@@ -1760,6 +1753,10 @@ Outbound.VLESSSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
+        if (json.vnext?.length) {
+            const v = json.vnext[0];
+            json = { ...v, ...v.users?.[0] };
+        }
         if (ObjectUtil.isEmpty(json.address) || ObjectUtil.isEmpty(json.port)) return new Outbound.VLESSSettings();
         return new Outbound.VLESSSettings(
             json.address,
@@ -1805,12 +1802,8 @@ Outbound.TrojanSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        if (ObjectUtil.isArrEmpty(json.servers)) return new Outbound.TrojanSettings();
-        return new Outbound.TrojanSettings(
-            json.servers[0].address,
-            json.servers[0].port,
-            json.servers[0].password,
-        );
+        const server = json.servers?.[0] ?? json;
+        return new Outbound.TrojanSettings(server.address, server.port, server.password);
     }
 
     toJson() {
@@ -1835,8 +1828,7 @@ Outbound.ShadowsocksSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        let servers = json.servers;
-        if (ObjectUtil.isArrEmpty(servers)) servers = [{}];
+        const servers = json.servers?.length ? json.servers : [json];
         return new Outbound.ShadowsocksSettings(
             servers[0].address,
             servers[0].port,
@@ -1871,13 +1863,13 @@ Outbound.SocksSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        let servers = json.servers;
-        if (ObjectUtil.isArrEmpty(servers)) servers = [{ users: [{}] }];
+        const servers = json.servers?.length ? json.servers : [json];
+        const account = servers[0].users?.[0] ?? servers[0];
         return new Outbound.SocksSettings(
             servers[0].address,
             servers[0].port,
-            ObjectUtil.isArrEmpty(servers[0].users) ? '' : servers[0].users[0].user,
-            ObjectUtil.isArrEmpty(servers[0].users) ? '' : servers[0].users[0].pass,
+            account.user ?? '',
+            account.pass ?? '',
         );
     }
 
@@ -1901,13 +1893,13 @@ Outbound.HttpSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        let servers = json.servers;
-        if (ObjectUtil.isArrEmpty(servers)) servers = [{ users: [{}] }];
+        const servers = json.servers?.length ? json.servers : [json];
+        const account = servers[0].users?.[0] ?? servers[0];
         return new Outbound.HttpSettings(
             servers[0].address,
             servers[0].port,
-            ObjectUtil.isArrEmpty(servers[0].users) ? '' : servers[0].users[0].user,
-            ObjectUtil.isArrEmpty(servers[0].users) ? '' : servers[0].users[0].pass,
+            account.user ?? '',
+            account.pass ?? '',
         );
     }
 

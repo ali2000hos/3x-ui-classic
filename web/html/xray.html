@@ -786,7 +786,7 @@
         serverObj = null;
         switch (o.protocol) {
           case Protocols.VMess:
-            serverObj = o.settings.vnext;
+            serverObj = o.settings.vnext ?? [o.settings];
             break;
           case Protocols.VLESS:
             return [o.settings?.address + ':' + o.settings?.port];
@@ -794,7 +794,7 @@
           case Protocols.Socks:
           case Protocols.Shadowsocks:
           case Protocols.Trojan:
-            serverObj = o.settings.servers;
+            serverObj = o.settings.servers ?? [o.settings];
             break;
           case Protocols.DNS:
             return [o.settings?.address + ':' + o.settings?.port];
