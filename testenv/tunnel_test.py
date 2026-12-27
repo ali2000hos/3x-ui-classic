@@ -4,7 +4,7 @@
     docker compose -f testenv/docker-compose.yml build a
     python3 testenv/tunnel_test.py
 """
-import http.cookiejar, json, subprocess, time, urllib.parse, urllib.request, uuid
+import http.cookiejar, json, subprocess, threading, time, urllib.parse, urllib.request, uuid
 
 COMPOSE = ["docker", "compose", "-f", __file__.rsplit("/", 1)[0] + "/docker-compose.yml"]
 A, B = "11.200.0.10", "11.200.0.11"
@@ -96,8 +96,8 @@ def main():
     ta = a.template()
     ta["routing"]["rules"] = [r for r in ta["routing"]["rules"] if r.get("outboundTag") != "portal-b"]
     # if the tunnel UUID ever becomes a normal login, send it out of A so the check sees it
-    ta["routing"]["rules"] = [r for r in ta["routing"]["rules"] if r.get("user") != ["tunnel-b1"]]
-    ta["routing"]["rules"].append({"type": "field", "user": ["tunnel-b1"], "outboundTag": "direct"})
+    ta["routing"]["rules"] = [r for r in ta["routing"]["rules"] if r.get("user") != ["tunnel-b1", "tunnel-b2"]]
+    ta["routing"]["rules"].append({"type": "field", "user": ["tunnel-b1", "tunnel-b2"], "outboundTag": "direct"})
     ta["routing"]["rules"].append({"type": "field", "inboundTag": [inbound["tag"]], "outboundTag": "portal-b"})
     a.save_template(ta)
 
@@ -143,6 +143,13 @@ def main():
             check(f"{stage}: user gets nothing", got == "FAILED", got)
     a.call(f"/panel/api/inbounds/{inbound['id']}/resetClientTraffic/tunnel-b1", {})
     tunnel_state("traffic reset")
+    # the path the panel's own tunnel creation will use: a client added to a running inbound
+    second = dict(tunnel, id=str(uuid.uuid4()), email="tunnel-b2", subId="t2")
+    a.call("/panel/api/inbounds/addClient", {"id": inbound["id"], "settings": json.dumps({"clients": [second]})})
+    user_client(1083, second["id"], pin)
+    time.sleep(8)
+    got = get(1083)
+    check("added tunnel client: UUID is not a normal login", got == "FAILED", got)
     current = a.call(f"/panel/api/inbounds/get/{inbound['id']}")
     a.call(f"/panel/api/inbounds/update/{inbound['id']}", dict(fields, remark="edited", settings=current["settings"]))
     tunnel_state("inbound edit")
@@ -152,10 +159,16 @@ def main():
     # an outbound test on B must not open a second bridge to A
     def peers():  # every connection from B to A, closed ones included
         return set(sh("a", f"netstat -tn | grep ':443 .*{B}:' | awk '{{print $5}}'").split())
-    before = peers()
-    result = b.call("/panel/xray/testOutbound",
-                    {"outbound": json.dumps(tb["outbounds"][0]), "allOutbounds": json.dumps(tb["outbounds"])})
-    new = peers() - before
+    before, new, reply = peers(), set(), []
+    test = threading.Thread(target=lambda: reply.append(b.call("/panel/xray/testOutbound",
+                            {"outbound": json.dumps(tb["outbounds"][0]), "allOutbounds": json.dumps(tb["outbounds"])})))
+    test.start()
+    copied = False
+    while test.is_alive():  # sample while the temporary core is alive
+        new |= peers() - before
+        copied = copied or sh("b1", "grep -l bridge-a /app/bin/xray_test_*.json 2>/dev/null") != ""
+    result = reply[0] if reply else None
+    check("outbound test config has no bridge in it", not copied, copied)
     check("outbound test on B ran", (result or {}).get("success") is True, result)
     check("outbound test on B opens no extra carrier", not new, new)
 
