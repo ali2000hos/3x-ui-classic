@@ -4,6 +4,6 @@ Start every session by reading `docs/ROADMAP.md`; it holds the current phase and
 
 - Check the feature is not already in this branch before building it.
 - Prefer upstream commits (`git log upstream/main`), and check for later fixes before porting.
-- ponytail on; Maestro ECONOMY; no workflows / ultracode. Fable advisor only for phase plans and pre-merge review.
+- ponytail on; Maestro ECONOMY; no workflows / ultracode, except one final review workflow after all features (ROADMAP phase 9). Fable advisor only for phase plans and pre-merge review.
 - Keep local and `origin` in sync; never push to `upstream`; keep LICENSE and credit.
 - The user writes Persian; reply and write docs in Persian.
