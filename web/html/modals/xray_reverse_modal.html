@@ -48,6 +48,61 @@
                 <a-checkbox-group v-model="reverseModal.form.inbounds" :options="reverseModal.inboundTags"></a-checkbox-group>
             </a-form-item>
         </template>
+        <a-collapse :bordered="false" v-if="reverseModal.form.type == 'bridge' || !reverseModal.isEdit">
+            <a-collapse-panel key="advanced" header='{{ i18n "pages.xray.outbound.reverseAdvanced" }}'>
+                <template v-if="reverseModal.form.type == 'portal'">
+                    <a-form-item label='{{ i18n "pages.xray.outbound.reverseExisting" }}'>
+                        <a-select v-model="reverseModal.form.client" :dropdown-class-name="themeSwitcher.currentTheme">
+                            <a-select-option value="">—</a-select-option>
+                            <a-select-option v-for="c in reverseModal.clients()" :key="c.email" :value="c.email">[[ c.email ]]</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    <a-form-item label="UUID" v-if="!reverseModal.form.client">
+                        <a-input v-model.trim="reverseModal.form.uuid"></a-input>
+                    </a-form-item>
+                    <a-form-item label="Flow" v-if="!reverseModal.form.client">
+                        <a-select v-model="reverseModal.form.flow" :dropdown-class-name="themeSwitcher.currentTheme">
+                            <a-select-option value="">{{ i18n "none" }}</a-select-option>
+                            <a-select-option value="xtls-rprx-vision">xtls-rprx-vision</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                </template>
+                <template v-else-if="reverseModal.form.outbound">
+                    <a-form-item label="Flow">
+                        <a-select v-model="reverseModal.form.outbound.settings.flow" :dropdown-class-name="themeSwitcher.currentTheme">
+                            <a-select-option value="">{{ i18n "none" }}</a-select-option>
+                            <a-select-option value="xtls-rprx-vision">xtls-rprx-vision</a-select-option>
+                        </a-select>
+                    </a-form-item>
+                    <a-form-item label="Sniffing">
+                        <a-switch v-model="reverseModal.form.sniffing.enabled"></a-switch>
+                    </a-form-item>
+                    <template v-if="reverseModal.form.sniffing.enabled">
+                        <a-form-item :wrapper-col="{span:24}">
+                            <a-checkbox-group v-model="reverseModal.form.sniffing.destOverride">
+                                <a-checkbox v-for="key,value in SNIFFING_OPTION" :value="key">[[ value ]]</a-checkbox>
+                            </a-checkbox-group>
+                        </a-form-item>
+                        <a-form-item label="Metadata Only">
+                            <a-switch v-model="reverseModal.form.sniffing.metadataOnly"></a-switch>
+                        </a-form-item>
+                        <a-form-item label="Route Only">
+                            <a-switch v-model="reverseModal.form.sniffing.routeOnly"></a-switch>
+                        </a-form-item>
+                        <a-form-item label="IPs Excluded">
+                            <a-select mode="tags" v-model="reverseModal.form.sniffing.ipsExcluded" :token-separators="[',']"></a-select>
+                        </a-form-item>
+                        <a-form-item label="Domains Excluded">
+                            <a-select mode="tags" v-model="reverseModal.form.sniffing.domainsExcluded" :token-separators="[',']"></a-select>
+                        </a-form-item>
+                    </template>
+                    <a-form-item label="JSON">
+                        <a-button size="small" v-if="reverseModal.form.json === null" @click="reverseModal.editJson()">{{ i18n "edit" }}</a-button>
+                        <a-textarea v-else v-model="reverseModal.form.json" :auto-size="{ minRows: 8, maxRows: 16 }"></a-textarea>
+                    </a-form-item>
+                </template>
+            </a-collapse-panel>
+        </a-collapse>
     </a-form>
 </a-modal>
 <script>
@@ -70,6 +125,19 @@
                 outbound = null;
             }
             this.form.outbound = outbound?.protocol === 'vless' ? outbound : null;
+        },
+        clients() {
+            const inbound = this.vlessInbounds.find(i => i.id === this.form.inboundId);
+            return inbound ? (JSON.parse(inbound.settings).clients || []).filter(c => !c.reverse) : [];
+        },
+        // the outbound exactly as saving would write it, for hand editing
+        outboundJson() {
+            const outbound = JSON.parse(JSON.stringify(this.form.outbound));
+            outbound.settings.reverse = { tag: this.form.tag, sniffing: this.form.sniffing };
+            return outbound;
+        },
+        editJson() {
+            this.form.json = JSON.stringify(this.outboundJson(), null, 2);
         },
         ok() {
             reverseModal.confirm(reverseModal.form);
@@ -96,6 +164,16 @@
                 exit: row?.exit || ReverseTunnel.exitTag,
                 inboundId: this.vlessInbounds[0]?.id,
                 inbounds: [...(row?.inbounds || [])],
+                client: '',
+                uuid: RandomUtil.randomUUID(),
+                flow: '',
+                // new tunnels sniff for routing only; an existing one keeps what it has
+                sniffing: {
+                    enabled: true, destOverride: ['http', 'tls', 'quic'], metadataOnly: false, routeOnly: true,
+                    ipsExcluded: [], domainsExcluded: [],
+                    ...(outbound ? { enabled: false, routeOnly: false, ...outbound.settings.reverse?.sniffing } : {}),
+                },
+                json: null,
             };
             this.visible = true;
         },

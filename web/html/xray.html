@@ -607,9 +607,23 @@
           const ips = [status.obj?.publicIP?.ipv4, status.obj?.publicIP?.ipv6].filter(ip => ip && ip != 'N/A');
           template.outbounds.push(ReverseTunnel.newExit(ips));
         }
-        const outbound = form.outbound;
+        let outbound;
+        if (form.json !== null) {
+          try {
+            outbound = JSON.parse(form.json);
+          } catch (e) {
+            return this.$message.error('JSON: ' + e.message);
+          }
+        } else {
+          outbound = reverseModal.outboundJson();
+        }
         const current = row ? row.connection : form.connection;
+        // the tag is what ties the rule and the table row to this outbound
+        if (outbound.protocol != 'vless' || !outbound.settings?.address) {
+          return this.$message.error('{{ i18n "pages.xray.outbound.reverseFill" }}');
+        }
         outbound.settings.reverse = { ...outbound.settings.reverse, tag: form.tag };
+        if (current) outbound.tag = current;
         // a pasted link becomes a new outbound at the end, so it is never the default one
         if (!current) outbound.tag = 'tunnel-' + form.tag;
         const at = current ? template.outbounds.findIndex(o => o.tag == current) : -1;
@@ -628,13 +642,22 @@
         }
         if (!row) {
           reverseModal.confirmLoading = true;
-          const client = {
-            id: RandomUtil.randomUUID(), flow: '', email: 'tunnel-' + form.tag, limitIp: 0, totalGB: 0,
-            expiryTime: 0, enable: true, tgId: 0, subId: '', comment: '', reset: 0, reverse: { tag: form.tag },
-          };
-          const msg = await HttpUtil.post("/panel/api/inbounds/addClient", {
-            id: form.inboundId, settings: JSON.stringify({ clients: [client] }),
-          });
+          let msg;
+          if (form.client) {
+            const inbound = this.reverseInbounds.find(i => i.id == form.inboundId);
+            const client = JSON.parse(inbound.settings).clients.find(c => c.email == form.client);
+            msg = await HttpUtil.post(`/panel/api/inbounds/updateClient/${client.id}`, {
+              id: form.inboundId, settings: JSON.stringify({ clients: [{ ...client, reverse: { tag: form.tag } }] }),
+            });
+          } else {
+            const client = {
+              id: form.uuid, flow: form.flow, email: 'tunnel-' + form.tag, limitIp: 0, totalGB: 0,
+              expiryTime: 0, enable: true, tgId: 0, subId: '', comment: '', reset: 0, reverse: { tag: form.tag },
+            };
+            msg = await HttpUtil.post("/panel/api/inbounds/addClient", {
+              id: form.inboundId, settings: JSON.stringify({ clients: [client] }),
+            });
+          }
           reverseModal.confirmLoading = false;
           if (!msg.success) return;
           await this.getReverseInbounds();

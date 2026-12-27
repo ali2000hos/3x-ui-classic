@@ -581,6 +581,8 @@
 "useComma" = "Itens separados por vírgula"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Configurações avançadas"
+"reverseExisting" = "Usar um cliente existente (deixa de funcionar como usuário comum)"
 "reverseLink" = "Link do túnel"
 "reverseExit" = "Saída final"
 "reverseSaveHint" = "Cliente do túnel criado. Clique em Salvar e reinicie o Xray."

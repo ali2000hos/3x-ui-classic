@@ -581,6 +581,8 @@
 "useComma" = "逗号分隔的项目"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "高级设置"
+"reverseExisting" = "使用现有客户端（将不能再作为普通用户使用）"
 "reverseLink" = "隧道链接"
 "reverseExit" = "出口出站"
 "reverseSaveHint" = "隧道客户端已创建。请点击保存，然后重启 Xray。"

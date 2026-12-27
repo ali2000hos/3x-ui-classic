@@ -581,6 +581,8 @@
 "useComma" = "カンマ区切りの項目"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "詳細設定"
+"reverseExisting" = "既存のクライアントを使う（通常ユーザーとしては使えなくなります）"
 "reverseLink" = "トンネルリンク"
 "reverseExit" = "出口アウトバウンド"
 "reverseSaveHint" = "トンネルクライアントを作成しました。保存してから Xray を再起動してください。"

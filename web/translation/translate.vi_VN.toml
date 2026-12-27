@@ -581,6 +581,8 @@
 "useComma" = "Các mục được phân tách bằng dấu phẩy"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Cài đặt nâng cao"
+"reverseExisting" = "Dùng client có sẵn (sẽ không còn là người dùng thường)"
 "reverseLink" = "Liên kết đường hầm"
 "reverseExit" = "Outbound đầu ra"
 "reverseSaveHint" = "Đã tạo client đường hầm. Nhấn Lưu rồi khởi động lại Xray."

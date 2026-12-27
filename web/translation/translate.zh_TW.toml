@@ -581,6 +581,8 @@
 "useComma" = "逗號分隔的項目"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "進階設定"
+"reverseExisting" = "使用現有用戶端（將不能再作為一般使用者）"
 "reverseLink" = "隧道連結"
 "reverseExit" = "出口出站"
 "reverseSaveHint" = "隧道用戶端已建立。請按儲存，然後重啟 Xray。"

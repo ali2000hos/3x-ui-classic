@@ -581,6 +581,8 @@
 "useComma" = "Item yang dipisahkan koma"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Pengaturan lanjutan"
+"reverseExisting" = "Pakai klien yang ada (tidak lagi berfungsi sebagai pengguna biasa)"
 "reverseLink" = "Tautan tunnel"
 "reverseExit" = "Outbound keluar"
 "reverseSaveHint" = "Klien tunnel dibuat. Tekan Simpan, lalu mulai ulang Xray."

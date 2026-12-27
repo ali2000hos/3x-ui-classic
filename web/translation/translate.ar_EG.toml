@@ -581,6 +581,8 @@
 "useComma" = "عناصر مفصولة بفواصل"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "إعدادات متقدمة"
+"reverseExisting" = "استخدام عميل موجود (لن يعمل كمستخدم عادي)"
 "reverseLink" = "رابط النفق"
 "reverseExit" = "المخرج النهائي"
 "reverseSaveHint" = "تم إنشاء عميل النفق. اضغط حفظ ثم أعد تشغيل Xray."

@@ -581,6 +581,8 @@
 "useComma" = "Virgülle ayrılmış öğeler"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Gelişmiş ayarlar"
+"reverseExisting" = "Mevcut istemciyi kullan (normal kullanıcı olarak çalışmaz)"
 "reverseLink" = "Tünel bağlantısı"
 "reverseExit" = "Çıkış giden bağlantısı"
 "reverseSaveHint" = "Tünel istemcisi oluşturuldu. Kaydet'e basın ve Xray'i yeniden başlatın."

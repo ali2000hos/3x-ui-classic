@@ -581,6 +581,8 @@
 "useComma" = "Elementos separados por comas"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Ajustes avanzados"
+"reverseExisting" = "Usar un cliente existente (deja de funcionar como usuario normal)"
 "reverseLink" = "Enlace del túnel"
 "reverseExit" = "Salida final"
 "reverseSaveHint" = "Cliente del túnel creado. Pulse Guardar y reinicie Xray."

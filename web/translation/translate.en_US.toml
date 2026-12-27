@@ -581,6 +581,8 @@
 "useComma" = "Comma-separated items"
 
 [pages.xray.outbound]
+"reverseAdvanced" = "Advanced settings"
+"reverseExisting" = "Use an existing client (it stops working as a normal user)"
 "reverseLink" = "Tunnel link"
 "reverseExit" = "Exit outbound"
 "reverseSaveHint" = "Tunnel client created. Press Save, then restart Xray."
