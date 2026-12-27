@@ -3,7 +3,9 @@
 
     python3 testenv/tab_test.py prepare   # fresh lab: A gets a TLS inbound with one user
     (in the browser: add a portal on A, copy its link, add a bridge on B1 with it, Save, restart Xray)
-    python3 testenv/tab_test.py check     # patches the lab certificate pin into B1, then sends traffic
+    python3 testenv/tab_test.py check     # sends traffic; a TLS bridge first gets the lab certificate pin
+
+A portal on the "enc" inbound (port 8443) gives a link that needs no patching at all.
 """
 import json, subprocess, sys, time
 
@@ -27,6 +29,14 @@ def prepare():
         "settings": json.dumps({"decryption": "none", "clients": [{"id": USER, "email": "user1", "enable": True, "subId": "u"}]}),
         "streamSettings": json.dumps({"network": "tcp", "security": "tls", "tcpSettings": {},
                                       "tlsSettings": {"serverName": "a.test", "certificates": [cert]}})})
+    # a second inbound whose share link carries everything a bridge needs, with no certificate
+    enc = a.call("/panel/api/server/getNewVlessEnc")["auths"][0]
+    a.call("/panel/api/inbounds/add", {
+        "up": 0, "down": 0, "total": 0, "remark": "enc", "enable": "true", "expiryTime": 0, "listen": "", "port": 8443,
+        "protocol": "vless", "sniffing": '{"enabled":false}',
+        "settings": json.dumps({"decryption": enc["decryption"], "encryption": enc["encryption"], "clients": []}),
+        "streamSettings": json.dumps({"network": "tcp", "security": "none", "tcpSettings": {},
+                                      "externalProxy": [{"forceTls": "same", "dest": A, "port": 8443, "remark": ""}]})})
     print("A is ready")
 
 
@@ -37,9 +47,12 @@ def check_tab():
     # lab artefact: a share link carries neither this address nor the self-signed certificate's pin
     template = b.template()
     bridge = next(o for o in template["outbounds"] if o.get("settings", {}).get("reverse"))
-    bridge["settings"]["address"] = A
-    bridge["streamSettings"]["tlsSettings"]["pinnedPeerCertSha256"] = pin
-    b.save_template(template)
+    if bridge["streamSettings"]["security"] == "tls":
+        bridge["settings"]["address"] = A
+        bridge["streamSettings"]["tlsSettings"]["pinnedPeerCertSha256"] = pin
+        b.save_template(template)
+    else:
+        print("bridge taken as the tab saved it")
     user_client(1081, USER, pin)
     time.sleep(8)
     got = get(1081)
