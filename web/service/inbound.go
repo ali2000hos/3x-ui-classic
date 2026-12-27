@@ -5,6 +5,7 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"sort"
 	"strconv"
 	"strings"
@@ -221,6 +222,7 @@ func (s *InboundService) checkEmailExistForInbound(inbound *model.Inbound) (stri
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inbound.Id = 0 // a posted id would overwrite that inbound
 	inbound.Settings = freeTunnelClients(inbound.Settings)
 	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0)
 	if err != nil {
@@ -1605,6 +1607,13 @@ func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.Cl
 	return dbClientTraffics, nil
 }
 
+// withCipher adds what the live AddUser needs for Shadowsocks to a copy of a client.
+func withCipher(client map[string]any, settings map[string]any) map[string]any {
+	out := maps.Clone(client)
+	out["cipher"], _ = settings["method"].(string)
+	return out
+}
+
 func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	// check for time expired
 	var traffics []*xray.ClientTraffic
@@ -1670,7 +1679,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 							}{
 								protocol: string(inbounds[inbound_index].Protocol),
 								tag:      inbounds[inbound_index].Tag,
-								client:   c,
+								client:   withCipher(c, settings), // a copy: c is stored
 							})
 					}
 					clients[client_index] = any(c)
@@ -2470,6 +2479,10 @@ func (s *InboundService) ResetInboundTraffic(id int) error {
 	return result.Error
 }
 
+const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" +
+	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
+	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
+
 func (s *InboundService) DelDepletedClients(id int) (err error) {
 	db := database.GetDB()
 	tx := db.Begin()
@@ -2488,11 +2501,12 @@ func (s *InboundService) DelDepletedClients(id int) (err error) {
 		whereText += "= ?"
 	}
 
+	// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
 	// Only consider truly depleted clients: expired OR traffic exhausted
 	now := time.Now().Unix() * 1000
 	depletedClients := []xray.ClientTraffic{}
 	err = db.Model(xray.ClientTraffic{}).
-		Where(whereText+" and ((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?))", id, now).
+		Where(whereText+depletedClause, id, now).
 		Select("inbound_id, GROUP_CONCAT(email) as email").
 		Group("inbound_id").
 		Find(&depletedClients).Error
