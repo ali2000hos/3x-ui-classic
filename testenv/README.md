@@ -11,6 +11,6 @@ docker compose -f testenv/docker-compose.yml up -d --build
 `fixtures/x-ui-2.9.1-legacy-reverse.db` با `make-fixture.py` از یک پنل 2.9.1 ساخته شده: یک bridge، یک portal، خروجی VMess و یک inbound.
 برای ساخت دوباره، تگ `v2.9.1` را build کن، روی `127.0.0.1:2054` اجرا کن و اسکریپت را با همان نشانی اجرا کن.
 
-وضعیت فعلی (2.9.4، Xray 26.4.25): با این دیتابیس هسته بالا نمی‌آید (`legacy reverse has been removed`). فاز 2 و 3 باید این را درست کنند.
+وضعیت فعلی (2.9.4، Xray 26.12.22): با این دیتابیس هسته بالا نمی‌آید (`legacy reverse has been removed`). فاز 2 و 3 باید این را درست کنند.
 
 هنوز نداریم: کلاینت و مقصد تست ترافیک. در فاز 3 اضافه می‌شوند.

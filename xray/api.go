@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -206,26 +207,9 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 			return err
 		}
 
-		var ssCipherType shadowsocks.CipherType
-		switch cipher {
-		case "chacha20-poly1305", "chacha20-ietf-poly1305":
-			ssCipherType = shadowsocks.CipherType_CHACHA20_POLY1305
-		case "xchacha20-poly1305", "xchacha20-ietf-poly1305":
-			ssCipherType = shadowsocks.CipherType_XCHACHA20_POLY1305
-		default:
-			ssCipherType = shadowsocks.CipherType_NONE
-		}
-
-		if ssCipherType != shadowsocks.CipherType_NONE {
-			account = serial.ToTypedMessage(&shadowsocks.Account{
-				Password:   password,
-				CipherType: ssCipherType,
-			})
-		} else {
-			account = serial.ToTypedMessage(&shadowsocks_2022.ServerConfig{
-				Key:   password,
-				Email: userEmail,
-			})
+		account, err = shadowsocksAccount(cipher, password)
+		if err != nil {
+			return err
 		}
 	case "hysteria", "hysteria2":
 		auth, err := getRequiredUserString(user, "auth")
@@ -252,6 +236,27 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 		}),
 	})
 	return err
+}
+
+// shadowsocksAccount builds the account matching the inbound's cipher. The core casts
+// whatever it receives, so an unknown cipher is an error and not a guess.
+func shadowsocksAccount(cipher, password string) (*serial.TypedMessage, error) {
+	var cipherType shadowsocks.CipherType
+	switch name := strings.ToLower(cipher); {
+	case strings.HasPrefix(name, "2022-"):
+		return serial.ToTypedMessage(&shadowsocks_2022.Account{Key: password}), nil
+	case name == "aes-128-gcm" || name == "aead_aes_128_gcm":
+		cipherType = shadowsocks.CipherType_AES_128_GCM
+	case name == "aes-256-gcm" || name == "aead_aes_256_gcm":
+		cipherType = shadowsocks.CipherType_AES_256_GCM
+	case name == "chacha20-poly1305" || name == "chacha20-ietf-poly1305" || name == "aead_chacha20_poly1305":
+		cipherType = shadowsocks.CipherType_CHACHA20_POLY1305
+	case name == "xchacha20-poly1305" || name == "xchacha20-ietf-poly1305" || name == "aead_xchacha20_poly1305":
+		cipherType = shadowsocks.CipherType_XCHACHA20_POLY1305
+	default:
+		return nil, fmt.Errorf("shadowsocks: unknown cipher %q", cipher)
+	}
+	return serial.ToTypedMessage(&shadowsocks.Account{Password: password, CipherType: cipherType}), nil
 }
 
 // RemoveUser removes a user from an inbound in the Xray core by email.
