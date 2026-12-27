@@ -2659,9 +2659,8 @@ Inbound.VLESSSettings.VLESS = class extends Inbound.ClientBase {
             flow: this.flow,
             ...this._clientBaseToJson(),
         };
-        if (this.reverseTag) {
-            json.reverse = { tag: this.reverseTag };
-        }
+        // null says "remove"; the server keeps the tag when an edit does not mention it
+        json.reverse = this.reverseTag ? { tag: this.reverseTag } : null;
         return json;
     }
 };

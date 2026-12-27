@@ -143,6 +143,10 @@ def main():
             check(f"{stage}: user gets nothing", got == "FAILED", got)
     a.call(f"/panel/api/inbounds/{inbound['id']}/resetClientTraffic/tunnel-b1", {})
     tunnel_state("traffic reset")
+    # an edit that says nothing about reverse (API, scripts) must not open the UUID
+    bare = {k: v for k, v in tunnel.items() if k != "reverse"}
+    a.call(client_url, {"id": inbound["id"], "settings": json.dumps({"clients": [bare]})})
+    tunnel_state("edit without reverse")
     # the path the panel's own tunnel creation will use: a client added to a running inbound
     second = dict(tunnel, id=str(uuid.uuid4()), email="tunnel-b2", subId="t2")
     a.call("/panel/api/inbounds/addClient", {"id": inbound["id"], "settings": json.dumps({"clients": [second]})})

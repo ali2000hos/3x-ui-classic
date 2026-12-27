@@ -458,6 +458,47 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	return needRestart, nil
 }
 
+// keepReverse copies a tunnel client's reverse tag into an edit that does not mention it.
+// Without the tag its UUID becomes a normal login; only an explicit "reverse": null removes it.
+func keepReverse(old, updated map[string]any) bool {
+	reverse := old["reverse"]
+	if _, mentioned := updated["reverse"]; mentioned || reverse == nil {
+		return false
+	}
+	updated["reverse"] = reverse
+	return true
+}
+
+// keepReverseTags applies keepReverse to a whole inbound edit, matching clients by id.
+func keepReverseTags(oldSettings, newSettings string) string {
+	var old, updated map[string]any
+	if json.Unmarshal([]byte(oldSettings), &old) != nil || json.Unmarshal([]byte(newSettings), &updated) != nil {
+		return newSettings
+	}
+	byID := map[any]map[string]any{}
+	oldClients, _ := old["clients"].([]any)
+	for _, entry := range oldClients {
+		if client, ok := entry.(map[string]any); ok && client["id"] != nil {
+			byID[client["id"]] = client
+		}
+	}
+	changed := false
+	newClients, _ := updated["clients"].([]any)
+	for _, entry := range newClients {
+		if client, ok := entry.(map[string]any); ok && client["id"] != nil {
+			changed = keepReverse(byID[client["id"]], client) || changed
+		}
+	}
+	if !changed {
+		return newSettings
+	}
+	out, err := json.MarshalIndent(updated, "", "  ")
+	if err != nil {
+		return newSettings
+	}
+	return string(out)
+}
+
 // UpdateInbound modifies an existing inbound configuration.
 // It validates changes, updates the database, and syncs with the running Xray instance.
 // Returns the updated inbound, whether Xray needs restart, and any error.
@@ -487,6 +528,8 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 			tx.Commit()
 		}
 	}()
+
+	inbound.Settings = keepReverseTags(oldInbound.Settings, inbound.Settings)
 
 	err = s.updateClientTraffics(tx, oldInbound, inbound)
 	if err != nil {
@@ -1211,6 +1254,12 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		return false, err
 	}
 	settingsClients := oldSettings["clients"].([]any)
+	if len(interfaceClients) > 0 {
+		oldMap, _ := settingsClients[clientIndex].(map[string]any)
+		if newMap, ok := interfaceClients[0].(map[string]any); ok && keepReverse(oldMap, newMap) {
+			clients[0].Reverse = oldClients[clientIndex].Reverse
+		}
+	}
 	// Preserve created_at and set updated_at for the replacing client
 	var preservedCreated any
 	if clientIndex >= 0 && clientIndex < len(settingsClients) {

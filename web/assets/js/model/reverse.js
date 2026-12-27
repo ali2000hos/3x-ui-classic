@@ -4,12 +4,13 @@
 const ReverseTunnel = {
     exitTag: 'reverse-exit',
 
-    newExit() {
+    // ownIps keeps tunnel users away from this server's own public address.
+    newExit(ownIps = []) {
         // The core blocks all tunnel traffic unless a freedom outbound allows it.
         return {
             tag: ReverseTunnel.exitTag,
             protocol: 'freedom',
-            settings: { finalRules: [{ action: 'block', ip: ['geoip:private'] }, { action: 'allow' }] },
+            settings: { finalRules: [{ action: 'block', ip: ['geoip:private', ...ownIps] }, { action: 'allow' }] },
         };
     },
 
@@ -71,6 +72,8 @@ const ReverseTunnel = {
     },
 
     tagTaken(template, inbounds, rows, tag) {
+        // a balancer selector is a prefix, so it would also pick up the portal
+        if ((template.routing.balancers || []).some(b => (b.selector || []).some(s => tag.startsWith(s)))) return true;
         return [
             'api', ReverseTunnel.exitTag, template.dns?.tag,
             ...template.outbounds.map(o => o.tag),

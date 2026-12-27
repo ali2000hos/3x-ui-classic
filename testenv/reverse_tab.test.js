@@ -30,4 +30,8 @@ assert.strictEqual(t.routing.rules.length, 3);
 // a freedom exit needs an allow rule (2: the form refuses a tunnel with no inbound or exit)
 assert(!T.exitPasses({ protocol: 'freedom', settings: {} }));
 assert(T.exitPasses(T.newExit()));
+assert(T.newExit(['1.2.3.4']).settings.finalRules[0].ip.includes('1.2.3.4'));
+const balanced = template();
+balanced.routing.balancers = [{ tag: 'b', selector: ['po'] }];
+assert(T.tagTaken(balanced, [], [], 'portal-x'));
 console.log('OK');

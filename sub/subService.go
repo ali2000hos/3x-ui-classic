@@ -79,7 +79,7 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 			}
 		}
 		for _, client := range clients {
-			if client.SubID == subId {
+			if client.SubID == subId && client.Reverse == nil { // a tunnel client is not for users
 				if client.Enable {
 					hasEnabledClient = true
 				}

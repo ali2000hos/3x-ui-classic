@@ -590,7 +590,7 @@
       reverseTagError(tag) {
         return !tag || ReverseTunnel.tagTaken(this.templateSettings, this.reverseInbounds, this.reverseData, tag);
       },
-      saveBridge(form, row) {
+      async saveBridge(form, row) {
         const template = this.templateSettings;
         let exit = template.outbounds.find(o => o.tag == form.exit);
         if (!row && this.reverseTagError(form.tag)) {
@@ -602,7 +602,11 @@
         if (exit && !ReverseTunnel.exitPasses(exit)) {
           return this.$message.error('{{ i18n "pages.xray.outbound.reverseExitClosed" }}');
         }
-        if (!exit) template.outbounds.push(ReverseTunnel.newExit());
+        if (!exit) {
+          const status = await HttpUtil.get("/panel/api/server/status");
+          const ips = [status.obj?.publicIP?.ipv4, status.obj?.publicIP?.ipv6].filter(ip => ip && ip != 'N/A');
+          template.outbounds.push(ReverseTunnel.newExit(ips));
+        }
         const outbound = form.outbound;
         const current = row ? row.connection : form.connection;
         outbound.settings.reverse = { ...outbound.settings.reverse, tag: form.tag };
