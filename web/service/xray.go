@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"runtime"
+	"strings"
 	"sync"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -90,6 +91,24 @@ func RemoveIndex(s []any, index int) []any {
 	return append(s[:index], s[index+1:]...)
 }
 
+// setShadowsocksClientMethods repairs client methods: the panel drops them when it
+// rewrites clients, and one missing method stops the whole core from starting.
+// Legacy ciphers need the inbound's method on every client, 2022 ciphers need none.
+func setShadowsocksClientMethods(settings map[string]any, clients []any) {
+	method, _ := settings["method"].(string)
+	for _, client := range clients {
+		c, ok := client.(map[string]any)
+		if !ok {
+			continue
+		}
+		if strings.HasPrefix(method, "2022-") {
+			delete(c, "method")
+		} else if method != "" {
+			c["method"] = method
+		}
+	}
+}
+
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
@@ -156,6 +175,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 					}
 				}
 				final_clients = append(final_clients, any(c))
+			}
+
+			if inbound.Protocol == "shadowsocks" {
+				setShadowsocksClientMethods(settings, final_clients)
 			}
 
 			settings["clients"] = final_clients
