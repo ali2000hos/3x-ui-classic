@@ -1,10 +1,17 @@
 package service
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
@@ -35,6 +42,34 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	err := json.Unmarshal([]byte(XrayTemplateConfig), xrayConfig)
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
+	}
+	return testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs)
+}
+
+// testOutbounds asks the core itself whether it loads the outbounds, so that one
+// bad outbound is refused at save time instead of keeping the core from starting.
+func testOutbounds(binary string, outbounds []byte) error {
+	if _, err := os.Stat(binary); err != nil || len(outbounds) == 0 {
+		return nil
+	}
+	file, err := os.CreateTemp("", "xray-check-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, err = fmt.Fprintf(file, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds))
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, binary, "run", "-test", "-c", file.Name()).CombinedOutput()
+	if err != nil {
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		return common.NewError("xray refuses the outbounds:", lines[len(lines)-1])
 	}
 	return nil
 }

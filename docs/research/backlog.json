@@ -3760,5 +3760,27 @@
 "partial": false,
 "version": "2.9.4",
 "ev": "web/service/inbound.go"
+},
+{
+"id": "F343",
+"phase": 2,
+"g": "پروتکل و انتقال",
+"title": "خطای ۵۰۰ موقع ساخت اینباند KCP",
+"desc": "کتابخانه‌ی تازه‌ی هسته ترنسپورت‌ها را فقط با import بسته‌ی core ثبت می‌کند. رفع شد.",
+"level": "easy",
+"partial": false,
+"version": "2.9.4",
+"ev": "xray/api.go"
+},
+{
+"id": "F344",
+"phase": 4,
+"g": "پروتکل و انتقال",
+"title": "فرم ماسک‌های xdns و xicmp فیلدهای قدیمی دارد",
+"desc": "xicmp در هسته‌ی تازه dgram و ips می‌خواند ولی فرم ip و id می‌فرستد که بی‌صدا نادیده گرفته می‌شود. xdns هم domains و resolvers دارد. با ترافیک واقعی تست شود.",
+"level": "medium",
+"partial": false,
+"version": "2.9.4",
+"ev": "web/assets/js/model/outbound.js UdpMask"
 }
 ]

@@ -17,6 +17,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
+	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
 	"gorm.io/gorm"
@@ -290,6 +291,7 @@ func (s *OutboundService) createTestConfig(outboundTag string, allOutbounds []an
 		processedOutbounds[i] = outbound
 	}
 	outboundsJSON, _ := json.Marshal(processedOutbounds)
+	outboundsJSON = xraycompat.Outbounds(outboundsJSON)
 
 	// Create routing rule to route all traffic through test outbound
 	routingRules := []map[string]any{

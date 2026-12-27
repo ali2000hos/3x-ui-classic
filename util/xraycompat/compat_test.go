@@ -1,0 +1,56 @@
+package xraycompat
+
+import (
+	"encoding/json"
+	"reflect"
+	"testing"
+
+	"github.com/xtls/xray-core/infra/conf"
+	_ "github.com/xtls/xray-core/main/distro/all"
+)
+
+const id = `"b831381d-6324-4d53-ad4f-8cda48b30811"`
+
+// Every shape here comes from a 2.9 form, and the pinned core refuses it as is.
+func TestOutboundsLoadAfterTranslation(t *testing.T) {
+	tls := `,"streamSettings":{"network":"tcp","security":"tls","tlsSettings":{"serverName":"a.com"}}`
+	for name, old := range map[string]string{
+		"vmess":  `{"protocol":"vmess","settings":{"vnext":[{"address":"a.com","port":1,"users":[{"id":` + id + `}]}]},"mux":{"enabled":true,"concurrency":8,"xudpConcurrency":16,"xudpProxyUDP443":"reject"}}`,
+		"vless":  `{"protocol":"vless","settings":{"vnext":[{"address":"a.com","port":1,"users":[{"id":` + id + `,"encryption":"none"}]}]}` + tls + `}`,
+		"trojan": `{"protocol":"trojan","settings":{"servers":[{"address":"a.com","port":1,"password":"p"}]}` + tls + `}`,
+		"ss":     `{"protocol":"shadowsocks","settings":{"servers":[{"address":"a.com","port":1,"password":"p","method":"chacha20-ietf-poly1305"}]}}`,
+		"socks":  `{"protocol":"socks","settings":{"servers":[{"address":"a.com","port":1,"users":[{"user":"a","pass":"b"}]}]}}`,
+		"http":   `{"protocol":"http","settings":{"servers":[{"address":"a.com","port":1,"users":[]}]}}`,
+		"dns":    `{"protocol":"dns","settings":{"rules":[{"action":"reject","qtype":1}]}}`,
+	} {
+		out := Outbounds([]byte("[" + old + "]"))
+		var list []conf.OutboundDetourConfig
+		if err := json.Unmarshal(out, &list); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if _, err := list[0].Build(); err != nil {
+			t.Errorf("%s: %v\n%s", name, err, out)
+		}
+	}
+}
+
+func TestStream(t *testing.T) {
+	for old, want := range map[string]string{
+		`{"finalmask":{"udp":[{"type":"header-dns","settings":{"domain":"a.com"}},{"type":"mkcp-aes128gcm","settings":{"password":"p"}},{"type":"header-wechat"}]}}`:                          `{"finalmask":{"udp":[{"type":"mkcp-legacy","settings":{"header":"dns","value":"a.com"}},{"type":"mkcp-legacy","settings":{"header":"","value":"p"}},{"type":"mkcp-legacy","settings":{"header":"wechat","value":""}}]}}`,
+		`{"network":"xhttp","xhttpSettings":{"sessionPlacement":"cookie","sessionKey":"k","scMaxEachPostBytes":"0-100"},"finalmask":{"quicParams":{"congestion":"brutal","brutalUp":65537}}}`: `{"network":"xhttp","xhttpSettings":{"sessionIDPlacement":"cookie","sessionIDKey":"k","scMaxEachPostBytes":"1-100"},"finalmask":{"quicParams":{"congestion":"bbr"}}}`,
+	} {
+		var got, expected any
+		json.Unmarshal(StreamJSON([]byte(old)), &got)
+		json.Unmarshal([]byte(want), &expected)
+		if !reflect.DeepEqual(got, expected) {
+			t.Errorf("got %v, want %v", got, expected)
+		}
+	}
+}
+
+func TestUnchangedInputKeepsItsBytes(t *testing.T) {
+	raw := []byte(`[ {"protocol":"freedom","settings":{}} ]`)
+	if got := Outbounds(raw); string(got) != string(raw) {
+		t.Errorf("rewritten: %s", got)
+	}
+}

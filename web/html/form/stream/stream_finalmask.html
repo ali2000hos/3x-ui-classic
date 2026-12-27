@@ -356,10 +356,10 @@
       </a-form-item>
       <template v-if="['brutal','force-brutal'].includes(inbound.stream.finalmask.quicParams.congestion)">
         <a-form-item label="Brutal Up">
-          <a-input v-model.trim="inbound.stream.finalmask.quicParams.brutalUp" :min="65537" placeholder="65537" />
+          <a-input v-model.trim="inbound.stream.finalmask.quicParams.brutalUp" placeholder="10mbps" />
         </a-form-item>
         <a-form-item label="Brutal Down">
-          <a-input v-model.trim="inbound.stream.finalmask.quicParams.brutalDown" :min="65537" placeholder="65537" />
+          <a-input v-model.trim="inbound.stream.finalmask.quicParams.brutalDown" placeholder="10mbps" />
         </a-form-item>
       </template>
       <a-form-item label="UDP Hop">

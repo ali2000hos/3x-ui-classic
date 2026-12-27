@@ -1207,8 +1207,8 @@ class QuicParams extends XrayCommonClass {
     constructor(
         congestion = 'bbr',
         debug = false,
-        brutalUp = 65537,
-        brutalDown = 65537,
+        brutalUp = '',
+        brutalDown = '',
         udpHop = undefined,
         initStreamReceiveWindow = 8388608,
         maxStreamReceiveWindow = 8388608,
