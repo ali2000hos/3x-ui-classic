@@ -3738,5 +3738,27 @@
 "partial": false,
 "version": "",
 "ev": "v2.9.1/web/html/settings/xray/reverse.html"
+},
+{
+"id": "F341",
+"phase": 2,
+"g": "پروتکل و انتقال",
+"title": "کلاینت Shadowsocks بدون method کل هسته را از کار می‌انداخت",
+"desc": "افزودن اینباند method کلاینت را حذف می‌کند. فعلاً فقط موقع ساخت کانفیگ ترمیم می‌شود، پس داده‌ی ذخیره‌شده ناقص می‌ماند و اولین افزودن اینباند هنوز هسته را ری‌استارت می‌کند. روی 2.9.4 دست‌نخورده هم رخ می‌دهد.",
+"level": "easy",
+"partial": false,
+"version": "2.9.4",
+"ev": "upstream HealShadowsocksClientMethods, 3f787ae1, 814cda3f"
+},
+{
+"id": "F342",
+"phase": 4,
+"g": "پروتکل و انتقال",
+"title": "ری‌استارت بی‌دلیل هسته در فعال‌سازی گروهی Shadowsocks",
+"desc": "مسیر گروهی در web/service/inbound.go (حدود خط 1607) cipher را به AddUser نمی‌دهد و به ری‌استارت کامل می‌افتد. همان map در دیتابیس ذخیره می‌شود، پس کلید را نباید به آن افزود.",
+"level": "easy",
+"partial": false,
+"version": "2.9.4",
+"ev": "web/service/inbound.go"
 }
 ]
