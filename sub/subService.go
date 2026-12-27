@@ -1001,6 +1001,7 @@ var validFinalMaskUDPTypes = map[string]struct{}{
 	"header-wechat":    {},
 	"header-wireguard": {},
 	"mkcp-original":    {},
+	"mkcp-legacy":      {},
 	"xdns":             {},
 	"xicmp":            {},
 	"noise":            {},
