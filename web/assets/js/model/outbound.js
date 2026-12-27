@@ -1698,7 +1698,8 @@ Outbound.DNSRule = class extends CommonClass {
 
         const qtype = normalizeDNSRuleField(this.qtype);
         if (!ObjectUtil.isEmpty(qtype)) {
-            if (/^\d+$/.test(qtype)) {
+            // the core reads a numeric 0 as "no qtype", which matches every query
+            if (/^\d+$/.test(qtype) && Number(qtype) > 0) {
                 rule.qtype = Number(qtype);
             } else {
                 rule.qtype = qtype;
