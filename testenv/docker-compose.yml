@@ -1,0 +1,17 @@
+# Test lab: panel A (users connect here) and two bridge panels B1/B2.
+# docker compose -f testenv/docker-compose.yml up -d --build
+x-panel: &panel
+  build: ..
+  image: xui-classic:dev
+  environment:
+    XUI_ENABLE_FAIL2BAN: "false"
+services:
+  a:
+    <<: *panel
+    ports: ["127.0.0.1:2101:2053"]
+  b1:
+    <<: *panel
+    ports: ["127.0.0.1:2102:2053"]
+  b2:
+    <<: *panel
+    ports: ["127.0.0.1:2103:2053"]
