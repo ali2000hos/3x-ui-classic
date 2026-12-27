@@ -1,4 +1,7 @@
-# Test lab: panel A (users connect here) and two bridge panels B1/B2.
+# Test lab: panel A (users connect here), two bridge panels B1/B2, and "target",
+# which reports the address a request came from and also runs the user's client.
+# "wan" uses a subnet outside geoip:private, so the tunnel's private-address block
+# does not catch the test targets.
 # docker compose -f testenv/docker-compose.yml up -d --build
 x-panel: &panel
   build: ..
@@ -9,9 +12,20 @@ services:
   a:
     <<: *panel
     ports: ["127.0.0.1:2101:2053"]
+    networks: {default: {}, wan: {ipv4_address: 11.200.0.10}}
   b1:
     <<: *panel
     ports: ["127.0.0.1:2102:2053"]
+    networks: {default: {}, wan: {ipv4_address: 11.200.0.11}}
   b2:
     <<: *panel
     ports: ["127.0.0.1:2103:2053"]
+    networks: {default: {}, wan: {ipv4_address: 11.200.0.12}}
+  target:
+    image: xui-classic:dev
+    entrypoint: ["python3", "-u", "/lab/target.py"]
+    volumes: ["./:/lab:ro"]
+    networks: {wan: {ipv4_address: 11.200.0.20}}
+networks:
+  wan:
+    ipam: {config: [{subnet: 11.200.0.0/24}]}
