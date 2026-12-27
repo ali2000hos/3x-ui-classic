@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# shortcut: disabled, this would install upstream 3.x over this build. Replace with a local-package installer before the first real server.
+echo "Disabled in this build: install from a locally built package." >&2
+exit 1
+
 red='\033[0;31m'
 green='\033[0;32m'
 blue='\033[0;34m'
