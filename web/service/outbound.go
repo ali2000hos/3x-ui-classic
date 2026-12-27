@@ -288,6 +288,10 @@ func (s *OutboundService) createTestConfig(outboundTag string, allOutbounds []an
 				}
 			}
 		}
+		// the temporary core would otherwise dial in as a second bridge and take live traffic
+		if settings, ok := outbound["settings"].(map[string]any); ok {
+			delete(settings, "reverse")
+		}
 		processedOutbounds[i] = outbound
 	}
 	outboundsJSON, _ := json.Marshal(processedOutbounds)
