@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -629,11 +631,22 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 
 	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
 	url := fmt.Sprintf("https://github.com/XTLS/Xray-core/releases/download/%s/%s", version, fileName)
-	resp, err := http.Get(url)
+	client := &http.Client{Timeout: 5 * time.Minute}
+	digest, err := fetch(client, url+".dgst", 64<<10)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	want, err := parseXrayDigest(digest)
+	if err != nil {
+		return "", err
+	}
+	archive, err := fetch(client, url, 200<<20)
+	if err != nil {
+		return "", err
+	}
+	if got := sha256.Sum256(archive); hex.EncodeToString(got[:]) != want {
+		return "", fmt.Errorf("Xray update aborted: %s does not match the official SHA-256 checksum", fileName)
+	}
 
 	os.Remove(fileName)
 	file, err := os.Create(fileName)
@@ -642,22 +655,45 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 	}
 	defer file.Close()
 
-	_, err = io.Copy(file, resp.Body)
-	if err != nil {
+	if _, err = file.Write(archive); err != nil {
 		return "", err
 	}
 
 	return fileName, nil
 }
 
+// fetch downloads a release file, refusing error pages and oversized answers.
+func fetch(client *http.Client, url string, limit int64) ([]byte, error) {
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err == nil && int64(len(data)) > limit {
+		err = fmt.Errorf("download %s: larger than %d bytes", url, limit)
+	}
+	return data, err
+}
+
+// parseXrayDigest reads the "SHA2-256= <hex>" line of the .dgst file next to each release.
+func parseXrayDigest(digest []byte) (string, error) {
+	for line := range strings.SplitSeq(string(digest), "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "SHA2-256="); ok {
+			if sum := strings.ToLower(strings.TrimSpace(rest)); len(sum) == 64 {
+				return sum, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("no SHA2-256 in the release digest")
+}
+
 func (s *ServerService) UpdateXray(version string) error {
 	if !supportedXrayVersion(version) {
 		return fmt.Errorf("unsupported Xray version %q", version)
-	}
-
-	// 1. Stop xray before doing anything
-	if err := s.StopXrayService(); err != nil {
-		logger.Warning("failed to stop xray before update:", err)
 	}
 
 	// 2. Download the zip
@@ -698,6 +734,11 @@ func (s *ServerService) UpdateXray(version string) error {
 		defer file.Close()
 		_, err = io.Copy(file, zipFile)
 		return err
+	}
+
+	// stop only once the download is verified, so a failed update changes nothing
+	if err := s.StopXrayService(); err != nil {
+		logger.Warning("failed to stop xray before update:", err)
 	}
 
 	// 4. Extract correct binary
