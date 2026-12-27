@@ -288,6 +288,8 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 			inbound.StreamSettings = string(xraycompat.StreamJSON(newStream))
 		}
 
+		inbound.Settings = string(xraycompat.InboundSettingsJSON(string(inbound.Protocol), []byte(inbound.Settings)))
+
 		inboundConfig := inbound.GenXrayInboundConfig()
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}

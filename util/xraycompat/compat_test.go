@@ -54,3 +54,16 @@ func TestUnchangedInputKeepsItsBytes(t *testing.T) {
 		t.Errorf("rewritten: %s", got)
 	}
 }
+
+func TestInboundSettings(t *testing.T) {
+	for _, c := range []struct{ protocol, in, want string }{
+		{"tun", `{"mtu":[1400,1280]}`, `{"mtu":1400}`},
+		{"tun", `{"mtu":1400}`, `{"mtu":1400}`},
+		{"shadowsocks", `{"method":"2022-blake3-chacha20-poly1305","clients":[{}]}`, `{"method":"2022-blake3-chacha20-poly1305"}`},
+		{"shadowsocks", `{"method":"2022-blake3-aes-128-gcm","clients":[{}]}`, `{"method":"2022-blake3-aes-128-gcm","clients":[{}]}`},
+	} {
+		if got := string(InboundSettingsJSON(c.protocol, []byte(c.in))); got != c.want {
+			t.Errorf("%s %s: got %s", c.protocol, c.in, got)
+		}
+	}
+}

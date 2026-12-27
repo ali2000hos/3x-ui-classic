@@ -19,9 +19,40 @@ func Outbounds(raw []byte) []byte {
 // Inbound translates one inbound object, returning raw itself when nothing changed.
 func Inbound(raw []byte) []byte {
 	return rewrite(raw, func(inbound map[string]any) bool {
+		protocol, _ := inbound["protocol"].(string)
+		settings, _ := inbound["settings"].(map[string]any)
 		stream, _ := inbound["streamSettings"].(map[string]any)
-		return Stream(stream)
+		changed := inboundSettings(protocol, settings)
+		return Stream(stream) || changed
 	})
+}
+
+// InboundSettingsJSON translates an inbound's settings, returning raw itself when nothing changed.
+func InboundSettingsJSON(protocol string, raw []byte) []byte {
+	return rewrite(raw, func(settings map[string]any) bool { return inboundSettings(protocol, settings) })
+}
+
+// inboundSettings fixes two things that stop the core, older versions included.
+func inboundSettings(protocol string, settings map[string]any) bool {
+	switch protocol {
+	case "tun":
+		// 2.9 forms save an [IPv4, IPv6] pair; the core takes one number
+		if pair, ok := settings["mtu"].([]any); ok {
+			delete(settings, "mtu")
+			if len(pair) > 0 {
+				settings["mtu"] = pair[0]
+			}
+			return true
+		}
+	case "shadowsocks":
+		// this method is single-user, but the API and bot can still add clients
+		clients, _ := settings["clients"].([]any)
+		if settings["method"] == "2022-blake3-chacha20-poly1305" && len(clients) > 0 {
+			delete(settings, "clients")
+			return true
+		}
+	}
+	return false
 }
 
 // StreamJSON translates a streamSettings object, returning raw itself when nothing changed.
