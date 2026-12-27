@@ -15,3 +15,10 @@ func TestKeepReverseTags(t *testing.T) {
 		t.Error("an explicit null removes it:", got)
 	}
 }
+
+func TestFreeTunnelClients(t *testing.T) {
+	got := freeTunnelClients(`{"clients":[{"id":"u","totalGB":5,"expiryTime":-1,"reverse":{"tag":"p"}},{"id":"v","totalGB":5}]}`)
+	if strings.Count(got, `"totalGB": 0`) != 1 || !strings.Contains(got, `"expiryTime": 0`) || !strings.Contains(got, `"totalGB": 5`) {
+		t.Error(got)
+	}
+}

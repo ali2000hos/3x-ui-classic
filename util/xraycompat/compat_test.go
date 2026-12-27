@@ -58,6 +58,7 @@ func TestUnchangedInputKeepsItsBytes(t *testing.T) {
 func TestInboundSettings(t *testing.T) {
 	for _, c := range []struct{ protocol, in, want string }{
 		{"tun", `{"mtu":[1400,1280]}`, `{"mtu":1400}`},
+		{"vless", `{"clients":[{"id":"u","reverse":null}]}`, `{"clients":[{"id":"u"}]}`},
 		{"tun", `{"mtu":1400}`, `{"mtu":1400}`},
 		{"shadowsocks", `{"method":"2022-blake3-chacha20-poly1305","clients":[{}]}`, `{"method":"2022-blake3-chacha20-poly1305"}`},
 		{"shadowsocks", `{"method":"2022-blake3-aes-128-gcm","clients":[{}]}`, `{"method":"2022-blake3-aes-128-gcm","clients":[{}]}`},

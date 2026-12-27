@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Ngôn ngữ của Bot Telegram"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
 "title" = "Cài đặt Xray"
 "save" = "Lưu cài đặt"
 "restart" = "Khởi động lại Xray"
@@ -581,6 +581,7 @@
 "useComma" = "Các mục được phân tách bằng dấu phẩy"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "Không phát hiện được IP công khai của máy chủ. Hãy thêm vào quy tắc chặn của reverse-exit."
 "reverseAdvanced" = "Cài đặt nâng cao"
 "reverseExisting" = "Dùng client có sẵn (sẽ không còn là người dùng thường)"
 "reverseLink" = "Liên kết đường hầm"

@@ -606,6 +606,7 @@
           const status = await HttpUtil.get("/panel/api/server/status");
           const ips = [status.obj?.publicIP?.ipv4, status.obj?.publicIP?.ipv6].filter(ip => ip && ip != 'N/A');
           template.outbounds.push(ReverseTunnel.newExit(ips));
+          if (!ips.length) this.$message.warning('{{ i18n "pages.xray.outbound.reverseNoPublicIp" }}', 10);
         }
         let outbound;
         if (form.json !== null) {

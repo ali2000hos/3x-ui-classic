@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Язык Telegram-бота"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."
 "title" = "Настройки Xray"
 "save" = "Сохранить"
 "restart" = "Перезапуск Xray"
@@ -581,6 +581,7 @@
 "useComma" = "Элементы, разделённые запятыми"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "Не удалось определить публичный IP сервера. Добавьте его в правило блокировки reverse-exit."
 "reverseAdvanced" = "Расширенные настройки"
 "reverseExisting" = "Использовать существующего клиента (он перестанет работать как обычный)"
 "reverseLink" = "Ссылка туннеля"

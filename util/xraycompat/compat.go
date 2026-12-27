@@ -35,6 +35,19 @@ func InboundSettingsJSON(protocol string, raw []byte) []byte {
 // inboundSettings fixes two things that stop the core, older versions included.
 func inboundSettings(protocol string, settings map[string]any) bool {
 	switch protocol {
+	case "vless":
+		// "reverse": null only records that the panel form removed the tag
+		changed := false
+		clients, _ := settings["clients"].([]any)
+		for _, entry := range clients {
+			if client, ok := entry.(map[string]any); ok {
+				if reverse, present := client["reverse"]; present && reverse == nil {
+					delete(client, "reverse")
+					changed = true
+				}
+			}
+		}
+		return changed
 	case "tun":
 		// 2.9 forms save an [IPv4, IPv6] pair; the core takes one number
 		if pair, ok := settings["mtu"].([]any); ok {

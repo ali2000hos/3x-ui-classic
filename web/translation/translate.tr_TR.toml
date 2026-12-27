@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Telegram Bot Dili"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
 "title" = "Xray Yapılandırmaları"
 "save" = "Kaydet"
 "restart" = "Xray'i Yeniden Başlat"
@@ -581,6 +581,7 @@
 "useComma" = "Virgülle ayrılmış öğeler"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "Sunucunun genel IP'si bulunamadı. reverse-exit engelleme kuralına ekleyin."
 "reverseAdvanced" = "Gelişmiş ayarlar"
 "reverseExisting" = "Mevcut istemciyi kullan (normal kullanıcı olarak çalışmaz)"
 "reverseLink" = "Tünel bağlantısı"

@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Telegram Botの言語"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
 "title" = "Xray 設定"
 "save" = "保存"
 "restart" = "Xray 再起動"
@@ -581,6 +581,7 @@
 "useComma" = "カンマ区切りの項目"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "このサーバーの公開 IP を検出できません。reverse-exit の遮断ルールに追加してください。"
 "reverseAdvanced" = "詳細設定"
 "reverseExisting" = "既存のクライアントを使う（通常ユーザーとしては使えなくなります）"
 "reverseLink" = "トンネルリンク"

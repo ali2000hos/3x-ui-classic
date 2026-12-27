@@ -221,6 +221,7 @@ func (s *InboundService) checkEmailExistForInbound(inbound *model.Inbound) (stri
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inbound.Settings = freeTunnelClients(inbound.Settings)
 	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0)
 	if err != nil {
 		return inbound, false, err
@@ -458,6 +459,45 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	return needRestart, nil
 }
 
+// freeTunnelClient removes the limits of a client that carries a reverse tunnel: when
+// it expires or runs out, the tunnel drops for everyone behind it.
+func freeTunnelClient(client map[string]any) bool {
+	if client["reverse"] == nil {
+		return false
+	}
+	changed := false
+	for _, limit := range []string{"totalGB", "expiryTime", "limitIp", "reset"} {
+		if value, ok := client[limit].(float64); ok && value != 0 {
+			client[limit] = 0
+			changed = true
+		}
+	}
+	return changed
+}
+
+// freeTunnelClients applies freeTunnelClient to a whole settings object.
+func freeTunnelClients(settings string) string {
+	var parsed map[string]any
+	if json.Unmarshal([]byte(settings), &parsed) != nil {
+		return settings
+	}
+	changed := false
+	clients, _ := parsed["clients"].([]any)
+	for _, entry := range clients {
+		if client, ok := entry.(map[string]any); ok {
+			changed = freeTunnelClient(client) || changed
+		}
+	}
+	if !changed {
+		return settings
+	}
+	out, err := json.MarshalIndent(parsed, "", "  ")
+	if err != nil {
+		return settings
+	}
+	return string(out)
+}
+
 // keepReverse copies a tunnel client's reverse tag into an edit that does not mention it.
 // Without the tag its UUID becomes a normal login; only an explicit "reverse": null removes it.
 func keepReverse(old, updated map[string]any) bool {
@@ -529,7 +569,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		}
 	}()
 
-	inbound.Settings = keepReverseTags(oldInbound.Settings, inbound.Settings)
+	inbound.Settings = freeTunnelClients(keepReverseTags(oldInbound.Settings, inbound.Settings))
 
 	err = s.updateClientTraffics(tx, oldInbound, inbound)
 	if err != nil {
@@ -767,6 +807,7 @@ func (s *InboundService) updateClientTraffics(tx *gorm.DB, oldInbound *model.Inb
 }
 
 func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
+	data.Settings = freeTunnelClients(data.Settings)
 	clients, err := s.GetClients(data)
 	if err != nil {
 		return false, err
@@ -1258,6 +1299,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		oldMap, _ := settingsClients[clientIndex].(map[string]any)
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && keepReverse(oldMap, newMap) {
 			clients[0].Reverse = oldClients[clientIndex].Reverse
+		}
+		if newMap, ok := interfaceClients[0].(map[string]any); ok && freeTunnelClient(newMap) {
+			clients[0].TotalGB, clients[0].ExpiryTime, clients[0].LimitIP, clients[0].Reset = 0, 0, 0, 0
 		}
 	}
 	// Preserve created_at and set updated_at for the replacing client

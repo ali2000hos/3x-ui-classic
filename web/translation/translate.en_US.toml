@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Telegram Bot Language"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
 "title" = "Xray Configs"
 "save" = "Save"
 "restart" = "Restart Xray"
@@ -581,6 +581,7 @@
 "useComma" = "Comma-separated items"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "This server's public IP could not be detected. Add it to the block rule of reverse-exit."
 "reverseAdvanced" = "Advanced settings"
 "reverseExisting" = "Use an existing client (it stops working as a normal user)"
 "reverseLink" = "Tunnel link"

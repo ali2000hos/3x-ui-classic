@@ -7,7 +7,7 @@
 import http.cookiejar, json, subprocess, threading, time, urllib.parse, urllib.request, uuid
 
 COMPOSE = ["docker", "compose", "-f", __file__.rsplit("/", 1)[0] + "/docker-compose.yml"]
-A, B = "11.200.0.10", "11.200.0.11"
+A, B, B2 = "11.200.0.10", "11.200.0.11", "11.200.0.12"
 TUNNEL, USER = str(uuid.uuid4()), str(uuid.uuid4())
 failed = []
 
@@ -78,7 +78,7 @@ def tunnel_state(stage):
 
 def main():
     # fresh containers: empty panels, no client left over from an earlier run
-    subprocess.run(COMPOSE + ["up", "-d", "--force-recreate", "-V", "a", "b1", "target"], check=True, capture_output=True)
+    subprocess.run(COMPOSE + ["up", "-d", "--force-recreate", "-V", "a", "b1", "b2", "target"], check=True, capture_output=True)
     time.sleep(12)
     a, b = Panel(2101), Panel(2102)
     cert = sh("a", "$(ls /app/bin/xray-linux-*) tls cert -ca -domain=a.test -json=true").strip()
@@ -108,7 +108,7 @@ def main():
               "streamSettings": {"network": "tcp", "security": "tls",
                                  "tlsSettings": {"serverName": "a.test", "pinnedPeerCertSha256": pin}}}
     exit_ = {"tag": "reverse-exit", "protocol": "freedom",
-             "settings": {"finalRules": [{"action": "block", "ip": ["geoip:private"]}, {"action": "allow"}]}}
+             "settings": {"finalRules": [{"action": "block", "ip": ["geoip:private", B]}, {"action": "allow"}]}}
     tb["outbounds"] = base + [bridge, exit_]
     rules = [r for r in tb["routing"]["rules"] if "bridge-a" not in r.get("inboundTag", [])]
 
@@ -125,6 +125,27 @@ def main():
     check("UDP leaves through B", got == B, got)
     got = get(1081, "http://localhost:2053/")
     check("private address on B is blocked", got == "FAILED", got[:60])
+
+    got = get(1081, f"http://{B}:2053/")
+    check("B's own address is blocked", got == "FAILED", got[:60])
+    got = get(1081, "http://target/")
+    check("a hostname is resolved and reached through B", got == B, got)
+
+    b2 = Panel(2103)
+    t2 = b2.template()
+    t2["outbounds"] = [o for o in t2["outbounds"] if o["tag"] not in ("tunnel-a", "reverse-exit")] + [bridge, exit_]
+    t2["routing"]["rules"].append({"type": "field", "inboundTag": ["bridge-a"], "outboundTag": "reverse-exit"})
+    b2.save_template(t2)
+    time.sleep(8)
+    for down, up, other in (("b1", "b2", B2), ("b2", "b1", B)):
+        subprocess.run(COMPOSE + ["stop", down], capture_output=True)
+        time.sleep(4)
+        got = get(1081)
+        check(f"two bridges, {down} down: {up} carries the traffic", got == other, got)
+        subprocess.run(COMPOSE + ["start", down], capture_output=True)
+        time.sleep(12)
+    subprocess.run(COMPOSE + ["stop", "b2"], capture_output=True)
+    time.sleep(3)
 
     route("direct")
     time.sleep(8)
@@ -147,6 +168,13 @@ def main():
     bare = {k: v for k, v in tunnel.items() if k != "reverse"}
     a.call(client_url, {"id": inbound["id"], "settings": json.dumps({"clients": [bare]})})
     tunnel_state("edit without reverse")
+    plain = {"id": str(uuid.uuid4()), "email": "plain", "enable": True, "subId": "p", "reverse": None}
+    a.call("/panel/api/inbounds/addClient", {"id": inbound["id"], "settings": json.dumps({"clients": [plain]})})
+    a.restart()
+    running = a.call("/panel/api/server/status")["xray"]["state"]
+    check("a client with \"reverse\": null keeps the core up", running == "running", running)
+    a.call(client_url, {"id": inbound["id"], "settings": json.dumps({"clients": [dict(tunnel, expiryTime=1000, totalGB=1)]})})
+    tunnel_state("limits set on the tunnel client")
     # the path the panel's own tunnel creation will use: a client added to a running inbound
     second = dict(tunnel, id=str(uuid.uuid4()), email="tunnel-b2", subId="t2")
     a.call("/panel/api/inbounds/addClient", {"id": inbound["id"], "settings": json.dumps({"clients": [second]})})
@@ -186,6 +214,19 @@ def main():
     time.sleep(12)
     got = get(1081)
     check("B back: tunnel returns by itself", got == B, got)
+
+    ta = a.template()
+    ta["routing"]["balancers"] = [{"tag": "bal", "selector": ["portal"]}]
+    ta["routing"]["rules"] = [{"type": "field", "inboundTag": [inbound["tag"]], "balancerTag": "bal"}
+                              if r.get("outboundTag") == "portal-b" else r for r in ta["routing"]["rules"]]
+    a.save_template(ta)
+    time.sleep(8)
+    got = get(1081)
+    check("balancer over the portal, B up: leaves through B", got == B, got)
+    subprocess.run(COMPOSE + ["stop", "b1"], capture_output=True)
+    a.restart()
+    got = get(1081)
+    check("balancer over the portal, B down: never A's address", got == "FAILED", got)
 
     print(f"{len(failed)} failed")
     raise SystemExit(1 if failed else 0)

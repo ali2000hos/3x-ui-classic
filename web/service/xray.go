@@ -201,7 +201,16 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	var portals []string
 	for _, inbound := range inbounds {
+		// every portal, also of a disabled client or inbound: a balancer must not leak past it
+		if clients, err := s.inboundService.GetClients(inbound); err == nil {
+			for _, client := range clients {
+				if client.Reverse != nil && client.Reverse.Tag != "" {
+					portals = append(portals, client.Reverse.Tag)
+				}
+			}
+		}
 		if !inbound.Enable {
 			continue
 		}
@@ -293,6 +302,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		inboundConfig := inbound.GenXrayInboundConfig()
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
+	closeDeadBalancers(xrayConfig, portals)
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	return xrayConfig, nil
 }

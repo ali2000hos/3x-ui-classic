@@ -500,7 +500,7 @@
 "telegramBotLanguage" = "Telegram 機器人語言"
 
 [pages.xray]
-"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept."
+"legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
 "title" = "Xray 配置"
 "save" = "儲存"
 "restart" = "重新啟動 Xray"
@@ -581,6 +581,7 @@
 "useComma" = "逗號分隔的項目"
 
 [pages.xray.outbound]
+"reverseNoPublicIp" = "無法偵測本伺服器的公網 IP。請將其加入 reverse-exit 的封鎖規則。"
 "reverseAdvanced" = "進階設定"
 "reverseExisting" = "使用現有用戶端（將不能再作為一般使用者）"
 "reverseLink" = "隧道連結"
