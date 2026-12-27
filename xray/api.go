@@ -133,6 +133,21 @@ func (x *XrayAPI) DelInbound(tag string) error {
 	return err
 }
 
+// reverseTag reads the tag from a settings object or a typed client's reverse.
+func reverseTag(value any) string {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return ""
+	}
+	var parsed struct {
+		Tag string `json:"tag"`
+	}
+	if json.Unmarshal(raw, &parsed) != nil {
+		return ""
+	}
+	return parsed.Tag
+}
+
 // AddUser adds a user to an inbound in the Xray core using the specified protocol and user data.
 func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]any) error {
 	userEmail, err := getRequiredUserString(user, "email")
@@ -165,6 +180,11 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 		vlessAccount := &vless.Account{
 			Id:   userID,
 			Flow: userFlow,
+		}
+		// RemoveUser drops the account's reverse tunnel handler; without the tag
+		// a re-added tunnel user also becomes a normal login.
+		if tag := reverseTag(user["reverse"]); tag != "" {
+			vlessAccount.Reverse = &vless.Reverse{Tag: tag}
 		}
 		// Add testseed if provided
 		if testseedVal, ok := user["testseed"]; ok {
