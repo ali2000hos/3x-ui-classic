@@ -18,6 +18,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/random"
+	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
@@ -1165,11 +1166,16 @@ func marshalFinalMask(finalmask map[string]any) (string, bool) {
 	if !hasFinalMaskContent(normalized) {
 		return "", false
 	}
-	b, err := json.Marshal(normalized)
-	if err != nil || len(b) == 0 || string(b) == "null" {
+	// client cores refuse the mask names the database keeps
+	raw, err := json.Marshal(map[string]any{"finalmask": normalized})
+	if err != nil {
 		return "", false
 	}
-	return string(b), true
+	var translated struct{ Finalmask json.RawMessage }
+	if json.Unmarshal(xraycompat.StreamJSON(raw), &translated) != nil {
+		return "", false
+	}
+	return string(translated.Finalmask), true
 }
 
 func normalizeFinalMask(finalmask map[string]any) map[string]any {

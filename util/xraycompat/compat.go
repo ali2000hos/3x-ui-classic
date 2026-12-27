@@ -116,6 +116,9 @@ func liftMux(protocol string, outbound, settings map[string]any) bool {
 	if concurrency == 0 {
 		concurrency = 8 // what older cores used for 0
 	}
+	if flow, _ := settings["flow"].(string); flow != "" {
+		concurrency = -1 // no traffic passes through Vision with TCP mux
+	}
 	if concurrency > 0 {
 		multiplex["maxInnerConns"] = concurrency
 	}

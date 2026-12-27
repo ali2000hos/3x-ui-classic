@@ -1598,7 +1598,26 @@ class Inbound extends XrayCommonClass {
             return '';
         }
         const value = typeof finalmask.toJson === 'function' ? finalmask.toJson() : finalmask;
-        return Inbound.hasShareableFinalMaskValue(value) ? JSON.stringify(value) : '';
+        if (!Inbound.hasShareableFinalMaskValue(value)) return '';
+        const udp = value.udp?.map(Inbound.upgradeKcpMask);
+        return JSON.stringify(udp ? { ...value, udp } : value);
+    }
+
+    // Same rewrite as util/xraycompat: client cores only know "mkcp-legacy".
+    static upgradeKcpMask(mask) {
+        const { password = '', domain = '' } = mask.settings ?? {};
+        const legacy = (header, value = '') => ({ ...mask, type: 'mkcp-legacy', settings: { header, value } });
+        switch (mask.type) {
+            case 'mkcp-original': return legacy('');
+            case 'mkcp-aes128gcm': return legacy('', password);
+            case 'header-dns': return legacy('dns', domain);
+            case 'header-dtls':
+            case 'header-srtp':
+            case 'header-utp':
+            case 'header-wechat':
+            case 'header-wireguard': return legacy(mask.type.slice('header-'.length));
+            default: return mask;
+        }
     }
 
     // Export finalmask with the same compact JSON payload shape that

@@ -11,6 +11,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/util/random"
+	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
@@ -213,6 +214,9 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 			newOutbounds = append(newOutbounds, s.genHy(inbound, newStream, client))
 		}
 
+		if len(newOutbounds) > 0 {
+			newOutbounds[0] = clientShape(newOutbounds[0])
+		}
 		newOutbounds = append(newOutbounds, s.defaultOutbounds...)
 		newConfigJson := make(map[string]any)
 		maps.Copy(newConfigJson, s.configJson)
@@ -344,6 +348,9 @@ func (s *SubJsonService) genVless(inbound *model.Inbound, streamSettings json_ut
 	var inboundSettings map[string]any
 	json.Unmarshal([]byte(inbound.Settings), &inboundSettings)
 	encryption, _ := inboundSettings["encryption"].(string)
+	if encryption == "" {
+		encryption = "none" // the core refuses an empty value
+	}
 
 	user := map[string]any{
 		"id":         client.ID,
@@ -446,6 +453,34 @@ func (s *SubJsonService) genHy(inbound *model.Inbound, newStream map[string]any,
 	outbound.StreamSettings, _ = json.MarshalIndent(newStream, "", "  ")
 
 	result, _ := json.MarshalIndent(outbound, "", "  ")
+	return result
+}
+
+// clientShape writes the proxy outbound the way current cores load it. "mux" is put
+// back, because older client cores read it instead of settings.multiplex.
+func clientShape(outbound json_util.RawMessage) json_util.RawMessage {
+	translated := xraycompat.Outbounds([]byte("[" + string(outbound) + "]"))
+	var before map[string]json.RawMessage
+	var after []map[string]json.RawMessage
+	if json.Unmarshal(outbound, &before) != nil || json.Unmarshal(translated, &after) != nil || len(after) != 1 {
+		return outbound
+	}
+	if mux, ok := before["mux"]; ok {
+		var settings struct{ Flow string }
+		var fields map[string]any
+		// no traffic passes through Vision with TCP mux, on old or new cores
+		if json.Unmarshal(after[0]["settings"], &settings) == nil && settings.Flow != "" && json.Unmarshal(mux, &fields) == nil {
+			fields["concurrency"] = -1
+			if raw, err := json.Marshal(fields); err == nil {
+				mux = raw
+			}
+		}
+		after[0]["mux"] = mux
+	}
+	result, err := json.MarshalIndent(after[0], "", "  ")
+	if err != nil {
+		return outbound
+	}
 	return result
 }
 
