@@ -487,6 +487,12 @@ func (j *CheckClientIpJob) disconnectClientTemporarily(inbound *model.Inbound, c
 		return
 	}
 
+	// Removing a tunnel client would cut every user going through the tunnel.
+	if _, ok := clientConfig["reverse"].(map[string]any); ok {
+		logger.Warningf("[LIMIT_IP] Not disconnecting %s: it carries a reverse tunnel", clientEmail)
+		return
+	}
+
 	// Only perform remove/re-add for protocols supported by XrayAPI.AddUser
 	protocol := string(inbound.Protocol)
 	switch protocol {
