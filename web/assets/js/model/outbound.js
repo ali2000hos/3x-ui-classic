@@ -1296,7 +1296,7 @@ class Outbound extends CommonClass {
         }
 
         if (security == 'tls') {
-            let fp = url.searchParams.get('fp') ?? 'none';
+            let fp = url.searchParams.get('fp') ?? ''; // the core refuses "none"
             let alpn = url.searchParams.get('alpn');
             let sni = url.searchParams.get('sni') ?? '';
             let ech = url.searchParams.get('ech') ?? '';
