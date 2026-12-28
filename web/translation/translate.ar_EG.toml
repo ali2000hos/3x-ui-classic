@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
 "subClashLegacyPath" = "مسار Clash القديم"
 "subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subJsonFinalMaskDesc" = "كائن JSON بصيغة finalmask في Xray (‏tcp وudp وquicParams) يُضاف إلى كل خادم في اشتراك JSON. القناع الذي لا يستخدمه الخادم أيضًا يقطع الاتصال. فارغ يعني معطّل. أعد تشغيل اللوحة للتطبيق."
+"subJsonFinalMask" = "finalmask للاشتراك"
 "subClashRulesDesc" = "قواعد (واحدة في كل سطر) أو YAML لـ Clash يحتوي على rules أو proxy-groups أو rule-providers أو dns أو sniffer. تُوضع القواعد قبل MATCH,PROXY. تركه فارغًا يُبقي الافتراضي. أعد تشغيل اللوحة للتطبيق."
 "subClashRules" = "قواعد توجيه Clash"
 "subClashUserAgentRegex" = "تعبير User-Agent لعملاء Clash/Mihomo"

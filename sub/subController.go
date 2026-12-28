@@ -48,6 +48,7 @@ type SubOptions struct {
 	ThemeDir        string // folder of the admin's own info page template
 	ThemeFuncs      template.FuncMap
 	ClashRules      string // custom rules or YAML merged into Clash profiles
+	JsonFinalMask   string // finalmask JSON added to every JSON proxy
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -101,6 +102,7 @@ func NewSUBController(
 		subClashService: NewSubClashService(sub),
 	}
 	a.subClashService.rules = options.ClashRules
+	a.subJsonService.setOptions(options)
 	a.initRouter(g)
 	return a
 }

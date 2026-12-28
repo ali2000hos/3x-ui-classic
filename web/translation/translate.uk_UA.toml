@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Приховати можливість перегляду та редагування конфігурації сервера у VPN-клієнті. (Тільки для Happ)"
 "subClashLegacyPath" = "Шлях для старого Clash"
 "subClashLegacyPathDesc" = "Додатковий шлях із профілем для старих клієнтів Clash (лише VMess, Trojan і Shadowsocks). Порожньо — вимкнено. Потрібен перезапуск панелі."
+"subJsonFinalMaskDesc" = "JSON-об’єкт у форматі finalmask Xray (tcp, udp, quicParams), додається до кожного сервера JSON-підписки. Маски, яких немає на сервері, порушать з’єднання. Порожньо — вимкнено. Перезапустіть панель, щоб застосувати."
+"subJsonFinalMask" = "finalmask підписки"
 "subClashRulesDesc" = "Правила (по одному в рядку) або YAML Clash з rules, proxy-groups, rule-providers, dns чи sniffer. Правила стають перед MATCH,PROXY. Порожньо — за замовчуванням. Перезапустіть панель, щоб застосувати."
 "subClashRules" = "Правила маршрутизації Clash"
 "subClashUserAgentRegex" = "Регулярний вираз User-Agent Clash/Mihomo"

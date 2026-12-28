@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Ẩn khả năng xem và chỉnh sửa cấu hình máy chủ trong ứng dụng khách VPN. (Chỉ dành cho Happ)"
 "subClashLegacyPath" = "Đường dẫn Clash cũ"
 "subClashLegacyPathDesc" = "Đường dẫn bổ sung cung cấp cấu hình cho ứng dụng Clash cũ (chỉ VMess, Trojan và Shadowsocks). Để trống để tắt. Khởi động lại bảng điều khiển để áp dụng."
+"subJsonFinalMaskDesc" = "Đối tượng JSON theo định dạng finalmask của Xray (tcp, udp, quicParams), được thêm vào mọi máy chủ của gói đăng ký JSON. Mask mà máy chủ không dùng sẽ làm hỏng kết nối. Để trống là tắt. Khởi động lại bảng điều khiển để áp dụng."
+"subJsonFinalMask" = "finalmask của gói đăng ký"
 "subClashRulesDesc" = "Quy tắc (mỗi dòng một quy tắc) hoặc YAML Clash gồm rules, proxy-groups, rule-providers, dns hoặc sniffer. Quy tắc đặt trước MATCH,PROXY. Để trống giữ mặc định. Khởi động lại bảng điều khiển để áp dụng."
 "subClashRules" = "Quy tắc định tuyến Clash"
 "subClashUserAgentRegex" = "Biểu thức User-Agent Clash/Mihomo"

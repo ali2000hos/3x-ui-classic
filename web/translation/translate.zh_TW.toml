@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "在 VPN 用戶端中隱藏查看和編輯伺服器配置的功能。（僅限 Happ）"
 "subClashLegacyPath" = "舊版 Clash 路徑"
 "subClashLegacyPathDesc" = "為舊版 Clash 用戶端提供設定檔的附加路徑（僅 VMess、Trojan 和 Shadowsocks）。留空則停用。需重新啟動面板。"
+"subJsonFinalMaskDesc" = "Xray finalmask 格式（tcp、udp、quicParams）的 JSON 物件，會加到 JSON 訂閱的每個伺服器。伺服器未同樣使用的偽裝會導致無法連線。留空關閉。重新啟動面板後生效。"
+"subJsonFinalMask" = "訂閱 finalmask"
 "subClashRulesDesc" = "規則（每行一條），或包含 rules、proxy-groups、rule-providers、dns、sniffer 的 Clash YAML。規則位於 MATCH,PROXY 之前。留空保持預設。重新啟動面板後生效。"
 "subClashRules" = "Clash 路由規則"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正規表示式"

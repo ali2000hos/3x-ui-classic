@@ -211,6 +211,16 @@
             </a-collapse>
         </a-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="6" header="FinalMask">
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subJsonFinalMask"}}</template>
+            <template #description>{{ i18n "pages.settings.subJsonFinalMaskDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subJsonFinalMask" :auto-size="{ minRows: 3, maxRows: 12 }"
+                    placeholder='{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","length":"100-200","delay":"10-20"}}]}'></a-textarea>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
     <a-collapse-panel key="5" header='{{ i18n "pages.settings.direct" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.direct"}}</template>

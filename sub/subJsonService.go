@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -25,6 +26,7 @@ type SubJsonService struct {
 	defaultOutbounds []json_util.RawMessage
 	fragmentOrNoises bool
 	mux              string
+	finalMask        map[string]any // added to every proxy, nil is off
 
 	inboundService service.InboundService
 	SubService     *SubService
@@ -84,6 +86,19 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 		mux:              mux,
 		SubService:       subService,
 	}
+}
+
+// setOptions applies the opt-in JSON features; empty or invalid values change nothing.
+func (s *SubJsonService) setOptions(options SubOptions) {
+	s.finalMask = jsonObject(options.JsonFinalMask)
+}
+
+func jsonObject(text string) map[string]any {
+	var object map[string]any
+	if json.Unmarshal([]byte(text), &object) != nil || len(object) == 0 {
+		return nil
+	}
+	return object
 }
 
 // GetJson generates a JSON subscription configuration for the given subscription ID and host.
@@ -262,6 +277,10 @@ func (s *SubJsonService) streamData(stream string) map[string]any {
 		streamSettings["realitySettings"] = s.realityData(streamSettings["realitySettings"].(map[string]any))
 	}
 	delete(streamSettings, "sockopt")
+
+	if s.finalMask != nil {
+		streamSettings["finalmask"] = mergeFinalMask(streamSettings["finalmask"], s.finalMask)
+	}
 
 	if s.fragmentOrNoises {
 		streamSettings["sockopt"] = json_util.RawMessage(`{"dialerProxy": "direct_out", "tcpKeepAliveIdle": 100}`)
@@ -504,6 +523,30 @@ func clientShape(outbound json_util.RawMessage) json_util.RawMessage {
 		return outbound
 	}
 	return result
+}
+
+// mergeFinalMask adds the subscription's masks after the inbound's own, which
+// keeps them on the outside of the wire format. The inbound's quicParams win.
+func mergeFinalMask(base any, extra map[string]any) map[string]any {
+	merged := map[string]any{}
+	own, _ := base.(map[string]any)
+	maps.Copy(merged, own)
+	for key, value := range extra {
+		switch key {
+		case "tcp", "udp":
+			masks, _ := merged[key].([]any)
+			if more, _ := value.([]any); len(more) > 0 {
+				merged[key] = append(slices.Clone(masks), more...)
+			}
+		case "quicParams":
+			if _, exists := merged[key]; !exists {
+				merged[key] = value
+			}
+		default:
+			merged[key] = value
+		}
+	}
+	return merged
 }
 
 type Outbound struct {

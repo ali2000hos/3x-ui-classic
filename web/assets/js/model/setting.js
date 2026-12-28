@@ -66,6 +66,7 @@ class AllSetting {
         this.subJsonNoises = "";
         this.subJsonMux = "";
         this.subJsonRules = "";
+        this.subJsonFinalMask = "";
         this.subClashRules = "";
 
         this.timeLocation = "Local";

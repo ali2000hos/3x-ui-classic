@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Menyembunyikan kemampuan untuk melihat dan mengedit konfigurasi server di klien VPN. (Hanya untuk Happ)"
 "subClashLegacyPath" = "Jalur Clash lama"
 "subClashLegacyPathDesc" = "Jalur tambahan berisi profil untuk aplikasi Clash lama (hanya VMess, Trojan, dan Shadowsocks). Kosongkan untuk menonaktifkan. Mulai ulang panel agar berlaku."
+"subJsonFinalMaskDesc" = "Objek JSON dalam format finalmask Xray (tcp, udp, quicParams), ditambahkan ke setiap server pada langganan JSON. Mask yang tidak dipakai server juga akan memutus koneksi. Kosong berarti nonaktif. Mulai ulang panel untuk menerapkan."
+"subJsonFinalMask" = "finalmask langganan"
 "subClashRulesDesc" = "Aturan (satu per baris) atau YAML Clash berisi rules, proxy-groups, rule-providers, dns, atau sniffer. Aturan ditempatkan sebelum MATCH,PROXY. Kosong berarti bawaan. Mulai ulang panel untuk menerapkan."
 "subClashRules" = "Aturan routing Clash"
 "subClashUserAgentRegex" = "Regex User-Agent Clash/Mihomo"
