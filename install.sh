@@ -987,6 +987,8 @@ configure_new_panel() {
 
     "${xui_folder}/x-ui" setting -username "${config_username}" -password "${config_password}" \
         -port "${config_port}" -webBasePath "${config_webBasePath}" > /dev/null || fail "Could not save the settings."
+    # nothing subscribes to a new panel yet, so its default paths can go
+    "${xui_folder}/x-ui" setting -randomSubPaths | grep -qx "Subscription paths set" || fail "Could not set the subscription paths."
     # the command reports a failure only in its text
     settings=$("${xui_folder}/x-ui" setting -show true)
     grep -qx "hasDefaultCredential: false" <<< "${settings}" && grep -qx "port: ${config_port}" <<< "${settings}" \

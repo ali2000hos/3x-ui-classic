@@ -461,7 +461,7 @@ func main() {
 	var show bool
 	var getCert bool
 	var resetTwoFactor bool
-	var rotateSecret, revokeToken bool
+	var rotateSecret, revokeToken, randomSubPaths bool
 	var newToken string
 	var tokenDays int
 	settingCmd.StringVar(&newToken, "newApiToken", "", "Create the API token, replacing the old one: read or full")
@@ -469,6 +469,7 @@ func main() {
 	settingCmd.BoolVar(&revokeToken, "revokeApiToken", false, "Remove the API token")
 	settingCmd.BoolVar(&rotateSecret, "rotateSessionSecret", false, "Replace the session cookie key; everyone signs in again after a restart")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
+	settingCmd.BoolVar(&randomSubPaths, "randomSubPaths", false, "Give the three subscription paths random names (new installs: existing links stop working)")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
 	settingCmd.IntVar(&port, "port", 0, "Set panel port number")
 	settingCmd.StringVar(&username, "username", "", "Set login username")
@@ -525,6 +526,14 @@ func main() {
 			if err = updateSetting(port, username, password, webBasePath, listenIP, resetTwoFactor); err != nil {
 				return
 			}
+		}
+		if randomSubPaths {
+			// the database is already open, as below
+			if err := (&service.SettingService{}).RandomizeSubPaths(); err != nil {
+				fmt.Println("Failed to set the subscription paths:", err)
+				return
+			}
+			fmt.Println("Subscription paths set")
 		}
 		if rotateSecret {
 			// the database is already open: updateSetting or resetSetting above did it

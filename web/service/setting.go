@@ -619,6 +619,16 @@ func (s *SettingService) GetSubPort() (int, error) {
 	return s.getInt("subPort")
 }
 
+// RandomizeSubPaths replaces the guessable default paths of a new install.
+func (s *SettingService) RandomizeSubPaths() error {
+	for _, key := range []string{"subPath", "subJsonPath", "subClashPath"} {
+		if err := s.setString(key, "/"+random.Seq(18)+"/"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *SettingService) GetSubPath() (string, error) {
 	return s.getString("subPath")
 }
