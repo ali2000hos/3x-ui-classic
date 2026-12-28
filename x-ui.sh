@@ -1003,8 +1003,8 @@ toggle_ping() {
 update_all_geofiles() {
     local failed=
     update_geofiles "main" || failed=1
-    update_geofiles "IR" || failed=1
-    update_geofiles "RU" || failed=1
+    update_geofiles "IR" installed || failed=1
+    update_geofiles "RU" installed || failed=1
     [[ -z "${failed}" ]]
 }
 
@@ -1018,6 +1018,7 @@ update_geofiles() {
         "IR")
             dat_files=(geoip_IR geosite_IR)
             dat_source="chocolate4u/Iran-v2ray-rules"
+            [[ "${XUI_IR_GEO_SOURCE,,}" == "fdeghy" ]] && dat_source="FDeghy/Iran-v2ray-rules"
             ;;
         "RU")
             dat_files=(geoip_RU geosite_RU)
@@ -1025,9 +1026,10 @@ update_geofiles() {
             ;;
     esac
     for dat in "${dat_files[@]}"; do
+        [[ "$2" == installed && ! -f "${xui_folder}/bin/${dat}.dat" ]] && continue
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
-        curl -fLRo ${xui_folder}/bin/${dat}.dat -z ${xui_folder}/bin/${dat}.dat \
+        curl --connect-timeout 10 --max-time 120 -fLRo ${xui_folder}/bin/${dat}.dat -z ${xui_folder}/bin/${dat}.dat \
             https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat || failed=1
     done
     [[ -z "${failed}" ]]
@@ -1035,7 +1037,7 @@ update_geofiles() {
 
 update_geo() {
     echo -e "${green}\t1.${plain} Loyalsoldier (geoip.dat, geosite.dat)"
-    echo -e "${green}\t2.${plain} chocolate4u (geoip_IR.dat, geosite_IR.dat)"
+    echo -e "${green}\t2.${plain} Iran (geoip_IR.dat, geosite_IR.dat)"
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
     echo -e "${green}\t4.${plain} All"
     echo -e "${green}\t0.${plain} Back to Main Menu"
@@ -1053,8 +1055,8 @@ update_geo() {
             ;;
         2)
             update_geofiles "IR" \
-                && echo -e "${green}chocolate4u datasets have been updated successfully!${plain}" \
-                || echo -e "${red}chocolate4u datasets could not be downloaded.${plain}"
+                && echo -e "${green}Iran datasets have been updated successfully!${plain}" \
+                || echo -e "${red}Iran datasets could not be downloaded.${plain}"
             restart
             ;;
         3)

@@ -2,6 +2,7 @@ package job
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
@@ -37,6 +39,7 @@ type IPWithTimestamp struct {
 // statistics, and from the access log when the core does not give them.
 type CheckClientIpJob struct {
 	lastClear     int64
+	monitorOnly   bool // retain observed addresses when no active jail is available
 	disAllowedIps []string
 	xrayService   service.XrayService
 	banned        map[string]int64 // email and address -> the connection time it was banned for
@@ -83,16 +86,14 @@ func (j *CheckClientIpJob) Run() {
 	f2bInstalled := iplimitActive && j.checkFail2BanInstalled()
 	enforce := iplimitActive && (runtime.GOOS == "windows" || f2bInstalled)
 	if iplimitActive && !enforce {
-		logger.Warning("[LimitIP] Fail2Ban is not installed, Please install Fail2Ban from the x-ui bash menu.")
+		logger.Warning("[LimitIP] 3x-ipl jail unavailable; configured limits are preserved, monitoring only.")
 	}
 
 	// without any limit the core's live connections are still recorded, for the IP list
-	fromCore := false
-	if enforce || !iplimitActive {
-		fromCore = j.processOnline()
-	}
+	j.monitorOnly = !enforce
+	fromCore := j.processOnline()
 	isAccessLogAvailable := j.checkAccessLogAvailable(enforce && !fromCore)
-	if isAccessLogAvailable && enforce && !fromCore {
+	if isAccessLogAvailable && !fromCore {
 		shouldClearAccessLog = j.processLogFile()
 	}
 
@@ -107,6 +108,7 @@ func (j *CheckClientIpJob) processOnline() bool {
 	observed, err := j.xrayService.OnlineClientIPs()
 	// MTProto clients connect to their sidecar, which reports their addresses
 	merged := mtproto.Default.ClientIPs()
+	maps.Copy(merged, amneziawgkern.GetCollector().ClientIPs())
 	maps.Copy(merged, observed) // emails are unique across inbounds
 	j.processObserved(merged, true)
 	if err != nil {
@@ -117,21 +119,36 @@ func (j *CheckClientIpJob) processOnline() bool {
 
 func (j *CheckClientIpJob) clearAccessLog() {
 	logAccessP, err := os.OpenFile(xray.GetAccessPersistentLogPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	j.checkError(err)
+	if err != nil {
+		j.checkError(err)
+		return
+	}
 	defer logAccessP.Close()
 
 	accessLogPath, err := xray.GetAccessLogPath()
-	j.checkError(err)
+	if err != nil {
+		j.checkError(err)
+		return
+	}
 
 	file, err := os.Open(accessLogPath)
-	j.checkError(err)
+	if err != nil {
+		j.checkError(err)
+		return
+	}
 	defer file.Close()
 
 	_, err = io.Copy(logAccessP, file)
-	j.checkError(err)
+	if err != nil {
+		j.checkError(err)
+		return
+	}
 
 	err = os.Truncate(accessLogPath, 0)
-	j.checkError(err)
+	if err != nil {
+		j.checkError(err)
+		return
+	}
 
 	j.lastClear = time.Now().Unix()
 }
@@ -151,7 +168,11 @@ func (j *CheckClientIpJob) processLogFile() bool {
 	timestampRegex := regexp.MustCompile(`^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})`)
 
 	accessLogPath, _ := xray.GetAccessLogPath()
-	file, _ := os.Open(accessLogPath)
+	file, err := os.Open(accessLogPath)
+	if err != nil {
+		j.checkError(err)
+		return false
+	}
 	defer file.Close()
 
 	// Track IPs with their last seen timestamp
@@ -266,7 +287,7 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 		logger.Warning("[LimitIP] could not read the allowlist:", err)
 	}
 	j.allowlist, _ = entity.ParseIPList(raw) // validated on save
-	if live {
+	if live && !j.monitorOnly {
 		observed = j.withoutBanned(observed)
 	}
 
@@ -436,9 +457,9 @@ func partitionLiveIps(ipMap map[string]int64, observedThisScan map[string]bool) 
 }
 
 func (j *CheckClientIpJob) checkFail2BanInstalled() bool {
-	cmd := "fail2ban-client"
-	args := []string{"-h"}
-	err := exec.Command(cmd, args...).Run()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	err := exec.CommandContext(ctx, "fail2ban-client", "status", "3x-ipl").Run()
 	return err == nil
 }
 
@@ -468,7 +489,7 @@ func (j *CheckClientIpJob) checkError(e error) {
 // the ones over the limit.
 func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.InboundClientIps, owner ipOwner, newIpsWithTime []IPWithTimestamp, live bool) ([]IPWithTimestamp, error) {
 	limitIp := owner.client.LimitIP
-	if limitIp <= 0 || !owner.inbound.Enable {
+	if j.monitorOnly || limitIp <= 0 || !owner.inbound.Enable {
 		// No limit or inbound disabled, just update and return
 		return nil, saveClientIps(tx, row, newIpsWithTime)
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"maps"
 	"slices"
 	"sort"
@@ -2355,7 +2356,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 			logger.Warning("disableInvalidClients update inbound settings:", err)
 		}
 		for _, inbound := range inbounds {
-			needRestart = needRestart || s.needsLock(tx, inbound.Id)
+			needRestart = needRestart || inbound.Protocol == model.AmneziaWG || s.needsLock(tx, inbound.Id)
 		}
 	}
 
@@ -3839,10 +3840,11 @@ func (s *InboundService) MigrateDB() {
 }
 
 func (s *InboundService) GetOnlineClients() []string {
+	var online []string
 	if p := currentCore(); p != nil {
-		return p.GetOnlineClients()
+		online = slices.Clone(p.GetOnlineClients())
 	}
-	return nil
+	return append(online, amneziawgkern.GetCollector().OnlineEmails(time.Now())...)
 }
 
 func (s *InboundService) GetClientsLastOnline() (map[string]int64, error) {

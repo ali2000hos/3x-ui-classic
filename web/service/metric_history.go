@@ -88,9 +88,18 @@ func (s *ServerService) AppendStatusSample(t time.Time, status *Status) {
 		}
 		return float64(current) / float64(total) * 100
 	}
-	s.addSample("cpu", t, status.Cpu)
+	if s.metricScope != status.ResourceScope {
+		delete(s.history, "cpu")
+		delete(s.history, "swap")
+		s.metricScope = status.ResourceScope
+	}
+	if !slices.Contains(status.UnavailableMetrics, "cpu") {
+		s.addSample("cpu", t, status.Cpu)
+	}
 	s.addSample("mem", t, percent(status.Mem.Current, status.Mem.Total))
-	s.addSample("swap", t, percent(status.Swap.Current, status.Swap.Total))
+	if !slices.Contains(status.UnavailableMetrics, "swap") {
+		s.addSample("swap", t, percent(status.Swap.Current, status.Swap.Total))
+	}
 	s.addSample("netUp", t, float64(status.NetIO.Up))
 	s.addSample("netDown", t, float64(status.NetIO.Down))
 	s.addSample("tcp", t, float64(status.TcpCount))

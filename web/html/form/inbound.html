@@ -166,6 +166,11 @@
         </a-collapse-panel>
     </a-collapse>
     <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+        <a-form-item label="AmneziaWG kernel (Linux)">
+            <a-switch v-model="inbound.settings.server.kernelMode"></a-switch>
+            <div v-if="inbound.settings.server.kernelMode">Direct IPv4 NAT, outside Xray routing. Requires the kernel module, awg, ip, nft and network administration privileges. Enables IPv4 forwarding.</div>
+        </a-form-item>
+        <a-form-item v-if="inbound.settings.server.kernelMode" label="Egress interface"><a-input placeholder="Auto" v-model.trim="inbound.settings.server.externalInterface"></a-input></a-form-item>
         <a-form-item label="IPv4 / CIDR">
             <a-input v-model.trim="inbound.settings.server.subnetIp" style="width: 60%"></a-input>
             / <a-input-number v-model.number="inbound.settings.server.subnetCidr" :min="1" :max="30"></a-input-number>

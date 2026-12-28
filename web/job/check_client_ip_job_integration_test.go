@@ -300,3 +300,26 @@ func TestAllowlistedIpIsNotCounted(t *testing.T) {
 		t.Error("the allowed address must still be listed")
 	}
 }
+
+func TestMonitorWithoutActiveJail(t *testing.T) {
+	setupIntegrationDB(t)
+	const email = "test-user"
+	seedInboundWithClient(t, "in", email, 1)
+	seedClientIps(t, email, nil)
+	j := &CheckClientIpJob{monitorOnly: true}
+	ips := map[string]map[string]int64{email: {"192.0.2.1": time.Now().Unix(), "192.0.2.2": time.Now().Unix()}}
+	if j.processObserved(ips, true) || len(j.disAllowedIps) > 0 {
+		t.Fatal("banned despite missing jail")
+	}
+	var row model.InboundClientIps
+	if err := database.GetDB().Where("client_email = ?", email).First(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	var saved []IPWithTimestamp
+	if err := json.Unmarshal([]byte(row.Ips), &saved); err != nil || len(saved) != 2 {
+		t.Fatal("missing observed addresses", row.Ips)
+	}
+	if !j.hasLimitIp() {
+		t.Fatal("lost configured limit")
+	}
+}
