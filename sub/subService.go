@@ -577,7 +577,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	}
 
 	// No external proxy configured — fall back to the request host.
-	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.address, inbound.Port))
+	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.resolveInboundAddress(inbound), inbound.Port))
 	url, _ := url.Parse(link)
 	q := url.Query()
 	for k, v := range params {

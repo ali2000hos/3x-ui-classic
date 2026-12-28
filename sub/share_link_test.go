@@ -25,4 +25,10 @@ func TestClientShareLinks(t *testing.T) {
 	if links := clientShareLinks(vmess, "a", "host"); len(links) != 1 || links[0].Remark != "v-a" {
 		t.Fatalf("%+v", links)
 	}
+
+	hy := &model.Inbound{Remark: "h", Protocol: model.Hysteria, Port: 443, Listen: "203.0.113.7",
+		Settings: `{"version":2,"clients":[{"auth":"au","email":"a"}]}`, StreamSettings: `{"network":"hysteria","security":"tls","tlsSettings":{}}`}
+	if links := clientShareLinks(hy, "a", "host"); len(links) != 1 || !strings.Contains(links[0].Link, "@203.0.113.7:443") {
+		t.Fatalf("%+v", links)
+	}
 }
