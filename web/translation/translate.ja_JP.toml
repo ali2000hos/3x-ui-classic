@@ -607,6 +607,9 @@
 "statsOutboundDownlinkDesc" = "すべてのアウトバウンドプロキシのダウンストリームトラフィックの統計収集を有効にします。"
 
 [pages.xray.rules]
+"disable" = "無効にする"
+"enable" = "有効にする"
+"export" = "ルールをエクスポート"
 "first" = "最初"
 "last" = "最後"
 "up" = "上へ"

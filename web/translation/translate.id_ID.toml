@@ -607,6 +607,9 @@
 "statsOutboundDownlinkDesc" = "Mengaktifkan pengumpulan statistik untuk lalu lintas unduh dari semua proxy keluar."
 
 [pages.xray.rules]
+"disable" = "Nonaktifkan"
+"enable" = "Aktifkan"
+"export" = "Ekspor aturan"
 "first" = "Pertama"
 "last" = "Terakhir"
 "up" = "Naik"

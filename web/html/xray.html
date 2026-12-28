@@ -792,6 +792,7 @@
           this.templateSettings.routing.rules.forEach(
             (routingRule) => {
               if (
+                routingRule.enabled !== false &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -828,6 +829,7 @@
           newTemplateSettings.routing.rules.forEach(
             (routingRule) => {
               if (
+                routingRule.enabled !== false &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -1404,6 +1406,7 @@
           confirm: (rule) => {
             ruleModal.loading();
             if (JSON.stringify(rule).length > 3) {
+              if (this.templateSettings.routing.rules[index].enabled === false) rule.enabled = false;
               this.templateSettings.routing.rules[index] = rule;
               this.routingRuleSettings = JSON.stringify(this.templateSettings.routing.rules);
             }
@@ -1411,6 +1414,27 @@
           },
           isEdit: true
         });
+      },
+      // the api rule, the loopbacks and whatever carries the reverse tunnel stay on:
+      // without its rule, tunnel traffic would leave by the default outbound
+      canDisableRule(index) {
+        const t = this.templateSettings;
+        const rule = t.routing.rules[index];
+        const inbounds = [].concat(rule.inboundTag || []);
+        const bridges = t.outbounds.map(o => o.settings?.reverse?.tag).filter(tag => tag);
+        return rule.outboundTag !== 'api' && !this.clientReverseTags.includes(rule.outboundTag) &&
+          !inbounds.some(tag => bridges.includes(tag) || BalancerLoopback.target(tag));
+      },
+      toggleRule(index) {
+        const template = this.templateSettings;
+        const rule = template.routing.rules[index];
+        if (rule.enabled === false) delete rule.enabled;
+        else rule.enabled = false;
+        this.templateSettings = template;
+      },
+      exportRules() {
+        txtModal.show('{{ i18n "pages.xray.rules.export" }}',
+          JSON.stringify(this.templateSettings.routing.rules, null, 2), 'routing-rules.json', true);
       },
       replaceRule(old_index, new_index) {
         rules = this.templateSettings.routing.rules;
@@ -2364,6 +2388,7 @@
      a routing criterion (Source / Network / Destination / Inbound) and
      shows its values as labelled pills. */
   .xray-page .routing-modern { width: 100%; }
+  .xray-page .routing-table tr.routing-rule-off > td { opacity: 0.45; }
   .xray-page .routing-table .ant-table {
     background: transparent;
     border-radius: 14px;

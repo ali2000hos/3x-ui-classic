@@ -185,6 +185,27 @@ func closeDeadBalancers(config *xray.Config, portals []string) {
 	}
 }
 
+// dropDisabledRules leaves out the rules switched off in the panel. The core has no such
+// flag and would apply them.
+func dropDisabledRules(config *xray.Config) {
+	var routing map[string]json.RawMessage
+	var rules []json.RawMessage
+	if json.Unmarshal(config.RouterConfig, &routing) != nil || json.Unmarshal(routing["rules"], &rules) != nil {
+		return
+	}
+	enabled := slices.DeleteFunc(slices.Clone(rules), func(raw json.RawMessage) bool {
+		var rule map[string]any
+		return json.Unmarshal(raw, &rule) == nil && rule["enabled"] == false
+	})
+	if len(enabled) == len(rules) {
+		return
+	}
+	routing["rules"], _ = json.Marshal(enabled)
+	if raw, err := json.Marshal(routing); err == nil {
+		config.RouterConfig = raw
+	}
+}
+
 // confineLogPaths keeps the core, which runs as root, from writing anywhere an admin
 // types: log files always go to the log folder.
 func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
@@ -224,6 +245,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		return nil, err
 	}
 
+	dropDisabledRules(xrayConfig)
 	dropLegacyReverse(xrayConfig)
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
 

@@ -607,6 +607,9 @@
 "statsOutboundDownlinkDesc" = "Enables the statistics collection for downstream traffic of all outbound proxies."
 
 [pages.xray.rules]
+"disable" = "Disable"
+"enable" = "Enable"
+"export" = "Export rules"
 "first" = "First"
 "last" = "Last"
 "up" = "Up"

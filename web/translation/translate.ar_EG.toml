@@ -607,6 +607,9 @@
 "statsOutboundDownlinkDesc" = "تفعيل جمع الإحصائيات لترافيك التنزيل لكل بروكسي من المخرجات."
 
 [pages.xray.rules]
+"disable" = "تعطيل"
+"enable" = "تفعيل"
+"export" = "تصدير القواعد"
 "first" = "أول"
 "last" = "آخر"
 "up" = "فوق"

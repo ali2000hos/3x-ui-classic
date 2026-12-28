@@ -607,6 +607,9 @@
 "statsOutboundDownlinkDesc" = "Kích hoạt thu thập thống kê cho lưu lượng tải xuống của tất cả các proxy đầu ra."
 
 [pages.xray.rules]
+"disable" = "Tắt"
+"enable" = "Bật"
+"export" = "Xuất quy tắc"
 "first" = "Đầu tiên"
 "last" = "Cuối cùng"
 "up" = "Lên"

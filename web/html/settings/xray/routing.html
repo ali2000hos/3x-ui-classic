@@ -1,7 +1,10 @@
 {{define "settings/xray/routing"}}
 <a-space direction="vertical" size="middle" class="routing-modern">
-    <a-button type="primary" icon="plus" @click="addRule">{{ i18n
-        "pages.xray.rules.add" }}</a-button>
+    <a-space>
+        <a-button type="primary" icon="plus" @click="addRule">{{ i18n
+            "pages.xray.rules.add" }}</a-button>
+        <a-button icon="export" @click="exportRules">{{ i18n "pages.xray.rules.export" }}</a-button>
+    </a-space>
     <a-table-sortable :columns="isMobile ? rulesMobileColumns : rulesColumns"
         :row-key="r => r.key"
         :data-source="routingRuleData"
@@ -9,6 +12,7 @@
         :pagination="false"
         :indent-size="0"
         class="routing-table"
+        :row-class-name="r => r.enabled === false ? 'routing-rule-off' : ''"
         v-on:onSort="replaceRule">
         <template slot="action" slot-scope="text, rule, index">
             <div class="routing-action-cell">
@@ -23,6 +27,11 @@
                         <a-menu-item @click="editRule(index)">
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-if="canDisableRule(index)" @click="toggleRule(index)">
+                            <a-icon :type="rule.enabled === false ? 'play-circle' : 'pause-circle'"></a-icon>
+                            <span v-if="rule.enabled === false">{{ i18n "pages.xray.rules.enable" }}</span>
+                            <span v-else>{{ i18n "pages.xray.rules.disable" }}</span>
                         </a-menu-item>
                         <a-menu-item @click="deleteRule(index)">
                             <span :style="{ color: '#FF4D4F' }">
