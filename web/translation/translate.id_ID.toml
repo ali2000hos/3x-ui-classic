@@ -530,6 +530,8 @@
 "subJsonUserAgentRegexDesc" = "Ekspresi reguler Go RE2 yang dicocokkan dengan User-Agent klien untuk memilih format Xray JSON secara otomatis pada URL langganan standar. Kosong secara bawaan, sehingga deteksi otomatis tetap nonaktif hingga Anda menetapkan pola untuk klien yang ingin dilayani. Klien lain tetap menerima respons mentah/Base64. Mulai ulang panel setelah mengubahnya."
 "subInfoNode" = "Info pemakaian sebagai konfigurasi terpisah"
 "subInfoNodeDesc" = "Tampilkan sisa kuota dan waktu sebagai konfigurasi semu di atas daftar, bukan di setiap nama. Mulai ulang panel."
+"subExpireInclusive" = "Tampilkan kedaluwarsa akhir bulan"
+"subExpireInclusiveDesc" = "Langganan yang berakhir pukul 00:00 tanggal 1 dilaporkan ke aplikasi satu detik lebih awal sehingga tampil hari terakhir bulan. Waktu kedaluwarsa asli tidak berubah. Mulai ulang panel untuk menerapkan."
 "subIncyEnableRouting" = "Aktifkan perutean"
 "subIncyEnableRoutingDesc" = "Menyuntikkan profil perutean ke dalam body langganan untuk klien Incy. (Hanya untuk Incy)"
 "subIncyRoutingRules" = "Aturan routing"

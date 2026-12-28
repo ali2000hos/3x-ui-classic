@@ -96,6 +96,14 @@
                 <a-switch v-model="allSetting.subInfoNode"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subExpireInclusive"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subExpireInclusiveDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subExpireInclusive"></a-switch>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.basicTemplate"}}</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subTitle"}}</template>

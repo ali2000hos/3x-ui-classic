@@ -192,6 +192,13 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	var options SubOptions
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
 	options.InfoNode, _ = s.settingService.GetSubInfoNode()
+	if on, _ := s.settingService.GetSubExpireInclusive(); on {
+		zone, err := s.settingService.GetTimeLocation()
+		if err != nil {
+			return nil, err
+		}
+		options.MonthEndZone = zone
+	}
 	options.ClashLegacyPath, _ = s.settingService.GetSubClashLegacyPath()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {

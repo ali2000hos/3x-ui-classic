@@ -530,6 +530,8 @@
 "subJsonUserAgentRegexDesc" = "Standart abonelik URL'sinde Xray JSON biçimini otomatik seçmek için istemcinin User-Agent değeriyle eşleştirilen Go RE2 düzenli ifadesi. Varsayılan olarak boştur; bu nedenle hizmet vermek istediğiniz istemciler için bir desen belirleyene kadar otomatik algılama kapalı kalır. Diğer istemciler ham/Base64 yanıtını almaya devam eder. Değişiklikten sonra paneli yeniden başlatın."
 "subInfoNode" = "Kullanım bilgisi ayrı yapılandırmada"
 "subInfoNodeDesc" = "Kalan trafik ve süre her adda değil, listenin başındaki göstermelik bir yapılandırmada gösterilir. Paneli yeniden başlatın."
+"subExpireInclusive" = "Ay sonu bitiş tarihini göster"
+"subExpireInclusiveDesc" = "Ayın 1’inde 00:00’da biten abonelik uygulamalara bir saniye erken bildirilir, böylece ayın son günü görünür. Gerçek bitiş zamanı değişmez. Uygulamak için paneli yeniden başlatın."
 "subIncyEnableRouting" = "Yönlendirmeyi etkinleştir"
 "subIncyEnableRoutingDesc" = "Incy istemcisi için abonelik gövdesine bir yönlendirme profili ekleyin. (Yalnızca Incy için)"
 "subIncyRoutingRules" = "Yönlendirme kuralları"

@@ -530,6 +530,8 @@
 "subJsonUserAgentRegexDesc" = "用於與用戶端 User-Agent 進行比對，以便在標準訂閱 URL 上自動選擇 Xray JSON 格式的 Go RE2 正規表示式。預設留空，因此在為要服務的用戶端設定規則之前，自動辨識會保持關閉。其他用戶端繼續取得原始/Base64 回應。變更後請重新啟動面板。"
 "subInfoNode" = "以獨立節點顯示用量"
 "subInfoNodeDesc" = "剩餘流量與時間顯示在清單頂端的佔位節點中，而不是每個節點名稱裡。需重新啟動面板。"
+"subExpireInclusive" = "顯示月底到期日期"
+"subExpireInclusiveDesc" = "在每月 1 日 00:00 到期的訂閱會提前一秒告知用戶端應用，使其顯示當月最後一天。實際到期時間不變。重新啟動面板後生效。"
 "subIncyEnableRouting" = "啟用路由"
 "subIncyEnableRoutingDesc" = "為 Incy 用戶端將路由設定檔注入訂閱內容中。（僅限 Incy）"
 "subIncyRoutingRules" = "路由規則"

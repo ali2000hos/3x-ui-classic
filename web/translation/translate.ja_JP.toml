@@ -530,6 +530,8 @@
 "subJsonUserAgentRegexDesc" = "標準サブスクリプション URL で Xray JSON 形式を自動選択するため、クライアントの User-Agent と照合する Go RE2 正規表現です。既定では空欄のため、対象とするクライアント向けのパターンを設定するまで自動判別は無効のままです。その他のクライアントには従来の raw/Base64 応答を返します。変更後にパネルを再起動してください。"
 "subInfoNode" = "使用量を別の設定として表示"
 "subInfoNodeDesc" = "残りの通信量と期間を各設定名ではなく、一覧の先頭のダミー設定に表示します。パネルの再起動が必要です。"
+"subExpireInclusive" = "月末の有効期限を表示"
+"subExpireInclusiveDesc" = "毎月1日の00:00に期限切れとなるサブスクリプションは、アプリには1秒早く通知され、月末日が表示されます。実際の期限は変わりません。適用するにはパネルを再起動してください。"
 "subIncyEnableRouting" = "ルーティングを有効化"
 "subIncyEnableRoutingDesc" = "Incyクライアント用に、サブスクリプション本文へルーティングプロファイルを挿入します。(Incyのみ)"
 "subIncyRoutingRules" = "ルーティングルール"

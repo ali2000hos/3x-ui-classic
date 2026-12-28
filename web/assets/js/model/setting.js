@@ -55,6 +55,7 @@ class AllSetting {
         this.subEncrypt = true;
         this.subShowInfo = true;
         this.subInfoNode = false;
+        this.subExpireInclusive = false;
         this.subHideSettings = false;
         this.subURI = "";
         this.subJsonURI = "";
