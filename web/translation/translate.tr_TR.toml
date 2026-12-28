@@ -716,6 +716,9 @@
 "balancerDesc" = "Dengeleyici Etiketi ve Giden Etiketi aynı anda kullanılamaz. Aynı anda kullanıldığında yalnızca giden etiketi çalışır."
 
 [pages.xray.wireguard]
+"changeIp" = "IP değiştir"
+"changeIpEvery" = "Otomatik değiştirme aralığı (gün, 0 = kapalı):"
+"changeIpDesc" = "Yeni bir WARP cihazı kaydeder, WARP+ lisansını korur, kayıtlı \"warp\" çıkışını günceller ve Xray'i yeniden başlatır. Adresin değişmesi olasıdır, garanti değildir. Başka değişiklik kaydetmeden önce sayfayı yenileyin."
 "secretKey" = "Gizli Anahtar"
 "publicKey" = "Genel Anahtar"
 "allowedIPs" = "İzin Verilen IP'ler"

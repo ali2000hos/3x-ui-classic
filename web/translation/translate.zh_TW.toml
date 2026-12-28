@@ -716,6 +716,9 @@
 "balancerDesc" = "無法同時使用 balancerTag 和 outboundTag。如果同時使用，則只有 outboundTag 會生效。"
 
 [pages.xray.wireguard]
+"changeIp" = "更換 IP"
+"changeIpEvery" = "自動更換週期（天，0 = 關閉）："
+"changeIpDesc" = "註冊新的 WARP 裝置，保留 WARP+ 授權，更新已儲存的 \"warp\" 出站並重啟 Xray。位址很可能改變，但不保證。儲存其他變更前請先重新整理頁面。"
 "secretKey" = "金鑰"
 "publicKey" = "公鑰"
 "allowedIPs" = "允許的 IP"

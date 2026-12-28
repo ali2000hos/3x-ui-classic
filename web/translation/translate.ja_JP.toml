@@ -716,6 +716,9 @@
 "balancerDesc" = "balancerTagとoutboundTagは同時に使用できません。同時に使用された場合、outboundTagのみが有効になります。"
 
 [pages.xray.wireguard]
+"changeIp" = "IP を変更"
+"changeIpEvery" = "自動変更の間隔（日、0 = 無効）:"
+"changeIpDesc" = "新しい WARP デバイスを登録し、WARP+ ライセンスを引き継ぎ、保存済みの \"warp\" アウトバウンドを更新して Xray を再起動します。アドレスが変わる保証はありません。他の変更を保存する前にページを再読み込みしてください。"
 "secretKey" = "シークレットキー"
 "publicKey" = "公開鍵"
 "allowedIPs" = "許可されたIP"

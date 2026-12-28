@@ -193,6 +193,24 @@ func (a *XraySettingController) warp(c *gin.Context) {
 	case "license":
 		license := c.PostForm("license")
 		resp, err = a.WarpService.SetWarpLicense(license)
+	case "rotate":
+		var changed bool
+		if changed, err = a.WarpService.ChangeIP(); changed {
+			a.XrayService.SetToNeedRestart()
+		}
+	case "schedule":
+		// without "days" it only reads the schedule
+		if value, set := c.GetPostForm("days"); set {
+			var days int
+			if days, err = strconv.Atoi(value); err == nil {
+				err = a.WarpService.SetRotateDays(days)
+			}
+		}
+		if err == nil {
+			var days int
+			days, err = a.WarpService.RotateDays()
+			resp = strconv.Itoa(days)
+		}
 	}
 
 	jsonObj(c, resp, err)

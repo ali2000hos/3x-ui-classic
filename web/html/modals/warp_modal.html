@@ -24,6 +24,15 @@
             </tr>
         </table>
         <a-button @click="delConfig" :loading="warpModal.confirmLoading" type="danger">{{ i18n "delete" }}</a-button>
+        <!-- the server edits the saved template, so unsaved edits would be lost -->
+        <a-button icon="swap" @click="changeIp" :loading="warpModal.confirmLoading" :disabled="hasUnsaved">
+            {{ i18n "pages.xray.wireguard.changeIp" }}</a-button>
+        <div :style="{ margin: '10px 0' }">
+            {{ i18n "pages.xray.wireguard.changeIpEvery" }}
+            <a-input-number :min="0" :max="365" :precision="0" v-model="warpModal.days"></a-input-number>
+            <a-button size="small" @click="saveSchedule">{{ i18n "save" }}</a-button>
+            <div :style="{ opacity: 0.7 }">{{ i18n "pages.xray.wireguard.changeIpDesc" }}</div>
+        </div>
         <a-divider :style="{ margin: '0' }">{{ i18n "pages.xray.outbound.settings" }}</a-divider>
         <a-collapse :style="{ margin: '10px 0' }">
             <a-collapse-panel header='WARP/WARP+ License Key'>
@@ -100,10 +109,14 @@
         warpData: null,
         warpConfig: null,
         warpOutbound: null,
+        days: 0,
         show() {
             this.visible = true;
             this.warpConfig = null;
             this.getData();
+            HttpUtil.post('/panel/xray/warp/schedule').then(msg => {
+                if (msg.success) this.days = Number(msg.obj);
+            });
         },
         close() {
             this.visible = false;
@@ -198,6 +211,19 @@
                 }
                 warpModal.loading(false);
             },
+            async changeIp() {
+                warpModal.loading(true);
+                const msg = await HttpUtil.post('/panel/xray/warp/rotate');
+                if (msg.success) {
+                    await app.getXraySetting();
+                    warpModal.warpConfig = null;
+                    await warpModal.getData();
+                }
+                warpModal.loading(false);
+            },
+            async saveSchedule() {
+                await HttpUtil.post('/panel/xray/warp/schedule', { days: warpModal.days || 0 });
+            },
             async getConfig() {
                 warpModal.loading(true);
                 const msg = await HttpUtil.post('/panel/xray/warp/config');
@@ -236,6 +262,7 @@
             }
         },
         computed: {
+            hasUnsaved: () => app.oldXraySetting !== app.xraySetting,
             warpOutboundIndex: {
                 get: function() {
                     return app.templateSettings ? app.templateSettings.outbounds.findIndex((o) => o.tag ==
