@@ -167,6 +167,9 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
 	var newJsonArray []json_util.RawMessage
 	stream := s.streamData(inbound.StreamSettings)
+	if reality, ok := stream["realitySettings"].(map[string]any); ok && reality["spiderX"] == nil {
+		reality["spiderX"] = clientSpiderX(client.Email + "/" + client.SubID)
+	}
 
 	externalProxies, ok := stream["externalProxy"].([]any)
 	if !ok || len(externalProxies) == 0 {
@@ -290,7 +293,6 @@ func (s *SubJsonService) realityData(rData map[string]any) map[string]any {
 	rltyData["mldsa65Verify"] = rltyClientSettings["mldsa65Verify"]
 
 	// Set random data
-	rltyData["spiderX"] = "/" + random.Seq(15)
 	if spx, ok := rltyClientSettings["spiderX"].(string); ok && spx != "" && spx != "/" {
 		rltyData["spiderX"] = spx
 	}

@@ -1,7 +1,9 @@
 package sub
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"maps"
 	"net"
@@ -261,7 +263,7 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 			params["flow"] = clients[clientIndex].Flow
 		}
 	case "reality":
-		applyShareRealityParams(stream, params)
+		applyShareRealityParams(stream, params, email+"/"+clients[clientIndex].SubID)
 		if streamNetwork == "tcp" && len(clients[clientIndex].Flow) > 0 {
 			params["flow"] = clients[clientIndex].Flow
 		}
@@ -312,7 +314,7 @@ func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string 
 	case "tls":
 		applyShareTLSParams(stream, params)
 	case "reality":
-		applyShareRealityParams(stream, params)
+		applyShareRealityParams(stream, params, email+"/"+clients[clientIndex].SubID)
 		if streamNetwork == "tcp" && len(clients[clientIndex].Flow) > 0 {
 			params["flow"] = clients[clientIndex].Flow
 		}
@@ -698,7 +700,13 @@ func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
 	}
 }
 
-func applyShareRealityParams(stream map[string]any, params map[string]string) {
+// clientSpiderX is a path of the client's own that stays the same on every fetch.
+func clientSpiderX(client string) string {
+	sum := sha256.Sum256([]byte("spiderX/" + client))
+	return "/" + hex.EncodeToString(sum[:8])
+}
+
+func applyShareRealityParams(stream map[string]any, params map[string]string, client string) {
 	params["security"] = "reality"
 	realitySetting, _ := stream["realitySettings"].(map[string]any)
 	realitySettings, _ := searchKey(realitySetting, "settings")
@@ -724,7 +732,7 @@ func applyShareRealityParams(stream map[string]any, params map[string]string) {
 				params["pqv"] = pqv
 			}
 		}
-		params["spx"] = "/" + random.Seq(15)
+		params["spx"] = clientSpiderX(client)
 		// a path the admin typed wins; "/" is the untouched form default
 		if value, ok := searchKey(realitySettings, "spiderX"); ok {
 			if spx, ok := value.(string); ok && spx != "" && spx != "/" {

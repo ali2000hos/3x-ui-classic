@@ -29,9 +29,15 @@ func TestSpiderX(t *testing.T) {
 			t.Fatal(err)
 		}
 		params := map[string]string{}
-		applyShareRealityParams(stream, params)
+		applyShareRealityParams(stream, params, "a@b")
 		if keep && params["spx"] != typed || !keep && len(params["spx"]) < 2 {
 			t.Errorf("spiderX %q gave %q", typed, params["spx"])
 		}
+	}
+}
+
+func TestClientSpiderXIsStable(t *testing.T) {
+	if clientSpiderX("a@b/s") != clientSpiderX("a@b/s") || clientSpiderX("a@b/s") == clientSpiderX("c@d/s") {
+		t.Error("spiderX must be the client's own and the same on every fetch")
 	}
 }
