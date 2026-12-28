@@ -82,6 +82,12 @@ class AllSetting {
         this.tgCpu = 80;
         this.tgMemory = 0;
         this.tgLang = "en-US";
+        this.trustedProxies = "";
+        this.loginMaxFailures = 0;
+        this.webHstsDays = 0;
+        this.webMaxConnsPerIP = 0;
+        this.subRateLimit = 0;
+        this.webStrictOrigin = false;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";
         this.xrayTemplateConfig = "";

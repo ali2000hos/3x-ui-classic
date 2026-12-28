@@ -57,9 +57,15 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
-	TimeLocation    string `json:"timeLocation" form:"timeLocation"`       // Time zone location
-	TwoFactorEnable bool   `json:"twoFactorEnable" form:"twoFactorEnable"` // Enable two-factor authentication
-	TwoFactorToken  string `json:"twoFactorToken" form:"twoFactorToken"`   // Two-factor authentication token
+	WebStrictOrigin  bool   `json:"webStrictOrigin" form:"webStrictOrigin"`   // Require the live connection to come from the same scheme, host and port
+	SubRateLimit     int    `json:"subRateLimit" form:"subRateLimit"`         // Subscription requests of one address allowed per minute, 0 is off
+	WebMaxConnsPerIP int    `json:"webMaxConnsPerIP" form:"webMaxConnsPerIP"` // Open panel connections allowed per address, 0 is off
+	WebHstsDays      int    `json:"webHstsDays" form:"webHstsDays"`           // How long browsers are told to use only HTTPS for the panel, 0 is off
+	LoginMaxFailures int    `json:"loginMaxFailures" form:"loginMaxFailures"` // Failed logins of one address and username allowed per 15 minutes, 0 is off
+	TrustedProxies   string `json:"trustedProxies" form:"trustedProxies"`     // Proxies whose forwarded headers count, empty is anyone
+	TimeLocation     string `json:"timeLocation" form:"timeLocation"`         // Time zone location
+	TwoFactorEnable  bool   `json:"twoFactorEnable" form:"twoFactorEnable"`   // Enable two-factor authentication
+	TwoFactorToken   string `json:"twoFactorToken" form:"twoFactorToken"`     // Two-factor authentication token
 
 	// Subscription server settings
 	SubEnable                   bool   `json:"subEnable" form:"subEnable"`                                     // Enable subscription server
@@ -187,6 +193,35 @@ func (s *AllSetting) CheckValid() error {
 		if ip == nil {
 			return common.NewError("Sub listen is not valid ip:", s.SubListen)
 		}
+	}
+
+	for _, proxy := range strings.Split(s.TrustedProxies, ",") {
+		if proxy = strings.TrimSpace(proxy); proxy == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(proxy); err == nil {
+			continue
+		}
+		if _, err := netip.ParseAddr(proxy); err != nil {
+			return common.NewError("trusted proxy is not an IP or CIDR:", proxy)
+		}
+	}
+
+	if s.LoginMaxFailures < 0 || s.LoginMaxFailures > 1000 {
+		return common.NewError("login attempt limit must be 0 to 1000:", s.LoginMaxFailures)
+	}
+
+	if s.WebHstsDays < 0 || s.WebHstsDays > 730 {
+		return common.NewError("HSTS days must be 0 to 730:", s.WebHstsDays)
+	}
+
+	// below 16 a remote browser cannot load the panel next to its live connection
+	if s.WebMaxConnsPerIP != 0 && (s.WebMaxConnsPerIP < 16 || s.WebMaxConnsPerIP > 10000) {
+		return common.NewError("connections per address must be 0 or 16 to 10000:", s.WebMaxConnsPerIP)
+	}
+
+	if s.SubRateLimit < 0 || s.SubRateLimit > 100000 {
+		return common.NewError("subscription request limit must be 0 to 100000:", s.SubRateLimit)
 	}
 
 	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {

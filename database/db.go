@@ -49,6 +49,20 @@ func initModels() error {
 	return nil
 }
 
+// firstCredentials are the login of a new database: XUI_INIT_USERNAME and
+// XUI_INIT_PASSWORD when both are set, for installs that run no setup script.
+func firstCredentials() (username, password string, err error) {
+	username, password = os.Getenv("XUI_INIT_USERNAME"), os.Getenv("XUI_INIT_PASSWORD")
+	switch {
+	case username == "" && password == "":
+		return defaultUsername, defaultPassword, nil
+	case username == "" || password == "":
+		// falling back to admin/admin would leave open what the admin meant to close
+		return "", "", errors.New("set both XUI_INIT_USERNAME and XUI_INIT_PASSWORD, or neither")
+	}
+	return username, password, nil
+}
+
 // initUser creates a default admin user if the users table is empty.
 func initUser() error {
 	empty, err := isTableEmpty("users")
@@ -57,7 +71,11 @@ func initUser() error {
 		return err
 	}
 	if empty {
-		hashedPassword, err := crypto.HashPasswordAsBcrypt(defaultPassword)
+		username, password, err := firstCredentials()
+		if err != nil {
+			return err
+		}
+		hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
 
 		if err != nil {
 			log.Printf("Error hashing default password: %v", err)
@@ -65,7 +83,7 @@ func initUser() error {
 		}
 
 		user := &model.User{
-			Username: defaultUsername,
+			Username: username,
 			Password: hashedPassword,
 		}
 		return db.Create(user).Error

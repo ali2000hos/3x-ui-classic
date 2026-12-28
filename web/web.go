@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -45,6 +46,12 @@ var htmlFS embed.FS
 var i18nFS embed.FS
 
 var startTime = time.Now()
+
+// Some Windows registries call .js text/plain, which nosniff would make the browser refuse.
+func init() {
+	_ = mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
+	_ = mime.AddExtensionType(".css", "text/css; charset=utf-8")
+}
 
 type wrapAssetsFS struct {
 	embed.FS
@@ -187,7 +194,18 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	}
 
 	engine := gin.Default()
+	hstsDays, err := s.settingService.GetWebHstsDays()
+	if err != nil {
+		return nil, err
+	}
+	engine.Use(middleware.Security(hstsDays))
 	engine.Use(middleware.BodyLimit(32 << 20)) // far above a bulk add of thousands of clients
+
+	trustedProxies, err := s.settingService.GetTrustedProxies()
+	if err != nil {
+		return nil, err
+	}
+	engine.Use(middleware.TrustedProxies(trustedProxies))
 
 	webDomain, err := s.settingService.GetWebDomain()
 	if err != nil {
@@ -446,6 +464,14 @@ func (s *Server) Start() (err error) {
 	listener, err := net.Listen("tcp", listenAddr)
 	if err != nil {
 		return err
+	}
+	perIP, err := s.settingService.GetWebMaxConnsPerIP()
+	if err != nil {
+		return err
+	}
+	if perIP > 0 {
+		// eight addresses at their limit fill the panel, the ratio upstream uses
+		listener = network.NewLimitListener(listener, 8*perIP, perIP)
 	}
 	if certFile != "" || keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)

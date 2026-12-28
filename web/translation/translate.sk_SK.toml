@@ -113,6 +113,7 @@
 "emptyPassword" = "Zadajte heslo"
 "wrongUsernameOrPassword" = "Nesprávne používateľské meno, heslo alebo kód dvojfaktorového overenia."
 "successLogin" = "Úspešne ste sa prihlásili."
+"tooManyAttempts" = "Príliš veľa neúspešných prihlásení. Skúste o 15 minút."
 
 [pages.index]
 "history" = "História"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "Dvojfaktorové overenie bolo zapnuté"
 "twoFactorModalDeleteSuccess" = "Dvojfaktorové overenie bolo vypnuté"
 "twoFactorModalError" = "Nesprávny kód"
+"protection" = "Ochrana"
+"trustedProxies" = "Dôveryhodné proxy"
+"trustedProxiesDesc" = "IP alebo CIDR vašich reverzných proxy oddelené čiarkou. IP klienta a hlavičky X-Forwarded sa potom prijímajú len od nich. Prázdne znamená od kohokoľvek. Reštartujte panel."
+"loginMaxFailures" = "Limit pokusov o prihlásenie"
+"loginMaxFailuresDesc" = "Povolené neúspešné prihlásenia na adresu a meno za 15 minút, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel. Loopback sa neobmedzuje."
+"webHstsDays" = "HSTS (dni)"
+"webHstsDaysDesc" = "Prehliadač bude tento názov toľko dní navštevovať iba cez HTTPS na všetkých portoch, 0 vypne. Pamätá si to aj po vypnutí či pokazení certifikátu. Len s certifikátom panela. Reštartujte panel."
+"webMaxConnsPerIP" = "Pripojenia k panelu na IP"
+"webMaxConnsPerIPDesc" = "Otvorené pripojenia na adresu, spolu osemnásobok, 0 vypne. Loopback sa neobmedzuje. Vzdialené reverzné proxy je jedna adresa. Prehliadač potrebuje asi 10. Reštartujte panel. Najmenej 16."
+"subRateLimit" = "Požiadavky na odber za minútu"
+"subRateLimitDesc" = "Na adresu, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel. Loopback sa neobmedzuje."
+"webStrictOrigin" = "Prísna kontrola pôvodu živých aktualizácií"
+"webStrictOriginDesc" = "WebSocket musí mať rovnakú schému, hostiteľa a port ako panel. Reverzné proxy musí posielať Host a X-Forwarded-Proto. Ak aktualizácie prestanú, vypnite to. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

@@ -113,6 +113,7 @@
 "emptyPassword" = "Kata Sandi diperlukan"
 "wrongUsernameOrPassword" = "Username, kata sandi, atau kode dua faktor tidak valid."
 "successLogin" = "Anda telah berhasil masuk ke akun Anda."
+"tooManyAttempts" = "Terlalu banyak gagal masuk. Coba lagi dalam 15 menit."
 
 [pages.index]
 "history" = "Riwayat"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "Autentikasi dua faktor telah berhasil dibuat"
 "twoFactorModalDeleteSuccess" = "Autentikasi dua faktor telah berhasil dihapus"
 "twoFactorModalError" = "Kode salah"
+"protection" = "Perlindungan"
+"trustedProxies" = "Proksi tepercaya"
+"trustedProxiesDesc" = "IP atau CIDR reverse proxy Anda, dipisah koma. Header IP klien dan X-Forwarded lalu hanya diterima dari mereka. Kosong berarti dari siapa pun. Mulai ulang panel."
+"loginMaxFailures" = "Batas percobaan masuk"
+"loginMaxFailuresDesc" = "Jumlah gagal masuk per alamat dan nama pengguna dalam 15 menit, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua berbagi satu alamat. Mulai ulang panel. Loopback tidak dibatasi."
+"webHstsDays" = "HSTS (hari)"
+"webHstsDaysDesc" = "Browser hanya memakai HTTPS untuk nama host ini di semua port selama sekian hari, 0 nonaktif. Tetap diingat walau dimatikan atau sertifikat rusak. Hanya untuk sertifikat panel sendiri. Mulai ulang panel."
+"webMaxConnsPerIP" = "Koneksi panel per IP"
+"webMaxConnsPerIPDesc" = "Koneksi terbuka per alamat, total delapan kalinya, 0 nonaktif. Loopback tidak dibatasi. Reverse proxy jarak jauh dihitung satu alamat. Browser perlu sekitar 10. Mulai ulang panel. Minimal 16."
+"subRateLimit" = "Permintaan langganan per menit"
+"subRateLimitDesc" = "Per alamat, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua pengguna berbagi satu alamat. Mulai ulang panel. Loopback tidak dibatasi."
+"webStrictOrigin" = "Asal ketat untuk pembaruan langsung"
+"webStrictOriginDesc" = "WebSocket harus berasal dari skema, host, dan port yang sama dengan panel. Reverse proxy harus meneruskan Host dan X-Forwarded-Proto. Jika pembaruan berhenti, matikan. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

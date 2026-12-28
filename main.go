@@ -443,6 +443,13 @@ func main() {
 	var show bool
 	var getCert bool
 	var resetTwoFactor bool
+	var rotateSecret, revokeToken bool
+	var newToken string
+	var tokenDays int
+	settingCmd.StringVar(&newToken, "newApiToken", "", "Create the API token, replacing the old one: read or full")
+	settingCmd.IntVar(&tokenDays, "apiTokenDays", 90, "Days until the new API token expires, 0 is never")
+	settingCmd.BoolVar(&revokeToken, "revokeApiToken", false, "Remove the API token")
+	settingCmd.BoolVar(&rotateSecret, "rotateSessionSecret", false, "Replace the session cookie key; everyone signs in again after a restart")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
 	settingCmd.IntVar(&port, "port", 0, "Set panel port number")
@@ -500,6 +507,30 @@ func main() {
 			if err = updateSetting(port, username, password, webBasePath, listenIP, resetTwoFactor); err != nil {
 				return
 			}
+		}
+		if rotateSecret {
+			// the database is already open: updateSetting or resetSetting above did it
+			settingService := service.SettingService{}
+			if err := settingService.RotateSecret(); err != nil {
+				fmt.Println("Failed to replace the session secret:", err)
+				return
+			}
+			fmt.Println("Session secret replaced. Restart the panel; everyone signs in again.")
+		}
+		if revokeToken {
+			if err := (&service.SettingService{}).RevokeAPIToken(); err != nil {
+				fmt.Println("Failed to remove the API token:", err)
+				return
+			}
+			fmt.Println("API token removed")
+		}
+		if newToken != "" {
+			token, err := (&service.SettingService{}).NewAPIToken(newToken, tokenDays)
+			if err != nil {
+				fmt.Println("Failed to create the API token:", err)
+				return
+			}
+			fmt.Println("API token, shown only now; send it as \"Authorization: Bearer <token>\":", token)
 		}
 		if webCertFile != "" || webKeyFile != "" {
 			updateCert(webCertFile, webKeyFile)

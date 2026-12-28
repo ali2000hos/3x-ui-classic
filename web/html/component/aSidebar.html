@@ -231,6 +231,9 @@
             },
             openLink(key) {
                 if (key === 'search') return this.openPalette();
+                if (key.endsWith('logout/')) {
+                    return HttpUtil.post('/logout').then(msg => { if (msg.success) location.href = '{{ .base_path }}'; });
+                }
                 return key.startsWith('http') ?
                     window.open(key) :
                     location.href = key

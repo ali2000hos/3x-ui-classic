@@ -19,6 +19,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/util/ratelimit"
 	webpkg "github.com/mhsanaei/3x-ui/v2/web"
 	"github.com/mhsanaei/3x-ui/v2/web/locale"
 	"github.com/mhsanaei/3x-ui/v2/web/middleware"
@@ -73,6 +74,12 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	gin.SetMode(gin.ReleaseMode)
 
 	engine := gin.Default()
+
+	trustedProxies, err := s.settingService.GetTrustedProxies()
+	if err != nil {
+		return nil, err
+	}
+	engine.Use(middleware.TrustedProxies(trustedProxies))
 
 	subDomain, err := s.settingService.GetSubDomain()
 	if err != nil {
@@ -207,6 +214,11 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	options.JsonFinalMask, _ = s.settingService.GetSubJsonFinalMask()
 	options.JsonDns, _ = s.settingService.GetSubJsonDns()
 	options.JsonBalancer, _ = s.settingService.GetSubJsonBalancer()
+	perMinute, err := s.settingService.GetSubRateLimit()
+	if err != nil {
+		return nil, err
+	}
+	options.RateLimit = ratelimit.New(perMinute, time.Minute)
 	options.HappHeaders, _ = s.settingService.GetSubHappHeaders()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {

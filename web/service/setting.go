@@ -70,6 +70,13 @@ var defaultValueMap = map[string]string{
 	"tgBotInvite":                 "false",
 	"panelOutbound":               "",
 	"tgLang":                      "en-US",
+	"trustedProxies":              "",
+	"loginMaxFailures":            "0",
+	"webHstsDays":                 "0",
+	"webMaxConnsPerIP":            "0",
+	"subRateLimit":                "0",
+	"webStrictOrigin":             "false",
+	"apiToken":                    "",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -424,6 +431,36 @@ func (s *SettingService) GetTgLang() (string, error) {
 	return s.getString("tgLang")
 }
 
+// GetTrustedProxies is the list of reverse proxies whose forwarded headers are believed.
+func (s *SettingService) GetTrustedProxies() (string, error) {
+	return s.getString("trustedProxies")
+}
+
+// GetLoginMaxFailures is failed logins of one address and username allowed per 15 minutes, 0 is off.
+func (s *SettingService) GetLoginMaxFailures() (int, error) {
+	return s.getInt("loginMaxFailures")
+}
+
+// GetWebHstsDays is how long browsers are told to use only HTTPS for the panel, 0 is off.
+func (s *SettingService) GetWebHstsDays() (int, error) {
+	return s.getInt("webHstsDays")
+}
+
+// GetWebMaxConnsPerIP is open panel connections allowed per address, 0 is off.
+func (s *SettingService) GetWebMaxConnsPerIP() (int, error) {
+	return s.getInt("webMaxConnsPerIP")
+}
+
+// GetSubRateLimit is subscription requests of one address allowed per minute, 0 is off.
+func (s *SettingService) GetSubRateLimit() (int, error) {
+	return s.getInt("subRateLimit")
+}
+
+// GetWebStrictOrigin is require the live connection to come from the same scheme, host and port.
+func (s *SettingService) GetWebStrictOrigin() (bool, error) {
+	return s.getBool("webStrictOrigin")
+}
+
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {
 	return s.getBool("twoFactorEnable")
 }
@@ -489,6 +526,12 @@ func (s *SettingService) GetSecret() ([]byte, error) {
 		}
 	}
 	return []byte(secret), err
+}
+
+// RotateSecret replaces the key that signs session cookies, which signs everyone out
+// once the panel restarts.
+func (s *SettingService) RotateSecret() error {
+	return s.saveSetting("secret", random.Seq(32))
 }
 
 func (s *SettingService) SetBasePath(basePath string) error {

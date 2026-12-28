@@ -113,6 +113,7 @@
 "emptyPassword" = "Vui lòng nhập mật khẩu."
 "wrongUsernameOrPassword" = "Tên người dùng, mật khẩu hoặc mã xác thực hai yếu tố không hợp lệ."
 "successLogin" = "Bạn đã đăng nhập vào tài khoản thành công."
+"tooManyAttempts" = "Đăng nhập sai quá nhiều lần. Thử lại sau 15 phút."
 
 [pages.index]
 "history" = "Lịch sử"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "Xác thực hai yếu tố đã được thiết lập thành công"
 "twoFactorModalDeleteSuccess" = "Xác thực hai yếu tố đã được xóa thành công"
 "twoFactorModalError" = "Mã sai"
+"protection" = "Bảo vệ"
+"trustedProxies" = "Proxy tin cậy"
+"trustedProxiesDesc" = "IP hoặc CIDR của reverse proxy, cách nhau bằng dấu phẩy. Khi đó header IP khách và X-Forwarded chỉ được nhận từ chúng. Để trống là nhận từ mọi nơi. Khởi động lại bảng điều khiển."
+"loginMaxFailures" = "Giới hạn số lần đăng nhập"
+"loginMaxFailuresDesc" = "Số lần đăng nhập sai cho mỗi địa chỉ và tên người dùng trong 15 phút, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển. Loopback không bị giới hạn."
+"webHstsDays" = "HSTS (ngày)"
+"webHstsDaysDesc" = "Yêu cầu trình duyệt chỉ dùng HTTPS cho tên miền này trên mọi cổng trong số ngày đó, 0 là tắt. Trình duyệt vẫn nhớ dù bạn tắt hoặc chứng chỉ hỏng. Chỉ với chứng chỉ của bảng điều khiển. Khởi động lại bảng điều khiển."
+"webMaxConnsPerIP" = "Số kết nối bảng điều khiển mỗi IP"
+"webMaxConnsPerIPDesc" = "Số kết nối mở cho mỗi địa chỉ, tổng gấp tám lần, 0 là tắt. Loopback không bị giới hạn. Reverse proxy ở xa được tính là một địa chỉ. Trình duyệt cần khoảng 10. Khởi động lại bảng điều khiển. Tối thiểu 16."
+"subRateLimit" = "Số yêu cầu đăng ký mỗi phút"
+"subRateLimitDesc" = "Cho mỗi địa chỉ, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển. Loopback không bị giới hạn."
+"webStrictOrigin" = "Kiểm tra nguồn chặt chẽ cho cập nhật trực tiếp"
+"webStrictOriginDesc" = "WebSocket phải cùng giao thức, host và cổng với bảng điều khiển. Reverse proxy phải chuyển Host và X-Forwarded-Proto. Nếu mất cập nhật trực tiếp thì tắt đi. Khởi động lại bảng điều khiển."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

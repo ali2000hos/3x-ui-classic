@@ -42,8 +42,10 @@
         totpObject: null,
         qrImage: "",
         ok() {
-            if (twoFactorModal.totpObject.generate() === twoFactorModal.enteredCode) {
-                ObjectUtil.execute(twoFactorModal.confirm, true)
+            // a new key is checked here too; the stored one only the server knows
+            if (twoFactorModal.type !== 'set' ||
+                twoFactorModal.totpObject.validate({ token: twoFactorModal.enteredCode, window: 1 }) !== null) {
+                ObjectUtil.execute(twoFactorModal.confirm, true, twoFactorModal.enteredCode)
 
                 twoFactorModal.close()
             } else {
@@ -60,7 +62,7 @@
             description = '',
             token = '',
             type = 'set',
-            confirm = (success) => {}
+            confirm = (success, code) => {}
         }) {
             this.title = title;
             this.description = description;
@@ -69,7 +71,7 @@
             this.confirm = confirm;
             this.type = type;
 
-            this.totpObject = new OTPAuth.TOTP({
+            this.totpObject = type !== 'set' ? null : new OTPAuth.TOTP({
                 issuer: "3x-ui",
                 label: "Administrator",
                 algorithm: "SHA1",

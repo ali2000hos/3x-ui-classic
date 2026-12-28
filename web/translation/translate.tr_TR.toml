@@ -113,6 +113,7 @@
 "emptyPassword" = "Şifre gerekli"
 "wrongUsernameOrPassword" = "Geçersiz kullanıcı adı, şifre veya iki adımlı doğrulama kodu."
 "successLogin" = "Hesabınıza başarıyla giriş yaptınız."
+"tooManyAttempts" = "Çok fazla hatalı giriş. 15 dakika sonra deneyin."
 
 [pages.index]
 "history" = "Geçmiş"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "İki faktörlü kimlik doğrulama başarıyla kuruldu"
 "twoFactorModalDeleteSuccess" = "İki faktörlü kimlik doğrulama başarıyla silindi"
 "twoFactorModalError" = "Yanlış kod"
+"protection" = "Koruma"
+"trustedProxies" = "Güvenilen vekil sunucular"
+"trustedProxiesDesc" = "Ters vekil sunucularınızın IP veya CIDR adresleri, virgülle ayrılmış. İstemci IP'si ve X-Forwarded başlıkları yalnızca onlardan kabul edilir. Boşsa herkesten. Paneli yeniden başlatın."
+"loginMaxFailures" = "Giriş denemesi sınırı"
+"loginMaxFailuresDesc" = "15 dakikada adres ve kullanıcı adı başına izin verilen hatalı giriş, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın. Loopback sınırlanmaz."
+"webHstsDays" = "HSTS (gün)"
+"webHstsDaysDesc" = "Tarayıcı bu ana makine adına bu kadar gün, tüm portlarda yalnızca HTTPS kullanır, 0 kapalı. Kapatsanız veya sertifika bozulsa da hatırlar. Yalnızca panelin kendi sertifikasıyla. Paneli yeniden başlatın."
+"webMaxConnsPerIP" = "IP başına panel bağlantısı"
+"webMaxConnsPerIPDesc" = "Adres başına açık bağlantı, toplamda bunun sekiz katı, 0 kapalı. Loopback sınırlanmaz. Uzak ters vekil tek adres sayılır. Tarayıcı yaklaşık 10 kullanır. Paneli yeniden başlatın. En az 16."
+"subRateLimit" = "Dakikada abonelik isteği"
+"subRateLimitDesc" = "Adres başına, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın. Loopback sınırlanmaz."
+"webStrictOrigin" = "Canlı güncellemelerde sıkı köken denetimi"
+"webStrictOriginDesc" = "WebSocket panelle aynı şema, ana makine ve porttan gelmeli. Ters vekil Host ve X-Forwarded-Proto iletmeli. Canlı güncelleme durursa kapatın. Paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

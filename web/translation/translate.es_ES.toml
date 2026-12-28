@@ -113,6 +113,7 @@
 "emptyPassword" = "Por favor ingresa la contraseña."
 "wrongUsernameOrPassword" = "Nombre de usuario, contraseña o código de dos factores incorrecto."
 "successLogin" = "Has iniciado sesión en tu cuenta correctamente."
+"tooManyAttempts" = "Demasiados accesos fallidos. Inténtelo en 15 minutos."
 
 [pages.index]
 "history" = "Historial"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "La autenticación de dos factores se ha establecido con éxito"
 "twoFactorModalDeleteSuccess" = "La autenticación de dos factores se ha eliminado con éxito"
 "twoFactorModalError" = "Código incorrecto"
+"protection" = "Protección"
+"trustedProxies" = "Proxies de confianza"
+"trustedProxiesDesc" = "IP o CIDR de sus proxies inversos, separados por comas. La IP del cliente y las cabeceras X-Forwarded solo se aceptan de ellos. Vacío: de cualquiera. Reinicie el panel."
+"loginMaxFailures" = "Límite de intentos de acceso"
+"loginMaxFailuresDesc" = "Accesos fallidos permitidos por dirección y usuario en 15 minutos, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel. El loopback no se limita."
+"webHstsDays" = "HSTS (días)"
+"webHstsDaysDesc" = "El navegador usará solo HTTPS para este nombre, en todos los puertos, durante estos días; 0 desactiva. Lo recuerda aunque lo desactive o falle el certificado. Solo con el certificado del panel. Reinicie el panel."
+"webMaxConnsPerIP" = "Conexiones al panel por IP"
+"webMaxConnsPerIPDesc" = "Conexiones abiertas por dirección, y ocho veces eso en total; 0 desactiva. El loopback no se limita. Un proxy inverso remoto cuenta como una dirección. Un navegador usa unas 10. Reinicie el panel. Mínimo 16."
+"subRateLimit" = "Peticiones de suscripción por minuto"
+"subRateLimitDesc" = "Por dirección, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel. El loopback no se limita."
+"webStrictOrigin" = "Origen estricto en actualizaciones en vivo"
+"webStrictOriginDesc" = "El WebSocket debe venir del mismo esquema, host y puerto que el panel. El proxy inverso debe pasar Host y X-Forwarded-Proto. Si fallan las actualizaciones, desactívelo. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

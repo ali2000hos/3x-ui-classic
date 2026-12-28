@@ -104,6 +104,7 @@
 </a-layout>
 {{template "page/body_scripts" .}}
 {{template "component/aThemeSwitch" .}}
+<script src="{{ .base_path }}assets/js/util/next_page.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false">
   const app = new Vue({
     delimiters: ['[[', ']]'],
@@ -132,7 +133,7 @@
         this.loadingStates.spinning = true;
         const msg = await HttpUtil.post('/login', this.user);
         if (msg.success) {
-          location.href = basePath + 'panel/';
+          location.href = basePath + nextPage(location.search) + location.hash;
         }
         this.loadingStates.spinning = false;
       },

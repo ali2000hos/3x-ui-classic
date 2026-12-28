@@ -113,6 +113,7 @@
 "emptyPassword" = "Password is required"
 "wrongUsernameOrPassword" = "Invalid username or password or two-factor code."
 "successLogin" = " You have successfully logged into your account."
+"tooManyAttempts" = "Too many failed logins. Try again in 15 minutes."
 
 [pages.index]
 "history" = "History"
@@ -920,6 +921,19 @@
 "twoFactorModalSetSuccess" = "Two-factor authentication has been successfully established"
 "twoFactorModalDeleteSuccess" = "Two-factor authentication has been successfully deleted"
 "twoFactorModalError" = "Wrong code"
+"protection" = "Protection"
+"trustedProxies" = "Trusted proxies"
+"trustedProxiesDesc" = "Comma-separated IPs or CIDRs of your reverse proxies. Client IP and X-Forwarded headers are then accepted only from them. Empty accepts them from anyone. Restart the panel to apply."
+"loginMaxFailures" = "Login attempt limit"
+"loginMaxFailuresDesc" = "Failed logins allowed per address and username in 15 minutes, 0 is off. Behind a reverse proxy, set Trusted proxies first, or everyone shares one address. Restart the panel to apply. Loopback is never limited."
+"webHstsDays" = "HSTS (days)"
+"webHstsDaysDesc" = "Tells browsers to use only HTTPS for this host name for so many days, on every port, 0 is off. They keep it even if you turn it off or the certificate breaks. Only for the panel's own certificate. Restart the panel to apply."
+"webMaxConnsPerIP" = "Panel connections per IP"
+"webMaxConnsPerIPDesc" = "Open connections allowed per address, and eight times that in total, 0 is off. Loopback is never limited. A remote reverse proxy counts as one address. A browser needs about 10. Restart the panel to apply. At least 16."
+"subRateLimit" = "Subscription requests per minute"
+"subRateLimitDesc" = "Allowed per address, 0 is off. Behind a reverse proxy, set Trusted proxies first, or all users share one address. Restart the panel to apply. Loopback is never limited."
+"webStrictOrigin" = "Strict origin for live updates"
+"webStrictOriginDesc" = "The WebSocket must come from the same scheme, host and port as the panel. A reverse proxy must pass Host and X-Forwarded-Proto. If live updates stop, turn it off. Restart the panel to apply."
 
 [pages.settings.toasts]
 "modifySettings" = "The parameters have been changed."
