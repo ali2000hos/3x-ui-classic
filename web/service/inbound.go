@@ -291,7 +291,11 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkObfsPassword("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
-	if inbound.Protocol == model.WireGuard {
+	if inbound.Protocol == model.AmneziaWG {
+		if inbound.Settings, err = prepareAWG("", inbound.Settings); err != nil {
+			return inbound, false, err
+		}
+	} else if inbound.Protocol == model.WireGuard {
 		if inbound.Settings, err = prepareWireguard("", inbound.Settings); err != nil {
 			return inbound, false, err
 		}
@@ -391,6 +395,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	}
 	committed = true
 
+	if inbound.Protocol == model.AmneziaWG {
+		return inbound, true, nil
+	}
 	needRestart := false
 	if inbound.Enable {
 		s.xrayApi.Init(p.GetAPIPort())
@@ -478,7 +485,7 @@ func (s *InboundService) DelInbound(id int) (bool, error) {
 		}
 	}
 
-	return needRestart, db.Delete(model.Inbound{}, id).Error
+	return needRestart || inbound.Protocol == model.AmneziaWG, db.Delete(model.Inbound{}, id).Error
 }
 
 func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
@@ -517,6 +524,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		return false, err
 	}
 	inbound.Enable = enable
+	if inbound.Protocol == model.AmneziaWG {
+		return true, nil
+	}
 
 	// Sync xray runtime: drop the live inbound, add it back if we're enabling.
 	// "User not found"-style errors from DelInbound mean the inbound was
@@ -719,7 +729,11 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := checkObfsPassword(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
-	if inbound.Protocol == model.WireGuard {
+	if inbound.Protocol == model.AmneziaWG {
+		if inbound.Settings, err = prepareAWG(oldInbound.Settings, inbound.Settings); err != nil {
+			return inbound, false, err
+		}
+	} else if inbound.Protocol == model.WireGuard {
 		if inbound.Settings, err = prepareWireguard(oldInbound.Settings, inbound.Settings); err != nil {
 			return inbound, false, err
 		}
@@ -848,6 +862,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	}
 	committed = true
 
+	if inbound.Protocol == model.AmneziaWG {
+		return inbound, true, nil
+	}
 	needRestart := false
 	s.xrayApi.Init(p.GetAPIPort())
 	if s.xrayApi.DelInbound(tag) == nil {
@@ -1115,7 +1132,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	oldClients = append(oldClients, interfaceClients...)
 
 	oldSettings["clients"] = oldClients
-	if oldInbound.Protocol == model.WireGuard {
+	if oldInbound.Protocol == model.WireGuard || oldInbound.Protocol == model.AmneziaWG {
 		if err := fillWireguardClients(oldSettings); err != nil {
 			return false, err
 		}
@@ -1132,7 +1149,12 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		}
 	}
 	oldInbound.Settings = string(newSettings)
-	if oldInbound.Protocol == model.WireGuard { // with the generated keys and addresses
+	if oldInbound.Protocol == model.AmneziaWG {
+		if err := checkAWG(oldInbound.Settings); err != nil {
+			return false, err
+		}
+	}
+	if oldInbound.Protocol == model.WireGuard || oldInbound.Protocol == model.AmneziaWG { // with the generated keys and addresses
 		all, err := s.GetClients(oldInbound)
 		if err != nil {
 			return false, err
@@ -1164,6 +1186,9 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	}
 	committed = true
 
+	if oldInbound.Protocol == model.AmneziaWG {
+		return true, nil
+	}
 	needRestart := false
 	s.xrayApi.Init(p.GetAPIPort())
 	for _, client := range clients {
@@ -1481,7 +1506,7 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 		logger.Error("Error in delete client IPs")
 		return false, err
 	}
-	needRestart := false
+	needRestart := oldInbound.Protocol == model.AmneziaWG
 
 	if len(email) > 0 {
 		notDepleted := true
@@ -1702,7 +1727,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 			interfaceClients[0] = newMap
 		}
 	}
-	if oldInbound.Protocol == model.WireGuard {
+	if oldInbound.Protocol == model.WireGuard || oldInbound.Protocol == model.AmneziaWG {
 		oldMap, _ := settingsClients[clientIndex].(map[string]any)
 		if newMap, ok := interfaceClients[0].(map[string]any); ok {
 			keepWireguardKeys(oldMap, newMap)
@@ -1710,7 +1735,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	}
 	settingsClients[clientIndex] = interfaceClients[0]
 	oldSettings["clients"] = settingsClients
-	if oldInbound.Protocol == model.WireGuard {
+	if oldInbound.Protocol == model.WireGuard || oldInbound.Protocol == model.AmneziaWG {
 		if err := fillWireguardClients(oldSettings); err != nil {
 			return false, err
 		}
@@ -1735,6 +1760,11 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 	}
 	oldInbound.Settings = string(newSettings)
+	if oldInbound.Protocol == model.AmneziaWG {
+		if err := checkAWG(oldInbound.Settings); err != nil {
+			return false, err
+		}
+	}
 	db := database.GetDB()
 	tx := db.Begin()
 
@@ -1780,6 +1810,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	}
 	committed = true
 
+	if oldInbound.Protocol == model.AmneziaWG {
+		return true, nil
+	}
 	needRestart := false
 	if len(oldEmail) > 0 {
 		s.xrayApi.Init(p.GetAPIPort())
@@ -3906,7 +3939,7 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 		return false, err
 	}
 
-	needRestart := false
+	needRestart := oldInbound.Protocol == model.AmneziaWG
 
 	// remove stats too
 	if len(email) > 0 {

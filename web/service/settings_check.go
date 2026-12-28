@@ -21,6 +21,8 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 		return checkPeerAddresses(oldSettings, newSettings)
 	case model.TUIC:
 		return checkTUIC(newSettings)
+	case model.AmneziaWG:
+		return checkAWG(newSettings)
 	case model.MTProto:
 		return checkMTProto(newSettings)
 	}

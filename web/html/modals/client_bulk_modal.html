@@ -225,6 +225,7 @@
                         .shadowsockses[0].method);
                 case Protocols.HYSTERIA:
                     return new Inbound.HysteriaSettings.Hysteria();
+                case Protocols.AMNEZIAWG:
                 case Protocols.WIREGUARD:
                     return new Inbound.WireguardSettings.Client();
                 case Protocols.TUIC:

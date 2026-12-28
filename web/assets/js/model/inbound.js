@@ -4,6 +4,7 @@ const Protocols = {
     TROJAN: 'trojan',
     SHADOWSOCKS: 'shadowsocks',
     WIREGUARD: 'wireguard',
+    AMNEZIAWG: 'amneziawg',
     HYSTERIA: 'hysteria',
     MIXED: 'mixed',
     HTTP: 'http',
@@ -1679,6 +1680,7 @@ class Inbound extends XrayCommonClass {
             case Protocols.TROJAN: return this.settings.trojans;
             case Protocols.SHADOWSOCKS: return this.isSSMultiUser ? this.settings.shadowsockses : null;
             case Protocols.HYSTERIA: return this.settings.hysterias;
+            case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD: return this.settings.clients;
             case Protocols.TUIC: return this.settings.tuics;
             case Protocols.MTPROTO: return this.settings.mtprotos;
@@ -1967,6 +1969,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.TUNNEL: return new Inbound.TunnelSettings(protocol);
             case Protocols.MIXED: return new Inbound.MixedSettings(protocol);
             case Protocols.HTTP: return new Inbound.HttpSettings(protocol);
+            case Protocols.AMNEZIAWG: return new Inbound.AmneziaWGSettings();
             case Protocols.WIREGUARD: return new Inbound.WireguardSettings(protocol);
             case Protocols.TUN: return new Inbound.TunSettings(protocol);
             case Protocols.HYSTERIA: return new Inbound.HysteriaSettings(protocol);
@@ -1985,6 +1988,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.TUNNEL: return Inbound.TunnelSettings.fromJson(json);
             case Protocols.MIXED: return Inbound.MixedSettings.fromJson(json);
             case Protocols.HTTP: return Inbound.HttpSettings.fromJson(json);
+            case Protocols.AMNEZIAWG: return Inbound.AmneziaWGSettings.fromJson(json);
             case Protocols.WIREGUARD: return Inbound.WireguardSettings.fromJson(json);
             case Protocols.TUN: return Inbound.TunSettings.fromJson(json);
             case Protocols.HYSTERIA: return Inbound.HysteriaSettings.fromJson(json);
@@ -2836,6 +2840,24 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
             noKernelTun: this.noKernelTun,
             clients: this.clients.length > 0 ? Inbound.WireguardSettings.toJsonArray(this.clients) : undefined,
         };
+    }
+};
+
+// The server fills in the key pair and AWG parameters on first save.
+Inbound.AmneziaWGSettings = class extends Inbound.Settings {
+    constructor(server = {}, clients = [new Inbound.WireguardSettings.Client()]) {
+        super(Protocols.AMNEZIAWG);
+        this.server = { subnetIp: '10.0.0.0', subnetCidr: 24, primaryDns: '', secondaryDns: '', mtu: 0, ...server };
+        this.clients = clients;
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.AmneziaWGSettings(json.server,
+            (json.clients || []).map(c => Inbound.WireguardSettings.Client.fromJson(c)));
+    }
+
+    toJson() {
+        return { server: this.server, clients: this.clients.map(c => c.toJson()) };
     }
 };
 

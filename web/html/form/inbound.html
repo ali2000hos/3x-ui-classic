@@ -159,6 +159,25 @@
     {{template "form/http" .}}
 </template>
 
+<template v-if="inbound.protocol === Protocols.AMNEZIAWG">
+    <a-collapse activeKey="0" v-for="(client, index) in inbound.settings.clients.slice(0,1)" v-if="!isEdit">
+        <a-collapse-panel header='{{ i18n "pages.inbounds.client" }}'>
+            {{template "form/client" .}}
+        </a-collapse-panel>
+    </a-collapse>
+    <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+        <a-form-item label="IPv4 / CIDR">
+            <a-input v-model.trim="inbound.settings.server.subnetIp" style="width: 60%"></a-input>
+            / <a-input-number v-model.number="inbound.settings.server.subnetCidr" :min="1" :max="30"></a-input-number>
+        </a-form-item>
+        <a-form-item label="DNS 1"><a-input v-model.trim="inbound.settings.server.primaryDns"></a-input></a-form-item>
+        <a-form-item label="DNS 2"><a-input v-model.trim="inbound.settings.server.secondaryDns"></a-input></a-form-item>
+        <a-form-item label="MTU (0 = auto)"><a-input-number v-model.number="inbound.settings.server.mtu" :min="0"></a-input-number></a-form-item>
+        <a-form-item v-if="inbound.settings.server.publicKey" label='{{ i18n "pages.xray.wireguard.publicKey" }}'>
+            <a-input :value="inbound.settings.server.publicKey" readonly></a-input>
+        </a-form-item>
+    </a-form>
+</template>
 <!-- wireguard -->
 <template v-if="inbound.protocol === Protocols.WIREGUARD">
     {{template "form/wireguard" .}}
