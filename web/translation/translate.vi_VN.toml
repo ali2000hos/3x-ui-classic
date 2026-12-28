@@ -353,6 +353,11 @@
 "days" = "ngày"
 "renew" = "Tự động gia hạn"
 "renewDesc" = "Tự động gia hạn sau khi hết hạn. (0 = tắt)(đơn vị: ngày)"
+"selected" = "Đã chọn"
+"disable" = "Tắt"
+"bulkDeleteContent" = "Xóa các máy khách đã chọn và dữ liệu lưu lượng của họ?"
+"bulkChanged" = "Đã thay đổi"
+"bulkSkipped" = "Đã bỏ qua"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

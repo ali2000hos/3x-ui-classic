@@ -353,6 +353,11 @@
 "days" = "天"
 "renew" = "自動續訂"
 "renewDesc" = "到期後自動續訂。(0 = 禁用)(單位: 天)"
+"selected" = "已選"
+"disable" = "停用"
+"bulkDeleteContent" = "刪除所選客戶端及其流量記錄？"
+"bulkChanged" = "已變更"
+"bulkSkipped" = "已略過"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"

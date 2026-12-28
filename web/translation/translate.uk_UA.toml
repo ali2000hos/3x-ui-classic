@@ -353,6 +353,11 @@
 "days" = "Дні(в)"
 "renew" = "Автоматичне оновлення"
 "renewDesc" = "Автоматичне поновлення після закінчення терміну дії. (0 = вимкнено)(одиниця: день)"
+"selected" = "Вибрано"
+"disable" = "Вимкнути"
+"bulkDeleteContent" = "Видалити вибраних клієнтів та їхню статистику трафіку?"
+"bulkChanged" = "Змінено"
+"bulkSkipped" = "Пропущено"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Ніколи"

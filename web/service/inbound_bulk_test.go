@@ -1,0 +1,70 @@
+package service
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/xray"
+)
+
+func TestBulkClients(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	db := database.GetDB()
+	s := &InboundService{}
+	// switched off, so the running core is not involved
+	db.Create(&model.Inbound{Id: 1, Port: 1, Protocol: model.VLESS, Tag: "a", Enable: false,
+		StreamSettings: `{"network":"tcp","security":"reality"}`,
+		Settings: `{"clients":[{"id":"1","email":"a","enable":true},{"id":"2","email":"b","enable":true},` +
+			`{"id":"3","email":"bridge","enable":true,"reverse":{"tag":"r"}}]}`})
+	for _, email := range []string{"a", "b", "bridge"} {
+		db.Create(&xray.ClientTraffic{InboundId: 1, Email: email, Enable: true})
+	}
+
+	run := func(action, flow string, emails ...string) *BulkClientsResult {
+		t.Helper()
+		result, _, err := s.BulkClients(1, &BulkClientsRequest{Action: action, Flow: flow, Emails: emails})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	stored := func() string {
+		var in model.Inbound
+		db.First(&in, 1)
+		return in.Settings
+	}
+
+	if r := run("disable", "", "a", "bridge"); r.Changed != 1 || len(r.Skipped) != 1 {
+		t.Fatal(r)
+	}
+	var off int64
+	db.Model(xray.ClientTraffic{}).Where("enable = ?", false).Count(&off)
+	if off != 1 || strings.Count(stored(), `"enable": false`) != 1 {
+		t.Error("disable:", off, stored())
+	}
+	if r := run("flow", "xtls-rprx-vision", "a", "b"); r.Changed != 2 {
+		t.Fatal(r)
+	}
+	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "flow", Flow: "nope", Emails: []string{"a"}}); err == nil {
+		t.Error("unknown flow accepted")
+	}
+	run("delete", "", "a")
+	var rows int64
+	db.Model(xray.ClientTraffic{}).Count(&rows)
+	if rows != 2 || strings.Contains(stored(), `"email": "a"`) {
+		t.Error("delete:", rows, stored())
+	}
+	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "delete", Emails: []string{"b", "bridge"}}); err != nil {
+		t.Error("only the skipped tunnel client would remain:", err)
+	}
+	db.Model(model.Inbound{}).Where("id = 1").Update("settings", `{"clients":[{"id":"1","email":"last"}]}`)
+	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "delete", Emails: []string{"last"}}); err == nil {
+		t.Error("the last client was deleted")
+	}
+}

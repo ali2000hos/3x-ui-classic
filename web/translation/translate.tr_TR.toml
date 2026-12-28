@@ -353,6 +353,11 @@
 "days" = "Gün"
 "renew" = "Otomatik Yenile"
 "renewDesc" = "Süresi dolduktan sonra otomatik yenileme. (0 = devre dışı)(birim: gün)"
+"selected" = "Seçili"
+"disable" = "Devre dışı bırak"
+"bulkDeleteContent" = "Seçili istemciler ve trafik kayıtları silinsin mi?"
+"bulkChanged" = "Değiştirildi"
+"bulkSkipped" = "Atlandı"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

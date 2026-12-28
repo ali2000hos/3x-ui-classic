@@ -353,6 +353,11 @@
 "days" = "Day(s)"
 "renew" = "Auto Renew"
 "renewDesc" = "Auto-renewal after expiration. (0 = disable)(unit: day)"
+"selected" = "Selected"
+"disable" = "Disable"
+"bulkDeleteContent" = "Delete the selected clients and their traffic records?"
+"bulkChanged" = "Changed"
+"bulkSkipped" = "Skipped"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"

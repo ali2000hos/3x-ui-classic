@@ -353,6 +353,11 @@
 "days" = "日"
 "renew" = "自動更新"
 "renewDesc" = "期限が切れた後に自動更新。（0 = 無効）（単位：日）"
+"selected" = "選択中"
+"disable" = "無効にする"
+"bulkDeleteContent" = "選択したクライアントと通信量の記録を削除しますか？"
+"bulkChanged" = "変更"
+"bulkSkipped" = "スキップ"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"

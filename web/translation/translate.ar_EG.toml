@@ -353,6 +353,11 @@
 "days" = "يوم/أيام"
 "renew" = "تجديد تلقائي"
 "renewDesc" = "تجديد تلقائي بعد انتهاء الصلاحية. (0 = تعطيل)(الوحدة: يوم)"
+"selected" = "المحدد"
+"disable" = "تعطيل"
+"bulkDeleteContent" = "حذف العملاء المحددين وسجلات استهلاكهم؟"
+"bulkChanged" = "تم تغييره"
+"bulkSkipped" = "تم تخطيه"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

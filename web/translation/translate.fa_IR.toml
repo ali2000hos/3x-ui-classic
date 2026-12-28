@@ -353,6 +353,11 @@
 "days" = "(روز)"
 "renew" = "تمدید خودکار"
 "renewDesc" = "تمدید خودکار پس‌از ‌انقضا. (0 = غیرفعال)(واحد: روز)"
+"selected" = "انتخاب‌شده"
+"disable" = "غیرفعال کردن"
+"bulkDeleteContent" = "کلاینت‌های انتخاب‌شده و آمار مصرفشان حذف شوند؟"
+"bulkChanged" = "تغییر کرد"
+"bulkSkipped" = "رد شد"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"

@@ -353,6 +353,11 @@
 "days" = "Hari"
 "renew" = "Perpanjang Otomatis"
 "renewDesc" = "Perpanjangan otomatis setelah kedaluwarsa. (0 = nonaktif)(unit: hari)"
+"selected" = "Dipilih"
+"disable" = "Nonaktifkan"
+"bulkDeleteContent" = "Hapus klien terpilih beserta catatan trafiknya?"
+"bulkChanged" = "Diubah"
+"bulkSkipped" = "Dilewati"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

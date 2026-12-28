@@ -353,6 +353,11 @@
 "days" = "дней"
 "renew" = "Автопродление"
 "renewDesc" = "Автопродление после истечения срока действия. (0 = отключить)(единица: день)"
+"selected" = "Выбрано"
+"disable" = "Отключить"
+"bulkDeleteContent" = "Удалить выбранных клиентов и их статистику трафика?"
+"bulkChanged" = "Изменено"
+"bulkSkipped" = "Пропущено"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Никогда"

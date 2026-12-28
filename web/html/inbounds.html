@@ -650,15 +650,33 @@
                       </a-popover>
                     </template>
                     <template slot="expandedRowRender" slot-scope="record">
-                      <a-table :row-key="client => client.id"
-                        :columns="isMobile ? innerMobileColumns : innerColumns"
-                        :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
-                        :data-source="getInboundClients(record)"
-                        :pagination=pagination(getInboundClients(record))
-                        :scroll="isMobile ? {} : { x: 'max-content' }"
-                        :style="{ margin: `-10px ${isMobile ? '2px' : '22px'} -11px` }">
-                        {{template "component/aClientTable" .}}
-                      </a-table>
+                      <div>
+                        <a-space v-if="selectedIn(record).length > 0" :style="{ padding: '14px 8px 8px', flexWrap: 'wrap' }">
+                          <span>{{ i18n "pages.client.selected" }}: [[ selectedIn(record).length ]]</span>
+                          <a-button size="small" icon="check" @click="bulkClients(record, 'enable')">{{ i18n "enable" }}</a-button>
+                          <a-button size="small" icon="pause" @click="bulkClients(record, 'disable')">{{ i18n "pages.client.disable" }}</a-button>
+                          <a-dropdown v-if="record.toInbound().canEnableTlsFlow()" :trigger="['click']">
+                            <a-button size="small" icon="swap">Flow</a-button>
+                            <a-menu slot="overlay" :theme="themeSwitcher.currentTheme"
+                              @click="a => bulkClients(record, 'flow', { flow: a.key === 'none' ? '' : a.key })">
+                              <a-menu-item key="none">{{ i18n "none" }}</a-menu-item>
+                              <a-menu-item key="xtls-rprx-vision">xtls-rprx-vision</a-menu-item>
+                              <a-menu-item key="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</a-menu-item>
+                            </a-menu>
+                          </a-dropdown>
+                          <a-button size="small" type="danger" icon="delete" @click="delSelectedClients(record)">{{ i18n "delete" }}</a-button>
+                        </a-space>
+                        <a-table :row-key="client => client.email || client.id"
+                          :row-selection="clientSelection(record)"
+                          :columns="isMobile ? innerMobileColumns : innerColumns"
+                          :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
+                          :data-source="getInboundClients(record)"
+                          :pagination=pagination(getInboundClients(record))
+                          :scroll="isMobile ? {} : { x: 'max-content' }"
+                          :style="{ margin: `-10px ${isMobile ? '2px' : '22px'} -11px` }">
+                          {{template "component/aClientTable" .}}
+                        </a-table>
+                      </div>
                     </template>
                   </a-table>
                 </a-space>
@@ -1077,8 +1095,51 @@
       showAlert: false,
       ipLimitEnable: false,
       pageSize: 0,
+      selectedClients: {},
     },
     methods: {
+      // ticked clients that the row currently shows: a search or filter must not leave hidden ones in a bulk action
+      selectedIn(record) {
+        const ticked = this.selectedClients[record.id];
+        if (!ticked || ticked.length === 0) return [];
+        const shown = new Set((this.getInboundClients(record) || []).map(c => c.email));
+        return ticked.filter(email => shown.has(email));
+      },
+      clientSelection(record) {
+        return {
+          selectedRowKeys: this.selectedIn(record),
+          onChange: keys => this.$set(this.selectedClients, record.id, keys),
+          columnWidth: 40,
+        };
+      },
+      delSelectedClients(record) {
+        this.$confirm({
+          title: '{{ i18n "pages.inbounds.deleteClient"}} (' + this.selectedIn(record).length + ')',
+          content: '{{ i18n "pages.client.bulkDeleteContent"}}',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          cancelText: '{{ i18n "cancel"}}',
+          onOk: () => this.bulkClients(record, 'delete'),
+        });
+      },
+      async bulkClients(record, action, extra = {}) {
+        const emails = this.selectedIn(record);
+        if (emails.length === 0) return;
+        this.loading();
+        try {
+          const msg = await HttpUtil.post(`/panel/api/inbounds/${record.id}/bulkClients`, { emails, action, ...extra });
+          if (!msg.success) return;
+          const result = msg.obj || {};
+          const skipped = (result.skipped || []).length;
+          this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}` +
+            (skipped ? `, {{ i18n "pages.client.bulkSkipped" }}: ${skipped}` : ''));
+          this.$set(this.selectedClients, record.id, []);
+          await this.getDBInbounds();
+        } finally {
+          this.loading(false);
+        }
+      },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
       },
@@ -1744,7 +1805,7 @@
       },
       clientRowClick(event, dbInboundId, client) {
         // controls, tags with popovers and text selection keep their own meaning
-        if (event.target.closest('button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
+        if (event.target.closest('.ant-table-selection-column, button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
         if (window.getSelection().toString()) return;
         this.showInfo(dbInboundId, client);
       },
