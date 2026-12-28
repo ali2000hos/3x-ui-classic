@@ -3204,6 +3204,7 @@ func (t *Tgbot) clientInfoMsg(
 	printDate bool,
 	printTraffic bool,
 	printRefreshed bool,
+	knownEnabled ...map[string]bool, // saves reading the inbound again for each client of a list
 ) string {
 	now := time.Now().Unix()
 	expiryTime := ""
@@ -3245,7 +3246,14 @@ func (t *Tgbot) clientInfoMsg(
 	}
 
 	enabled := ""
-	isEnabled, err := t.inboundService.checkIsEnabledByEmail(traffic.Email)
+	isEnabled, known := false, false
+	if len(knownEnabled) > 0 {
+		isEnabled, known = knownEnabled[0][traffic.Email]
+	}
+	var err error
+	if printEnabled && !known {
+		isEnabled, err = t.inboundService.checkIsEnabledByEmail(traffic.Email)
+	}
 	if err != nil {
 		logger.Warning(err)
 		enabled = t.I18nBot("tgbot.wentWrong")
@@ -3334,8 +3342,9 @@ func (t *Tgbot) getClientUsage(chatId int64, tgUserID int64, email ...string) {
 			t.SendMsgToTgbot(chatId, msg)
 			return
 		} else {
+			enabled := t.inboundService.enabledByEmail(traffics)
 			for _, traffic := range traffics {
-				output += t.clientInfoMsg(traffic, true, true, true, true, true, false)
+				output += t.clientInfoMsg(traffic, true, true, true, true, true, false, enabled)
 				output += "\r\n"
 			}
 		}

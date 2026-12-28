@@ -2426,6 +2426,30 @@ func (s *InboundService) checkIsEnabledByEmail(clientEmail string) (bool, error)
 	return isEnable, err
 }
 
+// enabledByEmail is checkIsEnabledByEmail for many clients, reading each inbound once.
+func (s *InboundService) enabledByEmail(traffics []*xray.ClientTraffic) map[string]bool {
+	enabled := map[string]bool{}
+	read := map[int]bool{}
+	for _, traffic := range traffics {
+		if read[traffic.InboundId] {
+			continue
+		}
+		read[traffic.InboundId] = true
+		inbound, err := s.GetInbound(traffic.InboundId)
+		if err != nil {
+			continue
+		}
+		clients, err := s.GetClients(inbound)
+		if err != nil {
+			continue
+		}
+		for _, client := range clients {
+			enabled[client.Email] = client.Enable
+		}
+	}
+	return enabled
+}
+
 func (s *InboundService) ToggleClientEnableByEmail(clientEmail string) (bool, bool, error) {
 	_, inbound, err := s.GetClientInboundByEmail(clientEmail)
 	if err != nil {
