@@ -140,6 +140,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 }
 
 func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client, host string) []map[string]any {
+	if inbound.Protocol == model.AmneziaWG {
+		return s.awgProxies(inbound, client, host)
+	}
 	if inbound.Protocol == model.WireGuard {
 		return s.wireguardProxies(inbound, client, host)
 	}
