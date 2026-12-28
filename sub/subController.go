@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,7 +13,9 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/util/ratelimit"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
+	"github.com/mhsanaei/3x-ui/v2/web/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -43,11 +46,12 @@ type SUBController struct {
 
 // SubOptions are the opt-in subscription features; the zero value changes nothing.
 type SubOptions struct {
-	HideSettings  bool   // ask Happ to hide the server settings
-	InfoNode      bool   // usage and expiry as a separate display-only config
-	IncyRouting   string // incy:// line added to Incy's links
-	IncyHeaders   string // "Name: value" lines sent to Incy
-	ThemeDir      string // folder of the admin's own info page template
+	HideSettings  bool               // ask Happ to hide the server settings
+	InfoNode      bool               // usage and expiry as a separate display-only config
+	IncyRouting   string             // incy:// line added to Incy's links
+	RateLimit     *ratelimit.Limiter // per address; nil is off
+	IncyHeaders   string             // "Name: value" lines sent to Incy
+	ThemeDir      string             // folder of the admin's own info page template
 	ThemeFuncs    template.FuncMap
 	ClashRules    string // custom rules or YAML merged into Clash profiles
 	JsonFinalMask string // finalmask JSON added to every JSON proxy
@@ -127,7 +131,15 @@ func NewSUBController(
 // on the provided router group.
 func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	// a cached subscription hides quota, expiry and config changes from the client app
-	g = g.Group("", func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
+	g = g.Group("", func(c *gin.Context) {
+		// before any database read, so guessing subscription ids costs little
+		if !a.options.RateLimit.Allow(c.GetString(middleware.ClientIPKey)) {
+			c.Header("Retry-After", "60")
+			c.AbortWithStatus(http.StatusTooManyRequests)
+			return
+		}
+		c.Header("Cache-Control", "no-store")
+	})
 	gLink := g.Group(a.subPath)
 	gLink.GET(":subid", a.subs)
 	gLink.HEAD(":subid", a.subs) // some apps probe the link first

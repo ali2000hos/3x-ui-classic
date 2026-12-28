@@ -73,6 +73,7 @@ var defaultValueMap = map[string]string{
 	"loginMaxFailures":            "0",
 	"webHstsDays":                 "0",
 	"webMaxConnsPerIP":            "0",
+	"subRateLimit":                "0",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -443,6 +444,11 @@ func (s *SettingService) GetWebHstsDays() (int, error) {
 // GetWebMaxConnsPerIP is open panel connections allowed per address, 0 is off.
 func (s *SettingService) GetWebMaxConnsPerIP() (int, error) {
 	return s.getInt("webMaxConnsPerIP")
+}
+
+// GetSubRateLimit is subscription requests of one address allowed per minute, 0 is off.
+func (s *SettingService) GetSubRateLimit() (int, error) {
+	return s.getInt("subRateLimit")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

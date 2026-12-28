@@ -85,6 +85,7 @@ class AllSetting {
         this.loginMaxFailures = 0;
         this.webHstsDays = 0;
         this.webMaxConnsPerIP = 0;
+        this.subRateLimit = 0;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";
         this.xrayTemplateConfig = "";

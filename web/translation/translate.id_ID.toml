@@ -924,6 +924,8 @@
 "webHstsDaysDesc" = "Browser hanya memakai HTTPS untuk nama host ini di semua port selama sekian hari, 0 nonaktif. Tetap diingat walau dimatikan atau sertifikat rusak. Hanya untuk sertifikat panel sendiri. Mulai ulang panel."
 "webMaxConnsPerIP" = "Koneksi panel per IP"
 "webMaxConnsPerIPDesc" = "Koneksi terbuka per alamat, total delapan kalinya, 0 nonaktif. Loopback tidak dibatasi. Reverse proxy jarak jauh dihitung satu alamat. Browser perlu sekitar 10. Mulai ulang panel."
+"subRateLimit" = "Permintaan langganan per menit"
+"subRateLimitDesc" = "Per alamat, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua pengguna berbagi satu alamat. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

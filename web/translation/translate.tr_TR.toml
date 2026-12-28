@@ -924,6 +924,8 @@
 "webHstsDaysDesc" = "Tarayıcı bu ana makine adına bu kadar gün, tüm portlarda yalnızca HTTPS kullanır, 0 kapalı. Kapatsanız veya sertifika bozulsa da hatırlar. Yalnızca panelin kendi sertifikasıyla. Paneli yeniden başlatın."
 "webMaxConnsPerIP" = "IP başına panel bağlantısı"
 "webMaxConnsPerIPDesc" = "Adres başına açık bağlantı, toplamda bunun sekiz katı, 0 kapalı. Loopback sınırlanmaz. Uzak ters vekil tek adres sayılır. Tarayıcı yaklaşık 10 kullanır. Paneli yeniden başlatın."
+"subRateLimit" = "Dakikada abonelik isteği"
+"subRateLimitDesc" = "Adres başına, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

@@ -924,6 +924,8 @@
 "webHstsDaysDesc" = "要求浏览器在此天数内对该域名（所有端口）只使用 HTTPS，0 为关闭。即使之后关闭或证书失效，浏览器仍会记住。仅适用于面板自身的证书。重启面板后生效。"
 "webMaxConnsPerIP" = "每个 IP 的面板连接数"
 "webMaxConnsPerIPDesc" = "每个地址允许的打开连接数，总数为其八倍，0 为关闭。本机回环不受限制。远程反向代理按一个地址计。浏览器大约需要 10 个。重启面板后生效。"
+"subRateLimit" = "每分钟订阅请求数"
+"subRateLimitDesc" = "每个地址的上限，0 为关闭。使用反向代理时请先设置受信任的代理，否则所有用户共用一个地址。重启面板后生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "参数已更改。"

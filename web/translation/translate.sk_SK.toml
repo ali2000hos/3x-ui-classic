@@ -924,6 +924,8 @@
 "webHstsDaysDesc" = "Prehliadač bude tento názov toľko dní navštevovať iba cez HTTPS na všetkých portoch, 0 vypne. Pamätá si to aj po vypnutí či pokazení certifikátu. Len s certifikátom panela. Reštartujte panel."
 "webMaxConnsPerIP" = "Pripojenia k panelu na IP"
 "webMaxConnsPerIPDesc" = "Otvorené pripojenia na adresu, spolu osemnásobok, 0 vypne. Loopback sa neobmedzuje. Vzdialené reverzné proxy je jedna adresa. Prehliadač potrebuje asi 10. Reštartujte panel."
+"subRateLimit" = "Požiadavky na odber za minútu"
+"subRateLimitDesc" = "Na adresu, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."
