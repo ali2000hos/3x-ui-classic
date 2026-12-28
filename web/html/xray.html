@@ -2232,12 +2232,18 @@
       routingScript: {
         get() { return this.templateSettings?.routing?.script || ''; },
         set(value) {
+          const editor = this.advSettings === 'xraySetting' ? this.cm : null;
+          if (editor && !this.isJsonString(editor.getValue())) {
+            this.$message.error('Fix the JSON template before changing the routing script.');
+            return;
+          }
           const t = this.templateSettings;
           if (!t) return;
           t.routing = t.routing || {rules: []};
           if (value) t.routing.script = value;
           else delete t.routing.script;
           this.templateSettings = t;
+          if (editor && editor.getValue() !== this.xraySetting) editor.setValue(this.xraySetting);
         }
       },
       dnsScript: {

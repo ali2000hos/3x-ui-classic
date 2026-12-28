@@ -19,8 +19,16 @@ func init() {
 	controller.SubShareLinks = subShareLinks
 }
 
-func clientShareLink(inbound *model.Inbound, email string, host string) string {
+func panelShareService() *SubService {
 	s := NewSubService(false, "-ieo")
+	if enabled, err := s.settingService.GetSubSIP022(); err == nil {
+		s.sip022 = enabled
+	}
+	return s
+}
+
+func clientShareLink(inbound *model.Inbound, email string, host string) string {
+	s := panelShareService()
 	s.address = host
 	s.throughFallback(inbound)
 	return s.getLink(inbound, email)
@@ -36,7 +44,7 @@ func (s *SubService) throughFallback(inbound *model.Inbound) {
 }
 
 func clientShareLinks(inbound *model.Inbound, email string, host string) []controller.ShareLink {
-	s := NewSubService(false, "-ieo")
+	s := panelShareService()
 	if model, err := s.settingService.GetRemarkModel(); err == nil && model != "" {
 		s.remarkModel = model
 	}
@@ -97,7 +105,7 @@ func linkRemark(link string) string {
 }
 
 func subShareLinks(subId string, host string) ([]string, error) {
-	s := NewSubService(false, "-ieo")
+	s := panelShareService()
 	if model, err := s.settingService.GetRemarkModel(); err == nil && model != "" {
 		s.remarkModel = model
 	}

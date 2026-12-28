@@ -95,9 +95,15 @@ func panelMCP(full bool) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{Name: "list_clients", Description: "List client usage and expiry, optionally filtering by inboundId."}, func(ctx context.Context, _ *mcp.CallToolRequest, p struct {
 		pageArgs
 		InboundID int `json:"inboundId,omitempty"`
-	}) (*mcp.CallToolResult, any, error) { rows := []clientRow{}; db := database.GetDB().WithContext(ctx).Model(&xray.ClientTraffic{}).Select("inbound_id,email,enable,up,down,total,expiry_time"); if p.InboundID > 0 {
-		db = db.Where("inbound_id = ?", p.InboundID)
-	}; err := db.Order("id").Limit(p.size()).Offset(max(p.Offset, 0)).Scan(&rows).Error; return nil, map[string]any{"clients": rows}, err })
+	}) (*mcp.CallToolResult, any, error) {
+		rows := []clientRow{}
+		db := database.GetDB().WithContext(ctx).Model(&xray.ClientTraffic{}).Select("inbound_id,email,enable,up,down,total,expiry_time")
+		if p.InboundID > 0 {
+			db = db.Where("inbound_id = ?", p.InboundID)
+		}
+		err := db.Order("id").Limit(p.size()).Offset(max(p.Offset, 0)).Scan(&rows).Error
+		return nil, map[string]any{"clients": rows}, err
+	})
 	mcp.AddTool(s, &mcp.Tool{Name: "server_status", Description: "Check whether Xray is running."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
 		return nil, map[string]bool{"running": (&service.XrayService{}).IsXrayRunning()}, nil
 	})

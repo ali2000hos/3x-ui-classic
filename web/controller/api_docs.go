@@ -11,6 +11,7 @@ import (
 // the base path. The page lists the routes the server really has, and a test keeps
 // this table complete.
 var apiDocs = map[string]string{
+	"POST /panel/api/mcp":                     "MCP Streamable HTTP (opt-in). Bearer read: list clients and inbounds, view Xray status. Bearer full: also toggle inbounds and reset client traffic.",
 	"GET /":                                   "Login page, or a redirect to the panel",
 	"POST /login":                             "Log in: username, password, twoFactorCode. Sets the session cookie",
 	"GET /logout":                             "Redirect to the panel (old links); ends nothing",
