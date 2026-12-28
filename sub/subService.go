@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -276,7 +277,7 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 			params,
 			security,
 			func(dest string, port int) string {
-				return fmt.Sprintf("vless://%s@%s:%d", encodeUserinfo(uuid), dest, port)
+				return fmt.Sprintf("vless://%s@%s", encodeUserinfo(uuid), hostPort(dest, port))
 			},
 			func(ep map[string]any) string {
 				return s.genRemark(inbound, email, ep["remark"].(string))
@@ -284,7 +285,7 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 		)
 	}
 
-	link := fmt.Sprintf("vless://%s@%s:%d", encodeUserinfo(uuid), address, port)
+	link := fmt.Sprintf("vless://%s@%s", encodeUserinfo(uuid), hostPort(address, port))
 	return buildLinkWithParams(link, params, s.genRemark(inbound, email, ""))
 }
 
@@ -327,7 +328,7 @@ func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string 
 			params,
 			security,
 			func(dest string, port int) string {
-				return fmt.Sprintf("trojan://%s@%s:%d", encodeUserinfo(password), dest, port)
+				return fmt.Sprintf("trojan://%s@%s", encodeUserinfo(password), hostPort(dest, port))
 			},
 			func(ep map[string]any) string {
 				return s.genRemark(inbound, email, ep["remark"].(string))
@@ -335,7 +336,7 @@ func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string 
 		)
 	}
 
-	link := fmt.Sprintf("trojan://%s@%s:%d", encodeUserinfo(password), address, port)
+	link := fmt.Sprintf("trojan://%s@%s", encodeUserinfo(password), hostPort(address, port))
 	return buildLinkWithParams(link, params, s.genRemark(inbound, email, ""))
 }
 
@@ -381,7 +382,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 			proxyParams,
 			security,
 			func(dest string, port int) string {
-				return fmt.Sprintf("ss://%s@%s:%d", base64.StdEncoding.EncodeToString([]byte(encPart)), dest, port)
+				return fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(dest, port))
 			},
 			func(ep map[string]any) string {
 				return s.genRemark(inbound, email, ep["remark"].(string))
@@ -389,7 +390,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 		)
 	}
 
-	link := fmt.Sprintf("ss://%s@%s:%d", base64.StdEncoding.EncodeToString([]byte(encPart)), address, inbound.Port)
+	link := fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(address, inbound.Port))
 	return buildLinkWithParams(link, params, s.genRemark(inbound, email, ""))
 }
 
@@ -485,7 +486,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			}
 			epRemark, _ := ep["remark"].(string)
 
-			link := fmt.Sprintf("%s://%s@%s:%d", protocol, auth, dest, int(portF))
+			link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(dest, int(portF)))
 			u, _ := url.Parse(link)
 			q := u.Query()
 			for k, v := range params {
@@ -499,7 +500,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	}
 
 	// No external proxy configured — fall back to the request host.
-	link := fmt.Sprintf("%s://%s@%s:%d", protocol, auth, s.address, inbound.Port)
+	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.address, inbound.Port))
 	url, _ := url.Parse(link)
 	q := url.Query()
 	for k, v := range params {
@@ -508,6 +509,11 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	url.RawQuery = q.Encode()
 	url.Fragment = s.genRemark(inbound, email, "")
 	return url.String()
+}
+
+// hostPort brackets IPv6 addresses; without that the link cannot be parsed.
+func hostPort(host string, port int) string {
+	return net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(port))
 }
 
 func (s *SubService) resolveInboundAddress(inbound *model.Inbound) string {
