@@ -55,4 +55,8 @@ assert.deepStrictEqual(C.planBalancer(template(), 'aa').rules, [{ label: '#4', k
 assert.strictEqual(C.planBalancer(viaLoopback(true), 'a').error, 'tunnel');
 assert.strictEqual(C.planBalancer(viaLoopback(true), 'b').error, 'tunnel');
 assert.deepStrictEqual(C.planBalancer(viaLoopback(false), 'b').fallbacks, ['a']);
+// a hand-written rule may name its inbound as a plain string
+const single = template();
+single.routing.rules = [{ inboundTag: 'in', balancerTag: 'bb' }];
+assert.deepStrictEqual(C.planBalancer(single, 'bb').rules, [{ label: '#1', keeps: '' }]);
 console.log('OK');

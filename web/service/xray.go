@@ -302,6 +302,11 @@ func confineDNSScript(dnsConfig json_util.RawMessage) (json_util.RawMessage, boo
 
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
+	_, _, _ = s.inboundService.AddTraffic(nil, nil)
+	return s.buildXrayConfig()
+}
+
+func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
 	if err != nil {
 		return nil, err
@@ -317,8 +322,6 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	dropLegacyReverse(xrayConfig)
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
 	xrayConfig.DNSConfig, _ = confineDNSScript(xrayConfig.DNSConfig)
-
-	_, _, _ = s.inboundService.AddTraffic(nil, nil)
 
 	inbounds, err := s.inboundService.GetAllInbounds()
 	if err != nil {

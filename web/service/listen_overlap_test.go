@@ -35,10 +35,9 @@ func TestListenOverlaps(t *testing.T) {
 func TestMergeLiveInbounds(t *testing.T) {
 	inbound := func(tag string, port int) xray.InboundConfig { return xray.InboundConfig{Tag: tag, Port: port} }
 	got := mergeLiveInbounds(
-		[]xray.InboundConfig{inbound("api", 1), inbound("old", 2)},
-		[]xray.InboundConfig{inbound("api", 9), inbound("new", 3)},
-		map[string]bool{"api": true})
-	if len(got) != 2 || got[0].Port != 1 || got[1].Tag != "new" {
+		[]xray.InboundConfig{inbound("api", 1), inbound("panel-egress", 2), inbound("inbound-3", 3)},
+		[]xray.InboundConfig{inbound("api", 9), inbound("inbound-4", 4)})
+	if len(got) != 3 || got[0].Port != 1 || got[1].Port != 2 || got[2].Tag != "inbound-4" {
 		t.Error(got)
 	}
 }

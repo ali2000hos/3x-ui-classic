@@ -317,6 +317,12 @@ func (p *process) writeConfig(xrayConfig *Config) (string, error) {
 	return configPath, nil
 }
 
+// WriteSnapshot rewrites config.json without changing what the core is taken to run.
+func (p *process) WriteSnapshot(xrayConfig *Config) error {
+	_, err := p.writeConfig(xrayConfig)
+	return err
+}
+
 // Applied records a config the running core was brought to through its API.
 func (p *process) Applied(xrayConfig *Config) error {
 	p.config = xrayConfig

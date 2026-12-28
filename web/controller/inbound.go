@@ -79,7 +79,7 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	// the routes below change inbounds, some of them through the core's API
 	g.Use(func(c *gin.Context) {
 		c.Next()
-		a.xrayService.RecordLiveInbounds()
+		go a.xrayService.RecordLiveInbounds() // the answer must not wait for a restart in progress
 	})
 
 	g.POST("/add", a.addInbound)

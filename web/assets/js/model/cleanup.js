@@ -26,7 +26,7 @@ const OutboundCleanup = {
             const keeps = rule.outboundTag || '';
             if (keeps) rules.push(rule);
             // the rules of the loopback outbounds are rebuilt by BalancerLoopback
-            if (!(rule.inboundTag || []).some(t => t.startsWith('_bl_'))) {
+            if (![].concat(rule.inboundTag || []).some(t => t.startsWith('_bl_'))) {
                 changed.push({ label: rule.ruleTag || '#' + (index + 1), keeps });
             }
         }
