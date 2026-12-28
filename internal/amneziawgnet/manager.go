@@ -1,6 +1,7 @@
 package amneziawgnet
 
 import (
+	"errors"
 	"fmt"
 	"net/netip"
 	"os"
@@ -302,7 +303,7 @@ func addressFingerprint(inst amneziawg.Instance) string {
 // Reconcile brings every desired instance's embedded interface up to date
 // and stops any managed interface whose inbound is no longer desired --
 // mirroring internal/mtproto.Manager.Reconcile's per-tick contract.
-func (m *Manager) Reconcile(desired []Desired) {
+func (m *Manager) Reconcile(desired []Desired) (result error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.credentialEpoch.Add(1)
@@ -323,9 +324,10 @@ func (m *Manager) Reconcile(desired []Desired) {
 	}
 	for _, d := range desired {
 		if err := m.ensureLocked(d); err != nil {
-			logger.Warningf("amneziawgnet: reconcile failed for inbound %d: %v", d.Instance.Id, err)
+			result = errors.Join(result, fmt.Errorf("amneziawgnet: reconcile failed for inbound %d: %w", d.Instance.Id, err))
 		}
 	}
+	return result
 }
 
 // Remove tears down inbound id's embedded interface, if any -- mirrors

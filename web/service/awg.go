@@ -3,7 +3,9 @@ package service
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawg"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgnet"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
@@ -14,14 +16,15 @@ type awgPlan struct {
 	out []amneziawgnet.OutboundDesired
 }
 
-func (a *awgPlan) apply() {
-	amneziawgnet.GetManager().Reconcile(a.in)
-	amneziawgnet.GetOutboundManager().Reconcile(a.out)
+func (a *awgPlan) apply() error {
+	return errors.Join(amneziawgnet.GetManager().Reconcile(a.in), amneziawgnet.GetOutboundManager().Reconcile(a.out))
 }
+
 func stopAWG() {
 	amneziawgnet.GetManager().StopAll()
 	amneziawgnet.GetOutboundManager().StopAll()
 }
+
 func awgOptions(o amneziawg.Obfuscation31) amneziawgnet.DeviceOptions {
 	return amneziawgnet.DeviceOptions{
 		HeaderProtectionKey: o.HeaderProtectionKey, ContentPaddingAddition: o.ContentPaddingAddition,
@@ -68,6 +71,7 @@ func (a *awgPlan) transform(raw []byte) (json_util.RawMessage, error) {
 	}
 	return json.Marshal(rows)
 }
+
 func redactAWG(b []byte) []byte {
 	return bytes.ReplaceAll(b, []byte(amneziawgnet.SocksPassword()), []byte("REDACTED"))
 }

@@ -566,7 +566,9 @@ func (s *XrayService) RestartXray(isForce bool) error {
 
 	if s.IsXrayRunning() {
 		if !isForce && p.GetConfig().Equals(xrayConfig) && !isNeedXrayRestart.Load() {
-			awg.apply()
+			if err := awg.apply(); err != nil {
+				return err
+			}
 			refused.Store("") // the change that was refused has been taken back
 			logger.Debug("It does not need to restart Xray")
 			return nil
@@ -588,9 +590,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		stopAWG()
 		return err
 	}
-	awg.apply()
-
-	return nil
+	return awg.apply()
 }
 
 // restartReason says in the log why a running core is replaced.

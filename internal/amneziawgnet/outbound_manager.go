@@ -1,6 +1,7 @@
 package amneziawgnet
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -54,7 +55,7 @@ func outboundFingerprint(inst amneziawg.OutboundInstance) string {
 
 // Reconcile converges devices to desired and stops removed tags; per-tick
 // contract of Manager.Reconcile -- errors log, never abort the batch.
-func (m *OutboundManager) Reconcile(desired []OutboundDesired) {
+func (m *OutboundManager) Reconcile(desired []OutboundDesired) (result error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -72,7 +73,7 @@ func (m *OutboundManager) Reconcile(desired []OutboundDesired) {
 	}
 
 	if err := GetEgressServer().Listen(); err != nil {
-		logger.Warningf("amneziawgnet: egress listener unavailable: %v", err)
+		result = fmt.Errorf("AmneziaWG egress listener unavailable: %w", err)
 	}
 
 	want := make(map[string]struct{}, len(desired))
@@ -91,9 +92,10 @@ func (m *OutboundManager) Reconcile(desired []OutboundDesired) {
 
 	for _, d := range desired {
 		if err := m.ensureLocked(d); err != nil {
-			logger.Warningf("amneziawgnet: reconcile failed for outbound %q: %v", d.Instance.Tag, err)
+			result = errors.Join(result, fmt.Errorf("amneziawgnet: reconcile failed for outbound %q: %w", d.Instance.Tag, err))
 		}
 	}
+	return result
 }
 
 // ensureLocked picks no-op / reconfigure-in-place / rebuild for one desired
