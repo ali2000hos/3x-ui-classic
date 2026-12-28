@@ -23,11 +23,12 @@ fail() {
 
 usage() {
     cat << USAGE
-Usage: install.sh [--no-ssl] [--listen-all] [PACKAGE.tar.gz | TAG]
+Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [PACKAGE.tar.gz | TAG]
 
   --no-ssl        get no certificate on a new install (behind a reverse proxy or an SSH tunnel)
   --listen-all    a new panel without a certificate still listens on every address;
                   without this it listens on 127.0.0.1
+  --sandbox       run the panel service with systemd limits (kept by later updates)
 
   PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
   TAG             a release of github.com/${repo}
@@ -42,6 +43,7 @@ source_arg=""
 update_only=""
 no_ssl=""
 listen_all=""
+sandbox=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h | --help)
@@ -51,6 +53,7 @@ while [[ $# -gt 0 ]]; do
         --update) update_only=1 ;;
         --no-ssl) no_ssl=1 ;;
         --listen-all) listen_all=1 ;;
+        --sandbox) sandbox=1 ;;
         -*) fail "Unknown option: $1" ;;
         *)
             [[ -z "${source_arg}" ]] || fail "Only one package or tag may be given."
@@ -845,6 +848,22 @@ install_service() {
     fi
 }
 
+sandbox_path() {
+    echo "${xui_service}/x-ui.service.d/10-xui-sandbox.conf"
+}
+
+# only on request; a sandbox that is already there is refreshed from the new package
+install_sandbox() {
+    [[ -n "${sandbox}" || -f "$(sandbox_path)" ]] || return 0
+    if [[ "${release}" == "alpine" ]]; then
+        echo -e "${yellow}--sandbox needs systemd; OpenRC has no equivalent.${plain}"
+        return 0
+    fi
+    mkdir -p "$(dirname "$(sandbox_path)")" || return 1
+    sed "s#/usr/local/x-ui#${xui_folder}#g" "${xui_folder}/x-ui.sandbox.conf" > "${work}/sandbox" || return 1
+    put_file "${work}/sandbox" "$(sandbox_path)" 644 && systemctl daemon-reload
+}
+
 panel_service() {
     if [[ "${release}" == "alpine" ]]; then
         rc-service x-ui "$1"
@@ -916,6 +935,11 @@ rollback() {
     fi
     [[ -z "${new_db}" ]] || rm -f "${db}" "${db}-wal" "${db}-shm"
     [[ ! -f "${work}/unit.bak" ]] || cp -pf "${work}/unit.bak" "$(unit_path)" || return 1
+    if [[ -f "${work}/sandbox.bak" ]]; then
+        cp -pf "${work}/sandbox.bak" "$(sandbox_path)" || return 1
+    else
+        rm -f "$(sandbox_path)"
+    fi
     [[ ! -f "${work}/x-ui.sh.bak" ]] || put_file "${work}/x-ui.sh.bak" /usr/bin/x-ui 755 || return 1
     restore_database || return 1
     [[ "${release}" == "alpine" ]] || systemctl daemon-reload
@@ -931,7 +955,7 @@ remove_fresh_install() {
     else
         systemctl disable x-ui > /dev/null 2>&1
     fi
-    rm -f "$(unit_path)" /usr/bin/x-ui "${db}" "${db}-wal" "${db}-shm"
+    rm -f "$(unit_path)" "$(sandbox_path)" /usr/bin/x-ui "${db}" "${db}-wal" "${db}-shm"
     rm -rf "${xui_folder}"
     [[ "${release}" == "alpine" ]] || systemctl daemon-reload
 }
@@ -1090,6 +1114,7 @@ install_x-ui() {
         armed=update
         backup_database || fail "Could not back up the database."
         [[ ! -f "$(unit_path)" ]] || cp -p "$(unit_path)" "${work}/unit.bak" || fail "Could not save the service file."
+        [[ ! -f "$(sandbox_path)" ]] || cp -p "$(sandbox_path)" "${work}/sandbox.bak" || fail "Could not save the sandbox settings."
         [[ ! -f /usr/bin/x-ui ]] || cp -p /usr/bin/x-ui "${work}/x-ui.sh.bak" || fail "Could not save /usr/bin/x-ui."
     fi
 
@@ -1102,6 +1127,7 @@ install_x-ui() {
     put_file "${xui_folder}/x-ui.sh" /usr/bin/x-ui 755 || fail "Could not install /usr/bin/x-ui."
     mkdir -p /var/log/x-ui
     install_service || fail "Could not install the service."
+    install_sandbox || fail "Could not install the service sandbox."
     cd "${xui_folder}" || fail "Could not enter ${xui_folder}."
 
     if [[ -n "${new_db}" ]]; then

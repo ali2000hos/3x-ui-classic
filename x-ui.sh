@@ -149,6 +149,28 @@ legacy_version() {
     update "${tag}"
 }
 
+# systemd limits for the panel service, off unless asked for
+sandbox() {
+    local dropin="${xui_service}/x-ui.service.d/10-xui-sandbox.conf"
+    case "$1" in
+        on)
+            if [[ $release == "alpine" || ! -f "${xui_folder}/x-ui.sandbox.conf" ]]; then
+                LOGE "The service sandbox needs systemd and an installed release that has it."
+                return 1
+            fi
+            mkdir -p "$(dirname "${dropin}")" && sed "s#/usr/local/x-ui#${xui_folder}#g" "${xui_folder}/x-ui.sandbox.conf" > "${dropin}" || return 1
+            ;;
+        off)
+            rm -f "${dropin}"
+            ;;
+        *)
+            [[ -f "${dropin}" ]] && LOGI "The service sandbox is on." || LOGI "The service sandbox is off."
+            return 0
+            ;;
+    esac
+    systemctl daemon-reload && restart 0
+}
+
 # Function to handle the deletion of the script file
 delete_script() {
     rm "$0" # Remove the script file itself
@@ -172,6 +194,7 @@ uninstall() {
         systemctl stop x-ui
         systemctl disable x-ui
         rm ${xui_service}/x-ui.service -f
+        rm ${xui_service}/x-ui.service.d/10-xui-sandbox.conf -f
         systemctl daemon-reload
         systemctl reset-failed
     fi
@@ -2424,6 +2447,7 @@ show_usage() {
 │  ${blue}x-ui update${plain}                - Update                           │
 │  ${blue}x-ui update-all-geofiles${plain}   - Update all geo files             │
 │  ${blue}x-ui legacy${plain}                - Legacy version                   │
+│  ${blue}x-ui sandbox on|off${plain}        - Limit the panel service          │
 │  ${blue}x-ui install${plain}               - Install                          │
 │  ${blue}x-ui uninstall${plain}             - Uninstall                        │
 └────────────────────────────────────────────────────────────────┘"
@@ -2606,6 +2630,9 @@ if [[ $# > 0 ]]; then
             ;;
         "uninstall")
             check_install 0 && uninstall 0
+            ;;
+        "sandbox")
+            check_install 0 && sandbox "$2"
             ;;
         "update-all-geofiles")
             check_install 0 && { update_all_geofiles 0; restart 0; }

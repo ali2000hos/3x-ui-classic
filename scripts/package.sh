@@ -26,7 +26,7 @@ trap 'rm -rf "$stage"' EXIT
 
 mkdir "$stage/x-ui" "$stage/x-ui/bin"
 cp "$binary" "$stage/x-ui/x-ui"
-cp x-ui.sh install.sh update.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel "$stage/x-ui/"
+cp x-ui.sh install.sh update.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui.sandbox.conf "$stage/x-ui/"
 cp -R "$bindir/." "$stage/x-ui/bin/"
 # install.sh expects the core under the package's architecture name
 for core in "$stage"/x-ui/bin/xray-linux-*; do
