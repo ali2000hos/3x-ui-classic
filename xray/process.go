@@ -183,6 +183,9 @@ func (p *process) GetVersion() string {
 
 // GetAPIPort returns the API port used by the Xray process.
 func (p *Process) GetAPIPort() int {
+	if p == nil { // no core was ever started
+		return 0
+	}
 	return p.apiPort
 }
 
