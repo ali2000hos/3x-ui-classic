@@ -106,6 +106,30 @@ func TestTurningWALOffKeepsTheData(t *testing.T) {
 			if err := GetDB().Create(&model.Setting{Key: "kept", Value: "yes"}).Error; err != nil {
 				t.Fatal(err)
 			}
+			// what a crash would leave behind: the file and its log, never closed
+			crashed := filepath.Join(t.TempDir(), "x-ui.db")
+			for _, suffix := range []string{"", "-wal"} {
+				data, err := os.ReadFile(file + suffix)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(crashed+suffix, data, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			defer func() {
+				t.Setenv("XUI_DB_JOURNAL_MODE", "")
+				if err := InitDB(crashed); err != nil {
+					t.Fatal(err)
+				}
+				defer CloseDB()
+				var mode string
+				var kept model.Setting
+				GetDB().Raw("PRAGMA journal_mode").Scan(&mode)
+				if err := GetDB().Where("key = ?", "kept").First(&kept).Error; err != nil || mode != "delete" {
+					t.Errorf("after a crash: mode %q, %v", mode, err)
+				}
+			}()
 		}
 		var mode string
 		var kept model.Setting
