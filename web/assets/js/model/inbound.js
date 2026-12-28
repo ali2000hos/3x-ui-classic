@@ -2200,7 +2200,7 @@ class Inbound extends XrayCommonClass {
         const line = v => String(v ?? '').replace(/[\r\n]+/g, ' ');
         let txt = `[Interface]\n`
         txt += `PrivateKey = ${line(this.settings.peers[peerId].privateKey)}\n`
-        txt += `Address = ${line(this.settings.peers[peerId].allowedIPs[0])}\n`
+        txt += `Address = ${line(this.settings.peers[peerId].allowedIPs.join(", "))}\n`
         txt += `DNS = 1.1.1.1, 1.0.0.1\n`
         if (this.settings.mtu) {
             txt += `MTU = ${line(this.settings.mtu)}\n`
@@ -2231,7 +2231,7 @@ class Inbound extends XrayCommonClass {
             url.searchParams.set("publickey", this.settings.pubKey);
         }
         if (Array.isArray(peer.allowedIPs) && peer.allowedIPs.length > 0 && peer.allowedIPs[0]) {
-            url.searchParams.set("address", peer.allowedIPs[0]);
+            url.searchParams.set("address", peer.allowedIPs.join(","));
         }
         if (this.settings?.mtu) {
             url.searchParams.set("mtu", this.settings.mtu);
@@ -3071,7 +3071,11 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
     }
 
     addPeer() {
-        this.peers.push(new Inbound.WireguardSettings.Peer(null, null, '', ['10.0.0.' + (this.peers.length + 2)]));
+        // after a peer is deleted, counting peers would hand out an address that is still in use
+        const used = new Set(this.peers.flatMap(p => p.allowedIPs || []).map(ip => ip.split('/')[0]));
+        let host = 2;
+        while (used.has('10.0.0.' + host)) host++;
+        this.peers.push(new Inbound.WireguardSettings.Peer(null, null, '', ['10.0.0.' + host]));
     }
 
     delPeer(index) {

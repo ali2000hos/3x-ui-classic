@@ -517,7 +517,9 @@ func hostPort(host string, port int) string {
 }
 
 func (s *SubService) resolveInboundAddress(inbound *model.Inbound) string {
-	if inbound.Listen == "" || inbound.Listen == "0.0.0.0" || inbound.Listen == "::" || inbound.Listen == "::0" {
+	// wildcard, loopback and unix socket listeners are not addresses a client can dial
+	if ip := net.ParseIP(inbound.Listen); inbound.Listen == "" || (ip != nil && (ip.IsUnspecified() || ip.IsLoopback())) ||
+		inbound.Listen == "::0" || inbound.Listen == "localhost" || strings.HasPrefix(inbound.Listen, "/") || strings.HasPrefix(inbound.Listen, "@") {
 		return s.address
 	}
 	return inbound.Listen
@@ -723,6 +725,12 @@ func applyShareRealityParams(stream map[string]any, params map[string]string) {
 			}
 		}
 		params["spx"] = "/" + random.Seq(15)
+		// a path the admin typed wins; "/" is the untouched form default
+		if value, ok := searchKey(realitySettings, "spiderX"); ok {
+			if spx, ok := value.(string); ok && spx != "" && spx != "/" {
+				params["spx"] = spx
+			}
+		}
 	}
 }
 
@@ -1354,9 +1362,6 @@ func (s *SubService) ResolveRequest(c *gin.Context) (scheme string, host string,
 		host = h
 	}
 	if host == "" {
-		host = c.GetHeader("X-Real-IP")
-	}
-	if host == "" {
 		var err error
 		host, _, err = net.SplitHostPort(c.Request.Host)
 		if err != nil {
@@ -1375,9 +1380,6 @@ func (s *SubService) ResolveRequest(c *gin.Context) (scheme string, host string,
 
 	// header display host
 	hostHeader = c.GetHeader("X-Forwarded-Host")
-	if hostHeader == "" {
-		hostHeader = c.GetHeader("X-Real-IP")
-	}
 	if hostHeader == "" {
 		hostHeader = host
 	}

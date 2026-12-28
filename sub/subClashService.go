@@ -106,6 +106,7 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 		Rules: []string{"MATCH,PROXY"},
 	}
 
+	quoteNumberLike(config.Proxies)
 	finalYAML, err := yaml.Marshal(config)
 	if err != nil {
 		return "", "", err
