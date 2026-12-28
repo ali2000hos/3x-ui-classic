@@ -145,6 +145,29 @@
     <a-input-number v-model.number="inbound.stream.xhttp.serverMaxHeaderBytes" :min="0" :precision="0"
       :style="{ width: '100%' }" placeholder="8192"></a-input-number>
   </a-form-item>
+  <a-form-item label="XMUX">
+    <a-switch v-model="inbound.stream.xhttp.xmuxSwitch"></a-switch>
+  </a-form-item>
+  <template v-if="inbound.stream.xhttp.xmuxSwitch">
+    <a-form-item label="Max Concurrency">
+      <a-input v-model.trim="inbound.stream.xhttp.xmux.maxConcurrency" placeholder="16-32"></a-input>
+    </a-form-item>
+    <a-form-item label="Max Connections">
+      <a-input v-model.trim="inbound.stream.xhttp.xmux.maxConnections"></a-input>
+    </a-form-item>
+    <a-form-item label="Max Reuse Times">
+      <a-input v-model.trim="inbound.stream.xhttp.xmux.cMaxReuseTimes"></a-input>
+    </a-form-item>
+    <a-form-item label="Max Request Times">
+      <a-input v-model.trim="inbound.stream.xhttp.xmux.hMaxRequestTimes" placeholder="600-900"></a-input>
+    </a-form-item>
+    <a-form-item label="Max Reusable Secs">
+      <a-input v-model.trim="inbound.stream.xhttp.xmux.hMaxReusableSecs" placeholder="1800-3000"></a-input>
+    </a-form-item>
+    <a-form-item label="Keep Alive Period">
+      <a-input-number v-model.number="inbound.stream.xhttp.xmux.hKeepAlivePeriod"></a-input-number>
+    </a-form-item>
+  </template>
   <a-form-item label="No SSE Header">
     <a-switch v-model="inbound.stream.xhttp.noSSEHeader"></a-switch>
   </a-form-item>

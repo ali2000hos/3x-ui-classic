@@ -104,9 +104,8 @@
         </a-form-item>
         <template v-if="Object.keys(outbound.settings.fragment).length >0">
           <a-form-item label="Packets">
-            <a-select v-model="outbound.settings.fragment.packets" :dropdown-class-name="themeSwitcher.currentTheme">
-              <a-select-option v-for="s in ['1-3','tlshello']" :value="s">[[ s ]]</a-select-option>
-            </a-select>
+            <a-auto-complete v-model="outbound.settings.fragment.packets" :dropdown-class-name="themeSwitcher.currentTheme"
+              :data-source="['1-3', 'tlshello']" placeholder="tlshello, 1-3"></a-auto-complete>
           </a-form-item>
           <a-form-item label="Length">
             <a-input v-model.trim="outbound.settings.fragment.length"></a-input>
@@ -700,11 +699,8 @@
             <!-- Fragment -->
             <template v-if="mask.type === 'fragment'">
               <a-form-item label="Packets">
-                <a-select v-model="mask.settings.packets" :dropdown-class-name="themeSwitcher.currentTheme">
-                  <a-select-option value="tlshello">tlshello</a-select-option>
-                  <a-select-option value="1-3">1-3</a-select-option>
-                  <a-select-option value="1-5">1-5</a-select-option>
-                </a-select>
+                <a-auto-complete v-model="mask.settings.packets" :dropdown-class-name="themeSwitcher.currentTheme"
+                  :data-source="['tlshello', '1-3', '1-5']" placeholder="tlshello, 1-3"></a-auto-complete>
               </a-form-item>
               <a-form-item label="Length">
                 <a-input v-model.trim="mask.settings.length" placeholder="e.g. 100-200" />

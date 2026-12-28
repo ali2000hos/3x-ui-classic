@@ -662,6 +662,7 @@ func applyXhttpPaddingObj(xhttp map[string]any, obj map[string]any) {
 			}
 		}
 	}
+	applyXhttpClientFields(xhttp, obj)
 }
 
 func applyVmessNetworkParams(stream map[string]any, network string, obj map[string]any) {
@@ -1110,6 +1111,7 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 			extra[field] = v
 		}
 	}
+	applyXhttpClientFields(xhttp, extra)
 
 	if len(extra) > 0 {
 		if b, err := json.Marshal(extra); err == nil {

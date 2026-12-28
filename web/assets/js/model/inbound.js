@@ -500,8 +500,11 @@ class xHTTPStreamSettings extends XrayCommonClass {
         sessionIDTable = '',
         sessionIDLength = '',
         serverMaxHeaderBytes = 0,
+        xmux = undefined,
     ) {
         super();
+        // client-side only: it goes into links and subscriptions, never into the listener
+        this.xmux = xmux;
         this.serverMaxHeaderBytes = serverMaxHeaderBytes;
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
@@ -536,6 +539,23 @@ class xHTTPStreamSettings extends XrayCommonClass {
 
     removeHeader(index) {
         this.headers.splice(index, 1);
+    }
+
+    get xmuxSwitch() {
+        return this.xmux != undefined;
+    }
+
+    set xmuxSwitch(value) {
+        this.xmux = value ? {
+            maxConcurrency: '', maxConnections: 3, cMaxReuseTimes: 0,
+            hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 0,
+        } : undefined;
+    }
+
+    // the keys that are filled in, or undefined
+    get sharedXmux() {
+        const entries = Object.entries(this.xmux ?? {}).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+        return entries.length > 0 ? Object.fromEntries(entries) : undefined;
     }
 
     // the server advertises this HTTP/2 frame size; the core wants a whole number
@@ -577,6 +597,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.sessionIDTable,
             json.sessionIDLength,
             json.serverMaxHeaderBytes,
+            json.xmux,
         );
     }
 
@@ -606,6 +627,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             uplinkChunkSize: this.uplinkChunkSize,
             h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
             serverMaxHeaderBytes: this.serverMaxHeaderBytes > 0 ? this.serverMaxHeaderBytes : undefined,
+            xmux: this.sharedXmux,
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
@@ -1620,6 +1642,7 @@ class Inbound extends XrayCommonClass {
             if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) extra[k] = xhttp[k];
         });
         Object.assign(extra, Inbound.xhttpSessionExtra(xhttp));
+        if (xhttp.sharedXmux) extra.xmux = xhttp.sharedXmux;
         if (Object.keys(extra).length > 0) {
             params.set("extra", JSON.stringify(extra));
         }
@@ -1634,6 +1657,7 @@ class Inbound extends XrayCommonClass {
             if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) obj[k] = xhttp[k];
         });
         Object.assign(obj, Inbound.xhttpSessionExtra(xhttp));
+        if (xhttp.sharedXmux) obj.xmux = xhttp.sharedXmux;
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
             obj.x_padding_bytes = xhttp.xPaddingBytes;
         }

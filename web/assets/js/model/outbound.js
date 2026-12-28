@@ -1322,6 +1322,7 @@ class Outbound extends CommonClass {
             // explicitly to avoid that.
             const xh = new xHTTPStreamSettings(json.path, json.host);
             if (json.mode) xh.mode = json.mode;
+            if (json.xmux && typeof json.xmux === 'object') xh.xmux = json.xmux;
             stream.xhttp = xh;
         }
 
@@ -1382,6 +1383,7 @@ class Outbound extends CommonClass {
                     const extra = JSON.parse(extraRaw);
                     if (typeof extra.xPaddingBytes === 'string' && extra.xPaddingBytes) xh.xPaddingBytes = extra.xPaddingBytes;
                     if (extra.xPaddingObfsMode === true) xh.xPaddingObfsMode = true;
+                    if (extra.xmux && typeof extra.xmux === 'object') xh.xmux = extra.xmux;
                     Object.assign(xh, xhttpSessionId(extra.sessionIDTable, extra.sessionIDLength));
                     ["xPaddingKey", "xPaddingHeader", "xPaddingPlacement", "xPaddingMethod"].forEach(k => {
                         if (typeof extra[k] === 'string' && extra[k]) xh[k] = extra[k];

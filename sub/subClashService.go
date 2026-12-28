@@ -408,6 +408,11 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 		if mode, _ := settings["mode"].(string); mode != "" {
 			opts["mode"] = mode
 		}
+		if xmux, ok := settings["xmux"].(map[string]any); ok {
+			if reuse := clashReuseSettings(xmux); len(reuse) > 0 {
+				opts["reuse-settings"] = reuse
+			}
+		}
 		proxy["network"], proxy["xhttp-opts"] = "xhttp", opts
 		return true
 	default:
