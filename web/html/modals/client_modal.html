@@ -89,6 +89,8 @@
                     return clients.push(new Inbound.HysteriaSettings.Hysteria());
                 case Protocols.WIREGUARD:
                     return clients.push(new Inbound.WireguardSettings.Client());
+                case Protocols.TUIC:
+                    return clients.push(new Inbound.TuicSettings.Client());
                 case Protocols.MTPROTO:
                     return clients.push(new Inbound.MtprotoSettings.Mtproto(
                         Inbound.MtprotoSettings.newSecret(inbound.settings.fakeTlsDomain)));

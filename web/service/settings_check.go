@@ -19,6 +19,8 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 		return checkShadowsocksKey(oldSettings, newSettings)
 	case model.WireGuard:
 		return checkPeerAddresses(oldSettings, newSettings)
+	case model.TUIC:
+		return checkTUIC(newSettings)
 	case model.MTProto:
 		return checkMTProto(newSettings)
 	}

@@ -31,6 +31,7 @@ const (
 	Hysteria2 Protocol = "hysteria2"
 	// MTProto (Telegram) is served by a separate program, not by Xray.
 	MTProto Protocol = "mtproto"
+	TUIC    Protocol = "tuic"
 )
 
 // mtprotoBridge is the part of an MTProto inbound's settings that concerns Xray.

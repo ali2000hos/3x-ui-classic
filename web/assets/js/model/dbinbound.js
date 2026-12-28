@@ -153,6 +153,7 @@ class DBInbound {
             case Protocols.TROJAN:
             case Protocols.HYSTERIA:
             case Protocols.WIREGUARD:
+            case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;
             case Protocols.SHADOWSOCKS:
@@ -170,6 +171,7 @@ class DBInbound {
             case Protocols.SHADOWSOCKS:
             case Protocols.HYSTERIA:
             case Protocols.WIREGUARD:
+            case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;
             default:

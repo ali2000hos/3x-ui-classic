@@ -476,6 +476,13 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 
 	inbound.Settings = string(xraycompat.InboundSettingsJSON(string(inbound.Protocol), []byte(inbound.Settings)))
 
+	if inbound.Protocol == model.TUIC {
+		relay, err := tuicRelay(inbound)
+		if err != nil {
+			return nil, err
+		}
+		return relay.GenXrayInboundConfig(), nil
+	}
 	return inbound.GenXrayInboundConfig(), nil
 }
 

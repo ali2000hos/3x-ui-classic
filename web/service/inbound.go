@@ -941,6 +941,9 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 		return nil, err
 	}
 	runtimeInbound.Settings = string(modifiedSettings)
+	if inbound.Protocol == model.TUIC {
+		return tuicRelay(runtimeInbound)
+	}
 	runtimeInbound.StreamSettings = withoutRealityFinalMask(runtimeInbound.StreamSettings)
 
 	return &runtimeInbound, nil
@@ -1123,6 +1126,11 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		return false, err
 	}
 
+	if oldInbound.Protocol == model.TUIC {
+		if err := checkTUIC(string(newSettings)); err != nil {
+			return false, err
+		}
+	}
 	oldInbound.Settings = string(newSettings)
 	if oldInbound.Protocol == model.WireGuard { // with the generated keys and addresses
 		all, err := s.GetClients(oldInbound)
@@ -1251,6 +1259,9 @@ func (s *InboundService) buildTargetClientFromSource(source model.Client, target
 	target.PrivateKey, target.PublicKey, target.PreSharedKey, target.AllowedIPs = "", "", "", nil
 
 	switch targetProtocol {
+	case model.TUIC:
+		target.ID = uuid.NewString()
+		target.Password = s.generateRandomCredential(model.Trojan)
 	case model.VMESS:
 		target.ID = s.generateRandomCredential(targetProtocol)
 	case model.VLESS:
@@ -1718,6 +1729,11 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		return false, err
 	}
 
+	if oldInbound.Protocol == model.TUIC {
+		if err := checkTUIC(string(newSettings)); err != nil {
+			return false, err
+		}
+	}
 	oldInbound.Settings = string(newSettings)
 	db := database.GetDB()
 	tx := db.Begin()

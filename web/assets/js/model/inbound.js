@@ -9,6 +9,7 @@ const Protocols = {
     HTTP: 'http',
     TUNNEL: 'tunnel',
     TUN: 'tun',
+    TUIC: 'tuic',
     MTPROTO: 'mtproto',
 };
 
@@ -1679,6 +1680,7 @@ class Inbound extends XrayCommonClass {
             case Protocols.SHADOWSOCKS: return this.isSSMultiUser ? this.settings.shadowsockses : null;
             case Protocols.HYSTERIA: return this.settings.hysterias;
             case Protocols.WIREGUARD: return this.settings.clients;
+            case Protocols.TUIC: return this.settings.tuics;
             case Protocols.MTPROTO: return this.settings.mtprotos;
             default: return null;
         }
@@ -1968,6 +1970,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return new Inbound.WireguardSettings(protocol);
             case Protocols.TUN: return new Inbound.TunSettings(protocol);
             case Protocols.HYSTERIA: return new Inbound.HysteriaSettings(protocol);
+            case Protocols.TUIC: return new Inbound.TuicSettings(protocol);
             case Protocols.MTPROTO: return new Inbound.MtprotoSettings(protocol);
             default: return null;
         }
@@ -1985,6 +1988,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return Inbound.WireguardSettings.fromJson(json);
             case Protocols.TUN: return Inbound.TunSettings.fromJson(json);
             case Protocols.HYSTERIA: return Inbound.HysteriaSettings.fromJson(json);
+            case Protocols.TUIC: return Inbound.TuicSettings.fromJson(json);
             case Protocols.MTPROTO: return Inbound.MtprotoSettings.fromJson(json);
             default: return null;
         }
@@ -2518,6 +2522,42 @@ Inbound.HysteriaSettings.Hysteria = class extends Inbound.ClientBase {
             json.auth,
             ...Inbound.ClientBase.commonArgsFromJson(json),
         );
+    }
+};
+
+Inbound.TuicSettings = class extends Inbound.Settings {
+    constructor(protocol, json = {}) {
+        super(protocol);
+        const { clients, ...options } = json;
+        this.options = { certificate: '', private_key: '', sni: '', congestion_control: 'bbr',
+            alpn: ['h3'], zero_rtt_handshake: false, ...options };
+        this.tuics = clients ? clients.map(c => Inbound.TuicSettings.Client.fromJson(c)) :
+            [new Inbound.TuicSettings.Client()];
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.TuicSettings(Protocols.TUIC, json);
+    }
+
+    toJson() {
+        return { ...this.options, clients: this.tuics.map(c => c.toJson()) };
+    }
+};
+
+Inbound.TuicSettings.Client = class extends Inbound.ClientBase {
+    constructor(id = RandomUtil.randomUUID(), password = RandomUtil.randomSeq(32), ...args) {
+        super(...args);
+        this.id = id;
+        this.password = password;
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.TuicSettings.Client(json.id || json.uuid, json.password,
+            ...Inbound.ClientBase.commonArgsFromJson(json));
+    }
+
+    toJson() {
+        return { id: this.id, password: this.password, ...this._clientBaseToJson() };
     }
 };
 
