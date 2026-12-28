@@ -3010,64 +3010,66 @@ func (s *InboundService) DelDepletedClients(id int) error {
 	}
 
 	var emptied []int
-	inboundWrites.Lock() // not for DelInbound below, which takes it itself
-	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
-		// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
-		now := time.Now().Unix() * 1000
-		depletedClients := []xray.ClientTraffic{}
-		err := tx.Model(xray.ClientTraffic{}).
-			Where(whereText+clause, id, now).
-			Select("inbound_id, GROUP_CONCAT(email) as email").
-			Group("inbound_id").
-			Find(&depletedClients).Error
-		if err != nil {
-			return err
-		}
+	err = func() error { // the lock ends before DelInbound below, which takes it itself
+		inboundWrites.Lock()
+		defer inboundWrites.Unlock()
+		return database.GetDB().Transaction(func(tx *gorm.DB) error {
+			// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
+			now := time.Now().Unix() * 1000
+			depletedClients := []xray.ClientTraffic{}
+			err := tx.Model(xray.ClientTraffic{}).
+				Where(whereText+clause, id, now).
+				Select("inbound_id, GROUP_CONCAT(email) as email").
+				Group("inbound_id").
+				Find(&depletedClients).Error
+			if err != nil {
+				return err
+			}
 
-		for _, depletedClient := range depletedClients {
-			emails := strings.Split(depletedClient.Email, ",")
-			oldInbound := &model.Inbound{}
-			if err := tx.First(oldInbound, depletedClient.InboundId).Error; err != nil {
-				return err
-			}
-			var oldSettings map[string]any
-			if err := json.Unmarshal([]byte(oldInbound.Settings), &oldSettings); err != nil {
-				return err
-			}
-			oldClients, ok := oldSettings["clients"].([]any)
-			if !ok { // never save over settings that have no readable client list
-				continue
-			}
-			var newClients []any
-			for _, client := range oldClients {
-				c, _ := client.(map[string]any)
-				email, _ := c["email"].(string)
-				if !slices.Contains(emails, email) {
-					newClients = append(newClients, client)
+			for _, depletedClient := range depletedClients {
+				emails := strings.Split(depletedClient.Email, ",")
+				oldInbound := &model.Inbound{}
+				if err := tx.First(oldInbound, depletedClient.InboundId).Error; err != nil {
+					return err
+				}
+				var oldSettings map[string]any
+				if err := json.Unmarshal([]byte(oldInbound.Settings), &oldSettings); err != nil {
+					return err
+				}
+				oldClients, ok := oldSettings["clients"].([]any)
+				if !ok { // never save over settings that have no readable client list
+					continue
+				}
+				var newClients []any
+				for _, client := range oldClients {
+					c, _ := client.(map[string]any)
+					email, _ := c["email"].(string)
+					if !slices.Contains(emails, email) {
+						newClients = append(newClients, client)
+					}
+				}
+				if len(newClients) == 0 {
+					emptied = append(emptied, oldInbound.Id)
+					continue
+				}
+				oldSettings["clients"] = newClients
+				newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
+				if err != nil {
+					return err
+				}
+				oldInbound.Settings = string(newSettings)
+				if err := tx.Save(oldInbound).Error; err != nil {
+					return err
+				}
+				// statistics go only for the clients removed here
+				err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
+				if err != nil {
+					return err
 				}
 			}
-			if len(newClients) == 0 {
-				emptied = append(emptied, oldInbound.Id)
-				continue
-			}
-			oldSettings["clients"] = newClients
-			newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
-			if err != nil {
-				return err
-			}
-			oldInbound.Settings = string(newSettings)
-			if err := tx.Save(oldInbound).Error; err != nil {
-				return err
-			}
-			// statistics go only for the clients removed here
-			err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	inboundWrites.Unlock()
+			return nil
+		})
+	}()
 	if err != nil {
 		return err
 	}
