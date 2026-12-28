@@ -510,6 +510,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		if err := xray.Validate(xrayConfig); err != nil {
 			return err // the running core keeps serving
 		}
+		logger.Info("restarting Xray:", restartReason(isForce, p.GetConfig().Equals(xrayConfig)))
 		s.saveTrafficBeforeStop()
 		p.Stop()
 	}
@@ -522,6 +523,18 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 
 	return nil
+}
+
+// restartReason says in the log why a running core is replaced.
+func restartReason(isForce, sameConfig bool) string {
+	switch {
+	case !sameConfig:
+		return "the configuration changed"
+	case isForce:
+		return "it was asked for"
+	default:
+		return "a change needs it"
+	}
 }
 
 // ApplyLive pushes outbound and routing rule changes into the running core. It refuses,

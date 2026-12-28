@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/gin-gonic/gin"
 )
 
@@ -22,6 +23,7 @@ func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 		}
 
 		if !strings.EqualFold(host, domain) { // host names are case-insensitive
+			logger.Infof("403: request for host %q refused, the configured domain is %q", host, domain)
 			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}
