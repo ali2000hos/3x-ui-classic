@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "每个地址允许的打开连接数，总数为其八倍，0 为关闭。本机回环不受限制。远程反向代理按一个地址计。浏览器大约需要 10 个。重启面板后生效。"
 "subRateLimit" = "每分钟订阅请求数"
 "subRateLimitDesc" = "每个地址的上限，0 为关闭。使用反向代理时请先设置受信任的代理，否则所有用户共用一个地址。重启面板后生效。"
+"webStrictOrigin" = "实时更新严格校验来源"
+"webStrictOriginDesc" = "WebSocket 必须与面板的协议、主机和端口一致。反向代理需传递 Host 和 X-Forwarded-Proto。若实时更新停止，请关闭此项。重启面板后生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "参数已更改。"

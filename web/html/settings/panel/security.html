@@ -76,6 +76,13 @@
                 <a-input-number :min="0" :max="100000" v-model="allSetting.subRateLimit" :style="{ width: '100%' }"></a-input-number>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.security.webStrictOrigin" }}</template>
+            <template #description>{{ i18n "pages.settings.security.webStrictOriginDesc" }}</template>
+            <template #control>
+                <a-switch v-model="allSetting.webStrictOrigin"></a-switch>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

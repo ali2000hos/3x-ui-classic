@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Adres başına açık bağlantı, toplamda bunun sekiz katı, 0 kapalı. Loopback sınırlanmaz. Uzak ters vekil tek adres sayılır. Tarayıcı yaklaşık 10 kullanır. Paneli yeniden başlatın."
 "subRateLimit" = "Dakikada abonelik isteği"
 "subRateLimitDesc" = "Adres başına, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın."
+"webStrictOrigin" = "Canlı güncellemelerde sıkı köken denetimi"
+"webStrictOriginDesc" = "WebSocket panelle aynı şema, ana makine ve porttan gelmeli. Ters vekil Host ve X-Forwarded-Proto iletmeli. Canlı güncelleme durursa kapatın. Paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Conexões abertas por endereço, e oito vezes isso no total; 0 desativa. Loopback nunca é limitado. Um proxy reverso remoto conta como um endereço. Um navegador usa cerca de 10. Reinicie o painel."
 "subRateLimit" = "Requisições de assinatura por minuto"
 "subRateLimitDesc" = "Por endereço, 0 desativa. Atrás de um proxy reverso, defina antes os proxies confiáveis, ou todos compartilham um endereço. Reinicie o painel."
+"webStrictOrigin" = "Origem estrita nas atualizações ao vivo"
+"webStrictOriginDesc" = "O WebSocket deve vir do mesmo esquema, host e porta do painel. O proxy reverso deve repassar Host e X-Forwarded-Proto. Se as atualizações pararem, desative. Reinicie o painel."
 
 [pages.settings.toasts]
 "modifySettings" = "Os parâmetros foram alterados."

@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Otvorené pripojenia na adresu, spolu osemnásobok, 0 vypne. Loopback sa neobmedzuje. Vzdialené reverzné proxy je jedna adresa. Prehliadač potrebuje asi 10. Reštartujte panel."
 "subRateLimit" = "Požiadavky na odber za minútu"
 "subRateLimitDesc" = "Na adresu, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel."
+"webStrictOrigin" = "Prísna kontrola pôvodu živých aktualizácií"
+"webStrictOriginDesc" = "WebSocket musí mať rovnakú schému, hostiteľa a port ako panel. Reverzné proxy musí posielať Host a X-Forwarded-Proto. Ak aktualizácie prestanú, vypnite to. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

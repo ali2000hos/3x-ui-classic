@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Koneksi terbuka per alamat, total delapan kalinya, 0 nonaktif. Loopback tidak dibatasi. Reverse proxy jarak jauh dihitung satu alamat. Browser perlu sekitar 10. Mulai ulang panel."
 "subRateLimit" = "Permintaan langganan per menit"
 "subRateLimitDesc" = "Per alamat, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua pengguna berbagi satu alamat. Mulai ulang panel."
+"webStrictOrigin" = "Asal ketat untuk pembaruan langsung"
+"webStrictOriginDesc" = "WebSocket harus berasal dari skema, host, dan port yang sama dengan panel. Reverse proxy harus meneruskan Host dan X-Forwarded-Proto. Jika pembaruan berhenti, matikan. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

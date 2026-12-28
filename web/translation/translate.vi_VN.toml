@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Số kết nối mở cho mỗi địa chỉ, tổng gấp tám lần, 0 là tắt. Loopback không bị giới hạn. Reverse proxy ở xa được tính là một địa chỉ. Trình duyệt cần khoảng 10. Khởi động lại bảng điều khiển."
 "subRateLimit" = "Số yêu cầu đăng ký mỗi phút"
 "subRateLimitDesc" = "Cho mỗi địa chỉ, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển."
+"webStrictOrigin" = "Kiểm tra nguồn chặt chẽ cho cập nhật trực tiếp"
+"webStrictOriginDesc" = "WebSocket phải cùng giao thức, host và cổng với bảng điều khiển. Reverse proxy phải chuyển Host và X-Forwarded-Proto. Nếu mất cập nhật trực tiếp thì tắt đi. Khởi động lại bảng điều khiển."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

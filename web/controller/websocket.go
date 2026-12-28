@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/session"
 	"github.com/mhsanaei/3x-ui/v2/web/websocket"
 
@@ -57,15 +59,53 @@ func checkSameOrigin(r *http.Request) bool {
 	return strings.EqualFold(u.Hostname(), host)
 }
 
+// sameSchemeHostPort is the strict form of checkSameOrigin. A reverse proxy has to pass
+// the Host (or X-Forwarded-Host) and X-Forwarded-Proto the browser used.
+func sameSchemeHostPort(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	} else if forwarded := r.Header.Get("X-Forwarded-Proto"); forwarded != "" {
+		scheme = strings.ToLower(strings.TrimSpace(forwarded))
+	}
+	host := r.Header.Get("X-Forwarded-Host")
+	if host == "" {
+		host = r.Host
+	}
+	withoutDefaultPort := func(host string) string {
+		port := ":80"
+		if scheme == "https" {
+			port = ":443"
+		}
+		return strings.TrimSuffix(host, port)
+	}
+	return strings.EqualFold(u.Scheme, scheme) && strings.EqualFold(withoutDefaultPort(u.Host), withoutDefaultPort(host))
+}
+
 // WebSocketController handles WebSocket connections for real-time updates.
 type WebSocketController struct {
 	BaseController
-	hub *websocket.Hub
+	hub          *websocket.Hub
+	strictOrigin func() bool
 }
 
 // NewWebSocketController creates a new WebSocket controller.
 func NewWebSocketController(hub *websocket.Hub) *WebSocketController {
-	return &WebSocketController{hub: hub}
+	return &WebSocketController{hub: hub, strictOrigin: sync.OnceValue(func() bool {
+		strict, err := (&service.SettingService{}).GetWebStrictOrigin()
+		if err != nil {
+			logger.Warning("strict origin check is off, its setting cannot be read:", err)
+		}
+		return strict
+	})}
 }
 
 // HandleWebSocket upgrades the HTTP connection and starts the read/write pumps.
@@ -73,6 +113,11 @@ func (w *WebSocketController) HandleWebSocket(c *gin.Context) {
 	if !session.IsLogin(c) {
 		logger.Warningf("Unauthorized WebSocket connection attempt from %s", getRemoteIp(c))
 		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	if w.strictOrigin() && !sameSchemeHostPort(c.Request) {
+		logger.Warningf("WebSocket refused, origin %q is not this panel's address", c.Request.Header.Get("Origin"))
+		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
 

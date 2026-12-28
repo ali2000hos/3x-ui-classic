@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "アドレスごとの同時接続数（合計はその 8 倍）。0 で無効。ループバックは制限されません。リモートのリバースプロキシは 1 アドレス扱い。ブラウザーは約 10 必要です。パネルの再起動で反映されます。"
 "subRateLimit" = "1 分あたりのサブスクリプション要求数"
 "subRateLimitDesc" = "アドレスごとの上限。0 で無効。リバースプロキシの背後では先に信頼するプロキシを設定してください。パネルの再起動で反映されます。"
+"webStrictOrigin" = "ライブ更新のオリジンを厳密に確認"
+"webStrictOriginDesc" = "WebSocket はパネルと同じスキーム・ホスト・ポートが必要です。リバースプロキシは Host と X-Forwarded-Proto を渡してください。更新が止まる場合は無効に。パネルの再起動で反映されます。"
 
 [pages.settings.toasts]
 "modifySettings" = "パラメーターが変更されました。"

@@ -926,6 +926,8 @@
 "webMaxConnsPerIPDesc" = "Conexiones abiertas por dirección, y ocho veces eso en total; 0 desactiva. El loopback no se limita. Un proxy inverso remoto cuenta como una dirección. Un navegador usa unas 10. Reinicie el panel."
 "subRateLimit" = "Peticiones de suscripción por minuto"
 "subRateLimitDesc" = "Por dirección, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel."
+"webStrictOrigin" = "Origen estricto en actualizaciones en vivo"
+"webStrictOriginDesc" = "El WebSocket debe venir del mismo esquema, host y puerto que el panel. El proxy inverso debe pasar Host y X-Forwarded-Proto. Si fallan las actualizaciones, desactívelo. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

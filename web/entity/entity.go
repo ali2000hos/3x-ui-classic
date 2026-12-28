@@ -56,6 +56,7 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
+	WebStrictOrigin  bool   `json:"webStrictOrigin" form:"webStrictOrigin"`   // Require the live connection to come from the same scheme, host and port
 	SubRateLimit     int    `json:"subRateLimit" form:"subRateLimit"`         // Subscription requests of one address allowed per minute, 0 is off
 	WebMaxConnsPerIP int    `json:"webMaxConnsPerIP" form:"webMaxConnsPerIP"` // Open panel connections allowed per address, 0 is off
 	WebHstsDays      int    `json:"webHstsDays" form:"webHstsDays"`           // How long browsers are told to use only HTTPS for the panel, 0 is off

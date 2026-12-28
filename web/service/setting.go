@@ -74,6 +74,7 @@ var defaultValueMap = map[string]string{
 	"webHstsDays":                 "0",
 	"webMaxConnsPerIP":            "0",
 	"subRateLimit":                "0",
+	"webStrictOrigin":             "false",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -449,6 +450,11 @@ func (s *SettingService) GetWebMaxConnsPerIP() (int, error) {
 // GetSubRateLimit is subscription requests of one address allowed per minute, 0 is off.
 func (s *SettingService) GetSubRateLimit() (int, error) {
 	return s.getInt("subRateLimit")
+}
+
+// GetWebStrictOrigin is require the live connection to come from the same scheme, host and port.
+func (s *SettingService) GetWebStrictOrigin() (bool, error) {
+	return s.getBool("webStrictOrigin")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

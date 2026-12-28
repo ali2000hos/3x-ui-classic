@@ -86,6 +86,7 @@ class AllSetting {
         this.webHstsDays = 0;
         this.webMaxConnsPerIP = 0;
         this.subRateLimit = 0;
+        this.webStrictOrigin = false;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";
         this.xrayTemplateConfig = "";
