@@ -23,7 +23,7 @@ func (s *XrayService) OnlineClientIPs() (map[string]map[string]int64, error) {
 	if !s.IsXrayRunning() {
 		return nil, errors.New("xray is not running")
 	}
-	process := p
+	process := currentCore()
 	config := process.GetConfig()
 	// without "stats" the core collects nothing and answers with an empty list
 	if !tracksOnlineIPs(config.Policy) || len(config.Stats) == 0 {

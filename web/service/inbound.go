@@ -279,6 +279,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
+	if err := checkNewSocket(inbound, nil); err != nil {
+		return inbound, false, err
+	}
 	exist, err := s.checkPortExist(inboundBind(inbound), inbound.Port, 0, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
@@ -401,7 +404,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	}
 	needRestart := false
 	if inbound.Enable {
-		s.xrayApi.Init(p.GetAPIPort())
+		s.xrayApi.Init(currentCore().GetAPIPort())
 		// the runtime form leaves disabled clients out
 		runtimeInbound, err1 := s.buildRuntimeInboundForAPI(db, inbound)
 		if err1 != nil {
@@ -438,7 +441,7 @@ func (s *InboundService) DelInbound(id int) (bool, error) {
 	needRestart := false
 	result := db.Model(model.Inbound{}).Select("tag").Where("id = ? and enable = ?", id, true).First(&tag)
 	if result.Error == nil {
-		s.xrayApi.Init(p.GetAPIPort())
+		s.xrayApi.Init(currentCore().GetAPIPort())
 		err1 := s.xrayApi.DelInbound(tag)
 		if err1 == nil {
 			logger.Debug("Inbound deleted by api:", tag)
@@ -536,7 +539,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	// means the live config and DB diverged, so we ask the caller to
 	// schedule a restart.
 	needRestart := false
-	s.xrayApi.Init(p.GetAPIPort())
+	s.xrayApi.Init(currentCore().GetAPIPort())
 	defer s.xrayApi.Close()
 
 	if err := s.xrayApi.DelInbound(inbound.Tag); err != nil &&
@@ -724,6 +727,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 
+	if err := checkNewSocket(inbound, []*model.Inbound{oldInbound}); err != nil {
+		return inbound, false, err
+	}
 	if inbound.Revision != "" && inbound.Revision != oldInbound.Revision {
 		return inbound, false, common.NewError("This inbound changed while the form was open. Reload it before saving.")
 	}
@@ -871,7 +877,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, true, nil
 	}
 	needRestart := false
-	s.xrayApi.Init(p.GetAPIPort())
+	s.xrayApi.Init(currentCore().GetAPIPort())
 	if s.xrayApi.DelInbound(tag) == nil {
 		logger.Debug("Old inbound deleted by api:", tag)
 	}
@@ -1195,7 +1201,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		return true, nil
 	}
 	needRestart := false
-	s.xrayApi.Init(p.GetAPIPort())
+	s.xrayApi.Init(currentCore().GetAPIPort())
 	for _, client := range clients {
 		if len(client.Email) > 0 {
 			if client.Enable {
@@ -1526,7 +1532,7 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 			return false, err
 		}
 		if needApiDel && notDepleted {
-			s.xrayApi.Init(p.GetAPIPort())
+			s.xrayApi.Init(currentCore().GetAPIPort())
 			err1 := s.xrayApi.RemoveUser(oldInbound.Tag, email)
 			if err1 == nil {
 				logger.Debug("Client deleted by api:", email)
@@ -1820,7 +1826,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	}
 	needRestart := false
 	if len(oldEmail) > 0 {
-		s.xrayApi.Init(p.GetAPIPort())
+		s.xrayApi.Init(currentCore().GetAPIPort())
 		if oldClients[clientIndex].Enable {
 			err1 := s.xrayApi.RemoveUser(oldInbound.Tag, oldEmail)
 			if err1 == nil {
@@ -1946,7 +1952,7 @@ func (s *InboundService) addInboundTraffic(tx *gorm.DB, traffics []*xray.Traffic
 func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) (err error) {
 	if len(traffics) == 0 {
 		// Empty onlineUsers
-		if p != nil {
+		if p := currentCore(); p != nil {
 			p.SetOnlineClients(make([]string, 0))
 		}
 		return nil
@@ -1999,7 +2005,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 	}
 
 	// Set onlineUsers; there is no core process when only a sidecar reports traffic
-	if p != nil {
+	if p := currentCore(); p != nil {
 		p.SetOnlineClients(onlineClients)
 	}
 
@@ -2185,8 +2191,8 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	if err != nil {
 		return false, 0, err
 	}
-	if p != nil {
-		err1 = s.xrayApi.Init(p.GetAPIPort())
+	if p := currentCore(); p != nil {
+		err1 = s.xrayApi.Init(currentCore().GetAPIPort())
 		if err1 != nil {
 			return true, int64(len(traffics)), nil
 		}
@@ -2214,8 +2220,8 @@ func (s *InboundService) disableInvalidInbounds(tx *gorm.DB) (bool, int64, error
 		return false, 0, err
 	}
 
-	if p != nil {
-		s.xrayApi.Init(p.GetAPIPort())
+	if p := currentCore(); p != nil {
+		s.xrayApi.Init(currentCore().GetAPIPort())
 		for _, tag := range tags {
 			err1 := s.xrayApi.DelInbound(tag)
 			if err1 == nil {
@@ -2255,8 +2261,8 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 		return false, 0, err
 	}
 
-	if p != nil && len(clientsToDisable) > 0 {
-		s.xrayApi.Init(p.GetAPIPort())
+	if p := currentCore(); p != nil && len(clientsToDisable) > 0 {
+		s.xrayApi.Init(currentCore().GetAPIPort())
 		for _, client := range clientsToDisable {
 			err1 := s.xrayApi.RemoveUser(client.Tag, client.Email)
 			if err1 == nil {
@@ -3015,7 +3021,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 		}
 		for _, client := range clients {
 			if client.Email == clientEmail && client.Enable {
-				s.xrayApi.Init(p.GetAPIPort())
+				s.xrayApi.Init(currentCore().GetAPIPort())
 				var oldSettings map[string]any
 				if err = json.Unmarshal([]byte(inbound.Settings), &oldSettings); err != nil {
 					return false, err
@@ -3825,7 +3831,10 @@ func (s *InboundService) MigrateDB() {
 }
 
 func (s *InboundService) GetOnlineClients() []string {
-	return p.GetOnlineClients()
+	if p := currentCore(); p != nil {
+		return p.GetOnlineClients()
+	}
+	return nil
 }
 
 func (s *InboundService) GetClientsLastOnline() (map[string]int64, error) {
@@ -3960,7 +3969,7 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 		}
 
 		if needApiDel {
-			s.xrayApi.Init(p.GetAPIPort())
+			s.xrayApi.Init(currentCore().GetAPIPort())
 			if err1 := s.xrayApi.RemoveUser(oldInbound.Tag, email); err1 == nil {
 				logger.Debug("Client deleted by api:", email)
 				needRestart = false

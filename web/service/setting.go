@@ -540,20 +540,14 @@ func (s *SettingService) GetRemarkModel() (string, error) {
 }
 
 func (s *SettingService) GetSecret() ([]byte, error) {
-	secret, err := s.getString("secret")
-	if secret == defaultValueMap["secret"] {
-		err := s.saveSetting("secret", secret)
-		if err != nil {
-			logger.Warning("save secret failed:", err)
-		}
-	}
-	return []byte(secret), err
+	return sessionSecret(false)
 }
 
 // RotateSecret replaces the key that signs session cookies, which signs everyone out
 // once the panel restarts.
 func (s *SettingService) RotateSecret() error {
-	return s.saveSetting("secret", random.Seq(32))
+	_, err := sessionSecret(true)
+	return err
 }
 
 func (s *SettingService) SetBasePath(basePath string) error {

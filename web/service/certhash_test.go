@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/pem"
+	"github.com/mhsanaei/3x-ui/v2/database"
 	"os"
 	"path/filepath"
 	"testing"
@@ -25,5 +26,26 @@ func TestCertHash(t *testing.T) {
 	}
 	if _, err := CertHash("", "nothing"); err == nil {
 		t.Fatal("text without a certificate was accepted")
+	}
+}
+
+func TestConfiguredCertificatePin(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "pins.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	file := filepath.Join(t.TempDir(), "cert.pem")
+	if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("der")}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := &SettingService{}
+	if _, err := s.ConfiguredCertHash(file, ""); err == nil {
+		t.Fatal("accepted unconfigured file")
+	}
+	if err := s.saveSetting("webCertFile", file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ConfiguredCertHash(file, ""); err != nil {
+		t.Fatal(err)
 	}
 }

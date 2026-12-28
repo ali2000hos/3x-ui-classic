@@ -116,7 +116,7 @@ func panelEgressAddress() string {
 	if tag, err := s.GetPanelOutbound(); err != nil || tag == "" {
 		return ""
 	}
-	process := p
+	process := currentCore()
 	if process == nil || !process.IsRunning() || process.GetConfig() == nil {
 		return ""
 	}

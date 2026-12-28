@@ -317,7 +317,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 		}
 	}
 	status.AppStats.Threads = uint32(runtime.NumGoroutine())
-	if p != nil && p.IsRunning() {
+	if p := currentCore(); p != nil && p.IsRunning() {
 		status.AppStats.Uptime = p.GetUptime()
 	} else {
 		status.AppStats.Uptime = 0

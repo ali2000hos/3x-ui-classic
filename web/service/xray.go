@@ -28,7 +28,7 @@ var (
 	lock              sync.Mutex
 	isNeedXrayRestart atomic.Bool // Indicates that restart was requested for Xray
 	isManuallyStopped atomic.Bool // Indicates that Xray was stopped manually from the panel
-	result            string
+	processMu         sync.RWMutex
 	refused           atomic.String // why the running core was not replaced
 )
 
@@ -40,8 +40,20 @@ type XrayService struct {
 	xrayAPI        xray.XrayAPI
 }
 
+func currentCore() *xray.Process {
+	processMu.RLock()
+	defer processMu.RUnlock()
+	return p
+}
+func publishCore(next *xray.Process) {
+	processMu.Lock()
+	p = next
+	processMu.Unlock()
+}
+
 // IsXrayRunning checks if the Xray process is currently running.
 func (s *XrayService) IsXrayRunning() bool {
+	p := currentCore()
 	return p != nil && p.IsRunning()
 }
 
@@ -52,6 +64,7 @@ func (s *XrayService) RefusedConfig() string {
 
 // GetXrayErr returns the error from the Xray process, if any.
 func (s *XrayService) GetXrayErr() error {
+	p := currentCore()
 	if p == nil {
 		return nil
 	}
@@ -72,17 +85,16 @@ func (s *XrayService) GetXrayErr() error {
 
 // GetXrayResult returns the result string from the Xray process.
 func (s *XrayService) GetXrayResult() string {
-	if result != "" {
-		return result
-	}
+
 	if s.IsXrayRunning() {
 		return ""
 	}
+	p := currentCore()
 	if p == nil {
 		return ""
 	}
 
-	result = p.GetResult()
+	result := p.GetResult()
 
 	if runtime.GOOS == "windows" && result == "exit status 1" {
 		// exit status 1 on Windows means that Xray process was killed
@@ -95,6 +107,7 @@ func (s *XrayService) GetXrayResult() string {
 
 // GetXrayVersion returns the version of the running Xray process.
 func (s *XrayService) GetXrayVersion() string {
+	p := currentCore()
 	if p == nil {
 		return "Unknown"
 	}
@@ -516,14 +529,15 @@ func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, 
 		logger.Debug("Attempted to fetch Xray traffic, but Xray is not running:", err)
 		return nil, nil, err
 	}
-	apiPort := p.GetAPIPort()
-	if err := s.xrayAPI.Init(apiPort); err != nil {
+	apiPort := currentCore().GetAPIPort()
+	var trafficAPI xray.XrayAPI
+	if err := trafficAPI.Init(apiPort); err != nil {
 		logger.Debug("Failed to initialize Xray API:", err)
 		return nil, nil, err
 	}
-	defer s.xrayAPI.Close()
+	defer trafficAPI.Close()
 
-	traffic, clientTraffic, err := s.xrayAPI.GetTraffic(true)
+	traffic, clientTraffic, err := trafficAPI.GetTraffic(true)
 	if err != nil {
 		logger.Debug("Failed to fetch Xray traffic:", err)
 		return nil, nil, err
@@ -573,6 +587,10 @@ func (s *XrayService) RestartXray(isForce bool) error {
 			logger.Debug("It does not need to restart Xray")
 			return nil
 		}
+		if err := preflightListeners(p.GetConfig(), xrayConfig); err != nil {
+			refused.Store(err.Error())
+			return err
+		}
 		if err := xray.Validate(xrayConfig); err != nil {
 			refused.Store(err.Error())
 			return err // the running core keeps serving
@@ -583,8 +601,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 
 	refused.Store("")
-	p = xray.NewProcess(xrayConfig)
-	result = ""
+	publishCore(xray.NewProcess(xrayConfig))
 	err = startWithOpenVPN(plan)
 	if err != nil {
 		stopAWG()
@@ -647,8 +664,7 @@ func (s *XrayService) ApplyLive() error {
 		logger.Warning("applying through the Xray API failed, restarting:", err)
 		s.saveTrafficBeforeStop()
 		p.Stop()
-		p = xray.NewProcess(wanted)
-		result = ""
+		publishCore(xray.NewProcess(wanted))
 		return startWithOpenVPN(plan)
 	}
 	panelOpenVPN.Apply(plan)
