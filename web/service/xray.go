@@ -196,7 +196,11 @@ func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
 		if !ok || path == "" || path == "none" || !(strings.EqualFold(key, "access") || strings.EqualFold(key, "error")) {
 			continue
 		}
-		parsed[key] = filepath.Join(config.GetLogFolder(), filepath.Base(path))
+		base := filepath.Base(path)
+		if base == "." || base == ".." || base == string(filepath.Separator) {
+			base = strings.ToLower(key) + ".log"
+		}
+		parsed[key] = filepath.Join(config.GetLogFolder(), base)
 	}
 	out, err := json.Marshal(parsed)
 	if err != nil {
@@ -407,7 +411,7 @@ func (s *XrayService) ApplyPendingRestart(force bool) error {
 		return nil
 	}
 	err := s.RestartXray(force)
-	if err != nil {
+	if err != nil && !errors.Is(err, xray.ErrRefused) {
 		s.SetToNeedRestart()
 	}
 	return err

@@ -3,6 +3,7 @@ package xraycompat
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/xtls/xray-core/infra/conf"
@@ -52,6 +53,13 @@ func TestUnchangedInputKeepsItsBytes(t *testing.T) {
 	raw := []byte(`[ {"protocol":"freedom","settings":{}} ]`)
 	if got := Outbounds(raw); string(got) != string(raw) {
 		t.Errorf("rewritten: %s", got)
+	}
+}
+
+func TestNumericQTypeZeroStaysARule(t *testing.T) {
+	got := string(Outbounds([]byte(`[{"protocol":"dns","settings":{"rules":[{"action":"drop","qtype":0}]}}]`)))
+	if !strings.Contains(got, `"qtype":"0"`) {
+		t.Error(got)
 	}
 }
 
