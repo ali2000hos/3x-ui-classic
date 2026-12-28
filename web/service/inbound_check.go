@@ -34,6 +34,11 @@ func inboundLoads(binary, template string, old, inbound *model.Inbound) error {
 			}
 			config.InboundConfigs = append(config.InboundConfigs, *generated)
 		}
+		converted, err := (&awgPlan{}).transform(config.OutboundConfigs)
+		if err != nil {
+			return err
+		}
+		config.OutboundConfigs = converted
 		config.OutboundConfigs = xraycompat.Outbounds(config.OutboundConfigs)
 		data, err := json.Marshal(config)
 		if err != nil {

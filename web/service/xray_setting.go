@@ -114,7 +114,12 @@ func testOutbounds(binary string, outbounds []byte) error {
 	if len(outbounds) == 0 {
 		return nil
 	}
-	err := xray.TestConfig(binary, fmt.Appendf(nil, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds)))
+	converted, err := (&awgPlan{}).transform(outbounds)
+	if err != nil {
+		return err
+	}
+	outbounds = converted
+	err = xray.TestConfig(binary, fmt.Appendf(nil, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds)))
 	if err != nil {
 		return common.NewError("xray refuses the outbounds:", err)
 	}

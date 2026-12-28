@@ -23,6 +23,7 @@ const (
 	Shadowsocks Protocol = "shadowsocks"
 	Mixed       Protocol = "mixed"
 	WireGuard   Protocol = "wireguard"
+	AmneziaWG   Protocol = "amneziawg"
 	// UI stores Hysteria v1 and v2 both as "hysteria" and uses
 	// settings.version to discriminate. Imports from outside the panel
 	// can carry the literal "hysteria2" string, so IsHysteria below
@@ -47,7 +48,7 @@ func (i *Inbound) mtprotoBridge() (port int) {
 
 // OutsideXray reports an inbound of which the core's configuration has nothing.
 func (i *Inbound) OutsideXray() bool {
-	return i.Protocol == MTProto && i.mtprotoBridge() == 0
+	return i.Protocol == AmneziaWG || i.Protocol == MTProto && i.mtprotoBridge() == 0
 }
 
 // IsHysteria returns true for both "hysteria" and "hysteria2".
