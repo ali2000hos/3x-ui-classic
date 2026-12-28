@@ -85,7 +85,9 @@
         <a-icon type="question-circle"></a-icon>
       </a-tooltip>
     </template>
-    <a-switch v-model="inbound.settings.autoSystemDnsToGateway"></a-switch>
+    <!-- the core does not start with this on and no gateway -->
+    <a-switch v-model="inbound.settings.autoSystemDnsToGateway"
+      :disabled="!inbound.settings.autoSystemDnsToGateway && !(inbound.settings.gateway || []).length"></a-switch>
   </a-form-item>
   <a-form-item>
     <template slot="label">
