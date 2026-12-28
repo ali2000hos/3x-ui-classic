@@ -22,7 +22,7 @@ type LogWriter struct {
 
 // Write processes and filters log output from the Xray process, handling crash detection and message filtering.
 func (lw *LogWriter) Write(m []byte) (n int, err error) {
-	crashRegex := regexp.MustCompile(`(?i)(panic|exception|stack trace|fatal error)`)
+	crashRegex := regexp.MustCompile(`(?m)^(panic|fatal error): `)
 
 	// Convert the data to a string
 	message := strings.TrimSpace(string(m))
@@ -37,7 +37,9 @@ func (lw *LogWriter) Write(m []byte) (n int, err error) {
 	if lw.crashReport != "" {
 		if f, err := os.OpenFile(lw.crashReport, os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 			defer f.Close()
-			_, _ = f.Write(m)
+			if info, err := f.Stat(); err == nil && info.Size() < 1<<20 {
+				_, _ = f.Write(m)
+			}
 		}
 		return len(m), nil
 	}
