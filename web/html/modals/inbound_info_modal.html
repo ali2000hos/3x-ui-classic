@@ -671,8 +671,13 @@
         this.links = this.inbound.genWireguardConfigs(dbInbound.remark).split('\r\n')
         this.wireguardLinks = this.inbound.genWireguardLinks(dbInbound.remark).split('\r\n')
       } else {
-        this.links = this.inbound.genAllLinks(this.dbInbound.remark, app.remarkModel, this.clientSettings);
+        const links = this.links = [];
         this.wireguardLinks = [];
+        if (this.dbInbound.hasLink()) {
+          fetchShareLinks(dbInbound.id, this.clientSettings ? this.clientSettings.email : '').then(found => {
+            if (this.links === links) links.push(...found);
+          });
+        }
       }
       if (this.clientSettings) {
         if (this.clientSettings.subId) {

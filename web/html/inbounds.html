@@ -906,6 +906,12 @@
   });
 </script>
 <script data-cfasync="false">
+  // the links are built by the server, the same way as the subscription's
+  async function fetchShareLinks(inboundId, email = '') {
+    const msg = await HttpUtil.get('/panel/api/inbounds/shareLinks', { id: inboundId, email: email, host: location.hostname });
+    return msg.success ? msg.obj : [];
+  }
+
   const columns = [{
     title: "ID",
     align: 'right',
@@ -1718,6 +1724,11 @@
             return client.id;
         }
       },
+      async inboundLinkText(dbInbound) {
+        if (dbInbound.protocol === Protocols.WIREGUARD) return dbInbound.toInbound().genWireguardConfigs(dbInbound.remark, this.remarkModel);
+        const links = await fetchShareLinks(dbInbound.id);
+        return links.map(l => l.link).join('\r\n');
+      },
       checkFallback(dbInbound) {
         newDbInbound = new DBInbound(dbInbound);
         if (dbInbound.listen.startsWith("@")) {
@@ -1991,11 +2002,11 @@
       isRemovable(dbInboundId) {
         return this.getInboundClients(this.dbInbounds.find(row => row.id === dbInboundId)).length > 1;
       },
-      inboundLinks(dbInboundId) {
+      async inboundLinks(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         newDbInbound = this.checkFallback(dbInbound);
-        txtModal.show('{{ i18n "pages.inbounds.export"}}', newDbInbound.genInboundLinks(this.remarkModel),
-          newDbInbound.remark);
+        const remark = newDbInbound.remark;
+        txtModal.show('{{ i18n "pages.inbounds.export"}}', await this.inboundLinkText(newDbInbound), remark);
       },
       exportSubs(dbInboundId) {
         const dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
@@ -2044,10 +2055,11 @@
           [...new Set(subLinks)].join('\r\n'),
           'All-Inbounds-Subs');
       },
-      exportAllLinks() {
+      async exportAllLinks() {
         let copyText = [];
         for (const dbInbound of this.dbInbounds) {
-          copyText.push(dbInbound.genInboundLinks(this.remarkModel));
+          const text = await this.inboundLinkText(dbInbound);
+          if (text) copyText.push(text);
         }
         txtModal.show('{{ i18n "pages.inbounds.export"}}', copyText.join('\r\n'), 'All-Inbounds');
       },

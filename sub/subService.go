@@ -418,10 +418,17 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 		applyShareTLSParams(stream, params)
 	}
 
-	encPart := fmt.Sprintf("%s:%s", method, clients[clientIndex].Password)
-	if method[0] == '2' {
+	var encPart string
+	switch {
+	case method == "2022-blake3-chacha20-poly1305": // single user: the inbound's key only
+		encPart = fmt.Sprintf("%s:%s", method, inboundPassword)
+	case method[0] == '2':
 		encPart = fmt.Sprintf("%s:%s:%s", method, inboundPassword, clients[clientIndex].Password)
+	default:
+		encPart = fmt.Sprintf("%s:%s", method, clients[clientIndex].Password)
 	}
+	// URL-safe: a "/" of standard base64 would end the host part of the link
+	userInfo := base64.RawURLEncoding.EncodeToString([]byte(encPart))
 
 	externalProxies, _ := stream["externalProxy"].([]any)
 
@@ -433,7 +440,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 			proxyParams,
 			security,
 			func(dest string, port int) string {
-				return fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(dest, port))
+				return fmt.Sprintf("ss://%s@%s", userInfo, hostPort(dest, port))
 			},
 			func(ep map[string]any) string {
 				return s.genRemark(inbound, email, ep["remark"].(string))
@@ -441,7 +448,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 		)
 	}
 
-	link := fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(address, inbound.Port))
+	link := fmt.Sprintf("ss://%s@%s", userInfo, hostPort(address, inbound.Port))
 	return buildLinkWithParams(link, params, s.genRemark(inbound, email, ""))
 }
 
@@ -460,6 +467,10 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		}
 	}
 	auth := clients[clientIndex].Auth
+	if auth == "" {
+		hysteria, _ := stream["hysteriaSettings"].(map[string]any)
+		auth, _ = hysteria["auth"].(string)
+	}
 	params := make(map[string]string)
 
 	params["security"] = "tls"
@@ -685,6 +696,11 @@ func applyShareNetworkParams(stream map[string]any, streamNetwork string, params
 }
 
 func applyXhttpPaddingObj(xhttp map[string]any, obj map[string]any) {
+	for _, field := range xhttpPlacementFields {
+		if v, _ := xhttp[field].(string); v != "" {
+			obj[field] = v
+		}
+	}
 	for key, value := range xhttpSessionExtra(xhttp) {
 		obj[key] = value
 	}
@@ -739,6 +755,9 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 		xhttp, _ := stream["xhttpSettings"].(map[string]any)
 		applyPathAndHostObj(xhttp, obj)
 		obj["mode"], _ = xhttp["mode"].(string)
+		if mode, _ := obj["mode"].(string); mode != "" {
+			obj["type"] = mode // where v2rayN looks for it
+		}
 		applyXhttpPaddingObj(xhttp, obj)
 	}
 }

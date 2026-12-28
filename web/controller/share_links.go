@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"net"
+	"strconv"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -36,6 +37,25 @@ func linkHost(c *gin.Context) string {
 		host = c.Request.Host
 	}
 	return strings.Trim(host, "[]")
+}
+
+// getShareLinks is what the panel shows and copies: the links of the inbound "id",
+// of one client if "email" is given.
+func (a *InboundController) getShareLinks(c *gin.Context) {
+	id, err := strconv.Atoi(c.Query("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	inbound, err := a.inboundService.GetInbound(id)
+	if err == nil && inbound.UserId != session.GetLoginUser(c).Id {
+		err = errors.New("no such inbound")
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, append([]ShareLink{}, ClientShareLinks(inbound, c.Query("email"), linkHost(c))...), nil)
 }
 
 // getSubLinks returns the links of a subscription.
