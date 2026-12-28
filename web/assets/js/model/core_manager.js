@@ -93,8 +93,13 @@ const CoreManagerMixin = {
     },
     methods:{
         ct(en,fa) { return this.coreFA ? fa : en; },
-        coreBy(kind) { return this.coreData.Cores.find(c => c.Kind === kind); },
+        coreBy(kind) {
+            // A restored instance can outlive its driver. Keep stop, events and deletion available.
+            return this.coreData.Cores.find(c => c.Kind === kind) ||
+                {Kind:kind,Title:kind,Missing:true,Installed:[],Fields:[],Network:false};
+        },
         coreStatus(i) {
+            if (this.coreBy(i.Kind).Missing) return this.ct('Driver unavailable','هسته پشتیبانی نمی‌شود');
             if (!i.Enabled) return this.ct('Stopped','متوقف');
             if (!i.Running) return i.Retry ? this.ct('Retry scheduled','تلاش مجدد') : this.ct('Offline','قطع');
             if (!i.Proxy) return this.ct('Running','در حال اجرا');

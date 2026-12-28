@@ -26,6 +26,7 @@ trap 'rm -rf "$stage"' EXIT
 
 mkdir "$stage/x-ui" "$stage/x-ui/bin"
 cp "$binary" "$stage/x-ui/x-ui"
+cp LICENSE "$stage/x-ui/LICENSE"
 cp x-ui.sh install.sh update.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui.sandbox.conf "$stage/x-ui/"
 # A running panel also writes config.json and private material to bin/.
 # Package only release files, never a copy of the running configuration.

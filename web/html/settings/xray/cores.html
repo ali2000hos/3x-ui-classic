@@ -56,10 +56,10 @@
                 <a-tag dir="ltr">[[i.Kind]] · [[i.Version]]</a-tag>
                 <a-badge :status="!i.Enabled?'default': i.Running && (!i.Proxy || i.Ready)?'success':'warning'" :text="coreStatus(i)"></a-badge>
                 <div class="cores-row cores-end">
-                    <a-button v-if="!i.Enabled" type="primary" icon="play-circle" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
+                    <a-button v-if="!i.Enabled" :disabled="coreBy(i.Kind).Missing" type="primary" icon="play-circle" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
                     <a-button v-else icon="pause-circle" @click="coreSend('stop',{Name:i.Name})">[[ct('Stop','توقف')]]</a-button>
-                    <a-button v-if="i.Enabled" icon="reload" @click="coreLaunch('restart',i)">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
-                    <a-button icon="edit" :disabled="i.RulesApplied" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
+                    <a-button v-if="i.Enabled && !coreBy(i.Kind).Missing" icon="reload" @click="coreLaunch('restart',i)">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
+                    <a-button icon="edit" :disabled="i.RulesApplied || coreBy(i.Kind).Missing" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
                     <a-button icon="file-text" @click="coreLog=i.Name">[[ct('Events','رویدادها')]]</a-button>
                 </div>
             </div>
@@ -84,7 +84,7 @@
                 <template v-for="v in coreBy(i.Kind).Installed">
                     <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" :disabled="coreLimited(i.Kind,v) && i.Options.mode!=='psiphon'" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
                 </template>
-                <a-button v-if="i.Previous" :disabled="coreLimited(i.Kind,i.Previous) && i.Options.mode!=='psiphon'" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
+                <a-button v-if="i.Previous && !coreBy(i.Kind).Missing" :disabled="coreLimited(i.Kind,i.Previous) && i.Options.mode!=='psiphon'" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
                 <a-button class="cores-end" type="danger" :disabled="i.Enabled || i.RulesApplied || (i.Proxy && coreLink(i)!=='add')" @click="coreConfirm('delete',{Name:i.Name},ct('Delete','حذف'))">[[ct('Delete','حذف')]]</a-button>
             </div>
         </article>

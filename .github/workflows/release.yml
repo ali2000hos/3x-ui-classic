@@ -1,4 +1,7 @@
-name: Release 3X-UI
+name: Verify and package 3X-UI Classic
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:
@@ -6,19 +9,17 @@ on:
     branches:
       - "**"
     tags:
-      - "v*.*.*"
-    paths:
-      - "**.js"
-      - "**.css"
-      - "**.html"
-      - "**.sh"
-      - "**.go"
-      - "go.mod"
-      - "go.sum"
-      - "x-ui.service.debian"
-      - "x-ui.service.arch"
-      - "x-ui.service.rhel"
+      # Upstream tags use v*, Classic releases use c-2.9.4 or c-2.9.4-rc.1.
+      - "c-*.*.*"
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "media/**"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "media/**"
 
 jobs:
   analyze:
@@ -30,12 +31,32 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Validate release tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^c-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+
+      - name: Check shell scripts
+        run: |
+          for f in install.sh update.sh x-ui.sh; do bash -n "$f"; done
+          for f in DockerInit.sh DockerEntrypoint.sh scripts/package.sh testenv/local_ops_test.sh; do sh -n "$f"; done
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Run browser model tests
+        run: |
+          for file in testenv/*.test.js; do node "$file" || exit 1; done
 
       - name: Check formatting
         run: |
@@ -61,7 +82,7 @@ jobs:
   build:
     needs: analyze
     permissions:
-      contents: write
+      contents: read
     strategy:
       matrix:
         platform:
@@ -76,6 +97,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@v6
@@ -114,7 +137,10 @@ jobs:
           cd -
           go build -buildvcs=true -ldflags "-w -s -linkmode external -extldflags '-static'" -o xui-release -v .
           file xui-release
-          ldd xui-release || echo "Static binary confirmed"
+          if readelf -l xui-release | grep -q INTERP; then
+            echo "Unexpected dynamically linked Linux binary" >&2
+            exit 1
+          fi
 
           mkdir core
           cd core
@@ -151,29 +177,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: x-ui-linux-${{ matrix.platform }}
-          path: ./x-ui-linux-${{ matrix.platform }}.tar.gz
-
-      - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-linux-${{ matrix.platform }}.tar.gz
-          asset_name: x-ui-linux-${{ matrix.platform }}.tar.gz
-          overwrite: true
-          prerelease: true
-
-      - name: Upload checksum to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
-          asset_name: x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
-          overwrite: true
-          prerelease: true
+          if-no-files-found: error
+          path: |
+            ./x-ui-linux-${{ matrix.platform }}.tar.gz
+            ./x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
 
   # =================================
   #  Windows Build
@@ -182,7 +189,7 @@ jobs:
     name: Build for Windows
     needs: analyze
     permissions:
-      contents: write
+      contents: read
     strategy:
       matrix:
         platform:
@@ -191,6 +198,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@v6
@@ -229,6 +238,7 @@ jobs:
         shell: pwsh
         run: |
           mkdir x-ui
+          Copy-Item LICENSE x-ui\LICENSE
           Copy-Item xui-release.exe x-ui\x-ui.exe
           mkdir x-ui\bin
           cd x-ui\bin
@@ -265,26 +275,46 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: x-ui-windows-amd64
-          path: ./x-ui-windows-amd64.zip
+          if-no-files-found: error
+          path: |
+            ./x-ui-windows-amd64.zip
+            ./x-ui-windows-amd64.zip.sha256
 
-      - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-windows-amd64.zip
-          asset_name: x-ui-windows-amd64.zip
-          overwrite: true
-          prerelease: true
+  # PRs, branch pushes and manual verification never receive publication jobs.
+  container:
+    needs: [build, build-windows]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/c-')
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
 
-      - name: Upload checksum to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+  prerelease:
+    needs: [build, build-windows, container]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/c-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Collect all packages from this run
+        uses: actions/download-artifact@v8
         with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-windows-amd64.zip.sha256
-          asset_name: x-ui-windows-amd64.zip.sha256
-          overwrite: true
-          prerelease: true
+          pattern: x-ui-*
+          merge-multiple: true
+          path: dist
+
+      - name: Verify every expected archive and create one prerelease
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archives=(x-ui-linux-{amd64,arm64,armv7,armv6,386,armv5,s390x}.tar.gz x-ui-windows-amd64.zip)
+          assets=()
+          for archive in "${archives[@]}"; do
+            test -s "$archive"
+            test -s "$archive.sha256"
+            sha256sum "$archive" | cmp - "$archive.sha256"
+            assets+=("$archive" "$archive.sha256")
+          done
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --latest=false --generate-notes

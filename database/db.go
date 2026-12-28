@@ -80,6 +80,9 @@ func initUser() error {
 		if err != nil {
 			return err
 		}
+		if username == defaultUsername && password == defaultPassword {
+			log.Print("WARNING: creating the default administrator account. Change the username and password before exposing this panel. On a fresh database set XUI_INIT_USERNAME and XUI_INIT_PASSWORD.")
+		}
 		hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
 
 		if err != nil {

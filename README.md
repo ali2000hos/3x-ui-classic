@@ -28,6 +28,8 @@ Manage **one Linux server** from the familiar 3X-UI 2.9 interface. Set client qu
 
 ## Quick start
 
+**Docker warning.** A new database without initial credentials uses `admin/admin`. Set both `XUI_INIT_USERNAME` and `XUI_INIT_PASSWORD` before first start. The supplied Compose file uses host networking. [Local release checks](docs/PHASE12.md)
+
 Use Git and Docker on a trusted build machine matching your Linux target architecture. The build downloads dependencies, Xray and geo data.
 
 ```sh

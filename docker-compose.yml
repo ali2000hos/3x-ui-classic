@@ -13,7 +13,9 @@ services:
     environment:
       XRAY_VMESS_AEAD_FORCED: "false"
       XUI_ENABLE_FAIL2BAN: "true"
-      # login of a new database instead of admin/admin (both or neither; ignored later)
+      # WARNING: host networking exposes listening ports. Set BOTH initial
+      # credentials before creating a new database to avoid admin/admin.
+      # Existing users are never reset by these variables.
       # XUI_INIT_USERNAME: ""
       # XUI_INIT_PASSWORD: ""
       # XUI_PORT: "2053" # panel port, over the saved one

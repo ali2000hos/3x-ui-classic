@@ -11,3 +11,12 @@ classic-*.tar.gz*
 node_modules
 *.log
 media
+build
+docs
+.github
+README*.md
+AGENTS.md
+OPERATIONS.md
+CLAUDE.md
+SECURITY.md
+CONTRIBUTING.md

@@ -11,7 +11,7 @@
 | Find a feature or troubleshoot | [نقشهٔ پنل](../OPERATIONS.md#panel-map) · [عیب‌یابی](../OPERATIONS.md#troubleshooting) | فارسی |
 | Manage domains, certificates, HTTP/3, User-Agent rules or backups | [دامنه و خدمات محلی](LOCAL_SERVICES.md) | فارسی |
 | Choose a core or change a version | [مدیریت هسته‌ها](CORE_MANAGER.md) · [Aether](AETHER.md) · [Paqet](PAQET.md) · [Tor](LOCAL_SERVICES.md#tor) | فارسی |
-| Review scope and test coverage | [رودمپ](ROADMAP.md) · [فهرست قابلیت‌ها](BACKLOG.md) · [گزارش بازبینی](PHASE9.md) | فارسی |
+| Review scope and test coverage | [آزمون‌های فاز ۱۲](PHASE12.md) · [رودمپ](ROADMAP.md) · [فهرست قابلیت‌ها](BACKLOG.md) · [گزارش بازبینی](PHASE9.md) | فارسی |
 | Contribute code or documentation | [Contributing](../CONTRIBUTING.md) · [راهنمای توسعهٔ ایجنت‌ها](../AGENTS.md) · [آزمون‌ها](../testenv/README.md) | English + فارسی |
 | Report a sensitive issue | [Security policy](../SECURITY.md) | English + فارسی |
 

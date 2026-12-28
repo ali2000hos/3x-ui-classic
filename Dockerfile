@@ -1,3 +1,7 @@
+# Optional read-only BuildKit contexts. Empty stages use the normal network build.
+FROM scratch AS classic-go
+FROM scratch AS classic-assets
+
 # ========================================================
 # Stage: Builder
 # ========================================================
@@ -12,12 +16,21 @@ RUN apk --no-cache --update add \
   curl \
   unzip
 
-COPY . .
-
 ENV CGO_ENABLED=1
 ENV CGO_CFLAGS="-D_LARGEFILE64_SOURCE"
-RUN go build -ldflags "-w -s" -o build/x-ui .
-RUN ./DockerInit.sh "$TARGETARCH$TARGETVARIANT"
+COPY go.mod go.sum ./
+RUN --mount=from=classic-go,target=/classic-go \
+    if [ -d /classic-go/github.com ]; then export GOPROXY=file:///classic-go; fi && \
+    go mod download && go mod verify
+
+COPY DockerInit.sh ./
+COPY scripts/downloads.sha256 scripts/
+RUN --mount=from=classic-assets,target=/classic-assets \
+    ./DockerInit.sh "$TARGETARCH$TARGETVARIANT"
+
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    go build -p 3 -mod=readonly -ldflags "-w -s" -o build/x-ui .
 
 # ========================================================
 # Stage: Final Image of 3x-ui
@@ -36,6 +49,7 @@ RUN apk add --no-cache --update \
   openssl
 
 COPY --from=builder /app/build/ /app/
+COPY --from=builder /app/LICENSE /app/LICENSE
 COPY --from=builder /app/DockerEntrypoint.sh /app/
 COPY --from=builder /app/x-ui.sh /usr/bin/x-ui
 
