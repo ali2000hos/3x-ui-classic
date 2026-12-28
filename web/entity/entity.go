@@ -107,6 +107,9 @@ type AllSetting struct {
 	SmtpEncryption string `json:"smtpEncryption" form:"smtpEncryption"` // starttls, tls or none
 	SmtpEvents     string `json:"smtpEvents" form:"smtpEvents"`         // Alerts sent by email, comma separated
 
+	WebhookUrl    string `json:"webhookUrl" form:"webhookUrl"`       // WeCom robot or generic webhook for alerts, empty is off
+	WebhookEvents string `json:"webhookEvents" form:"webhookEvents"` // Alerts sent to the webhook
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

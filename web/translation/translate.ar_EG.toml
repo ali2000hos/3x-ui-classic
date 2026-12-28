@@ -554,6 +554,9 @@
 "eventGroupSystem" = "النظام"
 "eventGroupSecurity" = "الأمان"
 "eventGroupReport" = "التقارير"
+"webhookSettings" = "WeCom / Webhook"
+"webhookUrl" = "عنوان webhook"
+"webhookUrlDesc" = "عنوان روبوت مجموعة WeCom، أو أي عنوان يستقبل JSON. يجب أن يكون عنوانًا عامًا. فارغ يعني الإيقاف."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

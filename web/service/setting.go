@@ -57,6 +57,8 @@ var defaultValueMap = map[string]string{
 	"smtpTo":                      "",
 	"smtpEncryption":              "starttls",
 	"smtpEvents":                  "",
+	"webhookUrl":                  "",
+	"webhookEvents":               "",
 	"tgLang":                      "en-US",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",

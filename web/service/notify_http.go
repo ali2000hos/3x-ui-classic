@@ -1,0 +1,106 @@
+package service
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/mhsanaei/3x-ui/v2/util/common"
+)
+
+// wecomHost is the group robot of WeCom, which wants its own message shape.
+const wecomHost = "qyapi.weixin.qq.com"
+
+// notifyTransport reaches public addresses only; a variable for tests.
+var notifyTransport = ssrfSafeTransport
+
+// postJSON sends one message and returns the start of the answer. The error
+// never carries the URL, which holds the secret of a webhook.
+func postJSON(endpoint string, header map[string]string, body any) ([]byte, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(data))
+	if err != nil {
+		return nil, errors.New("invalid URL")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "3x-ui")
+	for key, value := range header {
+		req.Header.Set(key, value)
+	}
+	client := &http.Client{
+		Timeout:       15 * time.Second,
+		Transport:     notifyTransport(),
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	defer client.CloseIdleConnections()
+	resp, err := client.Do(req)
+	if err != nil {
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return nil, err
+	}
+	defer resp.Body.Close()
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, common.NewError("unexpected status", resp.Status)
+	}
+	return answer, nil
+}
+
+// cutText keeps text within limit bytes without splitting a character.
+func cutText(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	for !utf8.RuneStart(text[limit]) {
+		limit--
+	}
+	return text[:limit]
+}
+
+// sendWebhook posts to a WeCom group robot, or to any other URL as plain JSON.
+func sendWebhook(s *SettingService, subject, text string) error {
+	endpoint, err := s.getString("webhookUrl")
+	if err != nil {
+		return err
+	}
+	endpoint = strings.TrimSpace(endpoint)
+	parsed, err := url.Parse(endpoint)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return errors.New("the webhook URL must start with http:// or https://")
+	}
+	if parsed.Hostname() != wecomHost {
+		host, _ := os.Hostname()
+		_, err = postJSON(endpoint, nil, map[string]string{
+			"title": subject, "text": text, "hostname": host, "time": time.Now().UTC().Format(time.RFC3339),
+		})
+		return err
+	}
+	answer, err := postJSON(endpoint, nil, map[string]any{
+		"msgtype": "text",
+		"text":    map[string]string{"content": cutText(subject+"\n"+text, 2048)},
+	})
+	if err != nil {
+		return err
+	}
+	// WeCom reports failure inside a 200 answer
+	var result struct {
+		Errcode *int `json:"errcode"`
+	}
+	if json.Unmarshal(answer, &result) != nil || result.Errcode == nil || *result.Errcode != 0 {
+		return errors.New("WeCom refused the message")
+	}
+	return nil
+}

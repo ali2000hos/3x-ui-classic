@@ -554,6 +554,9 @@
 "eventGroupSystem" = "سیستم"
 "eventGroupSecurity" = "امنیت"
 "eventGroupReport" = "گزارش‌ها"
+"webhookSettings" = "WeCom / Webhook"
+"webhookUrl" = "نشانی وب‌هوک"
+"webhookUrlDesc" = "نشانی ربات گروه WeCom یا هر نشانی که JSON بپذیرد. باید نشانی عمومی باشد. خالی یعنی خاموش."
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."

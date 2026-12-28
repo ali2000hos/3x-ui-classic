@@ -554,6 +554,9 @@
 "eventGroupSystem" = "系统"
 "eventGroupSecurity" = "安全"
 "eventGroupReport" = "报告"
+"webhookSettings" = "企业微信 / Webhook"
+"webhookUrl" = "Webhook 地址"
+"webhookUrlDesc" = "企业微信群机器人地址，或任何接收 JSON 的地址。必须是公网地址。留空则关闭。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"

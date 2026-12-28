@@ -554,6 +554,9 @@
 "eventGroupSystem" = "システム"
 "eventGroupSecurity" = "セキュリティ"
 "eventGroupReport" = "レポート"
+"webhookSettings" = "WeCom / Webhook"
+"webhookUrl" = "Webhook URL"
+"webhookUrlDesc" = "WeCom グループロボットの URL、または JSON を受け付ける任意の URL。公開アドレスである必要があります。空欄で無効。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"

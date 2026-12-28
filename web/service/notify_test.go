@@ -2,7 +2,10 @@ package service
 
 import (
 	"bufio"
+	"encoding/json"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -105,5 +108,35 @@ func TestSendEmail(t *testing.T) {
 	got := <-data
 	if !strings.Contains(got, "one\r\ntwo\r\n") || strings.Contains(got, "\r\nBcc:") {
 		t.Fatalf("message: %q", got)
+	}
+}
+
+func TestSendWebhook(t *testing.T) {
+	var got map[string]string
+	status := http.StatusOK
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(status)
+	}))
+	defer server.Close()
+	s := notifyTestDB(t, map[string]string{"webhookUrl": server.URL + "/hook?key=secret"})
+
+	if err := sendWebhook(s, "title", "body"); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Fatal("a private address is refused, without quoting the URL:", err)
+	}
+	defer func(old func() http.RoundTripper) { notifyTransport = old }(notifyTransport)
+	notifyTransport = func() http.RoundTripper { return http.DefaultTransport }
+	if err := sendWebhook(s, "title", "body"); err != nil {
+		t.Fatal(err)
+	}
+	if got["title"] != "title" || got["text"] != "body" {
+		t.Fatal("payload:", got)
+	}
+	status = http.StatusFound
+	if err := sendWebhook(s, "title", "body"); err == nil {
+		t.Fatal("redirects are not followed")
+	}
+	if cutText("aé", 2) != "a" {
+		t.Fatal("cut inside a character")
 	}
 }

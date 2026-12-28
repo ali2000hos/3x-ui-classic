@@ -76,6 +76,8 @@ class AllSetting {
         this.smtpTo = "";
         this.smtpEncryption = "starttls";
         this.smtpEvents = "";
+        this.webhookUrl = "";
+        this.webhookEvents = "";
 
         // LDAP settings
         this.ldapEnable = false;

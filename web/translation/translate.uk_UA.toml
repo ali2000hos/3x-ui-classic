@@ -554,6 +554,9 @@
 "eventGroupSystem" = "Система"
 "eventGroupSecurity" = "Безпека"
 "eventGroupReport" = "Звіти"
+"webhookSettings" = "WeCom / Webhook"
+"webhookUrl" = "URL webhook"
+"webhookUrlDesc" = "URL групового робота WeCom або будь-яка URL, що приймає JSON. Адреса має бути публічною. Порожньо — вимкнено."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."
