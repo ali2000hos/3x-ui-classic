@@ -501,7 +501,7 @@ class TlsStreamSettings extends CommonClass {
             serverName: this.serverName,
             alpn: this.alpn,
             fingerprint: this.fingerprint,
-            echConfigList: this.echConfigList,
+            echConfigList: this.echConfigList && this.echConfigList.trim(),
             verifyPeerCertByName: this.verifyPeerCertByName,
             pinnedPeerCertSha256: this.pinnedPeerCertSha256,
             useSystemCA: this.useSystemCA || undefined,

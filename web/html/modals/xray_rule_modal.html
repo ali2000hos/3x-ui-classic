@@ -191,7 +191,9 @@
         this.rule.vlessRoute = rule.vlessRoute;
         this.rule.network = rule.network;
         this.rule.sourceIP = rule.sourceIP ? rule.sourceIP.join(',') : [];
-        this.rule.user = rule.user ? [...rule.user] : [];
+        // hand-written rules may hold "a,b", which the core reads as a list
+        this.rule.user = Array.isArray(rule.user) ? [...rule.user] :
+          String(rule.user || '').split(',').map(s => s.trim()).filter(s => s);
         this.rule.inboundTag = rule.inboundTag;
         this.rule.protocol = rule.protocol;
         this.rule.attrs = rule.attrs ? Object.entries(rule.attrs) : [];
