@@ -84,6 +84,12 @@
         </a-tooltip>
         <span v-else class="client-comment">[[ client.comment ]]</span>
       </template>
+      <small v-if="isMobile" class="card-line">
+        [[ SizeFormatter.sizeFormat(getSumStats(record, client.email)) ]] /
+        <template v-if="client.totalGB > 0">[[ client._totalGB ]]GB</template>
+        <template v-else>&infin;</template>
+        <template v-if="client.expiryTime != 0"> · [[ IntlUtil.formatRelativeTime(client.expiryTime) ]]</template>
+      </small>
     </a-space>
   </a-space>
 </template>

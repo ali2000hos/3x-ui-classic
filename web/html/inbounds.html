@@ -236,6 +236,15 @@
                     :row-class-name="dbInbound => (dbInbound.isMultiUser() ? '' : 'hideExpandIcon')"
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
+                    <template slot="mobileRemark" slot-scope="text, dbInbound">
+                      <div>[[ dbInbound.remark ]]</div>
+                      <small class="card-line">
+                        [[ dbInbound.protocol ]]:[[ dbInbound.port ]] ·
+                        [[ SizeFormatter.sizeFormat(dbInbound.up + dbInbound.down) ]]
+                        <template v-if="clientCount[dbInbound.id]"> · {{ i18n "clients" }}: [[
+                          clientCount[dbInbound.id].clients ]]</template>
+                      </small>
+                    </template>
                     <template slot="action" slot-scope="text, dbInbound">
                       <a-icon v-if="!isMobile" type="edit" class="normal-icon" role="button" tabindex="0"
                         aria-label='{{ i18n "edit" }}' @click="openEditInbound(dbInbound.id)"
@@ -1089,6 +1098,9 @@
     width: 70,
     key: 'remark',
     dataIndex: "remark",
+    scopedSlots: {
+      customRender: 'mobileRemark'
+    },
   }, {
     title: '{{ i18n "pages.inbounds.info" }}',
     align: 'center',
@@ -2571,6 +2583,11 @@
   .inbounds-page .protocol-tags .ant-tag {
     margin: 0;
     line-height: 20px;
+  }
+
+  .inbounds-page .card-line {
+    display: block;
+    opacity: 0.65;
   }
 
   .inbounds-page .stat-filter {
