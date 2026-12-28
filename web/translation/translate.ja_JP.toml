@@ -99,6 +99,7 @@
 "logout" = "ログアウト"
 "link" = "リンク管理"
 "open" = "メニューを開く"
+"nextTheme" = "次のテーマに切り替え"
 
 [pages.login]
 "hello" = "こんにちは"

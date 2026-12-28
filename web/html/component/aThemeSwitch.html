@@ -3,12 +3,14 @@
   <a-menu :theme="themeSwitcher.currentTheme" mode="inline" selected-keys="">
     <a-sub-menu>
       <span slot="title">
-        <a-icon type="bulb" :theme="themeSwitcher.isDarkTheme ? 'filled' : 'outlined'"></a-icon>
+        <a-icon type="bulb" :theme="themeSwitcher.isDarkTheme ? 'filled' : 'outlined'" role="button" tabindex="0"
+          aria-label='{{ i18n "menu.nextTheme" }}' title='{{ i18n "menu.nextTheme" }}'
+          @click.stop="themeSwitcher.cycleTheme()" @keydown.enter.stop="themeSwitcher.cycleTheme()"></a-icon>
         <span>{{ i18n "menu.theme" }}</span>
       </span>
       <a-menu-item id="change-theme" class="ant-menu-theme-switch" @mousedown="themeSwitcher.animationsOff()">
         <span>{{ i18n "menu.dark" }}</span>
-        <a-switch :style="{ marginLeft: '2px' }" size="small" :default-checked="themeSwitcher.isDarkTheme"
+        <a-switch :style="{ marginLeft: '2px' }" size="small" :checked="themeSwitcher.isDarkTheme"
           @change="themeSwitcher.toggleTheme()"></a-switch>
       </a-menu-item>
       <a-menu-item id="change-theme-ultra" v-if="themeSwitcher.isDarkTheme" class="ant-menu-theme-switch"
@@ -83,6 +85,18 @@
         localStorage.setItem('dark-mode', this.isDarkTheme);
         document.querySelector('body').setAttribute('class', this.isDarkTheme ? 'dark' : 'light');
         document.getElementById('message').className = themeSwitcher.currentTheme;
+      },
+      // one button for the three themes: light, dark, ultra dark
+      cycleTheme() {
+        if (!this.isDarkTheme) {
+          if (this.isUltra) this.toggleUltra();
+          this.toggleTheme();
+        } else if (!this.isUltra) {
+          this.toggleUltra();
+        } else {
+          this.toggleUltra();
+          this.toggleTheme();
+        }
       },
       toggleUltra() {
         this.isUltra = !this.isUltra;

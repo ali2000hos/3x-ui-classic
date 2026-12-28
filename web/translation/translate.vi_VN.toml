@@ -99,6 +99,7 @@
 "xray" = "Cài đặt Xray"
 "link" = "Quản lý"
 "open" = "Mở menu"
+"nextTheme" = "Chuyển sang giao diện tiếp theo"
 
 [pages.login]
 "hello" = "Xin chào"

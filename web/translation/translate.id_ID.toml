@@ -99,6 +99,7 @@
 "logout" = "Keluar"
 "link" = "Kelola"
 "open" = "Buka menu"
+"nextTheme" = "Ganti ke tema berikutnya"
 
 [pages.login]
 "hello" = "Halo"

@@ -99,6 +99,7 @@
 "logout" = "Cerrar Sesión"
 "link" = "Gestionar"
 "open" = "Abrir menú"
+"nextTheme" = "Cambiar al siguiente tema"
 
 [pages.login]
 "hello" = "Hola"

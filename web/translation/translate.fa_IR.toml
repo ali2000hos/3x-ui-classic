@@ -99,6 +99,7 @@
 "logout" = "خروج"
 "link" = "مدیریت"
 "open" = "باز کردن منو"
+"nextTheme" = "رفتن به تم بعدی"
 
 [pages.login]
 "hello" = "سلام"

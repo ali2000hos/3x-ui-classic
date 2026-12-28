@@ -99,6 +99,7 @@
 "logout" = "Вийти"
 "link" = "Керувати"
 "open" = "Відкрити меню"
+"nextTheme" = "Наступна тема"
 
 [pages.login]
 "hello" = "Привіт"

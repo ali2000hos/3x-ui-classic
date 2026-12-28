@@ -99,6 +99,7 @@
 "logout" = "退出登入"
 "link" = "管理"
 "open" = "開啟選單"
+"nextTheme" = "切換到下一個主題"
 
 [pages.login]
 "hello" = "你好"

@@ -99,6 +99,7 @@
 "logout" = "Çıkış Yap"
 "link" = "Yönet"
 "open" = "Menüyü aç"
+"nextTheme" = "Sonraki temaya geç"
 
 [pages.login]
 "hello" = "Merhaba"
