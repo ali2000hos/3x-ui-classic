@@ -517,6 +517,13 @@ func main() {
 			return
 		}
 		runWebServer()
+	case "clear-unenforced-ip-limits":
+		if err := database.InitDB(config.GetDBPath()); err != nil {
+			log.Fatal(err)
+		}
+		if err := database.ClearUnenforcedLimits(); err != nil {
+			log.Fatal(err)
+		}
 	case "migrate":
 		migrateDb()
 	case "setting":

@@ -59,7 +59,7 @@ fake nomigrate 2.9.9 'echo junk > /etc/x-ui/x-ui.db; exit 1'
 
 wipe
 echo "== new install without a terminal"
-bash "${installer}" "${good}" < /dev/null > "${work}/out" 2>&1
+bash "${installer}" --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
 check "installs" test $? -eq 0
 check "panel is running" pid
 user=$(awk '/Username:/ {print $2}' "${work}/out" | sed 's/\x1b\[[0-9;]*m//g')
@@ -78,26 +78,26 @@ old_pid=$(pid)
 echo "== refused packages leave the running panel alone"
 cp "${good}" "${work}/bad.tar.gz"
 echo "$(printf '0%.0s' {1..64})  bad.tar.gz" > "${work}/bad.tar.gz.sha256"
-check "wrong checksum refused" bash -c "! bash '${installer}' '${work}/bad.tar.gz'"
+check "wrong checksum refused" bash -c "! bash '${installer}' --no-fail2ban '${work}/bad.tar.gz'"
 rm "${work}/bad.tar.gz.sha256"
-check "missing checksum refused" bash -c "! bash '${installer}' '${work}/bad.tar.gz'"
-check "version 3 refused" bash -c "! bash '${installer}' '${work}/v3/${name}'"
-check "version 2.8 refused" bash -c "! bash '${installer}' '${work}/v28/${name}'"
+check "missing checksum refused" bash -c "! bash '${installer}' --no-fail2ban '${work}/bad.tar.gz'"
+check "version 3 refused" bash -c "! bash '${installer}' --no-fail2ban '${work}/v3/${name}'"
+check "version 2.8 refused" bash -c "! bash '${installer}' --no-fail2ban '${work}/v28/${name}'"
 check "same process still running" test "$(pid)" = "${old_pid}"
 
 echo "== failed updates are rolled back"
-check "crashing panel: update fails" bash -c "! bash '${installer}' '${work}/crash/${name}'"
+check "crashing panel: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/crash/${name}'"
 check "old version is back" test "$(/usr/local/x-ui/x-ui -v)" = 2.9.4
 check "old panel is running" pid
 check "database is back" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
-check "failed migration: update fails" bash -c "! bash '${installer}' '${work}/nomigrate/${name}'"
+check "failed migration: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/nomigrate/${name}'"
 check "database is back" login "${user}" "${pass}"
 check "a backup was kept" bash -c 'ls /etc/x-ui/backup/*/x-ui.db'
 check "no staging folder left" bash -c '! ls -d /usr/local/.x-ui-install.*'
 
 echo "== update"
-bash /usr/local/x-ui/update.sh "${good}" < /dev/null > "${work}/out" 2>&1
+bash /usr/local/x-ui/update.sh --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
 check "updates" test $? -eq 0
 check "login kept" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
@@ -105,19 +105,19 @@ check "hand-added file kept" grep -qx keep /usr/local/x-ui/bin/mine/custom.dat
 
 echo "== reinstall over a kept database"
 rm -rf /usr/local/x-ui
-bash "${installer}" "${good}" < /dev/null > "${work}/out" 2>&1
+bash "${installer}" --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
 check "installs" test $? -eq 0
 check "login kept" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
 
 echo "== failed first install leaves nothing"
 wipe
-check "install fails" bash -c "! bash '${installer}' '${work}/crash/${name}' < /dev/null"
+check "install fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/crash/${name}' < /dev/null"
 check "no panel folder, database or unit" bash -c '[ ! -e /usr/local/x-ui ] && [ ! -e /etc/x-ui/x-ui.db ] && [ ! -e /etc/systemd/system/x-ui.service ] && [ ! -e /etc/init.d/x-ui ]'
 
 echo "== --listen-all"
 wipe
-bash "${installer}" --no-ssl --listen-all "${good}" < /dev/null > "${work}/out" 2>&1
+bash "${installer}" --no-fail2ban --no-ssl --listen-all "${good}" < /dev/null > "${work}/out" 2>&1
 check "installs" test $? -eq 0
 check "listens on every address" grep -qx "listenIP: " <<< "$(setting -getListen true)"
 
@@ -127,7 +127,7 @@ if command -v script > /dev/null && script --version 2>&1 | grep -q util-linux; 
     # y: choose a port; three bad ones; a good one; 4: skip SSL; Enter: 127.0.0.1 only
     { sleep 8; printf 'y\n'; sleep 1; printf '0\n'; sleep 1; printf '70000\n'; sleep 1; printf 'abc\n'; sleep 1
       printf '23456\n'; sleep 15; printf '4\n'; sleep 2; printf '\n'; sleep 20; } \
-        | script -qfec "bash '${installer}' '${good}'" /dev/null > "${work}/out" 2>&1
+        | script -qfec "bash '${installer}' --no-fail2ban '${good}'" /dev/null > "${work}/out" 2>&1
     check "asked again three times" test "$(grep -o 'Give a free port' "${work}/out" | wc -l)" -eq 3
     check "chosen port" grep -qx "port: 23456" <<< "$(setting -show true)"
     check "127.0.0.1 only" grep -qx "listenIP: 127.0.0.1" <<< "$(setting -getListen true)"
@@ -161,31 +161,55 @@ esac
 STUB
 chmod +x "${work}/stub/curl"
 if command -v jq > /dev/null; then
-    PATH="${work}/stub:${PATH}" GITHUB_TOKEN=ghp_TESTTOKEN123 bash "${installer}" < /dev/null > "${work}/out" 2>&1
+    PATH="${work}/stub:${PATH}" GITHUB_TOKEN=ghp_TESTTOKEN123 bash "${installer}" --no-fail2ban < /dev/null > "${work}/out" 2>&1
     check "latest release installs" test $? -eq 0
     check "token sent on stdin" bash -c "grep -q 'Authorization: Bearer ghp_TESTTOKEN123' '${work}'/stdin.*"
     check "token in no argument" bash -c "! grep -q TESTTOKEN '${work}/argv'"
     check "token not printed" bash -c "! grep -q TESTTOKEN '${work}/out'"
     check "token on no disk file of the panel" bash -c '! grep -rq TESTTOKEN /usr/local/x-ui /etc/x-ui /var/log/x-ui'
     check "asset asked as a file" grep -q 'Accept: application/octet-stream' "${work}/argv"
-    PATH="${work}/stub:${PATH}" bash /usr/local/x-ui/update.sh v2.9.4 < /dev/null > "${work}/out" 2>&1
+    PATH="${work}/stub:${PATH}" bash /usr/local/x-ui/update.sh --no-fail2ban v2.9.4 < /dev/null > "${work}/out" 2>&1
     check "update by tag without a token" test $? -eq 0
-    check "unknown tag fails" bash -c "! PATH='${work}/stub:${PATH}' bash /usr/local/x-ui/update.sh v9"
+    check "unknown tag fails" bash -c "! PATH='${work}/stub:${PATH}' bash /usr/local/x-ui/update.sh --no-fail2ban v9"
     check "nothing asked of upstream" bash -c "! grep -qi mhsanaei '${work}/argv'"
 fi
 
 if [[ -d /run/systemd/system ]]; then
     echo "== sandbox"
     wipe
-    bash "${installer}" --sandbox "${good}" < /dev/null > "${work}/out" 2>&1
+    bash "${installer}" --no-fail2ban --sandbox "${good}" < /dev/null > "${work}/out" 2>&1
     check "installs" test $? -eq 0
     check "sandbox is applied" grep -qx "NoNewPrivileges=yes" <<< "$(systemctl show x-ui -p NoNewPrivileges)"
     check "/usr is read-only to the panel" grep -qx "ProtectSystem=full" <<< "$(systemctl show x-ui -p ProtectSystem)"
     check "panel is running" pid
-    bash /usr/local/x-ui/update.sh "${good}" < /dev/null > "${work}/out" 2>&1
+    # Issue and renew a local test certificate outside the sandbox, as the
+    # management CLI does. Both the key and fail2ban log must be usable inside.
+    certdir=$(mktemp -d /root/x-ui-cert.XXXXXX) || exit 1
+    sandbox_fixture() {
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$certdir/key.pem" -out "$certdir/cert.pem" || return 1
+        setting -webCert "$certdir/cert.pem" -webCertKey "$certdir/key.pem" || return 1
+        systemctl restart x-ui || return 1
+        local port
+        port=$(setting -show true | awk '/^port:/ {print $2}')
+        curl -ksS --retry 5 --retry-connrefused --max-time 5 "https://127.0.0.1:$port/" >/dev/null || return 1
+        local props=() line
+        while IFS= read -r line; do
+            [[ "$line" == *=* && "$line" != '#'* ]] && props+=("--property=$line")
+        done < /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf
+        systemd-run --wait --pipe "${props[@]}" /bin/sh -ec '
+            test -r "$1/key.pem" && ! test -w "$1/key.pem" || exit 1
+            touch /var/log/x-ui/3xipl.log
+            if test -S /run/fail2ban/fail2ban.sock; then fail2ban-client ping; fi
+        ' sh "$certdir"
+    }
+    check "sandbox permits TLS and the fail2ban log" sandbox_fixture
+    bash /usr/local/x-ui/update.sh --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
     check "update keeps the sandbox" test -f /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf
+    check "certificate renewal after update" sandbox_fixture
     check "x-ui sandbox off" bash -c '/usr/bin/x-ui sandbox off && test ! -e /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf'
     check "x-ui sandbox on" bash -c '/usr/bin/x-ui sandbox on && systemctl is-active x-ui'
+    rm -rf "$certdir"
 fi
 
 wipe

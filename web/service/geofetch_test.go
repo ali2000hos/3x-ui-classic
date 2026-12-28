@@ -35,17 +35,14 @@ func TestRegionalGeoRefreshAndSource(t *testing.T) {
 	if !bundledOrInstalled(dir, f) {
 		t.Fatal("installed file skipped")
 	}
-	t.Setenv("XUI_IR_GEO_SOURCE", "fdeghy")
-	if !strings.Contains(geoURL(geofileAllowlist[f]), "/FDeghy/") {
-		t.Fatal("override ignored")
-	}
-	for _, name := range []string{"geoip.dat", "geosite_RU.dat"} {
-		if geoURL(geofileAllowlist[name]) != geofileAllowlist[name].URL {
-			t.Fatal("non-Iran source changed")
+	for name, source := range map[string]string{"geoip_IR.dat": "chocolate4u", "geoip_FDeghy.dat": "FDeghy", "geosite_FDeghy.dat": "FDeghy", "iran.dat": "bootmortis"} {
+		entry := geofileAllowlist[name]
+		if entry.FileName != name || !strings.Contains(entry.URL, "/"+source+"/") {
+			t.Fatal(name, entry)
 		}
 	}
-	t.Setenv("XUI_IR_GEO_SOURCE", "invalid")
-	if geoURL(geofileAllowlist[f]) != geofileAllowlist[f].URL {
-		t.Fatal("unexpected override")
+	cfg := []byte(`["ext:geosite_FDeghy.dat:ir","ext:iran.dat:ir","ext:geoip_IR.dat:ir"]`)
+	if got := strings.Join(missingGeofiles(cfg, dir), ","); got != "geosite_FDeghy.dat,iran.dat" {
+		t.Fatal(got)
 	}
 }

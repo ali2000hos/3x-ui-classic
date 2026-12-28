@@ -1004,6 +1004,8 @@ update_all_geofiles() {
     local failed=
     update_geofiles "main" || failed=1
     update_geofiles "IR" installed || failed=1
+    update_geofiles "FDeghy" installed || failed=1
+    update_geofiles "Bootmortis" installed || failed=1
     update_geofiles "RU" installed || failed=1
     [[ -z "${failed}" ]]
 }
@@ -1018,7 +1020,13 @@ update_geofiles() {
         "IR")
             dat_files=(geoip_IR geosite_IR)
             dat_source="chocolate4u/Iran-v2ray-rules"
-            [[ "${XUI_IR_GEO_SOURCE,,}" == "fdeghy" ]] && dat_source="FDeghy/Iran-v2ray-rules"
+            ;;
+        "FDeghy")
+            dat_files=(geoip_FDeghy geosite_FDeghy)
+            dat_source="FDeghy/Iran-v2ray-rules"
+            ;;
+        "Bootmortis")
+            dat_files=(iran)
             ;;
         "RU")
             dat_files=(geoip_RU geosite_RU)
@@ -1029,16 +1037,28 @@ update_geofiles() {
         [[ "$2" == installed && ! -f "${xui_folder}/bin/${dat}.dat" ]] && continue
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
-        curl --connect-timeout 10 --max-time 120 -fLRo ${xui_folder}/bin/${dat}.dat -z ${xui_folder}/bin/${dat}.dat \
-            https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat || failed=1
+        local url="https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat"
+        [[ "$1" != Bootmortis ]] || url="https://cdn.jsdelivr.net/gh/bootmortis/iran-hosted-domains@release/iran.dat"
+        local dest="${xui_folder}/bin/${dat}.dat" tmp
+        tmp=$(mktemp "${dest}.XXXXXX") || return 1
+        if curl --connect-timeout 10 --max-time 120 -fLRo "$tmp" -z "$dest" "$url"; then
+            if [[ -s "$tmp" ]]; then
+                chmod 644 "$tmp" && mv -f "$tmp" "$dest" || failed=1
+            fi
+        else
+            failed=1
+        fi
+        rm -f "$tmp"
     done
     [[ -z "${failed}" ]]
 }
 
 update_geo() {
     echo -e "${green}\t1.${plain} Loyalsoldier (geoip.dat, geosite.dat)"
-    echo -e "${green}\t2.${plain} Iran (geoip_IR.dat, geosite_IR.dat)"
+    echo -e "${green}\t2.${plain} Iran - chocolate4u (geoip_IR.dat, geosite_IR.dat)"
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
+    echo -e "${green}\t5.${plain} Iran - FDeghy (geoip_FDeghy.dat, geosite_FDeghy.dat)"
+    echo -e "${green}\t6.${plain} Iran - Bootmortis (iran.dat, domains only)"
     echo -e "${green}\t4.${plain} All"
     echo -e "${green}\t0.${plain} Back to Main Menu"
     read -rp "Choose an option: " choice
@@ -1070,6 +1090,11 @@ update_geo() {
                 && echo -e "${green}All geo files have been updated successfully!${plain}" \
                 || echo -e "${red}Some geo files could not be downloaded.${plain}"
             restart
+            ;;
+        5 | 6)
+            local source=FDeghy
+            [[ "$choice" != 6 ]] || source=Bootmortis
+            update_geofiles "$source" && restart || LOGE "Could not update $source."
             ;;
         *)
             echo -e "${red}Invalid option. Please select a valid number.${plain}\n"
@@ -2035,7 +2060,7 @@ iplimit_main() {
 # with an argument (setup-fail2ban, install.sh --fail2ban) no menu follows, and a jail that is
 # already configured keeps its ban duration
 install_iplimit() {
-    if [[ -n "$1" && -f /etc/fail2ban/jail.d/3x-ipl.conf ]] && command -v fail2ban-client &> /dev/null; then
+    if [[ -n "$1" && -f /etc/fail2ban/jail.d/3x-ipl.conf ]] && fail2ban-client status 3x-ipl &> /dev/null; then
         echo -e "${green}IP Limit is already configured.${plain}"
         return 0
     fi
@@ -2054,38 +2079,34 @@ install_iplimit() {
         case "${release}" in
             ubuntu)
                 apt-get update
-                if [[ "${os_version}" -ge 24 ]]; then
-                    apt-get install python3-pip -y
-                    python3 -m pip install pyasynchat --break-system-packages
-                fi
-                apt-get install fail2ban nftables -y
+                apt-get install fail2ban nftables iptables -y
                 ;;
             debian)
                 apt-get update
                 if [ "$os_version" -ge 12 ]; then
                     apt-get install -y python3-systemd
                 fi
-                apt-get install -y fail2ban nftables
+                apt-get install -y fail2ban nftables iptables
                 ;;
             armbian)
-                apt-get update && apt-get install fail2ban nftables -y
+                apt-get update && apt-get install fail2ban nftables iptables -y
                 ;;
             fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
-                dnf makecache -y && dnf -y install fail2ban nftables
+                dnf makecache -y && dnf -y install fail2ban nftables iptables
                 ;;
             centos)
                 if [[ "${VERSION_ID}" =~ ^7 ]]; then
                     yum makecache -y && yum install epel-release -y
-                    yum -y install fail2ban nftables
+                    yum -y install fail2ban nftables iptables
                 else
-                    dnf makecache -y && dnf -y install fail2ban nftables
+                    dnf makecache -y && dnf -y install fail2ban nftables iptables
                 fi
                 ;;
             arch | manjaro | parch)
-                pacman -Sy --noconfirm fail2ban nftables
+                pacman -Sy --noconfirm fail2ban nftables iptables
                 ;;
             alpine)
-                apk add fail2ban nftables
+                apk add fail2ban nftables iptables
                 ;;
             *)
                 echo -e "${red}Unsupported operating system. Please check the script and install the necessary packages manually.${plain}\n"
@@ -2105,8 +2126,8 @@ install_iplimit() {
 
     echo -e "${green}Configuring IP Limit...${plain}\n"
 
-    # make sure there's no conflict for jail files
-    iplimit_remove_conflicts
+    # Never rewrite existing administrator policy on an unattended update.
+    if [[ -z "$1" ]]; then iplimit_remove_conflicts; fi
 
     # Check if log file exists
     if ! test -f "${iplimit_banned_log_path}"; then
@@ -2120,7 +2141,10 @@ install_iplimit() {
 
     # Create the iplimit jail files
     # we didn't pass the bantime here to use the default value
-    create_iplimit_jails
+    if [[ -z "$1" || ! -f /etc/fail2ban/jail.d/3x-ipl.conf ]]; then
+        create_iplimit_jails || return 1
+    fi
+    fail2ban-client -t || return 1
 
     # Launching fail2ban
     if [[ $release == "alpine" ]]; then
@@ -2139,6 +2163,7 @@ install_iplimit() {
         systemctl enable fail2ban
     fi
 
+    fail2ban-client status 3x-ipl >/dev/null 2>&1 || return 1
     echo -e "${green}IP Limit installed and configured successfully!${plain}\n"
     [[ -n "$1" ]] || before_show_menu
 }
@@ -2253,14 +2278,6 @@ create_iplimit_jails() {
     # Use default bantime if not passed => 30 minutes
     local bantime="${1:-30}"
 
-    # Uncomment 'allowipv6 = auto' in fail2ban.conf
-    sed -i 's/#allowipv6 = auto/allowipv6 = auto/g' /etc/fail2ban/fail2ban.conf
-
-    # On Debian 12+ fail2ban's default backend should be changed to systemd
-    if [[ "${release}" == "debian" && ${os_version} -ge 12 ]]; then
-        sed -i '0,/action =/s/backend = auto/backend = systemd/' /etc/fail2ban/jail.conf
-    fi
-
     cat << EOF > /etc/fail2ban/jail.d/3x-ipl.conf
 [3x-ipl]
 enabled=true
@@ -2268,7 +2285,7 @@ backend=auto
 filter=3x-ipl
 action=3x-ipl
 logpath=${iplimit_log_path}
-maxretry=2
+maxretry=1
 findtime=32
 bantime=${bantime}m
 EOF
@@ -2285,16 +2302,23 @@ EOF
     local ssh_ports panel_port exempt_ports
     ssh_ports=$({
         sshd -T 2> /dev/null | awk '$1 == "port" {print $2}'
-        grep -ohiP '^[[:space:]]*Port[[:space:]=]+\K[0-9]+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null
+        awk 'tolower($1)=="port" && $2 ~ /^[0-9]+$/ {print $2}' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null
+        printf '%s\n' 22
+        printf '%s\n' "${XUI_SSH_PORTS:-}" | tr ',' '\n' | awk '/^[0-9]+$/ && $1>0 && $1<=65535 {print $1}'
     } | sort -un | paste -sd, -)
     [[ -z "${ssh_ports}" ]] && ssh_ports="22"
     # the service takes XUI_PORT from its environment file, which this shell does not have
     local env_port
     env_port=$(sed -n 's/^XUI_PORT=["'\'']\{0,1\}\([0-9]*\).*/\1/p' /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui 2> /dev/null | tail -1)
     panel_port="${env_port:-${XUI_PORT}}"
+    if [[ -z "${panel_port}" && "${XUI_DOCKER_IP_LIMIT:-}" == true && ! -f "${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db" ]]; then
+        panel_port=2053
+    fi
     panel_port="${panel_port:-$(${xui_folder}/x-ui setting -show 2> /dev/null | awk -F': ' '/^port:/ {print $2}')}"
     exempt_ports="${ssh_ports}"
-    [[ "${panel_port}" =~ ^[0-9]+$ ]] && exempt_ports="${exempt_ports},${panel_port}"
+    [[ "${panel_port}" =~ ^[0-9]+$ && "${panel_port}" -ge 1 && "${panel_port}" -le 65535 ]] || return 1
+    exempt_ports="${exempt_ports},${panel_port}"
+    [[ "${exempt_ports}" != *[!0-9,]* ]] || return 1
 
     cat << EOF > /etc/fail2ban/action.d/3x-ipl.conf
 [INCLUDES]
@@ -2639,6 +2663,9 @@ if [[ $# > 0 ]]; then
             ;;
         "uninstall")
             check_install 0 && uninstall 0
+            ;;
+        "configure-fail2ban-jail")
+            touch "${iplimit_log_path}" "${iplimit_banned_log_path}" && create_iplimit_jails
             ;;
         "setup-fail2ban")
             check_install 0 && install_iplimit 0
