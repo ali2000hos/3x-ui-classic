@@ -197,10 +197,14 @@
                     </a-radio-group>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
+                  <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
+                    {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
+                  </a-button>
                   <a-table :columns="isMobile ? mobileColumns : columns" :row-key="dbInbound => dbInbound.id"
+                    :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
                     :pagination=pagination(searchedInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
-                    :expand-icon-column-index="0" :indent-size="0"
+                    :expand-icon-column-index="1" :indent-size="0"
                     :row-class-name="dbInbound => (dbInbound.isMultiUser() ? '' : 'hideExpandIcon')"
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
@@ -1039,6 +1043,7 @@
       inbounds: [],
       dbInbounds: [],
       searchKey: '',
+      selectedInboundIds: [],
       enableFilter: false,
       filterBy: '',
       searchedInbounds: [],
@@ -1617,6 +1622,35 @@
           okText: '{{ i18n "delete"}}',
           cancelText: '{{ i18n "cancel"}}',
           onOk: () => this.submit('/panel/api/inbounds/del/' + dbInboundId),
+        });
+      },
+      delSelectedInbounds() {
+        // a row may have gone since it was ticked
+        const targets = this.dbInbounds.filter(i => this.selectedInboundIds.includes(i.id));
+        if (targets.length === 0) {
+          this.selectedInboundIds = [];
+          return;
+        }
+        const ids = targets.map(i => i.id);
+        const names = targets.map(i => i.remark || '#' + i.id);
+        this.$confirm({
+          title: '{{ i18n "pages.inbounds.deleteInbound"}}' + ' (' + ids.length + ')',
+          content: names.join(', '),
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          cancelText: '{{ i18n "cancel"}}',
+          onOk: async () => {
+            this.loading();
+            // one at a time: each delete updates the running core
+            for (const id of ids) {
+              const msg = await HttpUtil.post('/panel/api/inbounds/del/' + id);
+              if (!msg.success) break;
+            }
+            this.selectedInboundIds = [];
+            await this.getDBInbounds();
+            this.loading(false);
+          },
         });
       },
       delClient(dbInboundId, client, confirmation = true) {
