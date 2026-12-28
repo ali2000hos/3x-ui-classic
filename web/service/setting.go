@@ -62,6 +62,7 @@ var defaultValueMap = map[string]string{
 	"subIncyEnableRouting":        "false",
 	"subIncyRoutingRules":         "",
 	"subIncyHeaders":              "",
+	"subThemeDir":                 "",
 	"subListen":                   "",
 	"subPort":                     "2096",
 	"subPath":                     "/sub/",
@@ -619,6 +620,10 @@ func (s *SettingService) GetSubIncyRoutingRules() (string, error) {
 
 func (s *SettingService) GetSubIncyHeaders() (string, error) {
 	return s.getString("subIncyHeaders")
+}
+
+func (s *SettingService) GetSubThemeDir() (string, error) {
+	return s.getString("subThemeDir")
 }
 
 func (s *SettingService) GetSubClashURI() (string, error) {

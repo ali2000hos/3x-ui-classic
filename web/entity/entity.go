@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"math"
 	"net"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -61,6 +62,7 @@ type AllSetting struct {
 	SubSupportUrl               string `json:"subSupportUrl" form:"subSupportUrl"`                             // Subscription support URL
 	SubProfileUrl               string `json:"subProfileUrl" form:"subProfileUrl"`                             // Subscription profile URL
 	SubAnnounce                 string `json:"subAnnounce" form:"subAnnounce"`                                 // Subscription announce
+	SubThemeDir                 string `json:"subThemeDir" form:"subThemeDir"`                                 // Folder of the admin's own info page template
 	SubEnableRouting            bool   `json:"subEnableRouting" form:"subEnableRouting"`                       // Enable routing for subscription
 	SubRoutingRules             string `json:"subRoutingRules" form:"subRoutingRules"`                         // Subscription global routing rules (Only for Happ)
 	SubIncyEnableRouting        bool   `json:"subIncyEnableRouting" form:"subIncyEnableRouting"`               // Add the routing line below to Incy's links
@@ -192,6 +194,10 @@ func (s *AllSetting) CheckValid() error {
 		if _, err := regexp.Compile(pattern); err != nil {
 			return common.NewError("invalid User-Agent pattern:", err)
 		}
+	}
+
+	if s.SubThemeDir != "" && !filepath.IsAbs(s.SubThemeDir) {
+		return common.NewError("subscription theme directory must be an absolute path:", s.SubThemeDir)
 	}
 
 	if s.SubClashLegacyPath != "" {

@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Tempel deeplink perutean incy:// yang sudah jadi. (Hanya untuk Incy)"
 "subIncyHeaders" = "Header Incy"
 "subIncyHeadersDesc" = "Satu header per baris berbentuk Name: value (mis. Sort-Order: ping). Hanya dikirim ke Incy; nama yang tidak dikenal diabaikan."
+"subThemeDir" = "Direktori Tema Langganan"
+"subThemeDirDesc" = "Path absolut ke folder yang berisi template kustom (index.html/sub.html) untuk halaman langganan (mis. /etc/3x-ui/sub_templates/my-theme/). Biarkan kosong untuk menggunakan halaman default."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

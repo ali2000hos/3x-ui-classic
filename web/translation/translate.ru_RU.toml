@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Вставьте готовую ссылку маршрутизации incy://. (Только для Incy)"
 "subIncyHeaders" = "Заголовки Incy"
 "subIncyHeadersDesc" = "По одному заголовку в строке: Name: value (например, Sort-Order: ping). Отправляются только приложению Incy; неизвестные имена игнорируются."
+"subThemeDir" = "Каталог темы подписки"
+"subThemeDirDesc" = "Абсолютный путь к папке с пользовательским шаблоном (index.html/sub.html) для страницы подписки (например, /etc/3x-ui/sub_templates/my-theme/). Оставьте пустым, чтобы использовать страницу по умолчанию."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."

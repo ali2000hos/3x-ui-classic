@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Paste a ready incy:// routing deeplink. (Only for Incy)"
 "subIncyHeaders" = "Incy headers"
 "subIncyHeadersDesc" = "One header per line as Name: value (e.g. Sort-Order: ping). Sent to the Incy app only; unknown names are ignored."
+"subThemeDir" = "Sub Theme Directory"
+"subThemeDirDesc" = "Absolute path to a folder containing a custom index.html/sub.html subscription page template (e.g. /etc/3x-ui/sub_templates/my-theme/). Leave empty to use the default page."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."

@@ -32,6 +32,7 @@ class AllSetting {
         this.subSupportUrl = "";
         this.subProfileUrl = "";
         this.subAnnounce = "";
+        this.subThemeDir = "";
         this.subEnableRouting = true;
         this.subRoutingRules = "";
         this.subIncyEnableRouting = false;

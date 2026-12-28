@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "作成済みの incy:// ルーティングリンクを貼り付けてください。（Incy のみ）"
 "subIncyHeaders" = "Incy ヘッダー"
 "subIncyHeadersDesc" = "1 行に 1 つ Name: value 形式で指定（例: Sort-Order: ping）。Incy アプリにのみ送信し、未知の名前は無視します。"
+"subThemeDir" = "サブスクリプションテーマディレクトリ"
+"subThemeDirDesc" = "サブスクリプションページのカスタムテンプレート (index.html/sub.html) を含むフォルダーの絶対パス（例: /etc/3x-ui/sub_templates/my-theme/）。空欄の場合はデフォルトのページを使用します。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"

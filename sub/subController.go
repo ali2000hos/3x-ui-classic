@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"html/template"
 	"regexp"
 	"strconv"
 	"strings"
@@ -44,6 +45,8 @@ type SubOptions struct {
 	InfoNode        bool   // usage and expiry as a separate display-only config
 	IncyRouting     string // incy:// line added to Incy's links
 	IncyHeaders     string // "Name: value" lines sent to Incy
+	ThemeDir        string // folder of the admin's own info page template
+	ThemeFuncs      template.FuncMap
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -150,9 +153,23 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 		return false
 	}
 	if data, ok := a.pageData(c); ok {
-		c.HTML(200, "subpage.html", data)
+		a.writePage(c, data)
 	}
 	return true
+}
+
+// writePage renders the admin's template if there is a working one, else the built-in page.
+func (a *SUBController) writePage(c *gin.Context, data gin.H) {
+	if a.options.ThemeDir != "" {
+		data["links"] = data["result"] // the name upstream templates use
+		page, err := renderTheme(a.options.ThemeDir, a.options.ThemeFuncs, data)
+		if err == nil {
+			c.Data(200, "text/html; charset=utf-8", page)
+			return
+		}
+		logger.Warning("sub: custom page template failed, using the built-in page:", err)
+	}
+	c.HTML(200, "subpage.html", data)
 }
 
 // serveInfo answers ?format=info with what the info page shows, without the links.

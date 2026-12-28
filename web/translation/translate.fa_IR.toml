@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "یک پیوند آماده‌ی مسیریابی incy:// را بچسبانید. (فقط برای Incy)"
 "subIncyHeaders" = "هدرهای Incy"
 "subIncyHeadersDesc" = "هر خط یک هدر به شکل Name: value (مثلا Sort-Order: ping). فقط برای برنامه‌ی Incy فرستاده می‌شود و نام‌های ناشناخته نادیده گرفته می‌شوند."
+"subThemeDir" = "پوشه قالب صفحه اشتراک"
+"subThemeDirDesc" = "مسیر مطلق پوشه‌ای که شامل یک قالب سفارشی (index.html/sub.html) برای صفحه اشتراک است (مثلاً /etc/3x-ui/sub_templates/my-theme/). برای استفاده از صفحه پیش‌فرض خالی بگذارید."
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."

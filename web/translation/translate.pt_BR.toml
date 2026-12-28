@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Cole um link de roteamento incy:// pronto. (Somente para Incy)"
 "subIncyHeaders" = "Cabeçalhos do Incy"
 "subIncyHeadersDesc" = "Um cabeçalho por linha como Name: value (ex.: Sort-Order: ping). Enviados apenas ao Incy; nomes desconhecidos são ignorados."
+"subThemeDir" = "Diretório do tema de assinatura"
+"subThemeDirDesc" = "Caminho absoluto para uma pasta contendo um modelo personalizado (index.html/sub.html) para a página de assinatura (ex.: /etc/3x-ui/sub_templates/my-theme/). Deixe vazio para usar a página padrão."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."

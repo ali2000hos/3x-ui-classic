@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "粘贴现成的 incy:// 路由链接。（仅适用于 Incy）"
 "subIncyHeaders" = "Incy 响应头"
 "subIncyHeadersDesc" = "每行一个，格式为 Name: value（如 Sort-Order: ping）。仅发送给 Incy 应用，未知名称将被忽略。"
+"subThemeDir" = "订阅主题目录"
+"subThemeDirDesc" = "包含自定义订阅页面模板 (index.html/sub.html) 的文件夹的绝对路径（例如 /etc/3x-ui/sub_templates/my-theme/）。留空则使用默认页面。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"

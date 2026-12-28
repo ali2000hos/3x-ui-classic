@@ -210,6 +210,8 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		return locale.I18n(locale.Web, key, params...)
 	}
 	engine.SetFuncMap(map[string]any{"i18n": i18nWebFunc})
+	options.ThemeDir, _ = s.settingService.GetSubThemeDir()
+	options.ThemeFuncs = template.FuncMap{"i18n": i18nWebFunc}
 
 	// Templates: prefer embedded; fallback to disk if necessary
 	if err := setEmbeddedTemplates(engine); err != nil {

@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Pega un enlace de enrutamiento incy:// ya preparado. (Solo para Incy)"
 "subIncyHeaders" = "Cabeceras de Incy"
 "subIncyHeadersDesc" = "Una cabecera por línea como Name: value (p. ej. Sort-Order: ping). Solo se envían a Incy; los nombres desconocidos se ignoran."
+"subThemeDir" = "Directorio del tema de suscripción"
+"subThemeDirDesc" = "Ruta absoluta a una carpeta que contiene una plantilla personalizada (index.html/sub.html) para la página de suscripción (p. ej. /etc/3x-ui/sub_templates/my-theme/). Déjalo vacío para usar la página predeterminada."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."

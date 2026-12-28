@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "Hazır bir incy:// yönlendirme bağlantısı yapıştırın. (Yalnızca Incy)"
 "subIncyHeaders" = "Incy başlıkları"
 "subIncyHeadersDesc" = "Her satıra Name: value biçiminde bir başlık (ör. Sort-Order: ping). Yalnızca Incy uygulamasına gönderilir; bilinmeyen adlar yok sayılır."
+"subThemeDir" = "Abonelik Tema Dizini"
+"subThemeDirDesc" = "Abonelik sayfası için özel bir şablon (index.html/sub.html) içeren klasörün mutlak yolu (örn. /etc/3x-ui/sub_templates/my-theme/). Varsayılan sayfayı kullanmak için boş bırakın."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

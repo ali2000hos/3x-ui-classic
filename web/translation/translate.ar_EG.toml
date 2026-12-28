@@ -515,6 +515,8 @@
 "subIncyRoutingRulesDesc" = "الصق رابط توجيه incy:// جاهزًا. (لتطبيق Incy فقط)"
 "subIncyHeaders" = "ترويسات Incy"
 "subIncyHeadersDesc" = "سطر لكل ترويسة بصيغة Name: value (مثل Sort-Order: ping). تُرسل لتطبيق Incy فقط، وتُتجاهل الأسماء غير المعروفة."
+"subThemeDir" = "مجلد قالب الاشتراك"
+"subThemeDirDesc" = "المسار المطلق لمجلد يحتوي على قالب مخصص (index.html/sub.html) لصفحة الاشتراك (مثل /etc/3x-ui/sub_templates/my-theme/). اتركه فارغًا لاستخدام الصفحة الافتراضية."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

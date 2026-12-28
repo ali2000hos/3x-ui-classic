@@ -129,6 +129,14 @@
                 <a-textarea v-model="allSetting.subAnnounce"></a-textarea>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subThemeDir"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subThemeDirDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subThemeDir" placeholder="/etc/x-ui/sub_theme/"></a-input>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.advancedTemplate"}} (Happ)</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n
