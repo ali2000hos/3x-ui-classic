@@ -157,7 +157,7 @@ func InitDB(dbPath string) error {
 	}
 	// the database holds every password and key; older installs created it world-readable
 	if err := os.Chmod(dbPath, 0o600); err != nil {
-		return err
+		log.Printf("could not restrict access to the database: %v", err)
 	}
 	return runSeeders(isUsersEmpty)
 }
