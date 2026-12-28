@@ -246,6 +246,7 @@
 "keepHostSettings" = "保留本伺服器的位址、連接埠、路徑與憑證"
 
 [pages.inbounds]
+"scanChainTooSmall" = "憑證鏈小於 ML-DSA-65 所需的 3500 位元組，連線會失敗。請更換目標或清除 ML-DSA-65。"
 "allTimeTraffic" = "累計總流量"
 "allTimeTrafficUsage" = "所有时间总使用量"
 "title" = "入站列表"
@@ -817,6 +818,7 @@
 "fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
+"deleteTunnel" = "反向通道的流量經過此負載平衡器。請先修改通道。"
 "fallbackRemoved" = "移除後備"
 "obsSubject" = "觀測的出站"
 "obsSubjectDesc" = "要探測的標籤或標籤前綴。儲存負載均衡器時會依其選擇器重建此清單。"

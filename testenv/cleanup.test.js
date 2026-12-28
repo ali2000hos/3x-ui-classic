@@ -46,4 +46,17 @@ const viaLoopback = tunnelRule => ({
 const deleteY = t => new Function(fs.readFileSync(__dirname + '/../web/assets/js/model/cleanup.js', 'utf8') + 'return OutboundCleanup;')().plan(t, ['y1']);
 assert.strictEqual(deleteY(viaLoopback(true)).error, 'tunnel');
 assert.deepStrictEqual(deleteY(viaLoopback(false)).fallbacks, ['a']);
+// deleting a balancer takes the rules that would be left without a destination
+const b = C.planBalancer(template(), 'bb');
+assert.deepStrictEqual(b.rules, [{ label: '#3', keeps: '' }]);
+assert.strictEqual(b.template.routing.rules.length, 4);
+assert.deepStrictEqual(b.template.routing.balancers.map(x => x.tag), ['aa']);
+assert.deepStrictEqual(C.planBalancer(template(), 'aa').rules, [{ label: '#4', keeps: 'b' }]);
+assert.strictEqual(C.planBalancer(viaLoopback(true), 'a').error, 'tunnel');
+assert.strictEqual(C.planBalancer(viaLoopback(true), 'b').error, 'tunnel');
+assert.deepStrictEqual(C.planBalancer(viaLoopback(false), 'b').fallbacks, ['a']);
+// a hand-written rule may name its inbound as a plain string
+const single = template();
+single.routing.rules = [{ inboundTag: 'in', balancerTag: 'bb' }];
+assert.deepStrictEqual(C.planBalancer(single, 'bb').rules, [{ label: '#1', keeps: '' }]);
 console.log('OK');

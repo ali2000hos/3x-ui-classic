@@ -246,6 +246,7 @@
 "keepHostSettings" = "Pertahankan alamat, port, path, dan sertifikat server ini"
 
 [pages.inbounds]
+"scanChainTooSmall" = "rantai sertifikat di bawah 3500 byte yang dibutuhkan ML-DSA-65; koneksi akan gagal. Pilih target lain atau hapus ML-DSA-65."
 "allTimeTraffic" = "Total Lalu Lintas"
 "allTimeTrafficUsage" = "Total Penggunaan Sepanjang Waktu"
 "title" = "Masuk"
@@ -817,6 +818,7 @@
 "fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "Terowongan balik mengirim lalu lintas lewat balancer ini. Ubah terowongan terlebih dahulu."
 "fallbackRemoved" = "cadangan dihapus"
 "obsSubject" = "Outbound yang dipantau"
 "obsSubjectDesc" = "Tag atau awalan tag yang diuji. Menyimpan balancer menyusun ulang daftar ini dari selektornya."

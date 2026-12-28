@@ -246,6 +246,7 @@
 "keepHostSettings" = "Keep this server's addresses, ports, paths and certificates"
 
 [pages.inbounds]
+"scanChainTooSmall" = "the certificate chain is below the 3500 bytes ML-DSA-65 needs; connections would fail. Pick another target or clear ML-DSA-65."
 "allTimeTraffic" = "All-time Traffic"
 "allTimeTrafficUsage" = "All Time Total Usage"
 "title" = "Inbounds"
@@ -817,6 +818,7 @@
 "fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "The reverse tunnel sends traffic through this balancer. Change the tunnel first."
 "fallbackRemoved" = "fallback removed"
 "obsSubject" = "Watched outbounds"
 "obsSubjectDesc" = "Tags or tag prefixes to probe. Saving a balancer rebuilds this list from its selectors."

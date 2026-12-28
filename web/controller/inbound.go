@@ -71,12 +71,21 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.GET("/shareLinks", a.getShareLinks)
 	g.POST("/happLink", a.getHappLink)
 
+	g.POST("/clientIps/:email", a.getClientIps)
+	g.POST("/clearClientIps/:email", a.clearClientIps)
+	g.POST("/onlines", a.onlines)
+	g.POST("/lastOnline", a.lastOnline)
+
+	// the routes below change inbounds, some of them through the core's API
+	g.Use(func(c *gin.Context) {
+		c.Next()
+		go a.xrayService.RecordLiveInbounds() // the answer must not wait for a restart in progress
+	})
+
 	g.POST("/add", a.addInbound)
 	g.POST("/del/:id", a.delInbound)
 	g.POST("/update/:id", a.updateInbound)
 	g.POST("/setEnable/:id", a.setInboundEnable)
-	g.POST("/clientIps/:email", a.getClientIps)
-	g.POST("/clearClientIps/:email", a.clearClientIps)
 	g.POST("/addClient", a.addInboundClient)
 	g.POST("/:id/copyClients", a.copyInboundClients)
 	g.POST("/:id/bulkClients", a.bulkClients)
@@ -89,8 +98,6 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/resetAllClientTraffics/:id", a.resetAllClientTraffics)
 	g.POST("/delDepletedClients/:id", a.delDepletedClients)
 	g.POST("/import", a.importInbound)
-	g.POST("/onlines", a.onlines)
-	g.POST("/lastOnline", a.lastOnline)
 	g.POST("/updateClientTraffic/:email", a.updateClientTraffic)
 	g.POST("/:id/delClientByEmail/:email", a.delInboundClientByEmail)
 }

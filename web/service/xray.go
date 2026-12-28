@@ -302,6 +302,11 @@ func confineDNSScript(dnsConfig json_util.RawMessage) (json_util.RawMessage, boo
 
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
+	_, _, _ = s.inboundService.AddTraffic(nil, nil)
+	return s.buildXrayConfig()
+}
+
+func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
 	if err != nil {
 		return nil, err
@@ -317,8 +322,6 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	dropLegacyReverse(xrayConfig)
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
 	xrayConfig.DNSConfig, _ = confineDNSScript(xrayConfig.DNSConfig)
-
-	_, _, _ = s.inboundService.AddTraffic(nil, nil)
 
 	inbounds, err := s.inboundService.GetAllInbounds()
 	if err != nil {
@@ -345,6 +348,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 	closeDeadBalancers(xrayConfig, portals)
 	dropRepeatedRuleTags(xrayConfig)
+	allowPrivateDNS(xrayConfig)
 	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	panelOutbound, err := s.settingService.GetPanelOutbound()
@@ -436,6 +440,7 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 		}
 
 		delete(stream, "externalProxy")
+		dropRealityFinalMask(stream)
 
 		newStream, err := json.MarshalIndent(stream, "", "  ")
 		if err != nil {
@@ -567,7 +572,13 @@ func (s *XrayService) ApplyLive() error {
 	}
 	applied := *wanted
 	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
-	return p.Applied(&applied)
+	if err := p.Applied(&applied); err != nil || isNeedXrayRestart.Load() {
+		return err
+	}
+	// the file, unlike the snapshot, also shows the inbounds changed through the API
+	file := applied // applied itself is now the snapshot
+	file.InboundConfigs = mergeLiveInbounds(running.InboundConfigs, wanted.InboundConfigs)
+	return p.WriteSnapshot(&file)
 }
 
 // StopXray stops the running Xray process.

@@ -246,6 +246,7 @@
 "keepHostSettings" = "Conservar las direcciones, puertos, rutas y certificados de este servidor"
 
 [pages.inbounds]
+"scanChainTooSmall" = "la cadena de certificados no llega a los 3500 bytes que necesita ML-DSA-65; las conexiones fallarían. Elige otro destino o quita ML-DSA-65."
 "allTimeTraffic" = "Tráfico Total"
 "allTimeTrafficUsage" = "Uso de datos histórico"
 "title" = "Entradas"
@@ -817,6 +818,7 @@
 "fetchPin" = "Obtener el pin del servidor (toma lo que el servidor envía ahora; compruébelo)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "El túnel inverso envía tráfico a través de este balanceador. Cambia primero el túnel."
 "fallbackRemoved" = "se quita el respaldo"
 "obsSubject" = "Salidas vigiladas"
 "obsSubjectDesc" = "Etiquetas o prefijos a sondear. Al guardar un balanceador la lista se rehace con sus selectores."

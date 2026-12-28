@@ -43,10 +43,10 @@ func TestTcpAndUdpShareAPort(t *testing.T) {
 	if err := database.GetDB().Create(first).Error; err != nil {
 		t.Fatal(err)
 	}
-	if taken, err := s.checkPortExist("", 443, 0, transportTCP); err != nil || !taken {
+	if taken, err := s.checkPortExist(bindAddr{}, 443, 0, transportTCP); err != nil || !taken {
 		t.Fatal("a second TCP listener was allowed", err)
 	}
-	if taken, err := s.checkPortExist("", 443, 0, transportUDP); err != nil || taken {
+	if taken, err := s.checkPortExist(bindAddr{}, 443, 0, transportUDP); err != nil || taken {
 		t.Fatal("UDP next to TCP was refused", err)
 	}
 	if tag, err := s.freeTag("inbound-443", 0); err != nil || tag != "inbound-443-2" {

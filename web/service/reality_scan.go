@@ -33,8 +33,10 @@ type RealityScanResult struct {
 	Feasible    bool     `json:"feasible"`
 	ServerNames []string `json:"serverNames"`
 	LatencyMs   int64    `json:"latencyMs"`
-	Reason      string   `json:"reason"`
-	private     bool     // the address is one the scanner does not reach
+	// DER bytes of the presented chain; ML-DSA-65 needs at least 3500 to fit its signature
+	CertChainBytes int    `json:"certChainBytes"`
+	Reason         string `json:"reason"`
+	private        bool   // the address is one the scanner does not reach
 }
 
 // scanBlocked keeps the scanner off the host and its private networks. Tests replace it.
@@ -159,6 +161,9 @@ func probeReality(ctx context.Context, task realityScanTask) *RealityScanResult 
 		return result
 	}
 	leaf := state.PeerCertificates[0]
+	for _, cert := range state.PeerCertificates {
+		result.CertChainBytes += len(cert.Raw)
+	}
 	for _, name := range leaf.DNSNames {
 		if !strings.HasPrefix(name, "*.") {
 			result.ServerNames = append(result.ServerNames, name)

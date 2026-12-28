@@ -409,7 +409,8 @@ class xHTTPStreamSettings extends CommonClass {
         host = '',
         mode = '',
         noGRPCHeader = false,
-        scMinPostsIntervalMs = "30",
+        // empty: the core's own default. A literal "30" on every client is a fingerprint.
+        scMinPostsIntervalMs = '',
         xmux = {
             maxConcurrency: "16-32",
             maxConnections: 0,
@@ -454,7 +455,7 @@ class xHTTPStreamSettings extends CommonClass {
             host: this.host,
             mode: this.mode,
             noGRPCHeader: this.noGRPCHeader,
-            scMinPostsIntervalMs: this.scMinPostsIntervalMs,
+            scMinPostsIntervalMs: this.scMinPostsIntervalMs || undefined,
             xmux: {
                 maxConcurrency: this.xmux.maxConcurrency,
                 maxConnections: this.xmux.maxConnections,
@@ -659,8 +660,10 @@ class SockoptStreamSettings extends CommonClass {
         trustedXForwardedFor = [],
         mark = 0,
         iface = '',
+        domainStrategy = '',
     ) {
         super();
+        this.domainStrategy = domainStrategy;
         this.mark = mark;
         this.interface = iface;
         this.dialerProxy = dialerProxy;
@@ -683,7 +686,8 @@ class SockoptStreamSettings extends CommonClass {
             json.addressPortStrategy,
             json.trustedXForwardedFor || [],
             json.mark,
-            json.interface
+            json.interface,
+            json.domainStrategy,
         );
     }
 
@@ -698,6 +702,7 @@ class SockoptStreamSettings extends CommonClass {
         };
         if (this.mark) result.mark = this.mark;
         if (this.interface) result.interface = this.interface;
+        if (this.domainStrategy) result.domainStrategy = this.domainStrategy;
         if (this.trustedXForwardedFor && this.trustedXForwardedFor.length > 0) {
             result.trustedXForwardedFor = this.trustedXForwardedFor;
         }
@@ -1328,6 +1333,15 @@ class Outbound extends CommonClass {
         return new Outbound(decode(name) || `out-${protocol}-${port}`, protocol, settings);
     }
 
+    // "fm" carries the server's Final Mask as JSON; a client without it cannot connect.
+    static applyFinalMaskParam(stream, fm) {
+        if (!fm) return;
+        try {
+            const mask = JSON.parse(fm);
+            if (mask && typeof mask === 'object') stream.finalmask = FinalMaskStreamSettings.fromJson(mask);
+        } catch (_) { /* ignore malformed fm */ }
+    }
+
     static fromVmessLink(json = {}) {
         let stream = new StreamSettings(json.net, json.tls);
 
@@ -1369,6 +1383,8 @@ class Outbound extends CommonClass {
                 json.alpn ? json.alpn.split(',') : [],
                 json.fp, '', json.vcn ?? '', json.pcs ?? '');
         }
+
+        this.applyFinalMaskParam(stream, json.fm);
 
         const port = json.port * 1;
 
@@ -1450,6 +1466,8 @@ class Outbound extends CommonClass {
             stream.reality = new RealityStreamSettings(pbk, fp, sni, sid, spx, pqv);
         }
 
+        this.applyFinalMaskParam(stream, url.searchParams.get('fm'));
+
         const regex = /([^@]+):\/\/([^@]+)@(.+):(\d+)(.*)$/;
         const match = link.match(regex);
 
@@ -1494,8 +1512,12 @@ class Outbound extends CommonClass {
         // Parse URL parameters if present
         let urlParams = new URLSearchParams(params);
 
-        // Create stream settings with hysteria network
-        let stream = new StreamSettings('hysteria', 'none');
+        // Hysteria2 always runs over TLS
+        let stream = new StreamSettings('hysteria', 'tls');
+        const alpn = urlParams.get('alpn') || 'h3';
+        stream.tls = new TlsStreamSettings(urlParams.get('sni') ?? '', alpn.split(','),
+            urlParams.get('fp') ?? '', urlParams.get('ech') ?? '', urlParams.get('vcn') ?? '',
+            urlParams.get('pinSHA256') || urlParams.get('pcs') || '');
 
         // Set hysteria stream settings
         stream.hysteria.auth = password;
@@ -1534,6 +1556,13 @@ class Outbound extends CommonClass {
         }
         if (urlParams.has('disablePathMTUDiscovery')) {
             stream.hysteria.disablePathMTUDiscovery = urlParams.get('disablePathMTUDiscovery') === 'true';
+        }
+
+        this.applyFinalMaskParam(stream, urlParams.get('fm'));
+        // links from other tools name the obfuscation in their own fields
+        const obfs = urlParams.get('obfs-password');
+        if (!urlParams.get('fm') && urlParams.get('obfs') === 'salamander' && obfs) {
+            stream.finalmask = new FinalMaskStreamSettings([], [{ type: 'salamander', settings: { password: obfs } }]);
         }
 
         // Create settings

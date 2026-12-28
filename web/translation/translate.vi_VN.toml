@@ -246,6 +246,7 @@
 "keepHostSettings" = "Giữ địa chỉ, cổng, đường dẫn và chứng chỉ của máy chủ này"
 
 [pages.inbounds]
+"scanChainTooSmall" = "chuỗi chứng chỉ nhỏ hơn 3500 byte mà ML-DSA-65 yêu cầu; kết nối sẽ thất bại. Hãy chọn đích khác hoặc xóa ML-DSA-65."
 "allTimeTraffic" = "Tổng Lưu Lượng"
 "allTimeTrafficUsage" = "Tổng mức sử dụng mọi lúc"
 "title" = "Điểm vào (Inbounds)"
@@ -817,6 +818,7 @@
 "fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "Đường hầm ngược gửi lưu lượng qua bộ cân bằng này. Hãy thay đổi đường hầm trước."
 "fallbackRemoved" = "bỏ dự phòng"
 "obsSubject" = "Outbound được theo dõi"
 "obsSubjectDesc" = "Tag hoặc tiền tố tag cần thăm dò. Lưu balancer sẽ dựng lại danh sách từ selector của nó."

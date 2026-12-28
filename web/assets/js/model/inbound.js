@@ -478,7 +478,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
         host = '',
         headers = [],
         scMaxBufferedPosts = 30,
-        scMaxEachPostBytes = "1000000",
+        scMaxEachPostBytes = '', // empty: the core's own default
         scStreamUpServerSecs = "20-80",
         noSSEHeader = false,
         xPaddingBytes = "100-1000",
@@ -617,7 +617,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             host: this.host,
             headers: XrayCommonClass.toV2Headers(this.headers, false),
             scMaxBufferedPosts: this.scMaxBufferedPosts,
-            scMaxEachPostBytes: this.scMaxEachPostBytes,
+            scMaxEachPostBytes: this.scMaxEachPostBytes || undefined,
             scStreamUpServerSecs: this.scStreamUpServerSecs,
             noSSEHeader: this.noSSEHeader,
             xPaddingBytes: this.xPaddingBytes,
@@ -1804,10 +1804,10 @@ class Inbound extends XrayCommonClass {
 
     //this is used for xtls-rprx-vision
     canEnableTlsFlow() {
-        if (((this.stream.security === 'tls') || (this.stream.security === 'reality')) && (this.network === "tcp")) {
-            return this.protocol === Protocols.VLESS;
-        }
-        return false;
+        if (this.protocol !== Protocols.VLESS) return false;
+        if (this.network === "tcp") return this.stream.security === 'tls' || this.stream.security === 'reality';
+        // over XHTTP, VLESS encryption takes the place of the outer TLS layer
+        return this.network === "xhttp" && [this.settings.encryption, this.settings.decryption].some(v => v && v !== 'none');
     }
 
     // Vision seed applies only when vision flow is selected

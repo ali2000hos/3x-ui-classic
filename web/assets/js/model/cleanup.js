@@ -1,6 +1,42 @@
 // What deleting outbounds does to the rest of the template. Works on a copy and refuses
 // anything that would touch the reverse tunnel or make a chained outbound dial directly.
 const OutboundCleanup = {
+    // Deleting a balancer: rules left without a destination go with it, because the core
+    // does not start with one. Refused while tunnel traffic reaches the balancer.
+    planBalancer(template, tag) {
+        const next = JSON.parse(JSON.stringify(template));
+        const bridges = template.outbounds.map(o => o.settings?.reverse?.tag).filter(t => t);
+        const isBridgeRule = r => [].concat(r.inboundTag || []).some(t => bridges.includes(t));
+        const balancers = next.routing.balancers || [];
+        const bridged = new Set((next.routing.rules || []).filter(r => isBridgeRule(r) && r.balancerTag).map(r => r.balancerTag));
+        for (const from of bridged) {
+            const fallback = balancers.find(b => b.tag === from)?.fallbackTag || '';
+            if (fallback.startsWith('_bl_')) bridged.add(fallback.slice(4));
+        }
+        if (bridged.has(tag)) return { error: 'tunnel' };
+
+        const changed = [];
+        const rules = [];
+        for (const [index, rule] of (next.routing.rules || []).entries()) {
+            if (rule.balancerTag !== tag) {
+                rules.push(rule);
+                continue;
+            }
+            delete rule.balancerTag;
+            const keeps = rule.outboundTag || '';
+            if (keeps) rules.push(rule);
+            // the rules of the loopback outbounds are rebuilt by BalancerLoopback
+            if (![].concat(rule.inboundTag || []).some(t => t.startsWith('_bl_'))) {
+                changed.push({ label: rule.ruleTag || '#' + (index + 1), keeps });
+            }
+        }
+        if (next.routing.rules) next.routing.rules = rules;
+        next.routing.balancers = balancers.filter(b => b.tag !== tag);
+        if (!next.routing.balancers.length) delete next.routing.balancers;
+        const fallbacks = balancers.filter(b => b.fallbackTag === '_bl_' + tag).map(b => b.tag);
+        return { template: next, rules: changed, balancers: [], fallbacks, newDefault: '' };
+    },
+
     plan(template, tags, reverseTags = []) {
         const next = JSON.parse(JSON.stringify(template));
         const gone = new Set(tags);

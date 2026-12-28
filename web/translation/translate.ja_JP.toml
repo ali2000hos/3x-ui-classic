@@ -246,6 +246,7 @@
 "keepHostSettings" = "このサーバーのアドレス、ポート、パス、証明書を保持する"
 
 [pages.inbounds]
+"scanChainTooSmall" = "証明書チェーンが ML-DSA-65 に必要な 3500 バイト未満のため、接続に失敗します。別の接続先を選ぶか ML-DSA-65 を解除してください。"
 "allTimeTraffic" = "総トラフィック"
 "allTimeTrafficUsage" = "これまでの総使用量"
 "title" = "インバウンド一覧"
@@ -817,6 +818,7 @@
 "fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
+"deleteTunnel" = "リバーストンネルの通信はこのバランサーを経由しています。先にトンネルを変更してください。"
 "fallbackRemoved" = "フォールバックを削除"
 "obsSubject" = "監視するアウトバウンド"
 "obsSubjectDesc" = "調査するタグまたはタグの接頭辞。バランサーを保存するとセレクターから作り直されます。"
