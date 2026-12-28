@@ -484,6 +484,10 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		}
 	}
 
+	if pins := certPins(tlsSetting); pins != "" {
+		params["pinSHA256"] = pins
+	}
+
 	// salamander obfs (Hysteria2). The panel-side link generator already
 	// emits these; keep the subscription output in sync so a client has
 	// the obfs password to match the server.
@@ -721,6 +725,10 @@ func applyShareTLSParams(stream map[string]any, params map[string]string) {
 			params["fp"], _ = fpValue.(string)
 		}
 	}
+	maps.Copy(params, tlsShareExtras(tlsSetting))
+	if params["cs"] != "" {
+		params["fp"] = fingerprintForCipherSuites(params["fp"], params["cs"])
+	}
 }
 
 func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
@@ -742,6 +750,13 @@ func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
 		if fpValue, ok := searchKey(tlsSettings, "fingerprint"); ok {
 			obj["fp"], _ = fpValue.(string)
 		}
+	}
+	for key, value := range tlsShareExtras(tlsSetting) {
+		obj[key] = value
+	}
+	if cs, _ := obj["cs"].(string); cs != "" {
+		fp, _ := obj["fp"].(string)
+		obj["fp"] = fingerprintForCipherSuites(fp, cs)
 	}
 }
 
@@ -795,7 +810,7 @@ func buildVmessLink(obj map[string]any) string {
 func cloneVmessShareObj(baseObj map[string]any, newSecurity string) map[string]any {
 	newObj := map[string]any{}
 	for key, value := range baseObj {
-		if !(newSecurity == "none" && (key == "alpn" || key == "sni" || key == "fp")) {
+		if !(newSecurity == "none" && tlsOnlyParam(key)) {
 			newObj[key] = value
 		}
 	}
@@ -841,7 +856,7 @@ func buildLinkWithParamsAndSecurity(link string, params map[string]string, fragm
 		if k == "security" {
 			v = security
 		}
-		if omitTLSFields && (k == "alpn" || k == "sni" || k == "fp") {
+		if omitTLSFields && tlsOnlyParam(k) {
 			continue
 		}
 		q.Add(k, v)

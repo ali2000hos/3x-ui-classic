@@ -297,6 +297,7 @@ func (s *SubJsonService) tlsData(tData map[string]any) map[string]any {
 	if fingerprint, ok := tlsClientSettings["fingerprint"].(string); ok {
 		tlsData["fingerprint"] = fingerprint
 	}
+	addClientTLSExtras(tData, tlsData)
 	return tlsData
 }
 

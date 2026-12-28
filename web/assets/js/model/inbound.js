@@ -751,7 +751,7 @@ class TlsStreamSettings extends XrayCommonClass {
         }
 
         if (!ObjectUtil.isEmpty(json.settings)) {
-            settings = new TlsStreamSettings.Settings(json.settings.fingerprint, json.settings.echConfigList);
+            settings = TlsStreamSettings.Settings.fromJson(json.settings);
         }
         return new TlsStreamSettings(
             json.serverName,
@@ -854,21 +854,26 @@ TlsStreamSettings.Settings = class extends XrayCommonClass {
     constructor(
         fingerprint = UTLS_FINGERPRINT.UTLS_CHROME,
         echConfigList = '',
+        pinnedPeerCertSha256 = '',
     ) {
         super();
         this.fingerprint = fingerprint;
         this.echConfigList = echConfigList;
+        // for clients only; an upstream 3.x database holds a list
+        this.pinnedPeerCertSha256 = Array.isArray(pinnedPeerCertSha256) ? pinnedPeerCertSha256.join(',') : pinnedPeerCertSha256;
     }
     static fromJson(json = {}) {
         return new TlsStreamSettings.Settings(
             json.fingerprint,
             json.echConfigList,
+            json.pinnedPeerCertSha256,
         );
     }
     toJson() {
         return {
             fingerprint: this.fingerprint,
-            echConfigList: this.echConfigList
+            echConfigList: this.echConfigList,
+            pinnedPeerCertSha256: this.pinnedPeerCertSha256 || undefined
         };
     }
 };
