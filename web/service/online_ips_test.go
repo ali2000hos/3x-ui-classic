@@ -1,23 +1,19 @@
 package service
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 )
 
-func TestTrackOnlineIPs(t *testing.T) {
-	for _, policy := range []string{``, `null`, `{}`, `{"levels":{"0":{"statsUserUplink":true,"statsUserOnline":false},"1":{}}}`} {
-		if tracksOnlineIPs(json_util.RawMessage(policy)) {
-			t.Error("already on:", policy)
-		}
-		out := trackOnlineIPs(json_util.RawMessage(policy))
-		if !tracksOnlineIPs(out) {
-			t.Error("not on:", policy, string(out))
-		}
-		if strings.Contains(policy, "Uplink") && !strings.Contains(string(out), "statsUserUplink") {
-			t.Error("lost a setting:", string(out))
+func TestTracksOnlineIPs(t *testing.T) {
+	for policy, want := range map[string]bool{
+		``: false, `null`: false, `{}`: false,
+		`{"levels":{"0":{"statsUserUplink":true}}}`: false,
+		`{"levels":{"0":{"statsUserOnline":true}}}`: true,
+	} {
+		if tracksOnlineIPs(json_util.RawMessage(policy)) != want {
+			t.Error(policy)
 		}
 	}
 }

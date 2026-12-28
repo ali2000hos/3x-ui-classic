@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Boş ise yönlendirme kuralları belirler."
 "geodataAddStandard" = "Standart kaynakları ekle"
 "geodataAddFile" = "Dosya ekle"
+"statsUserOnline" = "Erişim günlüğü olmadan IP sınırı"
+"statsUserOnlineDesc" = "Çekirdek canlı bağlantıların adreslerini tutar (statsUserOnline) ve IP sınırı bunları okur. Sınırı olan istemcilere de uygulanır."
 
 [pages.xray.rules]
 "first" = "İlk"

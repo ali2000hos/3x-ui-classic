@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Порожньо — вирішують правила маршрутизації."
 "geodataAddStandard" = "Додати стандартні джерела"
 "geodataAddFile" = "Додати файл"
+"statsUserOnline" = "Обмеження IP без журналу доступу"
+"statsUserOnlineDesc" = "Ядро зберігає адреси активних з’єднань (statsUserOnline), а обмеження IP читає їх. Воно починає діяти й на клієнтів, у яких обмеження вже задано."
 
 [pages.xray.rules]
 "first" = "Перший"

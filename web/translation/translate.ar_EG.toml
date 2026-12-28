@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "الفراغ يعني أن قواعد التوجيه هي التي تقرر."
 "geodataAddStandard" = "إضافة المصادر القياسية"
 "geodataAddFile" = "إضافة ملف"
+"statsUserOnline" = "تحديد IP بدون سجل الوصول"
+"statsUserOnlineDesc" = "تحتفظ النواة بعناوين الاتصالات الحية (statsUserOnline) ويقرأها تحديد IP. عندئذ يُطبَّق على العملاء الذين لديهم حد بالفعل."
 
 [pages.xray.rules]
 "first" = "أول"

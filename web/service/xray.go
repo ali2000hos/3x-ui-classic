@@ -234,12 +234,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		return nil, err
 	}
 	var portals []string
-	ipLimit := false
 	for _, inbound := range inbounds {
 		// every portal, also of a disabled client or inbound: a balancer must not leak past it
 		if clients, err := s.inboundService.GetClients(inbound); err == nil {
 			for _, client := range clients {
-				ipLimit = ipLimit || client.LimitIP > 0
 				if client.Reverse != nil && client.Reverse.Tag != "" {
 					portals = append(portals, client.Reverse.Tag)
 				}
@@ -341,9 +339,6 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 	closeDeadBalancers(xrayConfig, portals)
 	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
-	if ipLimit {
-		xrayConfig.Policy = trackOnlineIPs(xrayConfig.Policy)
-	}
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	return xrayConfig, nil
 }

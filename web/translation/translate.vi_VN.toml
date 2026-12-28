@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Để trống thì do quy tắc định tuyến quyết định."
 "geodataAddStandard" = "Thêm nguồn tiêu chuẩn"
 "geodataAddFile" = "Thêm tệp"
+"statsUserOnline" = "Giới hạn IP không cần nhật ký truy cập"
+"statsUserOnlineDesc" = "Lõi giữ địa chỉ của các kết nối đang hoạt động (statsUserOnline) và giới hạn IP đọc chúng. Khi đó áp dụng cho cả máy khách đã đặt giới hạn."
 
 [pages.xray.rules]
 "first" = "Đầu tiên"

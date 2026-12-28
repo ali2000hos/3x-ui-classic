@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "خالی یعنی قوانین مسیریابی تصمیم می‌گیرند."
 "geodataAddStandard" = "افزودن منابع استاندارد"
 "geodataAddFile" = "افزودن فایل"
+"statsUserOnline" = "محدودیت IP بدون access log"
+"statsUserOnlineDesc" = "هسته آدرس اتصال‌های زنده را نگه می‌دارد (statsUserOnline) و محدودیت IP از آن می‌خواند. از آن پس برای کلاینت‌هایی که محدودیت دارند اعمال می‌شود."
 
 [pages.xray.rules]
 "first" = "اولین"

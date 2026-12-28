@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Vazio significa que as regras de roteamento decidem."
 "geodataAddStandard" = "Adicionar fontes padrão"
 "geodataAddFile" = "Adicionar arquivo"
+"statsUserOnline" = "Limite de IP sem log de acesso"
+"statsUserOnlineDesc" = "O núcleo mantém os endereços das conexões ativas (statsUserOnline) e o limite de IP os lê. Clientes que já têm limite passam a ser limitados."
 
 [pages.xray.rules]
 "first" = "Primeiro"

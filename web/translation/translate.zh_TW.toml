@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "留空則由路由規則決定。"
 "geodataAddStandard" = "新增標準來源"
 "geodataAddFile" = "新增檔案"
+"statsUserOnline" = "無需存取日誌的 IP 限制"
+"statsUserOnlineDesc" = "核心記錄線上連線的位址（statsUserOnline），IP 限制據此執行。已設定限制的用戶端隨即生效。"
 
 [pages.xray.rules]
 "first" = "置頂"

@@ -695,9 +695,16 @@ func (s *SettingService) SetRestartXrayOnClientDisable(value bool) error {
 	return s.setBool("restartXrayOnClientDisable", value)
 }
 
-// GetIpLimitEnable is always true: the limit reads live connections from the core.
+// GetIpLimitEnable needs a source of client addresses: the access log, or the core's
+// online statistics when switched on in the Xray settings.
 func (s *SettingService) GetIpLimitEnable() (bool, error) {
-	return true, nil
+	if template, err := s.GetXrayConfigTemplate(); err == nil {
+		config := &xray.Config{}
+		if json.Unmarshal([]byte(template), config) == nil && tracksOnlineIPs(config.Policy) {
+			return true, nil
+		}
+	}
+	return s.GetAccessLogEnable()
 }
 
 // GetAccessLogEnable says whether there is an access log for the log viewer to read.

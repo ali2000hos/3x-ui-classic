@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "空欄の場合はルーティングルールに従います。"
 "geodataAddStandard" = "標準ソースを追加"
 "geodataAddFile" = "ファイルを追加"
+"statsUserOnline" = "アクセスログなしの IP 制限"
+"statsUserOnlineDesc" = "コアが接続中のアドレスを保持し (statsUserOnline)、IP 制限がそれを参照します。制限を設定済みのクライアントにも適用されます。"
 
 [pages.xray.rules]
 "first" = "最初"

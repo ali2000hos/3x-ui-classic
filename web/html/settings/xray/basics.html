@@ -82,6 +82,13 @@
                 <a-switch v-model="statsOutboundDownlink"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.xray.statsUserOnline" }}</template>
+            <template #description>{{ i18n "pages.xray.statsUserOnlineDesc" }}</template>
+            <template #control>
+                <a-switch v-model="statsUserOnline"></a-switch>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="3" header='{{ i18n "pages.xray.logConfigs" }}'>
         <a-row :xs="24" :sm="24" :lg="12">

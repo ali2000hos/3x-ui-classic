@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Пусто — решают правила маршрутизации."
 "geodataAddStandard" = "Добавить стандартные источники"
 "geodataAddFile" = "Добавить файл"
+"statsUserOnline" = "Лимит IP без журнала доступа"
+"statsUserOnlineDesc" = "Ядро хранит адреса активных соединений (statsUserOnline), и лимит IP читает их. Он начинает действовать и на клиентов, у которых лимит уже задан."
 
 [pages.xray.rules]
 "first" = "Первый"

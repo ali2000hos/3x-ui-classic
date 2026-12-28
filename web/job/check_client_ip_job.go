@@ -35,7 +35,6 @@ type CheckClientIpJob struct {
 	lastClear     int64
 	disAllowedIps []string
 	xrayService   service.XrayService
-	askedRestart  bool             // for the core to start tracking online IPs
 	banned        map[string]int64 // email and address -> the connection time it was banned for
 }
 
@@ -100,21 +99,10 @@ func (j *CheckClientIpJob) Run() {
 // access log has to be used.
 func (j *CheckClientIpJob) processOnline() bool {
 	observed, err := j.xrayService.OnlineClientIPs()
-	if errors.Is(err, service.ErrOnlineIPsNotTracked) {
-		// The first limit was added while the core was running. Without an access log
-		// nothing enforces it until a restart, so ask for one.
-		if path, pathErr := xray.GetAccessLogPath(); !j.askedRestart && (pathErr != nil || path == "" || path == "none") {
-			logger.Info("[LimitIP] restarting Xray so that it tracks online IPs")
-			j.askedRestart = true
-			j.xrayService.SetToNeedRestart()
-		}
-		return false
-	}
 	if err != nil {
 		logger.Debug("[LimitIP] online IPs are not available:", err)
 		return false
 	}
-	j.askedRestart = false
 	j.processObserved(observed, true)
 	return true
 }
@@ -264,6 +252,9 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 		}
 	}
 	sort.Strings(emails)
+	if live {
+		observed = j.withoutBanned(observed)
+	}
 
 	var bans []ipBan
 	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
@@ -293,9 +284,6 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 			if err != nil {
 				return err
 			}
-			if live {
-				banned = j.newBans(email, banned)
-			}
 			if len(banned) > 0 {
 				bans = append(bans, ipBan{owner: owners[email], ips: banned})
 			}
@@ -309,25 +297,43 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 	if len(bans) == 0 {
 		return false
 	}
+	if live { // only now: a failed save must leave them to be banned by the next scan
+		j.rememberBans(bans)
+	}
 	j.applyBans(bans)
 	return true
 }
 
-// newBans leaves out connections already banned: one stays in the core's list until
-// it times out, and must not remove and re-add the client on every scan.
-func (j *CheckClientIpJob) newBans(email string, over []IPWithTimestamp) []IPWithTimestamp {
+// withoutBanned leaves out connections already banned: one stays in the core's list
+// until it times out, and must neither be banned again on every scan nor push a
+// newer connection of the same client over the limit. Bans that left the list are forgotten.
+func (j *CheckClientIpJob) withoutBanned(observed map[string]map[string]int64) map[string]map[string]int64 {
+	still := map[string]int64{}
+	out := make(map[string]map[string]int64, len(observed))
+	for email, ips := range observed {
+		out[email] = make(map[string]int64, len(ips))
+		for ip, at := range ips {
+			key := email + " " + ip
+			if banned, was := j.banned[key]; was && banned == at {
+				still[key] = at
+				continue
+			}
+			out[email][ip] = at
+		}
+	}
+	j.banned = still
+	return out
+}
+
+func (j *CheckClientIpJob) rememberBans(bans []ipBan) {
 	if j.banned == nil {
 		j.banned = map[string]int64{}
 	}
-	fresh := over[:0]
-	for _, ip := range over {
-		key := email + " " + ip.IP
-		if at, done := j.banned[key]; !done || at != ip.Timestamp {
-			j.banned[key] = ip.Timestamp
-			fresh = append(fresh, ip)
+	for _, ban := range bans {
+		for _, ip := range ban.ips {
+			j.banned[ban.owner.client.Email+" "+ip.IP] = ip.Timestamp
 		}
 	}
-	return fresh
 }
 
 // applyBans writes the fail2ban lines and drops the banned clients' connections,

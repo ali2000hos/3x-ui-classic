@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Vacío significa que deciden las reglas de enrutamiento."
 "geodataAddStandard" = "Añadir fuentes estándar"
 "geodataAddFile" = "Añadir archivo"
+"statsUserOnline" = "Límite de IP sin registro de acceso"
+"statsUserOnlineDesc" = "El núcleo guarda las direcciones de las conexiones activas (statsUserOnline) y el límite de IP las lee. Se aplica entonces a los clientes que ya tienen límite."
 
 [pages.xray.rules]
 "first" = "Primero"

@@ -1781,6 +1781,25 @@
           this.templateSettings = newTemplateSettings;
         }
       },
+      // the core keeps the addresses of live connections, for the IP limit
+      statsUserOnline: {
+        get: function() {
+          return !!this.templateSettings?.policy?.levels?.['0']?.statsUserOnline;
+        },
+        set: function(newValue) {
+          const settings = this.templateSettings;
+          const policy = settings.policy = settings.policy || {};
+          policy.levels = policy.levels || {};
+          const level = policy.levels['0'] = policy.levels['0'] || {};
+          if (newValue) {
+            level.statsUserOnline = true;
+          } else {
+            delete level.statsUserOnline;
+          }
+          if (newValue) settings.stats = settings.stats || {};
+          this.templateSettings = settings;
+        }
+      },
       maskAddressLog: {
         get: function() {
           if (!this.templateSettings || !this.templateSettings.log || !this.templateSettings.log.maskAddress)

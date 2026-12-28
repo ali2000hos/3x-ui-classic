@@ -264,6 +264,10 @@ func TestOnlineIpsOldAndLingering(t *testing.T) {
 	if j.processObserved(observedFrom(email, seen), true) || len(j.disAllowedIps) != 0 {
 		t.Fatal("banned twice:", j.disAllowedIps)
 	}
+	seen[0].Timestamp += 30 // the first one opens another stream; the banned one lingers
+	if j.processObserved(observedFrom(email, seen), true) {
+		t.Fatal("banned after a new stream:", j.disAllowedIps)
+	}
 	seen[1].Timestamp += 60 // it connected again
 	if !j.processObserved(observedFrom(email, seen), true) {
 		t.Fatal("a new connection was not banned")

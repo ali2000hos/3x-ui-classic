@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Empty means the routing rules decide."
 "geodataAddStandard" = "Add standard sources"
 "geodataAddFile" = "Add file"
+"statsUserOnline" = "IP limit without access log"
+"statsUserOnlineDesc" = "The core keeps the addresses of live connections (statsUserOnline) and the IP limit reads them. Clients that already have a limit are then enforced."
 
 [pages.xray.rules]
 "first" = "First"

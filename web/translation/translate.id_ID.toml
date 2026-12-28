@@ -613,6 +613,8 @@
 "geodataOutboundDesc" = "Kosong berarti ditentukan oleh aturan routing."
 "geodataAddStandard" = "Tambah sumber standar"
 "geodataAddFile" = "Tambah file"
+"statsUserOnline" = "Batas IP tanpa log akses"
+"statsUserOnlineDesc" = "Core menyimpan alamat koneksi aktif (statsUserOnline) dan batas IP membacanya. Klien yang sudah punya batas lalu diberlakukan."
 
 [pages.xray.rules]
 "first" = "Pertama"
