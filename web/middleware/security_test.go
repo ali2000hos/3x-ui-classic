@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -28,7 +29,8 @@ func TestSecurityRefusesOtherSites(t *testing.T) {
 		request.Header.Set("Sec-Fetch-Site", test.site)
 		response := httptest.NewRecorder()
 		engine.ServeHTTP(response, request)
-		if response.Code != test.want || response.Header().Get("X-Content-Type-Options") != "nosniff" {
+		if response.Code != test.want || response.Header().Get("X-Content-Type-Options") != "nosniff" ||
+			!strings.Contains(response.Header().Get("Content-Security-Policy"), "object-src 'none'") {
 			t.Error(test.method, test.site, response.Code)
 		}
 	}
