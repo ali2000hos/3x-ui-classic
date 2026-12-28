@@ -544,7 +544,7 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 		bufferSize = 8192
 	)
 
-	resp, err := http.Get(XrayURL)
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Get(XrayURL)
 	if err != nil {
 		return nil, err
 	}
