@@ -1739,7 +1739,10 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	for inbound_index := range inbounds {
 		settings := map[string]any{}
 		json.Unmarshal([]byte(inbounds[inbound_index].Settings), &settings)
-		clients, _ := settings["clients"].([]any)
+		clients, ok := settings["clients"].([]any)
+		if !ok { // never save over settings that have no readable client list
+			continue
+		}
 		for client_index := range clients {
 			c := clients[client_index].(map[string]any)
 			for traffic_index, traffic := range traffics {
@@ -2117,7 +2120,10 @@ func (s *InboundService) SetClientTelegramUserID(trafficId int, tgId int64) (boo
 	if err != nil {
 		return false, err
 	}
-	clients, _ := settings["clients"].([]any)
+	clients, ok := settings["clients"].([]any)
+	if !ok { // never save over settings that have no readable client list
+		return false, common.NewError("inbound has no client list")
+	}
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2204,7 +2210,10 @@ func (s *InboundService) ToggleClientEnableByEmail(clientEmail string) (bool, bo
 	if err != nil {
 		return false, false, err
 	}
-	clients, _ := settings["clients"].([]any)
+	clients, ok := settings["clients"].([]any)
+	if !ok { // never save over settings that have no readable client list
+		return false, false, common.NewError("inbound has no client list")
+	}
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2284,7 +2293,10 @@ func (s *InboundService) ResetClientIpLimitByEmail(clientEmail string, count int
 	if err != nil {
 		return false, err
 	}
-	clients, _ := settings["clients"].([]any)
+	clients, ok := settings["clients"].([]any)
+	if !ok { // never save over settings that have no readable client list
+		return false, common.NewError("inbound has no client list")
+	}
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2343,7 +2355,10 @@ func (s *InboundService) ResetClientExpiryTimeByEmail(clientEmail string, expiry
 	if err != nil {
 		return false, err
 	}
-	clients, _ := settings["clients"].([]any)
+	clients, ok := settings["clients"].([]any)
+	if !ok { // never save over settings that have no readable client list
+		return false, common.NewError("inbound has no client list")
+	}
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2405,7 +2420,10 @@ func (s *InboundService) ResetClientTrafficLimitByEmail(clientEmail string, tota
 	if err != nil {
 		return false, err
 	}
-	clients, _ := settings["clients"].([]any)
+	clients, ok := settings["clients"].([]any)
+	if !ok { // never save over settings that have no readable client list
+		return false, common.NewError("inbound has no client list")
+	}
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2705,7 +2723,10 @@ func (s *InboundService) DelDepletedClients(id int) (err error) {
 			return err
 		}
 
-		oldClients, _ := oldSettings["clients"].([]any)
+		oldClients, ok := oldSettings["clients"].([]any)
+		if !ok { // never save over settings that have no readable client list
+			continue
+		}
 		var newClients []any
 		for _, client := range oldClients {
 			deplete := false

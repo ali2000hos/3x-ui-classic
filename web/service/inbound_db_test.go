@@ -1,6 +1,9 @@
 package service
 
 import (
+	"fmt"
+	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/op/go-logging"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,6 +19,7 @@ func TestInboundStorageSafety(t *testing.T) {
 	}
 	t.Cleanup(func() { database.CloseDB() })
 	db := database.GetDB()
+	logger.InitLogger(logging.CRITICAL)
 	s := &InboundService{}
 	p = xray.NewProcess(&xray.Config{}) // never started: live API calls just fail
 
@@ -86,5 +90,27 @@ func TestInboundStorageSafety(t *testing.T) {
 	// the core's API port is taken
 	if exists, err := s.checkPortExist("", 62789, 0); err != nil || !exists {
 		t.Error("API port accepted", err)
+	}
+
+	// settings without a readable client list are never written over
+	p = nil // no core: the sweep below must not try to reach one
+	for i, settings := range []string{`{}`, `not json`} {
+		email := fmt.Sprintf("broken-%d", i)
+		broken := model.Inbound{Tag: email, Port: 4000 + i, UserId: 1, Settings: settings}
+		db.Create(&broken)
+		db.Create(&xray.ClientTraffic{InboundId: broken.Id, Email: email, Enable: true, Reset: 1, ExpiryTime: 1})
+		if _, _, err := s.AddTraffic(nil, nil); err != nil {
+			t.Log(err)
+		}
+		if settings == `not json` {
+			if _, err := s.AddInboundClient(&model.Inbound{Id: broken.Id, Settings: `{"clients":[{"id":"u","email":"new"}]}`}); err == nil {
+				t.Error("client added to unreadable settings")
+			}
+		}
+		var after model.Inbound
+		db.First(&after, broken.Id)
+		if after.Settings != settings {
+			t.Errorf("settings %q overwritten with %q", settings, after.Settings)
+		}
 	}
 }
