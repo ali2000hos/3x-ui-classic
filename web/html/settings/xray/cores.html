@@ -30,6 +30,7 @@
                 <p v-if="!c.Versions.length">[[ct('No verified build for this host.','برای این میزبان نسخهٔ تأییدشده‌ای وجود ندارد.')]]</p>
                 <div class="cores-row cores-version" v-for="v in c.Versions" :key="v">
                     <code dir="ltr">[[v]]</code>
+                    <span v-if="coreLimited(c.Kind,v)">[[ct('Psiphon only','فقط سایفون')]]</span>
                     <template v-if="c.Installed.includes(v)">
                         <a-tag color="green">[[ct('Installed','نصب شده')]]</a-tag>
                         <a-button class="cores-end" size="small" :disabled="coreData.Instances.some(i => i.Kind === c.Kind && [i.Version,i.Previous].includes(v))"
@@ -78,9 +79,9 @@
                 <a-tag v-if="i.RulesApplied" color="orange">[[ct('Remove rules before editing','پیش از ویرایش، قوانین را حذف کنید')]]</a-tag>
                 <a-button v-if="coreBy(i.Kind).Network" @click="coreSend('preview',{Name:i.Name})">[[ct('Firewall preview','پیش‌نمایش فایروال')]]</a-button>
                 <template v-for="v in coreBy(i.Kind).Installed">
-                    <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
+                    <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" :disabled="coreLimited(i.Kind,v) && i.Options.mode!=='psiphon'" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
                 </template>
-                <a-button v-if="i.Previous" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
+                <a-button v-if="i.Previous" :disabled="coreLimited(i.Kind,i.Previous) && i.Options.mode!=='psiphon'" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
                 <a-button class="cores-end" type="danger" :disabled="i.Enabled || i.RulesApplied || (i.Proxy && coreLink(i)!=='add')" @click="coreConfirm('delete',{Name:i.Name},ct('Delete','حذف'))">[[ct('Delete','حذف')]]</a-button>
             </div>
         </article>
@@ -90,7 +91,7 @@
         <a-form layout="vertical">
             <a-form-item :label="ct('Name','نام')"><a-input dir="ltr" :disabled="coreEditing" v-model.trim="coreForm.Name" :max-length="40"></a-input></a-form-item>
             <a-form-item :label="ct('Version','نسخه')">
-                <a-select v-model="coreForm.Version" :disabled="coreEditing">
+                <a-select :value="coreForm.Version" @change="coreVersion" :disabled="coreEditing">
                     <a-select-option v-for="v in coreBy(coreForm.Kind).Installed" :key="v" :value="v">[[v]]</a-select-option>
                 </a-select>
             </a-form-item>
@@ -98,7 +99,7 @@
                 <a-input-number :disabled="coreEditing" v-model="coreForm.Port" :min="0" :max="65535" :precision="0"></a-input-number>
             </a-form-item>
             <a-form-item v-for="f in coreFields" :key="f.Key" :label="f.Label" :help="f.Hint || undefined">
-                <a-select v-if="f.Options && f.Options.length" v-model="coreForm.Options[f.Key]" show-search>
+                <a-select v-if="f.Options && f.Options.length" v-model="coreForm.Options[f.Key]" :disabled="f.Key==='mode' && coreLimited(coreForm.Kind,coreForm.Version)" show-search>
                     <a-select-option v-for="opt in f.Options" :key="opt" :value="opt">[[opt]]</a-select-option>
                 </a-select>
                 <a-input v-else dir="ltr" v-model="coreForm.Options[f.Key]" :type="f.Secret?'password':'text'"

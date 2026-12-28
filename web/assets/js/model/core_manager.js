@@ -34,11 +34,15 @@ const CoreOutbound = {
         } else return false;
         return true;
     },
+    psiphonOnly(kind,version) {
+        return kind === 'aether' && version === 'v2.4.0';
+    },
     draft(core, instance) {
         const options = {};
         for (const f of core.Fields || []) {
             options[f.Key] = f.Secret ? '' : (instance?.Options?.[f.Key] || f.Options?.[0] || '');
         }
+        if (this.psiphonOnly(core.Kind,instance?.Version || core.Installed[0])) options.mode = 'psiphon';
         return {
             Kind:core.Kind, Name:instance?.Name || '', Version:instance?.Version || core.Installed[0],
             Port:instance?.Port || 0, AutoRestart:instance?.AutoRestart ?? true, Options:options,
@@ -124,6 +128,11 @@ const CoreManagerMixin = {
                 this.coreXray = status.obj?.xray || {};
             } finally { if (seq === this.coreSequence) this.coreFetching = false; }
         },
+        coreVersion(v) {
+            this.coreForm.Version = v;
+            if (CoreOutbound.psiphonOnly(this.coreForm.Kind,v)) this.coreForm.Options.mode = 'psiphon';
+        },
+        coreLimited(kind,v) {return CoreOutbound.psiphonOnly(kind,v);},
         coreEdit(core,i) {
             this.coreEditing = !!i;
             this.coreForm = CoreOutbound.draft(core,i);
