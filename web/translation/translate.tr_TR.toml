@@ -653,6 +653,8 @@
 "outboundDownThresholdDesc" = "Uyarıdan önceki ardışık başarısız denetim sayısı. 0 kapatır. Xray yapılandırmasında Observatory veya Burst Observatory gerekir."
 "tgBotInvite" = "Telegram davet bağlantıları"
 "tgBotInviteDesc" = "İstemci bir bağlantıyı açarak Telegram hesabını bağlar. Bağlantı abonelik kimliğinden oluşur; abonelik bağlantısına sahip herkes bağlanmamış istemciyi sahiplenebilir."
+"tgBotRestrictUnknown" = "Bilinmeyen kullanıcıları sınırla"
+"tgBotRestrictUnknownDesc" = "Yönetici veya istemci olmayan hesaplar yalnızca /start ve /id kullanabilir; gruplarda yalnızca yöneticilere yanıt verilir. Uygulamak için paneli yeniden başlatın."
 "panelOutbound" = "Panel Trafiği Gideni"
 "panelOutboundDesc" = "Panelin kendi istekleri için bir Xray giden bağlantısı veya dengeleyici etiketi: Xray sürümleri ve indirmeleri, geo dosyaları, Telegram (kendi proxy'si yoksa) ve Discord. Boşsa doğrudan bağlanır. Değişiklikten sonra paneli yeniden başlatın."
 

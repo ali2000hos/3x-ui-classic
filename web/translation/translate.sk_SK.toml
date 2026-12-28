@@ -653,6 +653,8 @@
 "outboundDownThresholdDesc" = "Počet neúspešných testov po sebe, po ktorom príde upozornenie. 0 vypne. Vyžaduje Observatory alebo Burst Observatory v konfigurácii Xray."
 "tgBotInvite" = "Pozývacie odkazy Telegramu"
 "tgBotInviteDesc" = "Klient si prepojí účet Telegram otvorením odkazu. Odkaz sa tvorí z ID odberu, takže nepriradeného klienta si môže prisvojiť ktokoľvek, kto má odkaz na odber."
+"tgBotRestrictUnknown" = "Obmedziť neznámych používateľov"
+"tgBotRestrictUnknownDesc" = "Účty, ktoré nie sú správcom ani klientom, dostanú iba /start a /id a v skupinách sa odpovedá iba správcom. Na uplatnenie reštartujte panel."
 "panelOutbound" = "Výstup pre požiadavky panelu"
 "panelOutboundDesc" = "Tag výstupu alebo balancera Xray pre vlastné požiadavky panela: verzie a sťahovanie Xray, geo súbory, Telegram (bez vlastného proxy) a Discord. Prázdne pole = priame pripojenie. Po zmene reštartujte panel."
 

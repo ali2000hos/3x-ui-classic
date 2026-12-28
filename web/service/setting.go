@@ -78,6 +78,7 @@ var defaultValueMap = map[string]string{
 	"webMaxConnsPerIP":            "0",
 	"subRateLimit":                "0",
 	"webStrictOrigin":             "false",
+	"tgBotRestrictUnknown":        "false",
 	"subJsonLocalOnly":            "false",
 	"webSecurityHeaders":          "false",
 	"apiToken":                    "",
@@ -473,6 +474,11 @@ func (s *SettingService) GetWebSecurityHeaders() (bool, error) {
 // GetSubJsonLocalOnly is open the JSON subscription's local proxy on the device only.
 func (s *SettingService) GetSubJsonLocalOnly() (bool, error) {
 	return s.getBool("subJsonLocalOnly")
+}
+
+// GetTgBotRestrictUnknown is limit unknown Telegram accounts and ignore non-admins in groups.
+func (s *SettingService) GetTgBotRestrictUnknown() (bool, error) {
+	return s.getBool("tgBotRestrictUnknown")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

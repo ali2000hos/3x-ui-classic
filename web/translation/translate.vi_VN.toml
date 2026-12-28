@@ -653,6 +653,8 @@
 "outboundDownThresholdDesc" = "Số lần kiểm tra lỗi liên tiếp trước khi cảnh báo. 0 là tắt. Cần Observatory hoặc Burst Observatory trong cấu hình Xray."
 "tgBotInvite" = "Liên kết mời Telegram"
 "tgBotInviteDesc" = "Khách hàng liên kết Telegram bằng cách mở một liên kết. Liên kết được tạo từ ID đăng ký, nên ai có liên kết đăng ký đều có thể nhận client chưa liên kết."
+"tgBotRestrictUnknown" = "Giới hạn người dùng lạ"
+"tgBotRestrictUnknownDesc" = "Tài khoản không phải quản trị viên hay khách hàng chỉ dùng được /start và /id, và trong nhóm chỉ trả lời quản trị viên. Khởi động lại bảng điều khiển để áp dụng."
 "panelOutbound" = "Outbound cho lưu lượng panel"
 "panelOutboundDesc" = "Thẻ của outbound hoặc bộ cân bằng Xray cho các yêu cầu của chính bảng điều khiển: phiên bản và tải Xray, tệp geo, Telegram (khi không có proxy riêng) và Discord. Để trống là kết nối trực tiếp. Khởi động lại bảng sau khi đổi."
 

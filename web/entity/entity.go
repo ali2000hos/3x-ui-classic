@@ -148,6 +148,8 @@ type AllSetting struct {
 
 	OutboundDownThreshold int `json:"outboundDownThreshold" form:"outboundDownThreshold"` // Failed probes in a row before an outbound down alert, 0 is off
 
+	TgBotRestrictUnknown bool `json:"tgBotRestrictUnknown" form:"tgBotRestrictUnknown"` // Limit unknown Telegram accounts, ignore non-admins in groups
+
 	TgBotInvite bool `json:"tgBotInvite" form:"tgBotInvite"` // Let clients link their Telegram account by invite link
 
 	PanelOutbound string `json:"panelOutbound" form:"panelOutbound"` // Outbound or balancer tag for the panel's own requests, empty is direct

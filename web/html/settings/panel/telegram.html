@@ -41,6 +41,13 @@
                 <a-switch v-model="allSetting.tgBotInvite"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.tgBotRestrictUnknown" }}</template>
+            <template #description>{{ i18n "pages.settings.tgBotRestrictUnknownDesc" }}</template>
+            <template #control>
+                <a-switch v-model="allSetting.tgBotRestrictUnknown"></a-switch>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="2" header='{{ i18n "pages.settings.notifications" }}'>
         <a-row :gutter="[12, 12]" :style="{ padding: '12px' }">

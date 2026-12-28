@@ -653,6 +653,8 @@
 "outboundDownThresholdDesc" = "通知するまでの連続失敗回数。0 で無効。Xray 設定に Observatory か Burst Observatory が必要です。"
 "tgBotInvite" = "Telegram 招待リンク"
 "tgBotInviteDesc" = "クライアントはリンクを開いて Telegram を連携します。リンクはサブスクリプション ID から作られるため、サブスクリプションリンクを持つ人は未連携のクライアントを取得できます。"
+"tgBotRestrictUnknown" = "不明なユーザーを制限"
+"tgBotRestrictUnknownDesc" = "管理者でもクライアントでもないアカウントは /start と /id のみ使え、グループでは管理者にのみ応答します。適用するにはパネルを再起動してください。"
 "panelOutbound" = "パネルトラフィックのアウトバウンド"
 "panelOutboundDesc" = "パネル自身の通信に使う Xray のアウトバウンドまたはバランサーのタグ：Xray のバージョン確認と取得、geo ファイル、Telegram（専用プロキシがない場合）、Discord。空欄は直接接続。変更後はパネルを再起動してください。"
 

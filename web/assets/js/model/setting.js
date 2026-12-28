@@ -88,6 +88,7 @@ class AllSetting {
         this.webMaxConnsPerIP = 0;
         this.subRateLimit = 0;
         this.webStrictOrigin = false;
+        this.tgBotRestrictUnknown = false;
         this.subJsonLocalOnly = false;
         this.webSecurityHeaders = false;
         this.twoFactorEnable = false;
