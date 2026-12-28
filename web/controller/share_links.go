@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/session"
 
 	"github.com/gin-gonic/gin"
@@ -56,6 +57,35 @@ func (a *InboundController) getShareLinks(c *gin.Context) {
 		return
 	}
 	jsonObj(c, append([]ShareLink{}, ClientShareLinks(inbound, c.Query("email"), linkHost(c))...), nil)
+}
+
+// getHappLink encrypts the subscription URL of "subId" for the Happ app.
+func (a *InboundController) getHappLink(c *gin.Context) {
+	link, err := happLink(c.PostForm("subId"), linkHost(c))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, link, nil)
+}
+
+func happLink(subId string, host string) (string, error) {
+	settingService := service.SettingService{}
+	enabled, err := settingService.GetHappLinkEnable()
+	if err != nil || !enabled || subId == "" {
+		return "", service.ErrHappLinkUnavailable
+	}
+	// the same address the panel shows next to the client
+	defaults, err := settingService.GetDefaultSettings(host)
+	if err != nil {
+		return "", err
+	}
+	values, _ := defaults.(map[string]any)
+	base, _ := values["subURI"].(string)
+	if on, _ := values["subEnable"].(bool); !on || base == "" {
+		return "", service.ErrHappLinkUnavailable
+	}
+	return service.EncryptHappLink(base + subId)
 }
 
 // getSubLinks returns the links of a subscription.

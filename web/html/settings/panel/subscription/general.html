@@ -10,6 +10,13 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.happLinkEnable"}}</template>
+            <template #description>{{ i18n "pages.settings.happLinkEnableDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.happLinkEnable"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>JSON Subscription</template>
             <template #description>{{ i18n
                 "pages.settings.subJsonEnable"}}</template>

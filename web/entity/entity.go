@@ -85,6 +85,7 @@ type AllSetting struct {
 	SubExpireInclusive          bool   `json:"subExpireInclusive" form:"subExpireInclusive"`                   // Show a day-1 midnight expiry as the last second of the month before
 	SubRemarkTemplate           string `json:"subRemarkTemplate" form:"subRemarkTemplate"`                     // Template of link names; empty keeps the remark model
 	SubHappHeaders              string `json:"subHappHeaders" form:"subHappHeaders"`                           // "Name: value" lines sent to Happ
+	HappLinkEnable              bool   `json:"happLinkEnable" form:"happLinkEnable"`                           // Offer Happ crypt5 links of the subscription
 	SubHideSettings             bool   `json:"subHideSettings" form:"subHideSettings"`                         // Ask Happ to hide the server settings
 	SubURI                      string `json:"subURI" form:"subURI"`                                           // Subscription server URI
 	SubJsonPath                 string `json:"subJsonPath" form:"subJsonPath"`                                 // Path for JSON subscription endpoint
