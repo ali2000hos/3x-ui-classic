@@ -17,9 +17,10 @@ import (
 
 // BulkClientsRequest is one action on the ticked clients of an inbound.
 type BulkClientsRequest struct {
-	Emails []string `form:"emails" json:"emails"`
-	Action string   `form:"action" json:"action"` // enable, disable, delete, flow or adjust
-	Flow   string   `form:"flow" json:"flow"`
+	Emails   []string `form:"emails" json:"emails"`
+	Action   string   `form:"action" json:"action"`     // enable, disable, delete, deleteAll, flow or adjust
+	Revision string   `form:"revision" json:"revision"` // required for deleteAll
+	Flow     string   `form:"flow" json:"flow"`
 	// for adjust; negative values take away
 	AddDays  int   `form:"addDays" json:"addDays"`
 	AddBytes int64 `form:"addBytes" json:"addBytes"`
@@ -117,7 +118,12 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		return nil, false, err
 	}
 	switch req.Action {
-	case "enable", "disable", "delete", "deleteAll":
+	case "deleteAll":
+		// A replaced client may reuse the same email between confirmation and save.
+		if req.Revision == "" || req.Revision != inbound.Revision {
+			return nil, false, common.NewError("client selection changed; refresh and try again")
+		}
+	case "enable", "disable", "delete":
 	case "adjust":
 		if req.AddDays == 0 && req.AddBytes == 0 {
 			return nil, false, common.NewError("nothing to add")

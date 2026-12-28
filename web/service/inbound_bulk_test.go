@@ -72,10 +72,30 @@ func TestBulkClients(t *testing.T) {
 		t.Error("the last client was deleted")
 	}
 	db.Model(model.Inbound{}).Where("id = 1").Update("enable", true)
-	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Emails: []string{"last", "gone"}}); err == nil {
+	snapshot, err := s.GetInbound(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Revision: snapshot.Revision, Emails: []string{"last", "gone"}}); err == nil {
 		t.Fatal("stale selection accepted")
 	}
-	result, restart, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Emails: []string{"last"}})
+	const replaced = `{"clients":[{"id":"replacement","email":"last"}]}`
+	db.Model(model.Inbound{}).Where("id = 1").Update("settings", replaced)
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "last", Up: 17})
+	for _, revision := range []string{"", snapshot.Revision} {
+		if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Revision: revision, Emails: []string{"last"}}); err == nil {
+			t.Fatal("missing or stale revision accepted")
+		}
+		var stat xray.ClientTraffic
+		if stored() != replaced || db.Where("email = ?", "last").First(&stat).Error != nil || stat.Up != 17 {
+			t.Fatal("replacement client or its usage changed")
+		}
+	}
+	current, err := s.GetInbound(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, restart, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Revision: current.Revision, Emails: []string{"last"}})
 	var empty model.Inbound
 	db.First(&empty, 1)
 	if err != nil || !restart || result.Changed != 1 || empty.Enable || strings.Contains(empty.Settings, "last") {
