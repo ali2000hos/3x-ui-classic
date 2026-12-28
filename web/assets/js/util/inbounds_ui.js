@@ -16,3 +16,29 @@ function liveSpeeds(payload, seconds) {
     }
     return speeds;
 }
+
+function compareValues(a, b) {
+    if (typeof a === 'string' || typeof b === 'string') {
+        return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+    }
+    return (a > b) - (a < b);
+}
+
+// expiryRank orders expiry times: dates, then delayed starts by their length, then never.
+function expiryRank(time, now) {
+    if (time > 0) return time;
+    return time < 0 ? now - time : Number.MAX_SAFE_INTEGER;
+}
+
+// sortableColumns gives every column that has a value getter a controlled sorter.
+function sortableColumns(columns, values, sort) {
+    return columns.map(column => {
+        const value = values[column.key];
+        if (!value) return column;
+        return {
+            ...column,
+            sorter: (a, b) => compareValues(value(a), value(b)),
+            sortOrder: sort.key === column.key ? sort.order : false,
+        };
+    });
+}

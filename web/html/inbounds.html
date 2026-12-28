@@ -202,7 +202,8 @@
                   <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
                     {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
                   </a-button>
-                  <a-table :columns="isMobile ? mobileColumns : columns" :row-key="dbInbound => dbInbound.id"
+                  <a-table :columns="inboundColumns" @change="(p, f, sorter) => setSort('inboundSort', sorter)"
+                    :row-key="dbInbound => dbInbound.id"
                     :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
                     :pagination=pagination(searchedInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
@@ -211,6 +212,10 @@
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
                     <template slot="action" slot-scope="text, dbInbound">
+                      <a-icon v-if="!isMobile" type="edit" class="normal-icon" role="button" tabindex="0"
+                        aria-label='{{ i18n "edit" }}' @click="openEditInbound(dbInbound.id)"
+                        @keydown.enter="openEditInbound(dbInbound.id)"
+                        :style="{ fontSize: '18px', marginInlineEnd: '10px' }"></a-icon>
                       <a-dropdown :trigger="['click']">
                         <a-icon @click="e => e.preventDefault()" type="more"
                           :style="{ fontSize: '20px', textDecoration: 'solid' }"></a-icon>
@@ -958,13 +963,14 @@
   const columns = [{
     title: "ID",
     align: 'right',
+    key: 'id',
     dataIndex: "id",
     width: 30,
     responsive: ["xs"],
   }, {
     title: '{{ i18n "pages.inbounds.operate" }}',
     align: 'center',
-    width: 30,
+    width: 45,
     scopedSlots: {
       customRender: 'action'
     },
@@ -972,6 +978,7 @@
     title: '{{ i18n "pages.inbounds.enable" }}',
     align: 'center',
     width: 35,
+    key: 'enable',
     scopedSlots: {
       customRender: 'enable'
     },
@@ -979,16 +986,19 @@
     title: '{{ i18n "pages.inbounds.remark" }}',
     align: 'center',
     width: 60,
+    key: 'remark',
     dataIndex: "remark",
   }, {
     title: '{{ i18n "pages.inbounds.port" }}',
     align: 'center',
+    key: 'port',
     dataIndex: "port",
     width: 40,
   }, {
     title: '{{ i18n "pages.inbounds.protocol" }}',
     align: 'left',
     width: 70,
+    key: 'protocol',
     scopedSlots: {
       customRender: 'protocol'
     },
@@ -996,6 +1006,7 @@
     title: '{{ i18n "clients" }}',
     align: 'left',
     width: 50,
+    key: 'clients',
     scopedSlots: {
       customRender: 'clients'
     },
@@ -1003,6 +1014,7 @@
     title: '{{ i18n "pages.inbounds.traffic" }}',
     align: 'center',
     width: 90,
+    key: 'traffic',
     scopedSlots: {
       customRender: 'traffic'
     },
@@ -1017,6 +1029,7 @@
     title: '{{ i18n "pages.inbounds.allTimeTraffic" }}',
     align: 'center',
     width: 60,
+    key: 'allTime',
     scopedSlots: {
       customRender: 'allTimeInbound'
     },
@@ -1024,6 +1037,7 @@
     title: '{{ i18n "pages.inbounds.expireDate" }}',
     align: 'center',
     width: 40,
+    key: 'expiryTime',
     scopedSlots: {
       customRender: 'expiryTime'
     },
@@ -1032,6 +1046,7 @@
   const mobileColumns = [{
     title: "ID",
     align: 'right',
+    key: 'id',
     dataIndex: "id",
     width: 10,
     responsive: ["s"],
@@ -1046,6 +1061,7 @@
     title: '{{ i18n "pages.inbounds.remark" }}',
     align: 'left',
     width: 70,
+    key: 'remark',
     dataIndex: "remark",
   }, {
     title: '{{ i18n "pages.inbounds.info" }}',
@@ -1135,6 +1151,7 @@
       pageSize: 0,
       selectedClients: {},
       speeds: { inbounds: {}, clients: {} },
+      inboundSort: JSON.parse(localStorage.getItem('inboundSort')) || {},
       adjust: { days: 0, gb: 0 },
     },
     methods: {
@@ -1190,6 +1207,10 @@
         } finally {
           this.loading(false);
         }
+      },
+      setSort(name, sorter) {
+        this[name] = sorter && sorter.order ? { key: sorter.columnKey, order: sorter.order } : {};
+        localStorage.setItem(name, JSON.stringify(this[name]));
       },
       // the traffic job sends what moved since its last tick
       updateSpeeds(payload) {
@@ -2412,6 +2433,19 @@
       });
     },
     computed: {
+      inboundColumns() {
+        return sortableColumns(this.isMobile ? mobileColumns : columns, {
+          id: r => r.id,
+          enable: r => Number(r.enable),
+          remark: r => r.remark,
+          port: r => r.port,
+          protocol: r => r.protocol,
+          clients: r => this.clientCount[r.id] ? this.clientCount[r.id].clients : 0,
+          traffic: r => r.up + r.down,
+          allTime: r => r.allTime || 0,
+          expiryTime: r => expiryRank(r.expiryTime, Date.now()),
+        }, this.inboundSort);
+      },
       total() {
         let down = 0,
           up = 0,
