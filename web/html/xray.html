@@ -1001,11 +1001,13 @@
       deleteOutbound(index) {
         outbounds = this.templateSettings.outbounds;
         outbounds.splice(index, 1);
+        this.outboundTestStates = {}; // results are keyed by position
         this.outboundSettings = JSON.stringify(outbounds);
       },
       setFirstOutbound(index) {
         outbounds = this.templateSettings.outbounds;
         outbounds.splice(0, 0, outbounds.splice(index, 1)[0]);
+        this.outboundTestStates = {}; // results are keyed by position
         this.outboundSettings = JSON.stringify(outbounds);
       },
       async testOutbound(index) {
