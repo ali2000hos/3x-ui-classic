@@ -206,10 +206,26 @@ func (j *LdapSyncJob) buildClient(ib *model.Inbound, email string, defGB, defExp
 	return c
 }
 
+// isDepleted says whether the client has run out of traffic or time.
+func (j *LdapSyncJob) isDepleted(email string) bool {
+	traffic, err := j.inboundService.GetClientTrafficByEmail(email)
+	if err != nil || traffic == nil {
+		return false
+	}
+	return depleted(traffic.Up+traffic.Down, traffic.Total, traffic.ExpiryTime, time.Now().UnixMilli())
+}
+
+func depleted(used, total, expiry, now int64) bool {
+	return total > 0 && used >= total || expiry > 0 && expiry <= now
+}
+
 // batchSetEnable enables/disables the listed clients and restarts the core once
 func (j *LdapSyncJob) batchSetEnable(ib *model.Inbound, emails []string, enable bool) {
 	changed := 0
 	for _, email := range emails {
+		if enable && j.isDepleted(email) {
+			continue // switched off by its quota or expiry, not by us
+		}
 		// adding them again (as before) is refused as a duplicate, so switch each one
 		ok, _, err := j.inboundService.SetClientEnableByEmail(email, enable)
 		if err != nil {
