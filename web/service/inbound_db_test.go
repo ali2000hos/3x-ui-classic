@@ -162,4 +162,18 @@ func TestInboundStorageSafety(t *testing.T) {
 			t.Errorf("partial update lost %s: %s", want, kept.Settings)
 		}
 	}
+
+	// saving a stale form keeps the usage counted meanwhile
+	used := model.Inbound{Tag: "used", Port: 8000, UserId: 1, Protocol: "vless", Up: 100, Down: 200, Settings: `{"clients":[]}`}
+	db.Create(&used)
+	edited := used
+	edited.Up, edited.Down, edited.Remark = 0, 0, "renamed"
+	if _, _, err := s.UpdateInbound(&edited); err != nil {
+		t.Fatal(err)
+	}
+	var after model.Inbound
+	db.First(&after, used.Id)
+	if after.Up != 100 || after.Down != 200 || after.Remark != "renamed" {
+		t.Error("counters after edit:", after.Up, after.Down, after.Remark)
+	}
 }
