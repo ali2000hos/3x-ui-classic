@@ -115,48 +115,35 @@ func (j *LdapSyncJob) Run() {
 	defExpiryDays := mustGetInt(j.settingService.GetLdapDefaultExpiryDays)
 	defLimitIP := mustGetInt(j.settingService.GetLdapDefaultLimitIP)
 
-	clientsToCreate := map[string][]model.Client{} // tag -> []new clients
-	clientsToEnable := map[string][]string{}       // tag -> []email
-	clientsToDisable := map[string][]string{}      // tag -> []email
-
-	for email, allowed := range flags {
-		exists := allClients[email] != nil
-		for _, tag := range inboundTags {
-			if !exists && allowed && autoCreate {
-				newClient := j.buildClient(inboundMap[tag], email, defGB, defExpiryDays, defLimitIP)
-				clientsToCreate[tag] = append(clientsToCreate[tag], newClient)
-			} else if exists {
-				if allowed && !allClients[email].Enable {
-					clientsToEnable[tag] = append(clientsToEnable[tag], email)
-				} else if !allowed && allClients[email].Enable {
-					clientsToDisable[tag] = append(clientsToDisable[tag], email)
-				}
-			}
+	// An email is unique across inbounds: a new client goes into one inbound only,
+	// and each existing one is switched once, however many tags are configured.
+	var target *model.Inbound
+	for _, tag := range inboundTags {
+		if target = inboundMap[tag]; target != nil {
+			break
 		}
 	}
+	toCreate, toEnable, toDisable := planLdapSync(flags, allClients)
 
 	// --- Execute batch create ---
-	for tag, newClients := range clientsToCreate {
-		if len(newClients) == 0 {
-			continue
+	if autoCreate && target != nil && len(toCreate) > 0 {
+		newClients := make([]model.Client, 0, len(toCreate))
+		for _, email := range toCreate {
+			newClients = append(newClients, j.buildClient(target, email, defGB, defExpiryDays, defLimitIP))
 		}
-		payload := &model.Inbound{Id: inboundMap[tag].Id}
+		payload := &model.Inbound{Id: target.Id}
 		payload.Settings = j.clientsToJSON(newClients)
 		if _, err := j.inboundService.AddInboundClient(payload); err != nil {
-			logger.Warningf("Failed to add clients for tag %s: %v", tag, err)
+			logger.Warningf("Failed to add clients for tag %s: %v", target.Tag, err)
 		} else {
-			logger.Infof("LDAP auto-create: %d clients for %s", len(newClients), tag)
+			logger.Infof("LDAP auto-create: %d clients for %s", len(newClients), target.Tag)
 			j.xrayService.SetToNeedRestart()
 		}
 	}
 
 	// --- Execute enable/disable batch ---
-	for tag, emails := range clientsToEnable {
-		j.batchSetEnable(inboundMap[tag], emails, true)
-	}
-	for tag, emails := range clientsToDisable {
-		j.batchSetEnable(inboundMap[tag], emails, false)
-	}
+	j.batchSetEnable(toEnable, true)
+	j.batchSetEnable(toDisable, false)
 
 	// --- Auto delete clients not in LDAP ---
 	autoDelete := mustGetBool(j.settingService.GetLdapAutoDelete)
@@ -184,6 +171,24 @@ func splitCsv(s string) []string {
 		}
 	}
 	return out
+}
+
+// planLdapSync sorts the directory's users into clients to create, switch on and switch off.
+func planLdapSync(flags map[string]bool, clients map[string]*model.Client) (create, enable, disable []string) {
+	for email, allowed := range flags {
+		client := clients[email]
+		switch {
+		case client == nil:
+			if allowed {
+				create = append(create, email)
+			}
+		case allowed && !client.Enable:
+			enable = append(enable, email)
+		case !allowed && client.Enable:
+			disable = append(disable, email)
+		}
+	}
+	return create, enable, disable
 }
 
 // buildClient creates a new client for auto-create
@@ -220,7 +225,7 @@ func depleted(used, total, expiry, now int64) bool {
 }
 
 // batchSetEnable enables/disables the listed clients and restarts the core once
-func (j *LdapSyncJob) batchSetEnable(ib *model.Inbound, emails []string, enable bool) {
+func (j *LdapSyncJob) batchSetEnable(emails []string, enable bool) {
 	changed := 0
 	for _, email := range emails {
 		if enable && j.isDepleted(email) {
@@ -229,13 +234,13 @@ func (j *LdapSyncJob) batchSetEnable(ib *model.Inbound, emails []string, enable 
 		// adding them again (as before) is refused as a duplicate, so switch each one
 		ok, _, err := j.inboundService.SetClientEnableByEmail(email, enable)
 		if err != nil {
-			logger.Warningf("LDAP: set enable=%v for %s in %s: %v", enable, email, ib.Tag, err)
+			logger.Warningf("LDAP: set enable=%v for %s: %v", enable, email, err)
 		} else if ok {
 			changed++
 		}
 	}
 	if changed > 0 {
-		logger.Infof("Batch set enable=%v for %d clients in inbound %s", enable, changed, ib.Tag)
+		logger.Infof("Batch set enable=%v for %d clients", enable, changed)
 		j.xrayService.SetToNeedRestart()
 	}
 }
