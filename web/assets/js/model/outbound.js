@@ -1328,6 +1328,15 @@ class Outbound extends CommonClass {
         return new Outbound(decode(name) || `out-${protocol}-${port}`, protocol, settings);
     }
 
+    // "fm" carries the server's Final Mask as JSON; a client without it cannot connect.
+    static applyFinalMaskParam(stream, fm) {
+        if (!fm) return;
+        try {
+            const mask = JSON.parse(fm);
+            if (mask && typeof mask === 'object') stream.finalmask = FinalMaskStreamSettings.fromJson(mask);
+        } catch (_) { /* ignore malformed fm */ }
+    }
+
     static fromVmessLink(json = {}) {
         let stream = new StreamSettings(json.net, json.tls);
 
@@ -1369,6 +1378,8 @@ class Outbound extends CommonClass {
                 json.alpn ? json.alpn.split(',') : [],
                 json.fp, '', json.vcn ?? '', json.pcs ?? '');
         }
+
+        this.applyFinalMaskParam(stream, json.fm);
 
         const port = json.port * 1;
 
@@ -1450,6 +1461,8 @@ class Outbound extends CommonClass {
             stream.reality = new RealityStreamSettings(pbk, fp, sni, sid, spx, pqv);
         }
 
+        this.applyFinalMaskParam(stream, url.searchParams.get('fm'));
+
         const regex = /([^@]+):\/\/([^@]+)@(.+):(\d+)(.*)$/;
         const match = link.match(regex);
 
@@ -1494,8 +1507,12 @@ class Outbound extends CommonClass {
         // Parse URL parameters if present
         let urlParams = new URLSearchParams(params);
 
-        // Create stream settings with hysteria network
-        let stream = new StreamSettings('hysteria', 'none');
+        // Hysteria2 always runs over TLS
+        let stream = new StreamSettings('hysteria', 'tls');
+        const alpn = urlParams.get('alpn') || 'h3';
+        stream.tls = new TlsStreamSettings(urlParams.get('sni') ?? '', alpn.split(','),
+            urlParams.get('fp') ?? '', urlParams.get('ech') ?? '', urlParams.get('vcn') ?? '',
+            urlParams.get('pinSHA256') || urlParams.get('pcs') || '');
 
         // Set hysteria stream settings
         stream.hysteria.auth = password;
@@ -1534,6 +1551,13 @@ class Outbound extends CommonClass {
         }
         if (urlParams.has('disablePathMTUDiscovery')) {
             stream.hysteria.disablePathMTUDiscovery = urlParams.get('disablePathMTUDiscovery') === 'true';
+        }
+
+        this.applyFinalMaskParam(stream, urlParams.get('fm'));
+        // links from other tools name the obfuscation in their own fields
+        const obfs = urlParams.get('obfs-password');
+        if (!urlParams.get('fm') && urlParams.get('obfs') === 'salamander' && obfs) {
+            stream.finalmask = new FinalMaskStreamSettings([], [{ type: 'salamander', settings: { password: obfs } }]);
         }
 
         // Create settings
