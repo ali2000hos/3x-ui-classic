@@ -374,6 +374,11 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	closeDeadBalancers(xrayConfig, portals)
 	dropRepeatedRuleTags(xrayConfig)
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
+	panelOutbound, err := s.settingService.GetPanelOutbound()
+	if err != nil {
+		return nil, err
+	}
+	injectPanelEgress(xrayConfig, panelOutbound, egressPortFree)
 	return xrayConfig, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"math"
 	"net"
+	"net/mail"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -106,6 +107,31 @@ type AllSetting struct {
 	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`             // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
 	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"`   // load balancing profile of the JSON subscription, empty is off
 
+	SmtpHost       string `json:"smtpHost" form:"smtpHost"`             // SMTP server for email alerts, empty is off
+	SmtpPort       int    `json:"smtpPort" form:"smtpPort"`             // SMTP port
+	SmtpUsername   string `json:"smtpUsername" form:"smtpUsername"`     // SMTP username
+	SmtpPassword   string `json:"smtpPassword" form:"smtpPassword"`     // SMTP password
+	SmtpFrom       string `json:"smtpFrom" form:"smtpFrom"`             // Sender address, empty uses the username
+	SmtpTo         string `json:"smtpTo" form:"smtpTo"`                 // Recipient addresses, comma separated
+	SmtpEncryption string `json:"smtpEncryption" form:"smtpEncryption"` // starttls, tls or none
+	SmtpEvents     string `json:"smtpEvents" form:"smtpEvents"`         // Alerts sent by email, comma separated
+
+	WebhookUrl    string `json:"webhookUrl" form:"webhookUrl"`       // WeCom robot or generic webhook for alerts, empty is off
+	WebhookEvents string `json:"webhookEvents" form:"webhookEvents"` // Alerts sent to the webhook
+
+	DiscordBotToken  string `json:"discordBotToken" form:"discordBotToken"`   // Discord bot token for alerts, empty is off
+	DiscordChannelId string `json:"discordChannelId" form:"discordChannelId"` // Discord channel that receives alerts
+	DiscordEvents    string `json:"discordEvents" form:"discordEvents"`       // Alerts sent to Discord
+
+	TrafficAlertMB      int `json:"trafficAlertMB" form:"trafficAlertMB"`           // Alert when a client uses more than this many MB within the window, 0 is off
+	TrafficAlertMinutes int `json:"trafficAlertMinutes" form:"trafficAlertMinutes"` // Length of the traffic alert window
+
+	OutboundDownThreshold int `json:"outboundDownThreshold" form:"outboundDownThreshold"` // Failed probes in a row before an outbound down alert, 0 is off
+
+	TgBotInvite bool `json:"tgBotInvite" form:"tgBotInvite"` // Let clients link their Telegram account by invite link
+
+	PanelOutbound string `json:"panelOutbound" form:"panelOutbound"` // Outbound or balancer tag for the panel's own requests, empty is direct
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`
@@ -203,6 +229,17 @@ func (s *AllSetting) CheckValid() error {
 	for _, pattern := range []string{s.SubClashUserAgentRegex, s.SubJsonUserAgentRegex} {
 		if _, err := regexp.Compile(pattern); err != nil {
 			return common.NewError("invalid User-Agent pattern:", err)
+		}
+	}
+
+	if s.SmtpHost != "" {
+		if s.SmtpPort <= 0 || s.SmtpPort > math.MaxUint16 {
+			return common.NewError("SMTP port is not a valid port:", s.SmtpPort)
+		}
+		if s.SmtpTo != "" {
+			if _, err := mail.ParseAddressList(s.SmtpTo); err != nil {
+				return common.NewError("invalid SMTP recipients:", err)
+			}
 		}
 	}
 

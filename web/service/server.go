@@ -544,7 +544,7 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 		bufferSize = 8192
 	)
 
-	resp, err := (&http.Client{Timeout: 15 * time.Second}).Get(XrayURL)
+	resp, err := panelHTTPClient(15 * time.Second).Get(XrayURL)
 	if err != nil {
 		return nil, err
 	}
@@ -630,7 +630,7 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 
 	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
 	url := fmt.Sprintf("https://github.com/XTLS/Xray-core/releases/download/%s/%s", version, fileName)
-	client := &http.Client{Timeout: 5 * time.Minute}
+	client := panelHTTPClient(5 * time.Minute)
 	digest, err := fetch(client, url+".dgst", 64<<10)
 	if err != nil {
 		return "", err
@@ -1135,7 +1135,7 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 			}
 		}
 
-		client := &http.Client{Timeout: 10 * time.Minute}
+		client := panelHTTPClient(10 * time.Minute)
 		resp, err := client.Do(req)
 		if err != nil {
 			return common.NewErrorf("Failed to download Geofile from %s: %v", url, err)

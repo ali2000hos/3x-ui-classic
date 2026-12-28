@@ -133,6 +133,24 @@ class AllSetting {
         this.subClashRules = "";
 
         this.timeLocation = "Local";
+        this.smtpHost = "";
+        this.smtpPort = 587;
+        this.smtpUsername = "";
+        this.smtpPassword = "";
+        this.smtpFrom = "";
+        this.smtpTo = "";
+        this.smtpEncryption = "starttls";
+        this.smtpEvents = "";
+        this.webhookUrl = "";
+        this.webhookEvents = "";
+        this.discordBotToken = "";
+        this.discordChannelId = "";
+        this.discordEvents = "";
+        this.trafficAlertMB = 0;
+        this.trafficAlertMinutes = 60;
+        this.outboundDownThreshold = 0;
+        this.tgBotInvite = false;
+        this.panelOutbound = "";
 
         // LDAP settings
         this.ldapEnable = false;

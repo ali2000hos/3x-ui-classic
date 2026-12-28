@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"math/big"
 	"net"
 	"net/http"
@@ -312,6 +311,7 @@ func (t *Tgbot) trySetBotCommands(bot *telego.Bot) {
 			{Command: "usage", Description: t.I18nBot("tgbot.commands.usageDesc")},
 			{Command: "inbound", Description: t.I18nBot("tgbot.commands.inboundDesc")},
 			{Command: "restart", Description: t.I18nBot("tgbot.commands.restartDesc")},
+			{Command: "broadcast", Description: t.I18nBot("tgbot.commands.broadcastDesc")},
 		},
 	})
 	if err != nil {
@@ -344,6 +344,8 @@ func (t *Tgbot) createRobustFastHTTPClient(proxyUrl string) *fasthttp.Client {
 	// Set proxy if provided
 	if proxyUrl != "" {
 		client.Dial = fasthttpproxy.FasthttpSocksDialer(proxyUrl)
+	} else if tag, _ := t.settingService.GetPanelOutbound(); tag != "" {
+		client.Dial = panelEgressDial
 	}
 
 	return client
@@ -603,6 +605,11 @@ func (t *Tgbot) OnReceive() {
 				// only an admin starts these steps; in a group others must not finish them
 				if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
 					switch userState {
+					case broadcastAwaiting:
+						if message.Chat.Type == telego.ChatTypePrivate {
+							delete(userStates, message.Chat.ID)
+							t.previewBroadcast(&message)
+						}
 					case "awaiting_id":
 						if client_Id == strings.TrimSpace(message.Text) {
 							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
@@ -773,6 +780,9 @@ func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin boo
 		msg += t.I18nBot("tgbot.commands.help")
 		msg += t.I18nBot("tgbot.commands.pleaseChoose")
 	case "start":
+		if !isAdmin && len(commandArgs) > 0 {
+			t.acceptInvite(message, commandArgs[0])
+		}
 		msg += t.I18nBot("tgbot.commands.start", "Firstname=="+html.EscapeString(message.From.FirstName))
 		if isAdmin {
 			msg += t.I18nBot("tgbot.commands.welcome", "Hostname=="+hostname)
@@ -781,6 +791,13 @@ func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin boo
 	case "status":
 		onlyMessage = true
 		msg += t.I18nBot("tgbot.commands.status")
+	case "broadcast":
+		onlyMessage = true
+		if isAdmin {
+			t.askBroadcast(message)
+		} else {
+			handleUnknownCommand()
+		}
 	case "id":
 		onlyMessage = true
 		msg += t.I18nBot("tgbot.commands.getID", "ID=="+strconv.FormatInt(message.From.ID, 10))
@@ -878,6 +895,11 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 		}
 	}
 
+	if data, err := t.decodeQuery(callbackQuery.Data); err == nil && t.clientScreen(chatId, data) {
+		t.sendCallbackAnswerTgBot(callbackQuery.ID, "")
+		return
+	}
+
 	if isAdmin {
 		// get query from hash storage
 		decodedQuery, err := t.decodeQuery(callbackQuery.Data)
@@ -944,6 +966,23 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 					return
 				}
 				t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.chooseClient", "Inbound=="+inbound.Remark), clientsKB)
+			case "broadcast_send":
+				t.startBroadcast(chatId, dataArray[1])
+				t.editMessageCallbackTgBot(chatId, callbackQuery.Message.GetMessageID(), tu.InlineKeyboard())
+				return
+			case "broadcast_drop":
+				if _, ok := takeBroadcastDraft(chatId, dataArray[1]); ok {
+					t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.broadcastCanceled"))
+				}
+				t.deleteMessageTgBot(chatId, callbackQuery.Message.GetMessageID())
+				return
+			case "broadcast_stop":
+				broadcastStop.Store(true)
+				t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.broadcastCanceling"))
+				return
+			case "client_invite":
+				t.sendInviteLink(chatId, email)
+				return
 			case "client_sub_links":
 				t.sendClientSubLinks(chatId, email)
 				return
@@ -2212,12 +2251,18 @@ func recoverBotHandler() {
 // their own menu, and links of clients they own.
 func clientMayCall(data string, owns func(string) bool) bool {
 	switch data {
-	case "client_traffic", "client_commands", "client_sub_links", "client_individual_links", "client_qr_links":
+	case "client_traffic", "client_commands", "client_sub_links", "client_individual_links", "client_qr_links", "client_guide":
+		return true
+	}
+	if _, ok := guideMessage(data); ok {
 		return true
 	}
 	action, email, ok := strings.Cut(data, " ")
 	switch action {
-	case "client_sub_links", "client_individual_links", "client_qr_links":
+	case "client_sub_links", "client_individual_links", "client_qr_links", "client_one_link":
+		return ok && owns(email)
+	case "link_one":
+		email, _, ok = splitEmailIndex(email)
 		return ok && owns(email)
 	}
 	return false
@@ -2447,6 +2492,7 @@ func (t *Tgbot) SendAnswer(chatId int64, msg string, isAdmin bool) {
 		),
 		tu.InlineKeyboardRow(
 			tu.InlineKeyboardButton(t.I18nBot("qrCode")).WithCallbackData(t.encodeQuery("client_qr_links")),
+			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.setupGuide")).WithCallbackData(t.encodeQuery("client_guide")),
 		),
 	)
 
@@ -2656,7 +2702,7 @@ func (t *Tgbot) sendClientSubLinks(chatId int64, email string) {
 		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
 		return
 	}
-	msg := "Subscription URL:\r\n<code>" + subURL + "</code>"
+	msg := t.clientHeader(email) + "Subscription URL:\r\n<code>" + subURL + "</code>"
 	if subJsonURL != "" {
 		msg += "\r\n\r\nJSON URL:\r\n<code>" + subJsonURL + "</code>"
 	}
@@ -2667,69 +2713,20 @@ func (t *Tgbot) sendClientSubLinks(chatId int64, email string) {
 		tu.InlineKeyboardRow(
 			tu.InlineKeyboardButton(t.I18nBot("qrCode")).WithCallbackData(t.encodeQuery("client_qr_links "+email)),
 		),
+		tu.InlineKeyboardRow(
+			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.getOneConfig")).WithCallbackData(t.encodeQuery("client_one_link "+email)),
+			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.setupGuide")).WithCallbackData("client_guide"),
+		),
 	)
 	t.SendMsgToTgbot(chatId, msg, inlineKeyboard)
 }
 
 // sendClientIndividualLinks fetches the subscription content (individual links) and sends it to the user
 func (t *Tgbot) sendClientIndividualLinks(chatId int64, email string) {
-	// Build the HTML sub page URL; we'll call it with header Accept to get raw content
-	subURL, _, err := t.buildSubscriptionURLs(email)
+	cleaned, err := t.fetchSubLinks(email)
 	if err != nil {
 		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
 		return
-	}
-
-	// Try to fetch raw subscription links. Prefer plain text response.
-	req, err := http.NewRequest("GET", subURL, nil)
-	if err != nil {
-		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
-		return
-	}
-	// Force plain text to avoid HTML page; controller respects Accept header
-	req.Header.Set("Accept", "text/plain, */*;q=0.1")
-
-	// Use optimized client with connection pooling
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	req = req.WithContext(ctx)
-
-	resp, err := optimizedHTTPClient.Do(req)
-	if err != nil {
-		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
-		return
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
-		return
-	}
-
-	// If service is configured to encode (Base64), decode it
-	encoded, _ := t.settingService.GetSubEncrypt()
-	var content string
-	if encoded {
-		decoded, err := base64.StdEncoding.DecodeString(string(bodyBytes))
-		if err != nil {
-			// fallback to raw text
-			content = string(bodyBytes)
-		} else {
-			content = string(decoded)
-		}
-	} else {
-		content = string(bodyBytes)
-	}
-
-	// Normalize line endings and trim
-	lines := strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n")
-	var cleaned []string
-	for _, l := range lines {
-		l = strings.TrimSpace(l)
-		if l != "" {
-			cleaned = append(cleaned, l)
-		}
 	}
 	if len(cleaned) == 0 {
 		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.noResult"))
@@ -2797,53 +2794,18 @@ func (t *Tgbot) sendClientQRLinks(chatId int64, email string) {
 	}
 
 	// Also generate a few individual links' QRs (first up to 5)
-	subPageURL := subURL
-	req, err := http.NewRequest("GET", subPageURL, nil)
-	if err == nil {
-		req.Header.Set("Accept", "text/plain, */*;q=0.1")
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		req = req.WithContext(ctx)
-		if resp, err := optimizedHTTPClient.Do(req); err == nil {
-			body, _ := io.ReadAll(resp.Body)
-			_ = resp.Body.Close()
-			encoded, _ := t.settingService.GetSubEncrypt()
-			var content string
-			if encoded {
-				if dec, err := base64.StdEncoding.DecodeString(string(body)); err == nil {
-					content = string(dec)
-				} else {
-					content = string(body)
-				}
-			} else {
-				content = string(body)
+	cleaned, err := t.fetchSubLinks(email)
+	if err != nil {
+		return
+	}
+	for i, link := range cleaned[:min(len(cleaned), 5)] {
+		if png, err := createQR(link, 320); err == nil {
+			if i > 0 {
+				time.Sleep(50 * time.Millisecond)
 			}
-			lines := strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n")
-			var cleaned []string
-			for _, l := range lines {
-				l = strings.TrimSpace(l)
-				if l != "" {
-					cleaned = append(cleaned, l)
-				}
-			}
-			if len(cleaned) > 0 {
-				max := min(len(cleaned), 5)
-				for i := range max {
-					if png, err := createQR(cleaned[i], 320); err == nil {
-						// Use the email as filename for individual link QR
-						filename := email + ".png"
-						document := tu.Document(
-							tu.ID(chatId),
-							tu.FileFromBytes(png, filename),
-						)
-						_, _ = bot.SendDocument(context.Background(), inAdminTopic(document))
-						// Reduced delay for better performance
-						if i < max-1 { // Only delay between documents, not after the last one
-							time.Sleep(50 * time.Millisecond)
-						}
-					}
-				}
-			}
+			// Use the email as filename for individual link QR
+			document := tu.Document(tu.ID(chatId), tu.FileFromBytes(png, email+".png"))
+			_, _ = bot.SendDocument(context.Background(), inAdminTopic(document))
 		}
 	}
 }
@@ -2863,6 +2825,8 @@ func (t *Tgbot) SendMsgToTgbotAdmins(msg string, replyMarkup ...telego.ReplyMark
 
 // SendReport sends a periodic report to admin chats.
 func (t *Tgbot) SendReport() {
+	t.sendChannelReport()
+
 	runTime, err := t.settingService.GetTgbotRuntime()
 	if err == nil && len(runTime) > 0 {
 		msg := ""
@@ -2995,12 +2959,14 @@ func (t *Tgbot) prepareServerUsageInfo() string {
 
 // UserLoginNotify sends a notification about user login attempts to admins.
 func (t *Tgbot) UserLoginNotify(username string, password string, ip string, time string, status LoginStatus) {
-	if !t.IsRunning() {
+	if username == "" || ip == "" || time == "" {
+		logger.Warning("UserLoginNotify failed, invalid info!")
 		return
 	}
 
-	if username == "" || ip == "" || time == "" {
-		logger.Warning("UserLoginNotify failed, invalid info!")
+	t.notifyLoginChannels(username, ip, time, status)
+
+	if !t.IsRunning() {
 		return
 	}
 
@@ -3533,6 +3499,10 @@ func (t *Tgbot) searchClient(chatId int64, email string, messageID ...int) {
 			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.toggle")).WithCallbackData(t.encodeQuery("toggle_enable "+email)),
 		),
 	)
+	if on, err := t.settingService.GetTgBotInvite(); err == nil && on {
+		inlineKeyboard.InlineKeyboard = append(inlineKeyboard.InlineKeyboard, tu.InlineKeyboardRow(
+			tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.inviteLink")).WithCallbackData(t.encodeQuery("client_invite "+email))))
+	}
 	if len(messageID) > 0 {
 		t.editMessageTgBot(chatId, messageID[0], output, inlineKeyboard)
 	} else {
