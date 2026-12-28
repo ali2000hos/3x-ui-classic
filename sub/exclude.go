@@ -15,12 +15,9 @@ func (s *SubService) dropExcluded(inbounds []*model.Inbound) []*model.Inbound {
 	if err != nil {
 		logger.Warning("sub: get subExcludeInbounds failed:", err)
 	}
-	if list == "" {
-		return inbounds
-	}
 	excluded := map[string]bool{}
 	for _, id := range strings.Split(list, ",") {
 		excluded[strings.TrimSpace(id)] = true
 	}
-	return slices.DeleteFunc(inbounds, func(in *model.Inbound) bool { return excluded[strconv.Itoa(in.Id)] })
+	return slices.DeleteFunc(inbounds, func(in *model.Inbound) bool { return in.ExcludeFromSub || excluded[strconv.Itoa(in.Id)] })
 }

@@ -338,6 +338,7 @@
 "refresh" = "重新整理"
 "trafficResetDay" = "每月重置日"
 "keepClientUsage" = "重置時保留用戶端用量"
+"excludeFromSub" = "不包含在訂閱中"
 
 [pages.client]
 "add" = "新增客戶端"

@@ -338,6 +338,7 @@
 "refresh" = "Обновить"
 "trafficResetDay" = "День месяца для сброса"
 "keepClientUsage" = "Сохранять трафик клиентов при сбросе"
+"excludeFromSub" = "Не включать в подписки"
 
 [pages.client]
 "add" = "Добавить клиента"

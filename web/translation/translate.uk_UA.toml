@@ -338,6 +338,7 @@
 "refresh" = "Оновити"
 "trafficResetDay" = "День місяця для скидання"
 "keepClientUsage" = "Зберігати трафік клієнтів при скиданні"
+"excludeFromSub" = "Не включати в підписки"
 
 [pages.client]
 "add" = "Додати клієнта"

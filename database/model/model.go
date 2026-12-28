@@ -60,6 +60,7 @@ type Inbound struct {
 	LastTrafficResetTime int64                `json:"lastTrafficResetTime" form:"lastTrafficResetTime" gorm:"default:0"`                               // Last traffic reset timestamp
 	TrafficResetDay      int                  `json:"trafficResetDay" form:"trafficResetDay" gorm:"default:1"`                                         // Day of month of a monthly reset
 	KeepClientUsage      bool                 `json:"keepClientUsage" form:"keepClientUsage" gorm:"default:false"`                                     // A scheduled reset leaves client usage alone
+	ExcludeFromSub       bool                 `json:"excludeFromSub" form:"excludeFromSub" gorm:"default:false"`                                       // Runs, but is left out of subscriptions
 	ClientStats          []xray.ClientTraffic `gorm:"foreignKey:InboundId;references:Id" json:"clientStats" form:"clientStats"`                        // Client traffic statistics
 
 	// Xray configuration fields

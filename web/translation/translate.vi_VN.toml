@@ -338,6 +338,7 @@
 "refresh" = "Làm mới"
 "trafficResetDay" = "Ngày đặt lại trong tháng"
 "keepClientUsage" = "Giữ mức dùng của khách khi đặt lại"
+"excludeFromSub" = "Không đưa vào gói đăng ký"
 
 [pages.client]
 "add" = "Thêm người dùng"

@@ -338,6 +338,7 @@
 "refresh" = "Obnoviť"
 "trafficResetDay" = "Deň mesiaca na vynulovanie"
 "keepClientUsage" = "Zachovať spotrebu klientov pri vynulovaní"
+"excludeFromSub" = "Vynechať z odberov"
 
 [pages.client]
 "add" = "Pridať klienta"

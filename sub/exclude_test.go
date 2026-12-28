@@ -31,4 +31,9 @@ func TestExcludedInboundsStayOutOfSubscriptions(t *testing.T) {
 	if err != nil || len(left) != 1 || left[0].Tag != "b" {
 		t.Fatal(len(left), err)
 	}
+	// the inbound's own switch works beside the list
+	db.Model(model.Inbound{}).Where("tag = ?", "b").Update("exclude_from_sub", true)
+	if left, err = s.getInboundsBySubId("s"); err != nil || len(left) != 0 {
+		t.Fatal(len(left), err)
+	}
 }

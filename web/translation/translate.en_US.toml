@@ -338,6 +338,7 @@
 "refresh" = "Refresh"
 "trafficResetDay" = "Day of month to reset"
 "keepClientUsage" = "Keep client usage on reset"
+"excludeFromSub" = "Leave out of subscriptions"
 
 [pages.client]
 "add" = "Add Client"

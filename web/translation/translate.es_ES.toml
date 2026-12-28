@@ -338,6 +338,7 @@
 "refresh" = "Actualizar"
 "trafficResetDay" = "Día del mes para reiniciar"
 "keepClientUsage" = "Conservar el consumo de los clientes"
+"excludeFromSub" = "Excluir de las suscripciones"
 
 [pages.client]
 "add" = "Agregar Cliente"

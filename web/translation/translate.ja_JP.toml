@@ -338,6 +338,7 @@
 "refresh" = "更新"
 "trafficResetDay" = "毎月のリセット日"
 "keepClientUsage" = "リセット時にクライアント使用量を保持"
+"excludeFromSub" = "サブスクリプションから除外"
 
 [pages.client]
 "add" = "クライアント追加"

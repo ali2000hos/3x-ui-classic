@@ -338,6 +338,7 @@
 "refresh" = "Segarkan"
 "trafficResetDay" = "Tanggal reset tiap bulan"
 "keepClientUsage" = "Pertahankan pemakaian klien saat reset"
+"excludeFromSub" = "Jangan sertakan dalam langganan"
 
 [pages.client]
 "add" = "Tambah Klien"

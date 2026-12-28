@@ -338,6 +338,7 @@
 "refresh" = "Yenile"
 "trafficResetDay" = "Ayın sıfırlama günü"
 "keepClientUsage" = "Sıfırlamada istemci kullanımını koru"
+"excludeFromSub" = "Aboneliklerde gösterme"
 
 [pages.client]
 "add" = "Müşteri Ekle"

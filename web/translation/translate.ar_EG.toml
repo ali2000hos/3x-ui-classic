@@ -338,6 +338,7 @@
 "refresh" = "تحديث"
 "trafficResetDay" = "يوم التصفير في الشهر"
 "keepClientUsage" = "الاحتفاظ باستهلاك العملاء عند التصفير"
+"excludeFromSub" = "استبعاد من الاشتراكات"
 
 [pages.client]
 "add" = "أضف عميل"

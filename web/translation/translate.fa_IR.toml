@@ -338,6 +338,7 @@
 "refresh" = "تازه‌سازی"
 "trafficResetDay" = "روز ریست در ماه"
 "keepClientUsage" = "حفظ مصرف کلاینت‌ها هنگام ریست"
+"excludeFromSub" = "حذف از اشتراک"
 
 [pages.client]
 "add" = "کاربر جدید"
