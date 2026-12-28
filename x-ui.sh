@@ -1179,6 +1179,24 @@ ssl_cert_issue_main() {
     esac
 }
 
+# Prints the first stable global unicast IPv6 address of this server, if any.
+detect_ipv6() {
+    ip -6 addr show scope global 2> /dev/null |
+        awk '$1 == "inet6" && !/temporary|deprecated|tentative/ {sub(/\/.*/, "", $2); print $2}' |
+        grep -m1 '^[23]'
+}
+
+# Uses the caller's had_cert, server_ip, ipv6_addr and certPath.
+cleanup_failed_ip_cert() {
+    if [[ -n "$had_cert" ]]; then
+        LOGI "The previous certificate in ${certPath} was kept."
+        return
+    fi
+    rm -rf ~/.acme.sh/${server_ip} 2> /dev/null
+    [[ -n "$ipv6_addr" ]] && rm -rf ~/.acme.sh/${ipv6_addr} 2> /dev/null
+    rm -rf ${certPath} 2> /dev/null
+}
+
 ssl_cert_issue_for_ip() {
     LOGI "Starting automatic SSL certificate generation for server IP..."
     LOGI "Using Let's Encrypt shortlived profile (~6 days validity, auto-renews)"
@@ -1199,10 +1217,14 @@ ssl_cert_issue_for_ip() {
 
     LOGI "Server IP detected: ${server_ip}"
 
-    # Ask for optional IPv6
-    local ipv6_addr=""
-    read -rp "Do you have an IPv6 address to include? (leave empty to skip): " ipv6_addr
-    ipv6_addr="${ipv6_addr// /}" # Trim whitespace
+    # Ask for optional IPv6, offering the detected public one
+    local ipv6_addr="" detected_ipv6=$(detect_ipv6)
+    if [[ -n "$detected_ipv6" ]] && confirm "Detected IPv6 address ${detected_ipv6}. Include it in the certificate?" "n"; then
+        ipv6_addr="$detected_ipv6"
+    else
+        read -rp "Another IPv6 address to include? (leave empty to skip): " ipv6_addr
+        ipv6_addr="${ipv6_addr// /}" # Trim whitespace
+    fi
 
     # check for acme.sh first
     if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
@@ -1246,6 +1268,9 @@ ssl_cert_issue_for_ip() {
     # Create certificate directory
     certPath="/root/cert/ip"
     mkdir -p "$certPath"
+    # A failed attempt must not delete a certificate that was already working
+    local had_cert=""
+    [[ -s "${certPath}/fullchain.pem" && -s "${certPath}/privkey.pem" ]] && had_cert=1
 
     # Build domain arguments
     local domain_args="-d ${server_ip}"
@@ -1307,10 +1332,7 @@ ssl_cert_issue_for_ip() {
     if [ $? -ne 0 ]; then
         LOGE "Failed to issue certificate for IP: ${server_ip}"
         LOGE "Make sure port ${WebPort} is open and the server is accessible from the internet"
-        # Cleanup acme.sh data for both IPv4 and IPv6 if specified
-        rm -rf ~/.acme.sh/${server_ip} 2> /dev/null
-        [[ -n "$ipv6_addr" ]] && rm -rf ~/.acme.sh/${ipv6_addr} 2> /dev/null
-        rm -rf ${certPath} 2> /dev/null
+        cleanup_failed_ip_cert
         return 1
     else
         LOGI "Certificate issued successfully for IP: ${server_ip}"
@@ -1327,10 +1349,7 @@ ssl_cert_issue_for_ip() {
     # Verify certificate files exist (don't rely on exit code - reloadcmd failure causes non-zero)
     if [[ ! -f "${certPath}/fullchain.pem" || ! -f "${certPath}/privkey.pem" ]]; then
         LOGE "Certificate files not found after installation"
-        # Cleanup acme.sh data for both IPv4 and IPv6 if specified
-        rm -rf ~/.acme.sh/${server_ip} 2> /dev/null
-        [[ -n "$ipv6_addr" ]] && rm -rf ~/.acme.sh/${ipv6_addr} 2> /dev/null
-        rm -rf ${certPath} 2> /dev/null
+        cleanup_failed_ip_cert
         return 1
     fi
 
