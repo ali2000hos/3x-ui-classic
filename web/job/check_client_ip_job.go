@@ -261,8 +261,7 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64)
 			}
 			row := rows[email]
 			if row == nil {
-				jsonIps, _ := json.Marshal(ipsWithTime)
-				if err := tx.Create(&model.InboundClientIps{ClientEmail: email, Ips: string(jsonIps)}).Error; err != nil {
+				if err := tx.Create(&model.InboundClientIps{ClientEmail: email, Ips: encodeClientIps(ipsWithTime)}).Error; err != nil {
 					return err
 				}
 				continue
@@ -406,9 +405,7 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.Inboun
 	limitIp := owner.client.LimitIP
 	if limitIp <= 0 || !owner.inbound.Enable {
 		// No limit or inbound disabled, just update and return
-		jsonIps, _ := json.Marshal(newIpsWithTime)
-		row.Ips = string(jsonIps)
-		return nil, tx.Save(row).Error
+		return nil, saveClientIps(tx, row, newIpsWithTime)
 	}
 
 	// Parse old IPs from database
@@ -442,9 +439,30 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.Inboun
 	dbIps := make([]IPWithTimestamp, 0, len(liveIps)+len(historicalIps))
 	dbIps = append(dbIps, liveIps...)
 	dbIps = append(dbIps, historicalIps...)
-	jsonIps, _ := json.Marshal(dbIps)
-	row.Ips = string(jsonIps)
-	return banned, tx.Save(row).Error
+	return banned, saveClientIps(tx, row, dbIps)
+}
+
+// encodeClientIps orders the list by time and address, so the same observations
+// always give the same text.
+func encodeClientIps(ips []IPWithTimestamp) string {
+	sort.Slice(ips, func(i, j int) bool {
+		if ips[i].Timestamp != ips[j].Timestamp {
+			return ips[i].Timestamp < ips[j].Timestamp
+		}
+		return ips[i].IP < ips[j].IP
+	})
+	text, _ := json.Marshal(ips)
+	return string(text)
+}
+
+// saveClientIps writes the row only when the list changed.
+func saveClientIps(tx *gorm.DB, row *model.InboundClientIps, ips []IPWithTimestamp) error {
+	text := encodeClientIps(ips)
+	if row.Ips == text {
+		return nil
+	}
+	row.Ips = text
+	return tx.Save(row).Error
 }
 
 // disconnectClientTemporarily removes and re-adds a client to force disconnect banned connections

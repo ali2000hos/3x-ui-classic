@@ -240,6 +240,7 @@ func (p *process) Start() (err error) {
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
+	resetAPIConn()
 
 	defer func() {
 		if err != nil {
