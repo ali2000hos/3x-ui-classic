@@ -709,7 +709,19 @@ func findClientIndex(clients []model.Client, email string) int {
 func unmarshalStreamSettings(streamSettings string) map[string]any {
 	var stream map[string]any
 	json.Unmarshal([]byte(streamSettings), &stream)
+	websocketALPN(stream)
 	return stream
+}
+
+// websocketALPN drops "h2" from what a WebSocket client offers: the server would pick it,
+// and the core then refuses the connection. The panel's TLS form offers it by default.
+func websocketALPN(stream map[string]any) {
+	tlsSettings, _ := stream["tlsSettings"].(map[string]any)
+	offered, _ := tlsSettings["alpn"].([]any)
+	if stream["network"] != "ws" || !slices.Contains(offered, any("h2")) {
+		return
+	}
+	tlsSettings["alpn"] = slices.DeleteFunc(offered, func(v any) bool { return v == "h2" })
 }
 
 func applyPathAndHostParams(settings map[string]any, params map[string]string) {
@@ -803,7 +815,9 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 		tcp, _ := stream["tcpSettings"].(map[string]any)
 		header, _ := tcp["header"].(map[string]any)
 		typeStr, _ := header["type"].(string)
-		obj["type"] = typeStr
+		if typeStr != "" { // clients reject an empty header type; the link already says "none"
+			obj["type"] = typeStr
+		}
 		if typeStr == "http" {
 			request := header["request"].(map[string]any)
 			requestPath, _ := request["path"].([]any)

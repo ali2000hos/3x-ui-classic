@@ -611,6 +611,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 func (s *SubClashService) streamData(stream string) map[string]any {
 	var streamSettings map[string]any
 	json.Unmarshal([]byte(stream), &streamSettings)
+	websocketALPN(streamSettings)
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":

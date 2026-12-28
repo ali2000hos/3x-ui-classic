@@ -325,6 +325,7 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 func (s *SubJsonService) streamData(stream string) map[string]any {
 	var streamSettings map[string]any
 	json.Unmarshal([]byte(stream), &streamSettings)
+	websocketALPN(streamSettings)
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":
