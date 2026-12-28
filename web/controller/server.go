@@ -64,6 +64,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/importDB", a.importDB)
 	g.POST("/getNewEchCert", a.getNewEchCert)
 	g.POST("/certHash", a.certHash)
+	g.POST("/scanReality", a.scanReality)
 }
 
 // refreshStatus updates the cached server status and collects CPU history.
@@ -335,6 +336,16 @@ func (a *ServerController) getNewmldsa65(c *gin.Context) {
 		return
 	}
 	jsonObj(c, cert, nil)
+}
+
+// scanReality probes sites as REALITY targets.
+func (a *ServerController) scanReality(c *gin.Context) {
+	results, err := service.ScanReality(c.Request.Context(), c.PostForm("targets"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, results, nil)
 }
 
 // certHash returns the pin of an inbound certificate.

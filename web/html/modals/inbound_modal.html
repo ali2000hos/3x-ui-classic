@@ -15,6 +15,7 @@
         confirm: null,
         inbound: new Inbound(),
         dbInbound: new DBInbound(),
+        scan: { targets: '', busy: false, results: [] },
         ok() {
             const stream = inModal.inbound.stream;
             const problem = stream.network === 'xdrive' ? xdriveError(stream.xdrive, inModal.inbound.protocol, inModal.inbound.settings.decryption) : '';
@@ -302,6 +303,18 @@
                 inModal.inbound.stream.tls.echServerKeys = msg.obj.echServerKeys;
                 inModal.inbound.stream.tls.settings.echConfigList =
                     msg.obj.echConfigList;
+            },
+            async scanReality() {
+                const scan = inModal.scan;
+                if (scan.busy) return;
+                scan.busy = true;
+                const msg = await HttpUtil.post("/panel/api/server/scanReality", { targets: scan.targets });
+                scan.busy = false;
+                if (msg.success) scan.results = msg.obj || [];
+            },
+            useRealityTarget(result) {
+                inModal.inbound.stream.reality.target = result.target;
+                inModal.inbound.stream.reality.serverNames = result.serverNames[0];
             },
             async addCertHash(cert) {
                 const msg = await HttpUtil.post("/panel/api/server/certHash",

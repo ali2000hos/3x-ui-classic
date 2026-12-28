@@ -34,6 +34,20 @@
         </template>
         <a-input v-model.trim="inbound.stream.reality.serverNames"></a-input>
     </a-form-item>
+    <a-form-item label="Scan targets">
+        <a-input-search v-model.trim="inModal.scan.targets" enter-button="Scan" @search="scanReality"
+            :loading="inModal.scan.busy" placeholder="empty: common sites. host:port, IP or CIDR"></a-input-search>
+    </a-form-item>
+    <a-form-item label=" " v-if="inModal.scan.results.length > 0">
+        <div :style="{ maxHeight: '220px', overflowY: 'auto' }">
+            <div v-for="r in inModal.scan.results" :key="r.target">
+                <a-button size="small" :type="r.feasible ? 'primary' : 'default'" :disabled="!r.feasible"
+                    @click="useRealityTarget(r)">[[ r.target ]]</a-button>
+                <span v-if="r.feasible">[[ r.serverNames[0] ]], [[ r.latencyMs ]] ms</span>
+                <span v-else>[[ r.reason ]]</span>
+            </div>
+        </div>
+    </a-form-item>
     <a-form-item label='Fallback Upload after (bytes)'>
         <a-input-number v-model.number="inbound.stream.reality.limitFallbackUpload.afterBytes" :min="0" :style="{ width: '100%' }"></a-input-number>
     </a-form-item>
