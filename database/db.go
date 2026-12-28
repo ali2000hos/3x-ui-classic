@@ -194,6 +194,20 @@ func IsSQLiteDB(file io.ReaderAt) (bool, error) {
 	return bytes.Equal(buf, signature), nil
 }
 
+// Snapshot returns a consistent copy of the database, also while it is being written to.
+func Snapshot() ([]byte, error) {
+	dir, err := os.MkdirTemp("", "xui-db-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	copyPath := path.Join(dir, "x-ui.db")
+	if err := db.Exec("VACUUM INTO ?", copyPath).Error; err != nil {
+		return nil, err
+	}
+	return os.ReadFile(copyPath)
+}
+
 // Checkpoint performs a WAL checkpoint on the SQLite database to ensure data consistency.
 func Checkpoint() error {
 	// Update WAL
