@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -41,6 +42,9 @@ type SUBController struct {
 type SubOptions struct {
 	HideSettings    bool   // ask Happ to hide the server settings
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
+	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
+	ClashUserAgent *regexp.Regexp
+	JsonUserAgent  *regexp.Regexp
 }
 
 // NewSUBController creates a new subscription controller with the given configuration.
@@ -199,7 +203,7 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 
 // subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
 func (a *SUBController) subs(c *gin.Context) {
-	if a.servePage(c) {
+	if a.servePage(c) || a.serveByUserAgent(c) {
 		return
 	}
 	subId := c.Param("subid")
@@ -234,20 +238,27 @@ func (a *SUBController) subJsons(c *gin.Context) {
 	if a.servePage(c) {
 		return
 	}
+	if !a.tryJson(c) {
+		c.String(400, "Error!")
+	}
+}
+
+// tryJson writes the JSON subscription and reports false, writing nothing, if there is none.
+func (a *SUBController) tryJson(c *gin.Context) bool {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	jsonSub, header, err := a.subJsonService.GetJson(subId, host)
 	if err != nil || len(jsonSub) == 0 {
-		c.String(400, "Error!")
-	} else {
-		profileUrl := a.subProfileUrl
-		if profileUrl == "" {
-			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-		}
-		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
-
-		c.String(200, jsonSub)
+		return false
 	}
+	profileUrl := a.subProfileUrl
+	if profileUrl == "" {
+		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
+	}
+	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+
+	c.String(200, jsonSub)
+	return true
 }
 
 func (a *SUBController) subClashs(c *gin.Context) {
@@ -258,28 +269,56 @@ func (a *SUBController) subClashLegacy(c *gin.Context) {
 	a.serveClash(c, a.subClashService.GetClashLegacy)
 }
 
-func (a *SUBController) serveClash(c *gin.Context, build func(subId, host string) (string, string, error)) {
+type clashBuilder func(subId, host string) (string, string, error)
+
+func (a *SUBController) serveClash(c *gin.Context, build clashBuilder) {
 	if a.servePage(c) {
 		return
 	}
+	if err := a.tryClash(c, build); errors.Is(err, errNoLegacyClashProxies) {
+		c.String(422, err.Error())
+	} else if err != nil {
+		c.String(400, "Error!")
+	}
+}
+
+var errNoSubscription = errors.New("no subscription")
+
+// tryClash writes the Clash profile; on error it writes nothing.
+func (a *SUBController) tryClash(c *gin.Context, build clashBuilder) error {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	clashSub, header, err := build(subId, host)
-	if errors.Is(err, errNoLegacyClashProxies) {
-		c.String(422, err.Error())
-		return
+	if err == nil && len(clashSub) == 0 {
+		err = errNoSubscription
 	}
-	if err != nil || len(clashSub) == 0 {
-		c.String(400, "Error!")
-	} else {
-		profileUrl := a.subProfileUrl
-		if profileUrl == "" {
-			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-		}
-		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
-		c.Header("Content-Disposition", "inline; filename=clash.yaml")
-		c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
+	if err != nil {
+		return err
 	}
+	profileUrl := a.subProfileUrl
+	if profileUrl == "" {
+		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
+	}
+	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+	c.Header("Content-Disposition", "inline; filename=clash.yaml")
+	c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
+	return nil
+}
+
+// serveByUserAgent answers the plain sub URL with the format the admin mapped to
+// this app. It reports false to leave the usual links answer in place.
+func (a *SUBController) serveByUserAgent(c *gin.Context) bool {
+	clash := a.clashEnabled && a.options.ClashUserAgent != nil
+	json := a.jsonEnabled && a.options.JsonUserAgent != nil
+	if !clash && !json {
+		return false
+	}
+	c.Header("Vary", "User-Agent")
+	userAgent := c.GetHeader("User-Agent")
+	if clash && a.options.ClashUserAgent.MatchString(userAgent) && a.tryClash(c, a.subClashService.GetClash) == nil {
+		return true
+	}
+	return json && a.options.JsonUserAgent.MatchString(userAgent) && a.tryJson(c)
 }
 
 // ApplyCommonHeaders sets common HTTP headers for subscription responses including user info, update interval, and profile title.

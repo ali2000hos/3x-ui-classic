@@ -54,6 +54,8 @@ class AllSetting {
         this.subJsonURI = "";
         this.subClashURI = "";
         this.subClashLegacyPath = "";
+        this.subClashUserAgentRegex = "";
+        this.subJsonUserAgentRegex = "";
         this.subJsonFragment = "";
         this.subJsonNoises = "";
         this.subJsonMux = "";

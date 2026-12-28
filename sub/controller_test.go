@@ -130,3 +130,17 @@ func TestBrowserGetsPageOnEveryURL(t *testing.T) {
 		}
 	}
 }
+
+func TestUserAgentSelectsFormat(t *testing.T) {
+	testDB(t)
+	engine := testEngine(SubOptions{ClashUserAgent: userAgentPattern("(?i)mihomo"), JsonUserAgent: userAgentPattern("jsonapp")})
+	plain := get(testEngine(SubOptions{}), "/sub/s", "User-Agent", "mihomo/1").Body.String()
+	for agent, want := range map[string]string{"mihomo/1": "proxies:", "jsonapp": `"outbounds"`, "v2rayNG": plain} {
+		if body := get(engine, "/sub/s", "User-Agent", agent).Body.String(); !strings.Contains(body, want) {
+			t.Errorf("%s: %.80s", agent, body)
+		}
+	}
+	if !strings.HasPrefix(plain, "vmess://") || userAgentPattern("(") != nil {
+		t.Errorf("default output or bad pattern: %.40s", plain)
+	}
+}

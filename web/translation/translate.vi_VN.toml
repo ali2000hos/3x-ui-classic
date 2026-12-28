@@ -503,6 +503,10 @@
 "subHideSettingsDesc" = "Ẩn khả năng xem và chỉnh sửa cấu hình máy chủ trong ứng dụng khách VPN. (Chỉ dành cho Happ)"
 "subClashLegacyPath" = "Đường dẫn Clash cũ"
 "subClashLegacyPathDesc" = "Đường dẫn bổ sung cung cấp cấu hình cho ứng dụng Clash cũ (chỉ VMess, Trojan và Shadowsocks). Để trống để tắt. Khởi động lại bảng điều khiển để áp dụng."
+"subClashUserAgentRegex" = "Biểu thức User-Agent Clash/Mihomo"
+"subClashUserAgentRegexDesc" = "Mẫu Go RE2 so với User-Agent. Ứng dụng khớp sẽ nhận Clash YAML từ URL đăng ký thường, ví dụ (?i)(clash|mihomo). Để trống để tắt. Khởi động lại bảng điều khiển."
+"subJsonUserAgentRegex" = "Biểu thức User-Agent Xray JSON"
+"subJsonUserAgentRegexDesc" = "Biểu thức chính quy Go RE2 được so khớp với User-Agent của ứng dụng để tự động chọn định dạng Xray JSON trên URL đăng ký tiêu chuẩn. Mặc định để trống, nên tính năng tự động nhận diện vẫn tắt cho đến khi bạn đặt mẫu cho các ứng dụng muốn phục vụ. Các ứng dụng khác tiếp tục nhận phản hồi thô/Base64. Khởi động lại bảng điều khiển sau khi thay đổi."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."

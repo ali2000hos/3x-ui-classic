@@ -503,6 +503,10 @@
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
 "subClashLegacyPath" = "مسار Clash القديم"
 "subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subClashUserAgentRegex" = "تعبير User-Agent لعملاء Clash/Mihomo"
+"subClashUserAgentRegexDesc" = "تعبير نمطي (Go RE2) يطابق User-Agent. العميل المطابق على رابط الاشتراك العادي يستلم Clash YAML. اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subJsonUserAgentRegex" = "تعبير User-Agent لعملاء Xray JSON"
+"subJsonUserAgentRegexDesc" = "تعبير Go RE2 منتظم يُطابَق مع وكيل المستخدم (User-Agent) لاختيار صيغة Xray JSON تلقائيًا على رابط الاشتراك القياسي. فارغ افتراضيًا، لذا يبقى الاكتشاف التلقائي معطلاً حتى تحدد نمطًا للعملاء الذين تريد خدمتهم. يحصل العملاء الآخرون على الاستجابة الخام/Base64. أعد تشغيل اللوحة بعد التغيير."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

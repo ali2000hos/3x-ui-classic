@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"math"
 	"net"
+	"regexp"
 	"strings"
 	"time"
 
@@ -82,6 +83,8 @@ type AllSetting struct {
 	SubClashPath                string `json:"subClashPath" form:"subClashPath"`                               // Path for Clash/Mihomo subscription endpoint
 	SubClashURI                 string `json:"subClashURI" form:"subClashURI"`                                 // Clash/Mihomo subscription server URI
 	SubClashLegacyPath          string `json:"subClashLegacyPath" form:"subClashLegacyPath"`                   // Extra path for old Clash clients, empty is off
+	SubClashUserAgentRegex      string `json:"subClashUserAgentRegex" form:"subClashUserAgentRegex"`           // Apps matching this get Clash YAML on the sub URL, empty is off
+	SubJsonUserAgentRegex       string `json:"subJsonUserAgentRegex" form:"subJsonUserAgentRegex"`             // Apps matching this get JSON on the sub URL, empty is off
 	SubJsonFragment             string `json:"subJsonFragment" form:"subJsonFragment"`                         // JSON subscription fragment configuration
 	SubJsonNoises               string `json:"subJsonNoises" form:"subJsonNoises"`                             // JSON subscription noise configuration
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
@@ -179,6 +182,12 @@ func (s *AllSetting) CheckValid() error {
 	}
 	if !strings.HasSuffix(s.SubClashPath, "/") {
 		s.SubClashPath += "/"
+	}
+
+	for _, pattern := range []string{s.SubClashUserAgentRegex, s.SubJsonUserAgentRegex} {
+		if _, err := regexp.Compile(pattern); err != nil {
+			return common.NewError("invalid User-Agent pattern:", err)
+		}
 	}
 
 	if s.SubClashLegacyPath != "" {

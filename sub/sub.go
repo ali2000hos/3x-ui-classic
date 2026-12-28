@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -191,6 +192,10 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	var options SubOptions
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
 
+	clashAgent, _ := s.settingService.GetSubClashUserAgentRegex()
+	jsonAgent, _ := s.settingService.GetSubJsonUserAgentRegex()
+	options.ClashUserAgent, options.JsonUserAgent = userAgentPattern(clashAgent), userAgentPattern(jsonAgent)
+
 	// set per-request localizer from headers/cookies
 	engine.Use(locale.LocalizerMiddleware())
 
@@ -273,6 +278,19 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		SubProfileUrl, SubAnnounce, SubEnableRouting, SubRoutingRules, options)
 
 	return engine, nil
+}
+
+// userAgentPattern compiles an admin's User-Agent pattern; empty or invalid is off.
+func userAgentPattern(pattern string) *regexp.Regexp {
+	if pattern == "" {
+		return nil
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		logger.Warning("sub: ignoring invalid User-Agent pattern:", err)
+		return nil
+	}
+	return re
 }
 
 // getHtmlFiles loads templates from local folder (used in debug mode)

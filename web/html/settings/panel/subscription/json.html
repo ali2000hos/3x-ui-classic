@@ -38,6 +38,22 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
+            <template #title>{{ i18n "pages.settings.subClashUserAgentRegex"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subClashUserAgentRegexDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subClashUserAgentRegex" placeholder="(?i)(clash|mihomo)"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.subJsonEnable">
+            <template #title>{{ i18n "pages.settings.subJsonUserAgentRegex"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subJsonUserAgentRegexDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subJsonUserAgentRegex"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
             <template #title>{{ i18n "pages.settings.subURI"}} (Clash)</template>
             <template #description>{{ i18n "pages.settings.subURIDesc"}}</template>
             <template #control>
