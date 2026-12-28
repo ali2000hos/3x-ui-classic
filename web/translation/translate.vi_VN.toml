@@ -115,6 +115,13 @@
 "successLogin" = "Bạn đã đăng nhập vào tài khoản thành công."
 
 [pages.index]
+"history" = "Lịch sử"
+"xrayHeap" = "Heap của Xray"
+"xraySys" = "Bộ nhớ Xray lấy từ hệ thống"
+"xrayObjects" = "Đối tượng heap của Xray"
+"xrayGC" = "Số lần thu gom rác của Xray"
+"xrayPause" = "Thời gian dừng GC của Xray"
+"latency" = "Độ trễ"
 "title" = "Trạng thái hệ thống"
 "cpu" = "CPU"
 "logicalProcessors" = "Bộ xử lý logic"

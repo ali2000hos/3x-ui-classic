@@ -115,6 +115,13 @@
 "successLogin" = "アカウントに正常にログインしました。"
 
 [pages.index]
+"history" = "履歴"
+"xrayHeap" = "Xray ヒープ"
+"xraySys" = "Xray がシステムから確保したメモリ"
+"xrayObjects" = "Xray ヒープオブジェクト"
+"xrayGC" = "Xray の GC 回数"
+"xrayPause" = "Xray の GC 停止時間"
+"latency" = "遅延"
 "title" = "システムステータス"
 "cpu" = "CPU"
 "logicalProcessors" = "論理プロセッサ"

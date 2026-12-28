@@ -115,6 +115,13 @@
 "successLogin" = "Hesabınıza başarıyla giriş yaptınız."
 
 [pages.index]
+"history" = "Geçmiş"
+"xrayHeap" = "Xray yığını"
+"xraySys" = "Xray'in sistemden aldığı bellek"
+"xrayObjects" = "Xray yığın nesneleri"
+"xrayGC" = "Xray çöp toplama sayısı"
+"xrayPause" = "Xray GC duraklaması"
+"latency" = "Gecikme"
 "title" = "Genel Bakış"
 "cpu" = "İşlemci"
 "logicalProcessors" = "Mantıksal işlemciler"

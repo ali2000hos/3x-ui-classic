@@ -115,6 +115,13 @@
 "successLogin" = "Anda telah berhasil masuk ke akun Anda."
 
 [pages.index]
+"history" = "Riwayat"
+"xrayHeap" = "Heap Xray"
+"xraySys" = "Memori Xray dari sistem"
+"xrayObjects" = "Objek heap Xray"
+"xrayGC" = "Pengumpulan sampah Xray"
+"xrayPause" = "Jeda GC Xray"
+"latency" = "Latensi"
 "title" = "Ikhtisar"
 "cpu" = "CPU"
 "logicalProcessors" = "Prosesor logis"

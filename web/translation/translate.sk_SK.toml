@@ -115,6 +115,13 @@
 "successLogin" = "Úspešne ste sa prihlásili."
 
 [pages.index]
+"history" = "História"
+"xrayHeap" = "Halda Xray"
+"xraySys" = "Pamäť Xray získaná od systému"
+"xrayObjects" = "Objekty na halde Xray"
+"xrayGC" = "Zbery odpadu Xray"
+"xrayPause" = "Pauza GC Xray"
+"latency" = "Odozva"
 "title" = "Prehľad"
 "cpu" = "CPU"
 "logicalProcessors" = "Logické procesory"

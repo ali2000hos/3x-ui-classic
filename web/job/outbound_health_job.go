@@ -1,12 +1,9 @@
 package job
 
 import (
-	"encoding/json"
 	"html"
-	"net/http"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
@@ -97,28 +94,10 @@ func (j *OutboundHealthJob) fetch() (map[string]outboundStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	var config struct {
-		Metrics struct {
-			Listen string `json:"listen"`
-		} `json:"metrics"`
-	}
-	if err := json.Unmarshal([]byte(template), &config); err != nil {
-		return nil, err
-	}
-	listen := strings.TrimSpace(config.Metrics.Listen)
-	if listen == "" {
-		return nil, nil
-	}
-	client := &http.Client{Timeout: 3 * time.Second}
-	resp, err := client.Get("http://" + listen + "/debug/vars")
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
 	var vars struct {
 		Observatory map[string]outboundStatus `json:"observatory"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&vars); err != nil {
+	if _, err := service.ReadXrayMetrics(template, &vars); err != nil {
 		return nil, err
 	}
 	return vars.Observatory, nil

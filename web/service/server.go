@@ -118,66 +118,12 @@ type ServerService struct {
 	hasLastCPUSample   bool
 	hasNativeCPUSample bool
 	emaCPU             float64
-	cpuHistory         []CPUSample
-	cpuMinutes         minuteAverage
+	history            map[string]*series
+	observatory        map[string]ObservatoryStatus
+	xraySampling       sync.Mutex // guards xraySampledAt
+	xraySampledAt      time.Time
 	cachedCpuSpeedMhz  float64
 	lastCpuInfoAttempt time.Time
-}
-
-// AggregateCpuHistory returns up to maxPoints averaged buckets of size bucketSeconds over recent data.
-func (s *ServerService) AggregateCpuHistory(bucketSeconds int, maxPoints int) []map[string]any {
-	if bucketSeconds <= 0 || maxPoints <= 0 {
-		return nil
-	}
-	cutoff := time.Now().Add(-time.Duration(bucketSeconds*maxPoints) * time.Second).Unix()
-	s.mu.Lock()
-	tmp := s.historyFor(time.Duration(bucketSeconds*maxPoints) * time.Second)
-	s.mu.Unlock()
-	// sorted ascending: drop what is older than the range
-	for i := len(tmp) - 1; i >= 0; i-- {
-		if tmp[i].T < cutoff {
-			tmp = tmp[i+1:]
-			break
-		}
-	}
-	if len(tmp) == 0 {
-		return []map[string]any{}
-	}
-	var out []map[string]any
-	var acc []float64
-	bSize := int64(bucketSeconds)
-	curBucket := (tmp[0].T / bSize) * bSize
-	flush := func(ts int64) {
-		if len(acc) == 0 {
-			return
-		}
-		sum := 0.0
-		for _, v := range acc {
-			sum += v
-		}
-		avg := sum / float64(len(acc))
-		out = append(out, map[string]any{"t": ts, "cpu": avg})
-		acc = acc[:0]
-	}
-	for _, p := range tmp {
-		b := (p.T / bSize) * bSize
-		if b != curBucket {
-			flush(curBucket)
-			curBucket = b
-		}
-		acc = append(acc, p.Cpu)
-	}
-	flush(curBucket)
-	if len(out) > maxPoints {
-		out = out[len(out)-maxPoints:]
-	}
-	return out
-}
-
-// CPUSample single CPU utilization sample
-type CPUSample struct {
-	T   int64   `json:"t"`   // unix seconds
-	Cpu float64 `json:"cpu"` // percent 0..100
 }
 
 type LogEntry struct {
@@ -378,21 +324,6 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	}
 
 	return status
-}
-
-func (s *ServerService) AppendCpuSample(t time.Time, v float64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p := CPUSample{T: t.Unix(), Cpu: v}
-	s.cpuMinutes.add(p.T, v)
-	if n := len(s.cpuHistory); n > 0 && s.cpuHistory[n-1].T == p.T {
-		s.cpuHistory[n-1] = p
-	} else {
-		s.cpuHistory = append(s.cpuHistory, p)
-	}
-	if len(s.cpuHistory) > cpuRawSamples {
-		s.cpuHistory = s.cpuHistory[len(s.cpuHistory)-cpuRawSamples:]
-	}
 }
 
 func (s *ServerService) sampleCPUUtilization() (float64, error) {

@@ -115,6 +115,13 @@
 "successLogin" = "Você entrou na sua conta com sucesso."
 
 [pages.index]
+"history" = "Histórico"
+"xrayHeap" = "Heap do Xray"
+"xraySys" = "Memória do Xray obtida do sistema"
+"xrayObjects" = "Objetos no heap do Xray"
+"xrayGC" = "Coletas de lixo do Xray"
+"xrayPause" = "Pausa de GC do Xray"
+"latency" = "Latência"
 "title" = "Visão Geral"
 "cpu" = "CPU"
 "logicalProcessors" = "Processadores lógicos"
