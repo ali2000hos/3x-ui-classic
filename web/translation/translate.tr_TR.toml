@@ -122,6 +122,7 @@
 "threads" = "İş parçacıkları"
 "xrayStatus" = "Xray"
 "stopXray" = "Durdur"
+"startXray" = "Start"
 "restartXray" = "Yeniden Başlat"
 "xraySwitch" = "Sürüm"
 "xraySwitchClick" = "Geçiş yapmak istediğiniz sürümü seçin."

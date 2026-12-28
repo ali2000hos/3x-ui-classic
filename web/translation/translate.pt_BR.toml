@@ -122,6 +122,7 @@
 "threads" = "Threads"
 "xrayStatus" = "Xray"
 "stopXray" = "Parar"
+"startXray" = "Start"
 "restartXray" = "Reiniciar"
 "xraySwitch" = "Versão"
 "xraySwitchClick" = "Escolha a versão para a qual deseja alternar."

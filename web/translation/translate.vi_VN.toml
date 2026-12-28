@@ -122,6 +122,7 @@
 "threads" = "Luồng"
 "xrayStatus" = "Xray"
 "stopXray" = "Dừng lại"
+"startXray" = "Start"
 "restartXray" = "Khởi động lại"
 "xraySwitch" = "Phiên bản"
 "xraySwitchClick" = "Chọn phiên bản mà bạn muốn chuyển đổi sang."

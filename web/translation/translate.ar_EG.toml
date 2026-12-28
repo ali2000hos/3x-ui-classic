@@ -122,6 +122,7 @@
 "threads" = "خيوط المعالجة"
 "xrayStatus" = "Xray"
 "stopXray" = "إيقاف"
+"startXray" = "Start"
 "restartXray" = "إعادة تشغيل"
 "xraySwitch" = "النسخة"
 "xraySwitchClick" = "اختار النسخة اللي عايز تتحول لها."

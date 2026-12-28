@@ -122,6 +122,7 @@
 "threads" = "スレッド"
 "xrayStatus" = "Xray"
 "stopXray" = "停止"
+"startXray" = "Start"
 "restartXray" = "再起動"
 "xraySwitch" = "バージョン"
 "xraySwitchClick" = "切り替えるバージョンを選択してください"

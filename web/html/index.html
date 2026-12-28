@@ -133,7 +133,11 @@
                       <a-icon type="bars"></a-icon>
                       <span v-if="!isMobile">{{ i18n "pages.index.logs" }}</span>
                     </a-space>
-                    <a-space direction="horizontal" @click="stopXrayService" class="jc-center">
+                    <a-space v-if="status.xray.state == 'stop'" direction="horizontal" @click="restartXrayService" class="jc-center">
+                      <a-icon type="play-circle"></a-icon>
+                      <span v-if="!isMobile">{{ i18n "pages.index.startXray" }}</span>
+                    </a-space>
+                    <a-space v-else direction="horizontal" @click="stopXrayService" class="jc-center">
                       <a-icon type="poweroff"></a-icon>
                       <span v-if="!isMobile">{{ i18n "pages.index.stopXray" }}</span>
                     </a-space>
@@ -1356,7 +1360,16 @@
           },
         });
       },
-      async stopXrayService() {
+      stopXrayService() {
+        this.$confirm({
+          title: '{{ i18n "pages.index.stopXray" }} Xray?',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "pages.index.stopXray" }}',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: () => { this.doStopXray(); },
+        });
+      },
+      async doStopXray() {
         this.loading(true);
         const msg = await HttpUtil.post('/panel/api/server/stopXrayService');
         this.loading(false);

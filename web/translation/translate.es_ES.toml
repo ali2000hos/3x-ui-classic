@@ -122,6 +122,7 @@
 "threads" = "Hilos"
 "xrayStatus" = "Xray"
 "stopXray" = "Detener"
+"startXray" = "Start"
 "restartXray" = "Reiniciar"
 "xraySwitch" = "Versión"
 "xraySwitchClick" = "Elige la versión a la que deseas cambiar."

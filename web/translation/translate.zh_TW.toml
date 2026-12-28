@@ -122,6 +122,7 @@
 "threads" = "執行緒"
 "xrayStatus" = "Xray"
 "stopXray" = "停止"
+"startXray" = "Start"
 "restartXray" = "重啟"
 "xraySwitch" = "版本"
 "xraySwitchClick" = "選擇你要切換到的版本"

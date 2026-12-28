@@ -122,6 +122,7 @@
 "threads" = "رشته‌ها"
 "xrayStatus" = "ایکس‌ری"
 "stopXray" = "توقف"
+"startXray" = "شروع"
 "restartXray" = "شروع‌مجدد"
 "xraySwitch" = "‌نسخه"
 "xraySwitchClick" = "نسخه مورد نظر را انتخاب کنید"

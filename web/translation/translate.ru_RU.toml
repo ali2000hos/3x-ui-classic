@@ -122,6 +122,7 @@
 "threads" = "Потоки"
 "xrayStatus" = "Xray"
 "stopXray" = "Остановить"
+"startXray" = "Start"
 "restartXray" = "Перезапустить"
 "xraySwitch" = "Выбор версии"
 "xraySwitchClick" = "Выберите нужную версию"
