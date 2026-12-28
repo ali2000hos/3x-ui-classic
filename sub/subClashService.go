@@ -88,6 +88,7 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 		}
 	}
 
+	uniqueNames(proxies)
 	proxyNames := make([]string, 0, len(proxies)+1)
 	for _, proxy := range proxies {
 		if name, ok := proxy["name"].(string); ok && name != "" {
@@ -175,6 +176,9 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	}
 
 	network, _ := stream["network"].(string)
+	if network == "xhttp" && inbound.Protocol != model.VLESS { // mihomo has XHTTP for VLESS only
+		return nil
+	}
 	if !s.applyTransport(proxy, network, stream) {
 		return nil
 	}
@@ -197,8 +201,8 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		}
 		var inboundSettings map[string]any
 		json.Unmarshal([]byte(inbound.Settings), &inboundSettings)
-		if encryption, ok := inboundSettings["encryption"].(string); ok && encryption != "" {
-			proxy["packet-encoding"] = encryption
+		if encryption, _ := inboundSettings["encryption"].(string); encryption != "" && encryption != "none" {
+			proxy["encryption"] = encryption
 		}
 	case model.Trojan:
 		proxy["type"] = "trojan"
@@ -356,8 +360,51 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 			proxy["grpc-opts"] = grpcOpts
 		}
 		return true
+	case "httpupgrade", "xhttp":
+		settings, _ := stream[network+"Settings"].(map[string]any)
+		opts := map[string]any{}
+		if path, _ := settings["path"].(string); path != "" {
+			opts["path"] = path
+		}
+		host, _ := settings["host"].(string)
+		if host == "" {
+			host = searchHost(settings["headers"])
+		}
+		if network == "httpupgrade" { // mihomo runs it as a websocket variant
+			opts["v2ray-http-upgrade"] = true
+			if host != "" {
+				opts["headers"] = map[string]any{"Host": host}
+			}
+			proxy["network"], proxy["ws-opts"] = "ws", opts
+			return true
+		}
+		if host != "" {
+			opts["host"] = host
+		}
+		if mode, _ := settings["mode"].(string); mode != "" {
+			opts["mode"] = mode
+		}
+		proxy["network"], proxy["xhttp-opts"] = "xhttp", opts
+		return true
 	default:
 		return false
+	}
+}
+
+// uniqueNames numbers repeated names: a Clash client rejects the whole file otherwise.
+func uniqueNames(proxies []map[string]any) {
+	used := map[string]bool{"DIRECT": true, "PROXY": true}
+	for _, proxy := range proxies {
+		name, _ := proxy["name"].(string)
+		if name == "" {
+			continue
+		}
+		unique := name
+		for n := 2; used[unique]; n++ {
+			unique = fmt.Sprintf("%s %d", name, n)
+		}
+		used[unique] = true
+		proxy["name"] = unique
 	}
 }
 
