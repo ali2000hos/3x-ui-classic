@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -66,16 +67,20 @@ func prepareWireguard(oldSettings, newSettings string) (string, error) {
 		return newSettings, nil
 	}
 	_ = json.Unmarshal([]byte(oldSettings), &old)
-	stored := map[any]map[string]any{}
+	stored := map[string]map[string]any{}
 	oldClients, _ := old["clients"].([]any)
 	for _, entry := range oldClients {
 		if client, ok := entry.(map[string]any); ok {
-			stored[client["email"]] = client
+			if email, ok := client["email"].(string); ok {
+				stored[email] = client
+			}
 		}
 	}
 	for _, entry := range parsed["clients"].([]any) {
 		if client, ok := entry.(map[string]any); ok {
-			keepWireguardKeys(stored[client["email"]], client)
+			if email, ok := client["email"].(string); ok {
+				keepWireguardKeys(stored[email], client)
+			}
 		}
 	}
 	if err := fillWireguardClients(parsed); err != nil {
@@ -184,7 +189,7 @@ func fillWireguardClients(settings map[string]any) error {
 func wireguardKeys(client map[string]any) (string, error) {
 	private, _ := client["privateKey"].(string)
 	public, _ := client["publicKey"].(string)
-	if public == "" {
+	if private != "" || public == "" {
 		var secret []byte
 		if private == "" {
 			secret = make([]byte, curve25519.ScalarSize)
@@ -203,6 +208,15 @@ func wireguardKeys(client map[string]any) (string, error) {
 		derived, err := curve25519.X25519(secret, curve25519.Basepoint)
 		if err != nil {
 			return "", err
+		}
+		if public != "" {
+			raw, err := wireguardKeyBytes(public)
+			if err != nil {
+				return "", err
+			}
+			if !bytes.Equal(raw, derived) {
+				return "", common.NewError("the private and public keys do not match")
+			}
 		}
 		public = base64.StdEncoding.EncodeToString(derived)
 		client["publicKey"] = public

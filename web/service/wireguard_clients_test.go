@@ -146,3 +146,26 @@ func TestWireguardClients(t *testing.T) {
 		t.Fatal("after depleted:", clients)
 	}
 }
+
+func TestWireguardKeyPair(t *testing.T) {
+	a, b := map[string]any{}, map[string]any{}
+	for _, client := range []map[string]any{a, b} {
+		if _, err := wireguardKeys(client); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := wireguardKeys(a); err != nil {
+		t.Fatal(err)
+	}
+	a["publicKey"] = b["publicKey"]
+	if _, err := wireguardKeys(a); err == nil {
+		t.Fatal("accepted a private key with another client's public key")
+	}
+	delete(a, "privateKey")
+	if _, err := wireguardKeys(a); err != nil {
+		t.Fatal("public-only client:", err)
+	}
+	if _, err := prepareWireguard("", `{"clients":[{"email":[]}]}`); err == nil {
+		t.Fatal("invalid email accepted")
+	}
+}
