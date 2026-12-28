@@ -541,6 +541,10 @@
 "defaultTag" = "الافتراضي"
 
 [pages.xray]
+"connIdle" = "مهلة خمول الاتصال (بالثواني)"
+"connIdleDesc" = "يُغلق الاتصال الذي لا يحمل بيانات طوال هذه المدة. الفراغ: 300."
+"bufferSize" = "المخزن المؤقت لكل اتصال (ك.ب)"
+"bufferSizeDesc" = "قلّله لتوفير الذاكرة وزده للسرعة. الفراغ: الافتراضي لهذا المعالج."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."
 "title" = "إعدادات Xray"
 "save" = "احفظ"

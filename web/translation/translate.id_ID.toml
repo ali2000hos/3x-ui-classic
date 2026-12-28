@@ -541,6 +541,10 @@
 "defaultTag" = "Bawaan"
 
 [pages.xray]
+"connIdle" = "Batas idle koneksi (detik)"
+"connIdleDesc" = "Koneksi tanpa data selama ini ditutup. Kosong: 300."
+"bufferSize" = "Buffer per koneksi (KB)"
+"bufferSizeDesc" = "Turunkan untuk hemat memori, naikkan untuk kecepatan. Kosong: bawaan inti untuk CPU ini."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."
 "title" = "Konfigurasi Xray"
 "save" = "Simpan"

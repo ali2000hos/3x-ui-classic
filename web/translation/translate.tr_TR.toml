@@ -541,6 +541,10 @@
 "defaultTag" = "Varsayılan"
 
 [pages.xray]
+"connIdle" = "Bağlantı boşta kalma süresi (saniye)"
+"connIdleDesc" = "Bu süre boyunca veri taşımayan bağlantı kapatılır. Boş: 300."
+"bufferSize" = "Bağlantı başına arabellek (KB)"
+"bufferSizeDesc" = "Bellek için azaltın, hız için artırın. Boş: çekirdeğin bu işlemci için varsayılanı."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
 "title" = "Xray Yapılandırmaları"
 "save" = "Kaydet"

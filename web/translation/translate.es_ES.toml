@@ -541,6 +541,10 @@
 "defaultTag" = "Predeterminado"
 
 [pages.xray]
+"connIdle" = "Tiempo de inactividad de conexión (segundos)"
+"connIdleDesc" = "Se cierra una conexión sin datos durante este tiempo. Vacío: 300."
+"bufferSize" = "Búfer por conexión (KB)"
+"bufferSizeDesc" = "Redúzcalo para ahorrar memoria o súbalo para ganar velocidad. Vacío: el valor por defecto del núcleo para esta CPU."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."
 "title" = "Xray Configuración"
 "save" = "Guardar configuración"

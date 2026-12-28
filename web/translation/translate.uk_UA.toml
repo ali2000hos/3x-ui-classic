@@ -541,6 +541,10 @@
 "defaultTag" = "За замовчуванням"
 
 [pages.xray]
+"connIdle" = "Тайм-аут простою з'єднання (секунди)"
+"connIdleDesc" = "З'єднання без даних довше цього часу закривається. Порожньо: 300."
+"bufferSize" = "Буфер на з'єднання (КБ)"
+"bufferSizeDesc" = "Менше — економія пам'яті, більше — швидкість. Порожньо: типове значення ядра для цього процесора."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."
 "title" = "Xray конфігурації"
 "save" = "Зберегти"

@@ -541,6 +541,10 @@
 "defaultTag" = "デフォルト"
 
 [pages.xray]
+"connIdle" = "接続のアイドルタイムアウト（秒）"
+"connIdleDesc" = "この時間データがない接続は閉じます。空欄は 300。"
+"bufferSize" = "接続ごとのバッファ（KB）"
+"bufferSizeDesc" = "下げるとメモリ節約、上げると高速化。空欄はこの CPU 向けのコア既定値。"
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
 "title" = "Xray 設定"
 "save" = "保存"

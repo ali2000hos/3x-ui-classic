@@ -541,6 +541,10 @@
 "defaultTag" = "預設"
 
 [pages.xray]
+"connIdle" = "連線閒置逾時（秒）"
+"connIdleDesc" = "超過此時間無資料的連線將被關閉。留空：300。"
+"bufferSize" = "每個連線的緩衝區（KB）"
+"bufferSizeDesc" = "調低節省記憶體，調高提升速度。留空：核心依 CPU 的預設值。"
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
 "title" = "Xray 配置"
 "save" = "儲存"
