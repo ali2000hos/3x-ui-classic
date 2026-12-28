@@ -532,6 +532,8 @@
 "subInfoNodeDesc" = "Tampilkan sisa kuota dan waktu sebagai konfigurasi semu di atas daftar, bukan di setiap nama. Mulai ulang panel."
 "subExpireInclusive" = "Tampilkan kedaluwarsa akhir bulan"
 "subExpireInclusiveDesc" = "Langganan yang berakhir pukul 00:00 tanggal 1 dilaporkan ke aplikasi satu detik lebih awal sehingga tampil hari terakhir bulan. Waktu kedaluwarsa asli tidak berubah. Mulai ulang panel untuk menerapkan."
+"subRemarkTemplate" = "Templat nama tautan"
+"subRemarkTemplateDesc" = "Menamai tautan langganan dari variabel ini, bukan model catatan. Bagian di antara | yang semua variabelnya kosong atau tak terbatas dihilangkan. Variabel juga berlaku di judul langganan. Mulai ulang panel untuk menerapkan."
 "subIncyEnableRouting" = "Aktifkan perutean"
 "subIncyEnableRoutingDesc" = "Menyuntikkan profil perutean ke dalam body langganan untuk klien Incy. (Hanya untuk Incy)"
 "subIncyRoutingRules" = "Aturan routing"

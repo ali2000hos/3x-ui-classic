@@ -34,6 +34,8 @@ type SubService struct {
 	showInfo       bool
 	infoNode       bool // usage and expiry go into a config of their own
 	remarkModel    string
+	remarkTemplate string         // names links by itself when set
+	zone           *time.Location // of the dates in names; nil is the server's
 	datepicker     string
 	inboundService service.InboundService
 	settingService service.SettingService
@@ -952,6 +954,9 @@ func cloneStringMap(source map[string]string) map[string]string {
 }
 
 func (s *SubService) genRemark(inbound *model.Inbound, email string, extra string) string {
+	if s.remarkTemplate != "" {
+		return s.templateRemark(inbound, email, extra)
+	}
 	separationChar := string(s.remarkModel[0])
 	orderChars := s.remarkModel[1:]
 	orders := map[byte]string{

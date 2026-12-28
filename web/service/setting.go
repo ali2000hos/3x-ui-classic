@@ -75,6 +75,7 @@ var defaultValueMap = map[string]string{
 	"subShowInfo":                 "true",
 	"subInfoNode":                 "false",
 	"subExpireInclusive":          "false",
+	"subRemarkTemplate":           "",
 	"subHideSettings":             "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
@@ -927,4 +928,8 @@ func (s *SettingService) GetDefaultSettings(host string) (any, error) {
 
 func (s *SettingService) GetSubExpireInclusive() (bool, error) {
 	return s.getBool("subExpireInclusive")
+}
+
+func (s *SettingService) GetSubRemarkTemplate() (string, error) {
+	return s.getString("subRemarkTemplate")
 }

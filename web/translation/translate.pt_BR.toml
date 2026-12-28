@@ -532,6 +532,8 @@
 "subInfoNodeDesc" = "Mostra o tráfego e o tempo restantes como uma configuração fictícia no topo da lista, e não em cada nome. Reinicie o painel."
 "subExpireInclusive" = "Mostrar vencimento no fim do mês"
 "subExpireInclusiveDesc" = "Uma assinatura que vence às 00:00 do dia 1 é informada aos apps um segundo antes, para que mostrem o último dia do mês. O vencimento real não muda. Reinicie o painel para aplicar."
+"subRemarkTemplate" = "Modelo do nome dos links"
+"subRemarkTemplateDesc" = "Nomeia os links com estas variáveis em vez do modelo de observação. Uma parte entre | cujas variáveis estejam vazias ou ilimitadas é omitida. Também funcionam no título. Reinicie o painel para aplicar."
 "subIncyEnableRouting" = "Ativar roteamento"
 "subIncyEnableRoutingDesc" = "Injetar um perfil de roteamento no corpo da assinatura para o cliente Incy. (Apenas para Incy)"
 "subIncyRoutingRules" = "Regras de roteamento"

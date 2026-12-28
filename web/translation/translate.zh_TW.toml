@@ -532,6 +532,8 @@
 "subInfoNodeDesc" = "剩餘流量與時間顯示在清單頂端的佔位節點中，而不是每個節點名稱裡。需重新啟動面板。"
 "subExpireInclusive" = "顯示月底到期日期"
 "subExpireInclusiveDesc" = "在每月 1 日 00:00 到期的訂閱會提前一秒告知用戶端應用，使其顯示當月最後一天。實際到期時間不變。重新啟動面板後生效。"
+"subRemarkTemplate" = "連結名稱範本"
+"subRemarkTemplateDesc" = "用這些變數取代備註模型產生訂閱連結名稱。| 之間的部分若其變數全部為空或無限制，則省略。訂閱標題中也可使用變數。重新啟動面板後生效。"
 "subIncyEnableRouting" = "啟用路由"
 "subIncyEnableRoutingDesc" = "為 Incy 用戶端將路由設定檔注入訂閱內容中。（僅限 Incy）"
 "subIncyRoutingRules" = "路由規則"

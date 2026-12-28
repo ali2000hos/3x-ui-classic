@@ -199,6 +199,8 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		}
 		options.MonthEndZone = zone
 	}
+	options.RemarkTemplate, _ = s.settingService.GetSubRemarkTemplate()
+	options.Zone, _ = s.settingService.GetTimeLocation()
 	options.ClashLegacyPath, _ = s.settingService.GetSubClashLegacyPath()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {

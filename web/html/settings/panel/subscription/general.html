@@ -104,6 +104,17 @@
                 <a-switch v-model="allSetting.subExpireInclusive"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subRemarkTemplate"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subRemarkTemplateDesc"}}
+                <div dir="ltr">{{ "{{INBOUND}} {{EMAIL}} {{HOST}} {{PROTOCOL}} {{TRANSPORT}} {{SECURITY}} {{STATUS}} {{STATUS_EMOJI}} {{DAYS_LEFT}} {{TIME_LEFT}} {{EXPIRE_DATE}} {{JALALI_EXPIRE_DATE}} {{TRAFFIC_USED}} {{TRAFFIC_LEFT}} {{TRAFFIC_TOTAL}} {{UP}} {{DOWN}} {{USAGE_PERCENTAGE}}" }}</div>
+            </template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subRemarkTemplate"
+                    placeholder='{{ "{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}" }}'></a-input>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.basicTemplate"}}</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subTitle"}}</template>

@@ -50,6 +50,8 @@ type SubOptions struct {
 	ThemeFuncs   template.FuncMap
 	// panel time zone; when set, a day-1 midnight expiry is reported one second early
 	MonthEndZone    *time.Location
+	RemarkTemplate  string // names links instead of the remark model
+	Zone            *time.Location
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -82,6 +84,7 @@ func NewSUBController(
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
 	sub.infoNode = options.InfoNode
+	sub.remarkTemplate, sub.zone = options.RemarkTemplate, options.Zone
 	a := &SUBController{
 		options:          options,
 		subTitle:         subTitle,
@@ -414,6 +417,7 @@ func (a *SUBController) ApplyCommonHeaders(
 	c.Writer.Header().Set("Profile-Update-Interval", updateInterval)
 
 	//Basics
+	profileTitle = a.subService.expandTitle(profileTitle, c.Param("subid"))
 	if profileTitle != "" {
 		c.Writer.Header().Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte(profileTitle)))
 	}
