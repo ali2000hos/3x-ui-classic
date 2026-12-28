@@ -105,7 +105,14 @@ class AllSetting {
         this.subDomain = "";
         this.externalTrafficInformEnable = false;
         this.externalTrafficInformURI = "";
+        this.externalTrafficInformEvery = 0;
         this.restartXrayOnClientDisable = true;
+        this.periodicResetKeepUsage = false;
+        this.publicIpRefreshMinutes = 0;
+        this.publicIpv6Disabled = false;
+        this.publicIpv4Override = "";
+        this.publicIpv6Override = "";
+        this.subExcludeInbounds = "";
         this.subCertFile = "";
         this.subKeyFile = "";
         this.subUpdates = 12;

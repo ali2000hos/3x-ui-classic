@@ -82,6 +82,35 @@
                 <a-input type="text" v-model.trim="allSetting.panelOutbound"></a-input>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.publicIpRefreshMinutes"}}</template>
+            <template #description>{{ i18n "pages.settings.publicIpRefreshMinutesDesc"}}</template>
+            <template #control>
+                <a-input-number :min="0" :max="10080" v-model="allSetting.publicIpRefreshMinutes"
+                    :style="{ width: '100%' }"></a-input-number>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.publicIpv6Disabled"}}</template>
+            <template #description>{{ i18n "pages.settings.publicIpv6DisabledDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.publicIpv6Disabled"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.publicIpv4Override"}}</template>
+            <template #description>{{ i18n "pages.settings.publicIpv4OverrideDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.publicIpv4Override"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.publicIpv6Override"}}</template>
+            <template #description>{{ i18n "pages.settings.publicIpv6OverrideDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.publicIpv6Override"></a-input>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="2" header='{{ i18n "pages.settings.notifications" }}'>
         <a-setting-list-item paddings="small">
@@ -132,10 +161,25 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.externalTrafficInformEvery"}}</template>
+            <template #description>{{ i18n "pages.settings.externalTrafficInformEveryDesc"}}</template>
+            <template #control>
+                <a-input-number :min="0" :max="3600" v-model="allSetting.externalTrafficInformEvery"
+                    :style="{ width: '100%' }"></a-input-number>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.restartXrayOnClientDisable"}}</template>
             <template #description>{{ i18n "pages.settings.restartXrayOnClientDisableDesc"}}</template>
             <template #control>
                 <a-switch v-model="allSetting.restartXrayOnClientDisable"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.periodicResetKeepUsage"}}</template>
+            <template #description>{{ i18n "pages.settings.periodicResetKeepUsageDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.periodicResetKeepUsage"></a-switch>
             </template>
         </a-setting-list-item>
     </a-collapse-panel>

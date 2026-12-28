@@ -69,6 +69,13 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subExcludeInbounds"}}</template>
+            <template #description>{{ i18n "pages.settings.subExcludeInboundsDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subExcludeInbounds" placeholder="1,3"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subURI"}}</template>
             <template #description>{{ i18n
                 "pages.settings.subURIDesc"}}</template>

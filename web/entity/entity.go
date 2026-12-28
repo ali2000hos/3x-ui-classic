@@ -7,8 +7,10 @@ import (
 	"math"
 	"net"
 	"net/mail"
+	"net/netip"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -78,9 +80,16 @@ type AllSetting struct {
 	SubCertFile                 string `json:"subCertFile" form:"subCertFile"`                                 // SSL certificate file for subscription server
 	SubKeyFile                  string `json:"subKeyFile" form:"subKeyFile"`                                   // SSL private key file for subscription server
 	SubUpdates                  int    `json:"subUpdates" form:"subUpdates"`                                   // Subscription update interval in minutes
+	SubExcludeInbounds          string `json:"subExcludeInbounds" form:"subExcludeInbounds"`                   // Inbound IDs left out of subscriptions, comma separated
 	ExternalTrafficInformEnable bool   `json:"externalTrafficInformEnable" form:"externalTrafficInformEnable"` // Enable external traffic reporting
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
+	ExternalTrafficInformEvery  int    `json:"externalTrafficInformEvery" form:"externalTrafficInformEvery"`   // Seconds between reports, 0 is every traffic tick
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
+	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
+	PublicIpRefreshMinutes      int    `json:"publicIpRefreshMinutes" form:"publicIpRefreshMinutes"`           // 0 keeps the first detected public IP
+	PublicIpv6Disabled          bool   `json:"publicIpv6Disabled" form:"publicIpv6Disabled"`                   // Skip public IPv6 detection
+	PublicIpv4Override          string `json:"publicIpv4Override" form:"publicIpv4Override"`                   // Shown instead of the detected IPv4
+	PublicIpv6Override          string `json:"publicIpv6Override" form:"publicIpv6Override"`                   // Shown instead of the detected IPv6
 	SubEncrypt                  bool   `json:"subEncrypt" form:"subEncrypt"`                                   // Encrypt subscription responses
 	SubShowInfo                 bool   `json:"subShowInfo" form:"subShowInfo"`                                 // Show client information in subscriptions
 	SubInfoNode                 bool   `json:"subInfoNode" form:"subInfoNode"`                                 // Usage and expiry as a separate display-only config
@@ -170,6 +179,36 @@ func (s *AllSetting) CheckValid() error {
 		ip := net.ParseIP(s.SubListen)
 		if ip == nil {
 			return common.NewError("Sub listen is not valid ip:", s.SubListen)
+		}
+	}
+
+	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {
+		return common.NewError("external traffic report interval must be 0 to 3600 seconds:", s.ExternalTrafficInformEvery)
+	}
+
+	if s.PublicIpRefreshMinutes < 0 || s.PublicIpRefreshMinutes > 10080 {
+		return common.NewError("public IP refresh interval must be 0 to 10080 minutes:", s.PublicIpRefreshMinutes)
+	}
+
+	for _, o := range []struct {
+		value string
+		v4    bool
+	}{{s.PublicIpv4Override, true}, {s.PublicIpv6Override, false}} {
+		value := strings.TrimSpace(o.value)
+		if value == "" {
+			continue
+		}
+		if ip, err := netip.ParseAddr(value); err != nil || ip.Zone() != "" || ip.Is4() != o.v4 || ip.Is4In6() {
+			return common.NewError("public IP override is not a valid address of its family:", value)
+		}
+	}
+
+	for _, id := range strings.Split(s.SubExcludeInbounds, ",") {
+		if id = strings.TrimSpace(id); id == "" {
+			continue
+		}
+		if n, err := strconv.Atoi(id); err != nil || n <= 0 {
+			return common.NewError("inbound ID left out of subscriptions is not a number:", id)
 		}
 	}
 
