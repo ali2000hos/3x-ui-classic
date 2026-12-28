@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/mail"
 	"net/netip"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -179,6 +180,12 @@ func (s *AllSetting) CheckValid() error {
 		ip := net.ParseIP(s.SubListen)
 		if ip == nil {
 			return common.NewError("Sub listen is not valid ip:", s.SubListen)
+		}
+	}
+
+	if uri := s.ExternalTrafficInformURI; uri != "" {
+		if u, err := url.Parse(uri); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return common.NewError("external traffic report address must be an http or https URL:", uri)
 		}
 	}
 
