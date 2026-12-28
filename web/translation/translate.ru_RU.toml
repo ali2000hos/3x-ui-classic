@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "Включает сбор статистики для входящего трафика всех исходящих прокси."
 
 [pages.xray.rules]
+"geoBrowse" = "Обзор категорий geo"
 "disable" = "Отключить"
 "enable" = "Включить"
 "export" = "Экспорт правил"

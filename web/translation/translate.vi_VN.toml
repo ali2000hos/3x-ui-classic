@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "Kích hoạt thu thập thống kê cho lưu lượng tải xuống của tất cả các proxy đầu ra."
 
 [pages.xray.rules]
+"geoBrowse" = "Duyệt danh mục geo"
 "disable" = "Tắt"
 "enable" = "Bật"
 "export" = "Xuất quy tắc"

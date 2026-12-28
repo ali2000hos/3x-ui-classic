@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "Tüm giden proxy'lerin indirme trafiği için istatistik toplamayı etkinleştirir."
 
 [pages.xray.rules]
+"geoBrowse" = "Geo kategorilerine göz at"
 "disable" = "Devre dışı bırak"
 "enable" = "Etkinleştir"
 "export" = "Kuralları dışa aktar"

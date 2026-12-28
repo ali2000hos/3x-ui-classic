@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "تفعيل جمع الإحصائيات لترافيك التنزيل لكل بروكسي من المخرجات."
 
 [pages.xray.rules]
+"geoBrowse" = "تصفح فئات geo"
 "disable" = "تعطيل"
 "enable" = "تفعيل"
 "export" = "تصدير القواعد"

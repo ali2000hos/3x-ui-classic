@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "すべてのアウトバウンドプロキシのダウンストリームトラフィックの統計収集を有効にします。"
 
 [pages.xray.rules]
+"geoBrowse" = "geo カテゴリを参照"
 "disable" = "無効にする"
 "enable" = "有効にする"
 "export" = "ルールをエクスポート"

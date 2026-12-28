@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "啟用所有出站代理的下行流量統計收集。"
 
 [pages.xray.rules]
+"geoBrowse" = "瀏覽 geo 分類"
 "disable" = "停用"
 "enable" = "啟用"
 "export" = "匯出規則"

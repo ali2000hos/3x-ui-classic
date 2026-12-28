@@ -37,6 +37,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getDefaultJsonConfig", a.getDefaultXrayConfig)
 	g.GET("/getOutboundsTraffic", a.getOutboundsTraffic)
 	g.GET("/getXrayResult", a.getXrayResult)
+	g.GET("/geo", a.geo)
 
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)
@@ -46,6 +47,16 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/testOutbound", a.testOutbound)
 	g.POST("/reverseLink", a.reverseLink)
 	g.POST("/certPin", a.certPin)
+}
+
+// geo lists the geo files, their categories, or the entries of one category.
+func (a *XraySettingController) geo(c *gin.Context) {
+	view, err := service.BrowseGeo(c.Query("file"), c.Query("code"), c.Query("query"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, view, nil)
 }
 
 // ClientShareLink builds a client's share link; the sub package sets it.

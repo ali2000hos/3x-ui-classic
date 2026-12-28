@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "Увімкнення збору статистики для вихідного трафіку всіх вихідних проксі."
 
 [pages.xray.rules]
+"geoBrowse" = "Огляд категорій geo"
 "disable" = "Вимкнути"
 "enable" = "Увімкнути"
 "export" = "Експорт правил"

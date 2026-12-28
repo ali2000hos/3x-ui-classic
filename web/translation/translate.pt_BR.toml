@@ -611,6 +611,7 @@
 "statsOutboundDownlinkDesc" = "Habilita a coleta de estatísticas para o tráfego de download de todos os proxies de saída."
 
 [pages.xray.rules]
+"geoBrowse" = "Explorar categorias geo"
 "disable" = "Desativar"
 "enable" = "Ativar"
 "export" = "Exportar regras"

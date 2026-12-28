@@ -71,7 +71,10 @@
           </template> IP <a-icon type="question-circle"></a-icon>
         </a-tooltip>
       </template>
-      <a-input v-model.trim="ruleModal.rule.ip" placeholder="e.g. 0.0.0.0/8, fc00::/7, geoip:ir"></a-input>
+      <a-input v-model.trim="ruleModal.rule.ip" placeholder="e.g. 0.0.0.0/8, fc00::/7, geoip:ir">
+        <a-icon slot="addonAfter" type="search" :style="{ cursor: 'pointer' }" title='{{ i18n "pages.xray.rules.geoBrowse" }}'
+          @click="geoModal.show('ip')"></a-icon>
+      </a-input>
     </a-form-item>
     <a-form-item>
       <template slot="label">
@@ -81,7 +84,10 @@
           </template> Domain <a-icon type="question-circle"></a-icon>
         </a-tooltip>
       </template>
-      <a-input v-model.trim="ruleModal.rule.domain" placeholder="e.g. google.com, geosite:cn"></a-input>
+      <a-input v-model.trim="ruleModal.rule.domain" placeholder="e.g. google.com, geosite:cn">
+        <a-icon slot="addonAfter" type="search" :style="{ cursor: 'pointer' }" title='{{ i18n "pages.xray.rules.geoBrowse" }}'
+          @click="geoModal.show('domain')"></a-icon>
+      </a-input>
     </a-form-item>
     <a-form-item>
       <template slot="label">
@@ -278,6 +284,9 @@
     el: '#rule-modal',
     data: {
       ruleModal: ruleModal,
+    },
+    computed: {
+      geoModal: () => geoModal,
     }
   });
 </script>
