@@ -763,6 +763,17 @@ The repository is private: set GITHUB_TOKEN to a token that can read it.
     done
 }
 
+# The .sha256 published beside a package must match it, or nothing is changed.
+verify_checksum() {
+    local expected actual
+    [[ -r "$1.sha256" ]] || fail "$1.sha256 is missing: a package is installed only with its checksum beside it."
+    expected=$(awk 'NR == 1 {print tolower($1)}' "$1.sha256")
+    actual=$(sha256sum "$1" | awk '{print $1}')
+    [[ "${expected}" =~ ^[0-9a-f]{64}$ && "${expected}" == "${actual}" ]] \
+        || fail "Checksum mismatch: $1 is damaged or is not the published package."
+    echo -e "${green}Checksum verified.${plain}"
+}
+
 # Unpack into the staging folder and make sure it is a panel this script may install.
 stage_package() {
     local package="$1" staged="${work}/x-ui" version
@@ -1016,6 +1027,7 @@ install_x-ui() {
         package="${work}/x-ui-linux-$(arch).tar.gz"
     fi
 
+    verify_checksum "${package}"
     [[ -n "${had_folder}" ]] || install_base
     stage_package "${package}"
 
