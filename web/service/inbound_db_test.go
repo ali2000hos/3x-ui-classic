@@ -176,4 +176,12 @@ func TestInboundStorageSafety(t *testing.T) {
 	if after.Up != 100 || after.Down != 200 || after.Remark != "renamed" {
 		t.Error("counters after edit:", after.Up, after.Down, after.Remark)
 	}
+
+	db.Create(&model.Inbound{Tag: "sub", Port: 9000, UserId: 1, Settings: `{"clients":[{"email":"s1","subId":"abc"},{"email":"s2","subId":"other"}]}`})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "s1"})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "s2"})
+	found, err := s.GetClientTrafficsBySubID("abc")
+	if err != nil || len(found) != 1 || found[0].Email != "s1" {
+		t.Error("by sub id:", len(found), err)
+	}
 }

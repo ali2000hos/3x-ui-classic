@@ -2868,6 +2868,19 @@ func (s *InboundService) DelDepletedClients(id int) error {
 	return nil
 }
 
+// GetClientTrafficsBySubID returns the statistics of the clients sharing a subscription id.
+func (s *InboundService) GetClientTrafficsBySubID(subId string) ([]*xray.ClientTraffic, error) {
+	traffics := []*xray.ClientTraffic{}
+	if subId == "" {
+		return traffics, nil
+	}
+	err := database.GetDB().Where(`email in (
+		SELECT JSON_EXTRACT(client.value, '$.email')
+		FROM inbounds, JSON_EACH(CASE WHEN JSON_VALID(inbounds.settings) THEN inbounds.settings ELSE '{}' END, '$.clients') AS client
+		WHERE JSON_EXTRACT(client.value, '$.subId') = ?)`, subId).Find(&traffics).Error
+	return traffics, err
+}
+
 func (s *InboundService) GetClientTrafficTgBot(tgId int64) ([]*xray.ClientTraffic, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound

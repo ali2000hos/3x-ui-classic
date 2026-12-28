@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -62,6 +63,8 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.GET("/get/:id", a.getInbound)
 	g.GET("/getClientTraffics/:email", a.getClientTraffics)
 	g.GET("/getClientTrafficsById/:id", a.getClientTrafficsById)
+	g.GET("/getClientTrafficsByTgId/:tgId", a.getClientTrafficsByTgID)
+	g.GET("/getClientTrafficsBySubId/:subId", a.getClientTrafficsBySubID)
 
 	g.POST("/add", a.addInbound)
 	g.POST("/del/:id", a.delInbound)
@@ -120,6 +123,31 @@ func (a *InboundController) getInbound(c *gin.Context) {
 func (a *InboundController) getClientTraffics(c *gin.Context) {
 	email := c.Param("email")
 	clientTraffics, err := a.inboundService.GetClientTrafficByEmail(email)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.trafficGetError"), err)
+		return
+	}
+	jsonObj(c, clientTraffics, nil)
+}
+
+// getClientTrafficsByTgID finds a client by the Telegram id stored on it.
+func (a *InboundController) getClientTrafficsByTgID(c *gin.Context) {
+	tgId, err := strconv.ParseInt(c.Param("tgId"), 10, 64)
+	if err != nil || tgId <= 0 {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.trafficGetError"), errors.New("invalid Telegram id"))
+		return
+	}
+	clientTraffics, err := a.inboundService.GetClientTrafficTgBot(tgId)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.trafficGetError"), err)
+		return
+	}
+	jsonObj(c, clientTraffics, nil)
+}
+
+// getClientTrafficsBySubID finds the clients of one subscription.
+func (a *InboundController) getClientTrafficsBySubID(c *gin.Context) {
+	clientTraffics, err := a.inboundService.GetClientTrafficsBySubID(c.Param("subId"))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.trafficGetError"), err)
 		return
