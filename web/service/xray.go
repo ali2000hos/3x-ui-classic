@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgnet"
 	"path/filepath"
 	"runtime"
@@ -369,7 +370,13 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 			if e != nil {
 				return nil, e
 			}
-			if cfg != nil && d != nil {
+			if d != nil && d.Instance.KernelMode {
+				kernel, err := kernelDesired(d.Instance)
+				if err != nil {
+					return nil, err
+				}
+				awg.kernel = append(awg.kernel, kernel)
+			} else if cfg != nil && d != nil {
 				xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *cfg)
 				awg.in = append(awg.in, *d)
 			}
@@ -528,7 +535,8 @@ func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, 
 		logger.Debug("Failed to fetch Xray traffic:", err)
 		return nil, nil, err
 	}
-	return traffic, clientTraffic, nil
+	kt, kc := collectKernelAWG()
+	return append(traffic, kt...), append(clientTraffic, kc...), nil
 }
 
 // RestartXray restarts the Xray process, optionally forcing a restart even if config unchanged.
@@ -620,7 +628,7 @@ func (s *XrayService) ApplyLive() error {
 	if err != nil {
 		return err
 	}
-	if len(awg.in) > 0 || amneziawgnet.GetManager().HasRunning() || len(awg.out) > 0 || amneziawgnet.GetOutboundManager().HasRunning() {
+	if len(awg.kernel) > 0 || amneziawgkern.GetManager().HasRunning() || len(awg.in) > 0 || amneziawgnet.GetManager().HasRunning() || len(awg.out) > 0 || amneziawgnet.GetOutboundManager().HasRunning() {
 		return errors.New("restart Xray to apply AmneziaWG settings")
 	}
 	running := p.GetConfig()
@@ -669,7 +677,7 @@ func (s *XrayService) StopXray() error {
 	defer lock.Unlock()
 	defer panelOpenVPN.Close()
 	isManuallyStopped.Store(true)
-	stopAWG()
+	defer stopAWG()
 	logger.Debug("Attempting to stop Xray...")
 	if s.IsXrayRunning() {
 		s.saveTrafficBeforeStop()

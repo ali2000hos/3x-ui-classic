@@ -2874,7 +2874,7 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
 Inbound.AmneziaWGSettings = class extends Inbound.Settings {
     constructor(server = {}, clients = [new Inbound.WireguardSettings.Client()]) {
         super(Protocols.AMNEZIAWG);
-        this.server = { subnetIp: '10.0.0.0', subnetCidr: 24, primaryDns: '', secondaryDns: '', mtu: 0, ...server };
+        this.server = { kernelMode: false, externalInterface: '', subnetIp: '10.0.0.0', subnetCidr: 24, primaryDns: '', secondaryDns: '', mtu: 0, ...server };
         this.clients = clients;
     }
 

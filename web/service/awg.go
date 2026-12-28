@@ -7,20 +7,29 @@ import (
 	"fmt"
 
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawg"
+	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgnet"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 )
 
 type awgPlan struct {
-	in  []amneziawgnet.Desired
-	out []amneziawgnet.OutboundDesired
+	kernel []amneziawgkern.Desired
+	in     []amneziawgnet.Desired
+	out    []amneziawgnet.OutboundDesired
 }
 
 func (a *awgPlan) apply() error {
-	return errors.Join(amneziawgnet.GetManager().Reconcile(a.in), amneziawgnet.GetOutboundManager().Reconcile(a.out))
+	// Release UDP ports before switching between kernel and embedded mode.
+	if len(a.kernel) > 0 {
+		for _, d := range a.kernel {
+			amneziawgnet.GetManager().Remove(d.Instance.Id)
+		}
+	}
+	return errors.Join(setKernelAWG(a.kernel), amneziawgnet.GetManager().Reconcile(a.in), amneziawgnet.GetOutboundManager().Reconcile(a.out))
 }
 
 func stopAWG() {
+	stopKernelAWG()
 	amneziawgnet.GetManager().StopAll()
 	amneziawgnet.GetOutboundManager().StopAll()
 }

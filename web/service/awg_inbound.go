@@ -71,8 +71,18 @@ func checkAWG(raw string) error {
 		return err
 	}
 	s := parsed.Server
-	if s == nil || s.KernelMode || s.IPv6Enabled {
-		return fmt.Errorf("AmneziaWG: embedded IPv4 server required")
+	if s == nil || s.IPv6Enabled {
+		return fmt.Errorf("AmneziaWG: IPv4 server required")
+	}
+	if s.KernelMode {
+		if s.RouteThroughXray {
+			return fmt.Errorf("kernel mode requires direct NAT")
+		}
+		if s.ExternalInterface != "" {
+			if err := amneziawg.ValidateInterfaceName(s.ExternalInterface); err != nil {
+				return err
+			}
+		}
 	}
 	if err := amneziawg.ValidateSubnetIPv4(s.SubnetIP, s.SubnetCIDR); err != nil {
 		return err
@@ -141,6 +151,9 @@ func awgInbound(ib *model.Inbound) (*xray.InboundConfig, *amneziawgnet.Desired, 
 		return nil, nil, nil
 	}
 	inst.Peers = peers
+	if inst.KernelMode {
+		return nil, &amneziawgnet.Desired{Instance: inst}, nil
+	}
 	settings, err := amneziawgnet.SocksInboundSettings(emails, amneziawgnet.SocksPassword())
 	if err != nil {
 		return nil, nil, err
