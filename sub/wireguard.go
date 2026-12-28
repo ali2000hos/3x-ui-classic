@@ -151,6 +151,10 @@ func (s *SubClashService) wireguardProxies(inbound *model.Inbound, client model.
 	if !ok || client.PrivateKey == "" || server.finalmask != nil {
 		return nil
 	}
+	return s.wireguardPeerProxies(inbound, client, host, server)
+}
+
+func (s *SubClashService) wireguardPeerProxies(inbound *model.Inbound, client model.Client, host string, server wireguardServer) (proxies []map[string]any) {
 	for _, ep := range wireguardEndpoints(inbound, host) {
 		proxy := map[string]any{
 			"name":        s.SubService.genRemark(inbound, client.Email, ep.remark),
