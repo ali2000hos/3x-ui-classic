@@ -1,6 +1,8 @@
 package service
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"path/filepath"
@@ -291,6 +293,9 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 
 			if inbound.Protocol == "shadowsocks" {
 				setShadowsocksClientMethods(settings, final_clients)
+				if len(clients) > 0 && len(final_clients) == 0 {
+					final_clients = lockShadowsocks2022(settings)
+				}
 			}
 
 			settings["clients"] = final_clients
@@ -449,4 +454,20 @@ func (s *XrayService) IsNeedRestartAndSetFalse() bool {
 // DidXrayCrash checks if Xray crashed by verifying it's not running and wasn't manually stopped.
 func (s *XrayService) DidXrayCrash() bool {
 	return !s.IsXrayRunning() && !isManuallyStopped.Load()
+}
+
+var lockedKey = sync.OnceValue(func() []byte {
+	key := make([]byte, 32)
+	_, _ = rand.Read(key)
+	return key
+})
+
+// lockShadowsocks2022 returns a user nobody has the key of. A multi-user 2022 inbound
+// left with no user at all would accept its server key, which every old link carries.
+func lockShadowsocks2022(settings map[string]any) []any {
+	length := map[any]int{"2022-blake3-aes-128-gcm": 16, "2022-blake3-aes-256-gcm": 32}[settings["method"]]
+	if length == 0 {
+		return []any{}
+	}
+	return []any{map[string]any{"email": "/locked", "password": base64.StdEncoding.EncodeToString(lockedKey()[:length])}}
 }
