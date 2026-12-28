@@ -189,6 +189,9 @@ func checkSSRFDefault(ctx context.Context, hostname string) error {
 // checkSSRF is the active SSRF guard. Override in tests to allow localhost test servers.
 var checkSSRF = checkSSRFDefault
 
+// SSRFSafeTransport refuses to connect to private and loopback addresses.
+func SSRFSafeTransport() http.RoundTripper { return ssrfSafeTransport() }
+
 func ssrfSafeTransport() http.RoundTripper {
 	base, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {

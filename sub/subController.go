@@ -27,6 +27,7 @@ type SUBController struct {
 	subAnnounce      string
 	subEnableRouting bool
 	subRoutingRules  string
+	remoteRouting    *remoteRouting // set when subRoutingRules is a URL
 	subPath          string
 	subJsonPath      string
 	subClashPath     string
@@ -105,6 +106,10 @@ func NewSUBController(
 		subService:      sub,
 		subJsonService:  NewSubJsonService(jsonFragment, jsonNoise, jsonMux, jsonRules, sub),
 		subClashService: NewSubClashService(sub),
+	}
+	if source, ok := remoteRoutingURL(subRoutingRules); ok {
+		a.remoteRouting = newRemoteRouting(source)
+		a.remoteRouting.get() // have the rules ready for the first client
 	}
 	a.initRouter(g)
 	return a
@@ -441,6 +446,9 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 	if happAgent.MatchString(c.GetHeader("User-Agent")) {
 		setAppHeaders(c.Writer.Header(), happHeaderNames, a.options.HappHeaders, false)
+	}
+	if a.remoteRouting != nil {
+		profileRoutingRules = a.remoteRouting.get()
 	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {

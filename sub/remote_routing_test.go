@@ -1,0 +1,58 @@
+package sub
+
+import (
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+func TestRemoteRouting(t *testing.T) {
+	body, status := `{ "Name": "x" }`, http.StatusOK
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		w.Write([]byte(body))
+	}))
+	defer server.Close()
+
+	r := newRemoteRouting(server.URL)
+	r.client = server.Client() // the real one refuses loopback
+	want := "happ://routing/onadd/" + base64.StdEncoding.EncodeToString([]byte(`{"Name":"x"}`))
+	if got := r.get(); got != "" {
+		t.Fatal("waited for the network:", got)
+	}
+	r.wg.Wait()
+	if got := r.get(); got != want {
+		t.Fatalf("got %q", got)
+	}
+
+	// an old value is served while a failing refresh runs, and kept after it
+	status, r.fetched, r.tried = http.StatusInternalServerError, time.Time{}, time.Time{}
+	if got := r.get(); got != want {
+		t.Fatal(got)
+	}
+	r.wg.Wait()
+	if got := r.get(); got != want {
+		t.Fatal("lost the last good value:", got)
+	}
+}
+
+func TestNormalizeHappRouting(t *testing.T) {
+	ok := "happ://routing/add/" + base64.StdEncoding.EncodeToString([]byte(`{}`))
+	for _, good := range []string{ok, "happ://routing/off", `{"a":1}`} {
+		if _, err := normalizeHappRouting(good); err != nil {
+			t.Error(good, err)
+		}
+	}
+	for _, bad := range []string{"", "<html>", "[1]", "null", "happ://routing/add/!!!", "happ://add/x", ok + "\nX: y"} {
+		if got, err := normalizeHappRouting(bad); err == nil {
+			t.Error("accepted", bad, got)
+		}
+	}
+	for value, remote := range map[string]bool{"https://a.example/r.json": true, ok: false, "http://a.example": false, "https://u@a.example": false} {
+		if _, got := remoteRoutingURL(value); got != remote {
+			t.Error(value, got)
+		}
+	}
+}

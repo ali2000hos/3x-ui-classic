@@ -207,6 +207,9 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {
 		rules, _ := s.settingService.GetSubIncyRoutingRules()
 		options.IncyRouting = strings.TrimSpace(rules)
+		if source, ok := remoteRoutingURL(options.IncyRouting); ok {
+			options.IncyRouting = "incy://autorouting/onadd/" + source // Incy reads it itself
+		}
 	}
 
 	clashAgent, _ := s.settingService.GetSubClashUserAgentRegex()
