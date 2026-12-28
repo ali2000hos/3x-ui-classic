@@ -1240,7 +1240,7 @@ class Outbound extends CommonClass {
     }
 
     static fromLink(link) {
-        data = link.split('://');
+        const data = link.split('://');
         if (data.length != 2) return null;
         switch (data[0].toLowerCase()) {
             case Protocols.VMess:
@@ -1252,9 +1252,29 @@ class Outbound extends CommonClass {
             case 'hysteria2':
             case Protocols.Hysteria:
                 return this.fromHysteriaLink(link);
+            case Protocols.Socks:
+            case 'socks5':
+            case Protocols.HTTP:
+                return this.fromProxyLink(link);
             default:
                 return null;
         }
+    }
+
+    // socks://, socks5:// or http://[user:pass@]host:port[#tag]; user:pass may be base64
+    static fromProxyLink(link) {
+        const match = /^(socks5?|http):\/\/(?:([^@\/#?]*)@)?(\[[^\]]+\]|[^:\/#?@\[\]]+):(\d{1,5})\/?(?:#(.*))?$/i.exec(link.trim());
+        if (!match) return null;
+        const [, scheme, auth = '', host, port, name = ''] = match;
+        let [user, ...rest] = auth.split(':');
+        if (auth && rest.length === 0) {
+            try { [user, ...rest] = Base64.decode(auth).split(':'); } catch (e) { /* a bare user name */ }
+        }
+        const decode = (v) => { try { return decodeURIComponent(v); } catch (e) { return v; } };
+        const protocol = scheme.toLowerCase() === 'http' ? Protocols.HTTP : Protocols.Socks;
+        const Settings = protocol === Protocols.HTTP ? Outbound.HttpSettings : Outbound.SocksSettings;
+        const settings = new Settings(host.replace(/^\[|\]$/g, ''), Number(port), decode(user), decode(rest.join(':')));
+        return new Outbound(decode(name) || `out-${protocol}-${port}`, protocol, settings);
     }
 
     static fromVmessLink(json = {}) {
