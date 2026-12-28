@@ -87,6 +87,16 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 			return "", errors.New("no network rules")
 		}
 		// Record intent before touching the host so interrupted applies remain removable.
+		if action != "preview" {
+			if x.Kind != i.Kind || x.Port != i.Port {
+				return "", errors.New("refresh the firewall preview")
+			}
+			for _, f := range d.Fields {
+				if !f.Secret && x.Options[f.Key] != i.Options[f.Key] {
+					return "", errors.New("settings changed; preview the rules again")
+				}
+			}
+		}
 		if action == "apply" && !i.RulesApplied {
 			i.RulesApplied = true
 			if e := m.persist(i, false); e != nil {
@@ -95,6 +105,14 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 			m.instances[i.Name] = i
 		}
 		result, e := d.Network(i, action)
+		if action == "apply" && e != nil && !old.RulesApplied {
+			// An unsuccessful nft transaction did not change the rules. A failed
+			// opt-in check must not prevent later edits or deletion.
+			if err := m.persist(old, false); err != nil {
+				return "", errors.Join(e, err)
+			}
+			m.instances[i.Name] = old
+		}
 		if e == nil && action == "removeRules" {
 			i.RulesApplied = false
 			if e = m.persist(i, false); e != nil {

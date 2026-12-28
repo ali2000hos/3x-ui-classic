@@ -177,8 +177,21 @@ func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Clie
 		return os.RemoveAll(dest)
 	}
 	if _, e = os.Stat(dest); e == nil {
-		m.mu.Unlock()
-		return verify(dest, r)
+		if verify(dest, r) == nil {
+			m.mu.Unlock()
+			return nil
+		}
+		for name, i := range m.instances {
+			if i.Kind == kind && i.Version == v && m.jobs[name].alive() {
+				m.mu.Unlock()
+				return errors.New("stop all instances of the damaged release before repairing")
+			}
+		}
+		// A failed download never leaves an executable marked as installed.
+		if e = os.RemoveAll(dest); e != nil {
+			m.mu.Unlock()
+			return e
+		}
 	}
 	m.busy[dest] = true
 	m.mu.Unlock()
