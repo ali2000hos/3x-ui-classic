@@ -248,13 +248,9 @@ setup_ip_certificate() {
     fi
 
     # Validate IP address
-    if [[ -z "$ipv4" ]]; then
-        echo -e "${red}IPv4 address is required${plain}"
-        return 1
-    fi
-
-    if ! is_ipv4 "$ipv4"; then
-        echo -e "${red}Invalid IPv4 address: $ipv4${plain}"
+    # the first address is the server's own: IPv6 on a server without IPv4
+    if ! is_ip "$ipv4"; then
+        echo -e "${red}Invalid IP address: $ipv4${plain}"
         return 1
     fi
 
@@ -960,13 +956,20 @@ configure_new_panel() {
     new_path="${config_webBasePath}"
 }
 
+# the public address, IPv4 first; an IPv6-only server has only the second kind
 server_address() {
     local url ip
-    for url in https://api4.ipify.org https://ipv4.icanhazip.com https://v4.api.ipinfo.io/ip https://4.ident.me; do
+    for url in https://api4.ipify.org https://ipv4.icanhazip.com https://v4.api.ipinfo.io/ip https://4.ident.me \
+        https://api6.ipify.org https://ipv6.icanhazip.com https://6.ident.me; do
         ip=$(curl -fs --max-time 3 "${url}" 2> /dev/null | tr -d '[:space:]')
-        is_ipv4 "${ip}" && echo "${ip}" && return 0
+        is_ip "${ip}" && echo "${ip}" && return 0
     done
     return 1
+}
+
+# an IPv6 address needs brackets in a URL
+url_host() {
+    if is_ipv6 "$1"; then echo "[$1]"; else echo "$1"; fi
 }
 
 show_login() {
@@ -979,7 +982,7 @@ show_login() {
     echo -e "${green}Password:    ${new_password}${plain}"
     echo -e "${green}Port:        ${new_port}${plain}"
     echo -e "${green}WebBasePath: ${new_path}${plain}"
-    echo -e "${green}Access URL:  ${scheme}://${SSL_HOST:-SERVER-ADDRESS}:${new_port}/${new_path}${plain}"
+    echo -e "${green}Access URL:  ${scheme}://$(url_host "${SSL_HOST:-SERVER-ADDRESS}"):${new_port}/${new_path}${plain}"
     echo -e "${green}═══════════════════════════════════════════${plain}"
     echo -e "${yellow}Save these credentials now; they are not shown again.${plain}"
     [[ -n "${cert}" ]] || echo -e "${yellow}No certificate is set: the panel speaks plain HTTP.${plain}"
