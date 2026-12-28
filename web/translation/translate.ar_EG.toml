@@ -343,6 +343,8 @@
 "subSortIndexDesc" = "تظهر روابط الرقم الأصغر أولا؛ الأرقام المتساوية تحافظ على ترتيب الإنشاء."
 
 [pages.client]
+"deleteAll" = "Delete all clients"
+"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
 "add" = "أضف عميل"
 "edit" = "تعديل عميل"
 "submitAdd" = "أضف العميل"

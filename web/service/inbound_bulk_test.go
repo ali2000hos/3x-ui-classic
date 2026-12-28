@@ -71,6 +71,16 @@ func TestBulkClients(t *testing.T) {
 	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "delete", Emails: []string{"last"}}); err == nil {
 		t.Error("the last client was deleted")
 	}
+	db.Model(model.Inbound{}).Where("id = 1").Update("enable", true)
+	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Emails: []string{"last", "gone"}}); err == nil {
+		t.Fatal("stale selection accepted")
+	}
+	result, restart, err := s.BulkClients(1, &BulkClientsRequest{Action: "deleteAll", Emails: []string{"last"}})
+	var empty model.Inbound
+	db.First(&empty, 1)
+	if err != nil || !restart || result.Changed != 1 || empty.Enable || strings.Contains(empty.Settings, "last") {
+		t.Fatal("failed to disable emptied inbound", err)
+	}
 }
 
 func TestBulkAdjust(t *testing.T) {

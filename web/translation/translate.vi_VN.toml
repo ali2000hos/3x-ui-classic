@@ -343,6 +343,8 @@
 "subSortIndexDesc" = "Liên kết có số nhỏ hơn đứng trước; số bằng nhau giữ thứ tự tạo."
 
 [pages.client]
+"deleteAll" = "Delete all clients"
+"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
 "add" = "Thêm người dùng"
 "edit" = "Chỉnh sửa người dùng"
 "submitAdd" = "Thêm"

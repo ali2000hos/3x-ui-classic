@@ -343,6 +343,8 @@
 "subSortIndexDesc" = "數字小的連結排在前面；相同數字依建立順序。"
 
 [pages.client]
+"deleteAll" = "Delete all clients"
+"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
 "add" = "新增客戶端"
 "edit" = "編輯客戶端"
 "submitAdd" = "新增客戶端"

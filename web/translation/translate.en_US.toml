@@ -343,6 +343,8 @@
 "subSortIndexDesc" = "Links of a lower number come first; equal numbers keep the creation order."
 
 [pages.client]
+"deleteAll" = "Delete all clients"
+"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
 "add" = "Add Client"
 "edit" = "Edit Client"
 "submitAdd" = "Add Client"

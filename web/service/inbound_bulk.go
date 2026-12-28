@@ -117,7 +117,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		return nil, false, err
 	}
 	switch req.Action {
-	case "enable", "disable", "delete":
+	case "enable", "disable", "delete", "deleteAll":
 	case "adjust":
 		if req.AddDays == 0 && req.AddBytes == 0 {
 			return nil, false, common.NewError("nothing to add")
@@ -184,7 +184,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 			continue
 		}
 		client["updated_at"] = time.Now().UnixMilli()
-		if req.Action == "delete" {
+		if req.Action == "delete" || req.Action == "deleteAll" {
 			changes = append(changes, change{email: email, wasActive: wasActive})
 			continue
 		}
@@ -198,7 +198,13 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	if len(changes) == 0 {
 		return result, false, nil
 	}
-	if len(kept) == 0 && inbound.Protocol != model.WireGuard {
+	// Removing every client must be an explicit, confirmed action. The
+	// supplied names are a snapshot: never delete newly added clients.
+	if req.Action == "deleteAll" && len(wanted) != len(changes) {
+		return nil, false, common.NewError("client selection changed; refresh and try again")
+	}
+	disableEmpty := req.Action == "deleteAll" && len(kept) == 0
+	if len(kept) == 0 && inbound.Protocol != model.WireGuard && !disableEmpty {
 		return nil, false, common.NewError("no client remained in Inbound")
 	}
 	settings["clients"] = kept
@@ -238,7 +244,11 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 				return err
 			}
 		}
-		return tx.Model(model.Inbound{}).Where("id = ?", inboundId).Update("settings", string(newSettings)).Error
+		updates := map[string]any{"settings": string(newSettings)}
+		if disableEmpty {
+			updates["enable"] = false
+		}
+		return tx.Model(model.Inbound{}).Where("id = ?", inboundId).Updates(updates).Error
 	})
 	if err != nil {
 		return nil, false, err
@@ -247,6 +257,9 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 
 	if !inbound.Enable {
 		return result, false, nil
+	}
+	if disableEmpty || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard || inbound.Protocol == model.TUIC || inbound.Protocol == model.MTProto {
+		return result, true, nil
 	}
 	needRestart := false
 	s.xrayApi.Init(p.GetAPIPort())

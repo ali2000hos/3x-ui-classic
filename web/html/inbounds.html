@@ -304,6 +304,10 @@
                               {{ i18n "pages.inbounds.export"}} - {{ i18n
                               "pages.settings.subSettings" }}
                             </a-menu-item>
+                            <a-menu-item key="deleteAllClients" :style="{ color: '#FF4D4F' }">
+                              <a-icon type="delete"></a-icon>
+                              {{ i18n "pages.client.deleteAll" }}
+                            </a-menu-item>
                             <a-menu-item key="delDepletedClients" :style="{ color: '#FF4D4F' }">
                               <a-icon type="rest"></a-icon>
                               {{ i18n "pages.inbounds.delDepletedClients" }}
@@ -1243,6 +1247,20 @@
       addExternalLinkToSelected(record) {
         clientExtrasModal.openBulk(this.selectedIn(record));
       },
+      deleteAllClients(id) {
+        const record = this.dbInbounds.find(row => row.id === id);
+        const emails = (this.getInboundClients(record) || []).filter(c => c.email && !c.reverse).map(c => c.email);
+        if (!emails.length) return this.$message.info('{{ i18n "noData" }}');
+        this.$confirm({
+          title: `{{ i18n "pages.client.deleteAll" }} · ${record.remark || id} (${emails.length})`,
+          content: '{{ i18n "pages.client.deleteAllHint" }}',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete" }}',
+          okType: 'danger',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: () => this.bulkClients(record, 'deleteAll', {}, emails),
+        });
+      },
       delSelectedClients(record) {
         this.$confirm({
           title: '{{ i18n "pages.inbounds.deleteClient"}} (' + this.selectedIn(record).length + ')',
@@ -1254,8 +1272,7 @@
           onOk: () => this.bulkClients(record, 'delete'),
         });
       },
-      async bulkClients(record, action, extra = {}) {
-        const emails = this.selectedIn(record);
+      async bulkClients(record, action, extra = {}, emails = this.selectedIn(record)) {
         if (emails.length === 0) return;
         this.loading();
         try {
@@ -1669,6 +1686,9 @@
             break;
           case "delete":
             this.delInbound(dbInbound.id);
+            break;
+          case "deleteAllClients":
+            this.deleteAllClients(dbInbound.id);
             break;
           case "delDepletedClients":
             this.delDepletedClients(dbInbound.id)
