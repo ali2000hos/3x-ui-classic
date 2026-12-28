@@ -2,22 +2,22 @@ package web
 
 import (
 	"html/template"
-	"io/fs"
+	"io"
 	"testing"
 )
 
-// getHtmlTemplate drops a folder whose templates do not parse, so a broken page would
-// only show up at run time.
-func TestTemplatesParse(t *testing.T) {
-	templates := template.New("").Funcs(template.FuncMap{"i18n": func(string, ...string) string { return "" }})
-	err := fs.WalkDir(htmlFS, "html", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		_, err = templates.ParseFS(htmlFS, path)
-		return err
-	})
+// getHtmlTemplate drops a folder whose templates do not parse, and a misspelled template
+// name or a bad escaping context only shows up when the page is rendered.
+func TestPagesRender(t *testing.T) {
+	templates, err := (&Server{}).getHtmlTemplate(template.FuncMap{"i18n": func(string, ...string) string { return "" }})
 	if err != nil {
 		t.Fatal(err)
+	}
+	data := map[string]any{"base_path": "/", "cur_ver": "0", "title": "t", "host": "h", "request_uri": "/",
+		"routes": []map[string]string{{"method": "GET", "path": "/", "description": "d"}}}
+	for _, page := range []string{"login.html", "index.html", "inbounds.html", "settings.html", "xray.html", "api_docs.html"} {
+		if err := templates.ExecuteTemplate(io.Discard, page, data); err != nil {
+			t.Error(page, err)
+		}
 	}
 }
