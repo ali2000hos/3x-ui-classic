@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "IP atau CIDR reverse proxy Anda, dipisah koma. Header IP klien dan X-Forwarded lalu hanya diterima dari mereka. Kosong berarti dari siapa pun. Mulai ulang panel."
 "loginMaxFailures" = "Batas percobaan masuk"
 "loginMaxFailuresDesc" = "Jumlah gagal masuk per alamat dan nama pengguna dalam 15 menit, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua berbagi satu alamat. Mulai ulang panel."
+"webHstsDays" = "HSTS (hari)"
+"webHstsDaysDesc" = "Browser hanya memakai HTTPS untuk nama host ini di semua port selama sekian hari, 0 nonaktif. Tetap diingat walau dimatikan atau sertifikat rusak. Hanya untuk sertifikat panel sendiri. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "IPs ou CIDRs dos seus proxies reversos, separados por vírgula. O IP do cliente e os cabeçalhos X-Forwarded só são aceitos deles. Vazio aceita de qualquer um. Reinicie o painel."
 "loginMaxFailures" = "Limite de tentativas de login"
 "loginMaxFailuresDesc" = "Falhas de login permitidas por endereço e usuário em 15 minutos, 0 desativa. Atrás de um proxy reverso, defina antes os proxies confiáveis, ou todos compartilham um endereço. Reinicie o painel."
+"webHstsDays" = "HSTS (dias)"
+"webHstsDaysDesc" = "O navegador usará só HTTPS para este nome, em todas as portas, por esses dias; 0 desativa. Ele lembra mesmo se você desativar ou o certificado falhar. Só com o certificado do painel. Reinicie o painel."
 
 [pages.settings.toasts]
 "modifySettings" = "Os parâmetros foram alterados."

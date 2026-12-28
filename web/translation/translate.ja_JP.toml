@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "リバースプロキシの IP または CIDR（カンマ区切り）。指定すると、クライアント IP と X-Forwarded ヘッダーはそこからのみ受け付けます。空欄はすべて許可。パネルの再起動で反映されます。"
 "loginMaxFailures" = "ログイン試行の上限"
 "loginMaxFailuresDesc" = "15 分間にアドレスとユーザー名ごとに許可する失敗回数。0 で無効。リバースプロキシの背後では先に信頼するプロキシを設定してください。パネルの再起動で反映されます。"
+"webHstsDays" = "HSTS（日数）"
+"webHstsDaysDesc" = "この日数の間、ブラウザーはこのホスト名（全ポート）に HTTPS のみで接続します。0 で無効。無効化や証明書の不具合後も記憶されます。パネル自身の証明書のみ。パネルの再起動で反映されます。"
 
 [pages.settings.toasts]
 "modifySettings" = "パラメーターが変更されました。"

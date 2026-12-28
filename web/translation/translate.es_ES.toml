@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "IP o CIDR de sus proxies inversos, separados por comas. La IP del cliente y las cabeceras X-Forwarded solo se aceptan de ellos. Vacío: de cualquiera. Reinicie el panel."
 "loginMaxFailures" = "Límite de intentos de acceso"
 "loginMaxFailuresDesc" = "Accesos fallidos permitidos por dirección y usuario en 15 minutos, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel."
+"webHstsDays" = "HSTS (días)"
+"webHstsDaysDesc" = "El navegador usará solo HTTPS para este nombre, en todos los puertos, durante estos días; 0 desactiva. Lo recuerda aunque lo desactive o falle el certificado. Solo con el certificado del panel. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

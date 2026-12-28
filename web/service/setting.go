@@ -71,6 +71,7 @@ var defaultValueMap = map[string]string{
 	"tgLang":                      "en-US",
 	"trustedProxies":              "",
 	"loginMaxFailures":            "0",
+	"webHstsDays":                 "0",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -431,6 +432,11 @@ func (s *SettingService) GetTrustedProxies() (string, error) {
 // GetLoginMaxFailures is failed logins of one address and username allowed per 15 minutes, 0 is off.
 func (s *SettingService) GetLoginMaxFailures() (int, error) {
 	return s.getInt("loginMaxFailures")
+}
+
+// GetWebHstsDays is how long browsers are told to use only HTTPS for the panel, 0 is off.
+func (s *SettingService) GetWebHstsDays() (int, error) {
+	return s.getInt("webHstsDays")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

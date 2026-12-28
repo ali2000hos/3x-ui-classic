@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "IP alebo CIDR vašich reverzných proxy oddelené čiarkou. IP klienta a hlavičky X-Forwarded sa potom prijímajú len od nich. Prázdne znamená od kohokoľvek. Reštartujte panel."
 "loginMaxFailures" = "Limit pokusov o prihlásenie"
 "loginMaxFailuresDesc" = "Povolené neúspešné prihlásenia na adresu a meno za 15 minút, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel."
+"webHstsDays" = "HSTS (dni)"
+"webHstsDaysDesc" = "Prehliadač bude tento názov toľko dní navštevovať iba cez HTTPS na všetkých portoch, 0 vypne. Pamätá si to aj po vypnutí či pokazení certifikátu. Len s certifikátom panela. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "Ters vekil sunucularınızın IP veya CIDR adresleri, virgülle ayrılmış. İstemci IP'si ve X-Forwarded başlıkları yalnızca onlardan kabul edilir. Boşsa herkesten. Paneli yeniden başlatın."
 "loginMaxFailures" = "Giriş denemesi sınırı"
 "loginMaxFailuresDesc" = "15 dakikada adres ve kullanıcı adı başına izin verilen hatalı giriş, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın."
+"webHstsDays" = "HSTS (gün)"
+"webHstsDaysDesc" = "Tarayıcı bu ana makine adına bu kadar gün, tüm portlarda yalnızca HTTPS kullanır, 0 kapalı. Kapatsanız veya sertifika bozulsa da hatırlar. Yalnızca panelin kendi sertifikasıyla. Paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

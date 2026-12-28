@@ -920,6 +920,8 @@
 "trustedProxiesDesc" = "反向代理的 IP 或 CIDR，以逗號分隔。之後僅接受來自它們的用戶端 IP 與 X-Forwarded 標頭。留空則接受任何來源。重新啟動面板後生效。"
 "loginMaxFailures" = "登入嘗試上限"
 "loginMaxFailuresDesc" = "每個位址與使用者名稱在 15 分鐘內允許的失敗登入次數，0 為關閉。使用反向代理時請先設定受信任的代理，否則所有人共用一個位址。重新啟動面板後生效。"
+"webHstsDays" = "HSTS（天）"
+"webHstsDaysDesc" = "要求瀏覽器在此天數內對該網域（所有連接埠）只使用 HTTPS，0 為關閉。即使之後關閉或憑證失效，瀏覽器仍會記住。僅適用於面板本身的憑證。重新啟動面板後生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "參數已更改。"

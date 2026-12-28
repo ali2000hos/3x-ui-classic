@@ -11,7 +11,7 @@ import (
 func TestSecurityRefusesOtherSites(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.Use(Security())
+	engine.Use(Security(0))
 	engine.Any("/", func(c *gin.Context) {})
 	for _, test := range []struct {
 		method, site string
@@ -30,6 +30,27 @@ func TestSecurityRefusesOtherSites(t *testing.T) {
 		engine.ServeHTTP(response, request)
 		if response.Code != test.want || response.Header().Get("X-Content-Type-Options") != "nosniff" {
 			t.Error(test.method, test.site, response.Code)
+		}
+	}
+}
+
+func TestHSTSOnlyOverTLS(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for name, test := range map[string]struct {
+		days int
+		url  string
+		want string
+	}{
+		"off":   {0, "https://h/", ""},
+		"plain": {2, "http://h/", ""},
+		"tls":   {2, "https://h/", "max-age=172800"},
+	} {
+		engine := gin.New()
+		engine.Use(Security(test.days))
+		response := httptest.NewRecorder()
+		engine.ServeHTTP(response, httptest.NewRequest("GET", test.url, nil))
+		if got := response.Header().Get("Strict-Transport-Security"); got != test.want {
+			t.Error(name, got)
 		}
 	}
 }

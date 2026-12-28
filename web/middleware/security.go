@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -11,8 +12,13 @@ import (
 // signed-in browser send. Browsers say where a request came from in Sec-Fetch-Site (on
 // HTTPS and localhost), whatever a reverse proxy does to Host; scripts send no such header.
 // The session cookie is SameSite=Lax, which covers browsers that stay silent.
-func Security() gin.HandlerFunc {
+// hstsDays is sent only over the panel's own TLS; behind a proxy that is the proxy's header.
+// No includeSubDomains: the panel does not speak for other names.
+func Security(hstsDays int) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if hstsDays > 0 && c.Request.TLS != nil {
+			c.Header("Strict-Transport-Security", "max-age="+strconv.Itoa(hstsDays*86400))
+		}
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("X-Frame-Options", "SAMEORIGIN")
 		c.Header("Referrer-Policy", "same-origin")
