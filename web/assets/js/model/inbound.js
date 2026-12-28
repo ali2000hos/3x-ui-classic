@@ -1444,8 +1444,10 @@ class StreamSettings extends XrayCommonClass {
         hysteriaSettings = new HysteriaStreamSettings(),
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
+        xdriveSettings = xdriveForm(),
     ) {
         super();
+        this.xdrive = xdriveSettings;
         this.network = network;
         this.security = security;
         this.externalProxy = externalProxy;
@@ -1558,6 +1560,7 @@ class StreamSettings extends XrayCommonClass {
             HysteriaStreamSettings.fromJson(json.hysteriaSettings),
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
+            xdriveForm(json.xdriveSettings),
         );
     }
 
@@ -1577,6 +1580,7 @@ class StreamSettings extends XrayCommonClass {
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
+            xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
             sockopt: this.sockopt != undefined ? this.sockopt.toJson() : undefined,
         };
     }
@@ -2149,7 +2153,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genSSLink(address = '', port = this.port, forceTls, remark = '', clientPassword) {
-        if (this.stream.security === 'reality') return '';
+        if (this.stream.security === 'reality' || this.stream.network === 'xdrive') return '';
         let settings = this.settings;
         const type = this.stream.network;
         const security = forceTls == 'same' ? this.stream.security : forceTls;
@@ -2437,6 +2441,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genLink(address = '', port = this.port, forceTls = 'same', remark = '', client) {
+        if (this.stream.network === 'xdrive') return ''; // no share link describes XDRIVE
         switch (this.protocol) {
             case Protocols.VMESS:
                 return this.genVmessLink(address, port, forceTls, remark, client.id, client.security);

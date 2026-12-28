@@ -511,6 +511,7 @@
             <a-select-option value="grpc">gRPC</a-select-option>
             <a-select-option value="httpupgrade">HTTPUpgrade</a-select-option>
             <a-select-option value="xhttp">XHTTP</a-select-option>
+            <a-select-option v-if="outbound.protocol === Protocols.VLESS" value="xdrive">XDRIVE</a-select-option>
             <a-select-option v-if="outbound.protocol === Protocols.Hysteria"
               value="hysteria">Hysteria2</a-select-option>
           </a-select>
@@ -638,6 +639,12 @@
           </a-form-item>
           <template v-for="xh in [outbound.stream.xhttp]">
             {{template "form/xhttpDownload" .}}
+          </template>
+        </template>
+
+        <template v-if="outbound.stream.network === 'xdrive'">
+          <template v-for="xd in [outbound.stream.xdrive]">
+            {{template "form/xdrive" .}}
           </template>
         </template>
 

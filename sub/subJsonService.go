@@ -513,7 +513,7 @@ func clientShape(outbound json_util.RawMessage) json_util.RawMessage {
 				mux = raw
 			}
 		}
-		after[0]["mux"] = mux
+		after[0]["mux"] = xdriveMux(after[0]["streamSettings"], mux)
 	}
 	result, err := json.MarshalIndent(after[0], "", "  ")
 	if err != nil {

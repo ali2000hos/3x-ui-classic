@@ -1019,8 +1019,10 @@ class StreamSettings extends CommonClass {
         hysteriaSettings = new HysteriaStreamSettings(),
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
+        xdriveSettings = xdriveForm(),
     ) {
         super();
+        this.xdrive = xdriveSettings;
         this.network = network;
         this.security = security;
         this.tls = tlsSettings;
@@ -1094,6 +1096,7 @@ class StreamSettings extends CommonClass {
             HysteriaStreamSettings.fromJson(json.hysteriaSettings),
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
+            xdriveForm(json.xdriveSettings),
         );
     }
 
@@ -1112,6 +1115,7 @@ class StreamSettings extends CommonClass {
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
+            xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
             sockopt: this.sockopt != undefined ? this.sockopt.toJson() : undefined,
         };
     }
@@ -1179,7 +1183,8 @@ class Outbound extends CommonClass {
     canEnableTls() {
         if (this.protocol === Protocols.Hysteria) return true;
         if (![Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(this.protocol)) return false;
-        return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp"].includes(this.stream.network);
+        // on XDRIVE, TLS shapes the calls to the storage API
+        return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp", "xdrive"].includes(this.stream.network);
     }
 
     //this is used for xtls-rprx-vision

@@ -11,9 +11,18 @@
       <a-select-option value="grpc">gRPC</a-select-option>
       <a-select-option value="httpupgrade">HTTPUpgrade</a-select-option>
       <a-select-option value="xhttp">XHTTP</a-select-option>
+      <a-select-option v-if="inbound.protocol === Protocols.VLESS" value="xdrive">XDRIVE</a-select-option>
     </a-select>
   </a-form-item>
 </a-form>
+
+<template v-if="inbound.stream.network === 'xdrive'">
+  <a-alert type="warning" show-icon
+    message="Every client of this inbound needs the storage secrets below; JSON subscriptions hand them out."></a-alert>
+  <template v-for="xd in [inbound.stream.xdrive]">
+    {{template "form/xdrive" .}}
+  </template>
+</template>
 
 <!-- tcp -->
 <template v-if="inbound.stream.network === 'tcp'">

@@ -16,6 +16,9 @@
         inbound: new Inbound(),
         dbInbound: new DBInbound(),
         ok() {
+            const stream = inModal.inbound.stream;
+            const problem = stream.network === 'xdrive' ? xdriveError(stream.xdrive, inModal.inbound.protocol, inModal.inbound.settings.decryption) : '';
+            if (problem) return Vue.prototype.$message.error(problem);
             ObjectUtil.execute(inModal.confirm, inModal.inbound, inModal.dbInbound);
         },
         show({
