@@ -319,6 +319,7 @@
 "realIp" = "IP real del visitante"
 "realIpDesc" = "Rellena los campos de abajo: CDN lee CF-Connecting-IP; Relay acepta la cabecera PROXY protocol, que el relay debe enviar."
 "h2FrameSizeDesc" = "Trama HTTP/2 máxima que anuncia el servidor. Un valor pequeño como 16384 reduce la memoria de los clientes móviles (sobre todo iOS). Vacío: 1 MiB."
+"sessionIdInvalid" = "Necesita una longitud como 16-32 que permita al menos 2000 millones de ID; si no, ambos campos no se guardan."
 
 [pages.client]
 "add" = "Agregar Cliente"

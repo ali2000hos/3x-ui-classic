@@ -319,6 +319,7 @@
 "realIp" = "Gerçek ziyaretçi IP'si"
 "realIpDesc" = "Aşağıdaki alanları doldurur: CDN, CF-Connecting-IP okur; Relay, aktarıcının göndermesi gereken PROXY protocol başlığını kabul eder."
 "h2FrameSizeDesc" = "Sunucunun bildirdiği en büyük HTTP/2 çerçevesi. 16384 gibi küçük bir değer mobil istemcilerde (özellikle iOS) bellek kullanımını azaltır. Boş: 1 MiB."
+"sessionIdInvalid" = "En az 2 milyar kimliğe izin veren 16-32 gibi bir uzunluk gerekir; aksi halde iki alan kaydedilmez."
 
 [pages.client]
 "add" = "Müşteri Ekle"

@@ -90,6 +90,16 @@
     v-if="inbound.stream.xhttp.sessionPlacement && inbound.stream.xhttp.sessionPlacement !== 'path'">
     <a-input v-model.trim="inbound.stream.xhttp.sessionKey" placeholder="x_session"></a-input>
   </a-form-item>
+  <a-form-item label="Session ID Table">
+    <a-auto-complete v-model="inbound.stream.xhttp.sessionIDTable" :dropdown-class-name="themeSwitcher.currentTheme"
+      :data-source="['Base62', 'base36', 'BASE36', 'hex', 'HEX', 'Alphabet', 'alphabet', 'ALPHABET', 'number']"
+      placeholder="UUID"></a-auto-complete>
+  </a-form-item>
+  <a-form-item label="Session ID Length" v-if="inbound.stream.xhttp.sessionIDTable"
+    :validate-status="xhttpSessionId(inbound.stream.xhttp.sessionIDTable, inbound.stream.xhttp.sessionIDLength).sessionIDTable ? '' : 'error'"
+    :help="xhttpSessionId(inbound.stream.xhttp.sessionIDTable, inbound.stream.xhttp.sessionIDLength).sessionIDTable ? '' : '{{ i18n "pages.inbounds.sessionIdInvalid" }}'">
+    <a-input v-model.trim="inbound.stream.xhttp.sessionIDLength" placeholder="16-32"></a-input>
+  </a-form-item>
   <a-form-item label="Sequence Placement">
     <a-select v-model="inbound.stream.xhttp.seqPlacement" :dropdown-class-name="themeSwitcher.currentTheme">
       <a-select-option value>Default (path)</a-select-option>

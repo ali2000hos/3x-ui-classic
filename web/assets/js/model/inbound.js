@@ -497,8 +497,12 @@ class xHTTPStreamSettings extends XrayCommonClass {
         uplinkDataKey = '',
         uplinkChunkSize = 0,
         h2Params = {},
+        sessionIDTable = '',
+        sessionIDLength = '',
     ) {
         super();
+        this.sessionIDTable = sessionIDTable;
+        this.sessionIDLength = sessionIDLength;
         this.h2Params = h2Params;
         this.path = path;
         this.host = host;
@@ -568,6 +572,8 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.uplinkDataKey,
             json.uplinkChunkSize,
             json.h2Params,
+            json.sessionIDTable,
+            json.sessionIDLength,
         );
     }
 
@@ -596,6 +602,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             uplinkDataKey: this.uplinkDataKey,
             uplinkChunkSize: this.uplinkChunkSize,
             h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
+            ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
 }
@@ -1581,6 +1588,13 @@ class Inbound extends XrayCommonClass {
             "uplinkDataPlacement", "uplinkDataKey"];
     }
 
+    static xhttpSessionExtra(xhttp) {
+        const extra = xhttpSessionId(xhttp.sessionIDTable, xhttp.sessionIDLength);
+        if (xhttp.sessionPlacement) extra.sessionIDPlacement = xhttp.sessionPlacement;
+        if (xhttp.sessionKey) extra.sessionIDKey = xhttp.sessionKey;
+        return extra;
+    }
+
     static applyXhttpPaddingToParams(xhttp, params) {
         if (!xhttp) return;
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
@@ -1601,6 +1615,7 @@ class Inbound extends XrayCommonClass {
         Inbound.XHTTP_PLACEMENT_FIELDS.forEach(k => {
             if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) extra[k] = xhttp[k];
         });
+        Object.assign(extra, Inbound.xhttpSessionExtra(xhttp));
         if (Object.keys(extra).length > 0) {
             params.set("extra", JSON.stringify(extra));
         }
@@ -1614,6 +1629,7 @@ class Inbound extends XrayCommonClass {
         Inbound.XHTTP_PLACEMENT_FIELDS.forEach(k => {
             if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) obj[k] = xhttp[k];
         });
+        Object.assign(obj, Inbound.xhttpSessionExtra(xhttp));
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
             obj.x_padding_bytes = xhttp.xPaddingBytes;
         }

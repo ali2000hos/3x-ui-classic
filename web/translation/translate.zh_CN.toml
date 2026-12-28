@@ -319,6 +319,7 @@
 "realIp" = "访客真实 IP"
 "realIpDesc" = "自动填写下方字段：CDN 读取 CF-Connecting-IP；Relay 接受中转必须发送的 PROXY protocol 头。"
 "h2FrameSizeDesc" = "服务器声明的最大 HTTP/2 帧。16384 之类的小值可降低移动客户端（尤其是 iOS）的内存占用。留空为默认 1 MiB。"
+"sessionIdInvalid" = "需要如 16-32 的长度，使可能的 ID 不少于 20 亿；否则这两项不会保存。"
 
 [pages.client]
 "add" = "添加客户端"

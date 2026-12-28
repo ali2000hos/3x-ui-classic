@@ -926,3 +926,21 @@ class IntlUtil {
         return formatter.format(diff, 'day');
     }
 }
+
+// The sessionIDTable/sessionIDLength pair of XHTTP, or {} when the core would refuse it
+// (and then not start): fewer than 2^31 possible ids, a zero length, or odd characters.
+function xhttpSessionId(table, length) {
+    const predefined = {
+        ALPHABET: 26, Alphabet: 52, BASE36: 36, Base62: 62, HEX: 16,
+        alphabet: 26, base36: 36, hex: 16, number: 10,
+    };
+    const range = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(String(length ?? '').trim());
+    if (!table || !/^[A-Za-z0-9._~-]+$/.test(table) || !range) return {};
+    const ends = [Number(range[1]), Number(range[2] ?? range[1])];
+    const from = Math.min(...ends), to = Math.max(...ends);
+    if (from <= 0) return {};
+    const size = Object.prototype.hasOwnProperty.call(predefined, table) ? predefined[table] : table.length;
+    let room = 0;
+    for (let k = from; k <= to && room < 2 ** 31; k++) room += size ** k;
+    return room >= 2 ** 31 ? { sessionIDTable: table, sessionIDLength: String(length).trim() } : {};
+}
