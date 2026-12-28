@@ -137,9 +137,7 @@ type LogEntry struct {
 }
 
 func getPublicIP(url string) string {
-	client := &http.Client{
-		Timeout: 3 * time.Second,
-	}
+	client := externalClient(3 * time.Second)
 
 	resp, err := client.Get(url)
 	if err != nil {

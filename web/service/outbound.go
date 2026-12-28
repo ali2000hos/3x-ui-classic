@@ -139,6 +139,7 @@ func lookupEgress(proxyPort int, lookupURL string) (ip, country string) {
 		Timeout:   5 * time.Second,
 		Transport: &http.Transport{Proxy: http.ProxyURL(&url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", proxyPort)}), DisableKeepAlives: true},
 	}
+	client.Transport = externalTransport(client.Transport)
 	resp, err := client.Get(lookupURL)
 	if err != nil {
 		return "", ""
@@ -408,6 +409,7 @@ func (s *OutboundService) testConnection(proxyPort int, testURL string) (int64, 
 
 	// Warmup request: establishes SOCKS/TLS connection, DNS, and TCP to the target.
 	// This mirrors real-world usage where connections are reused.
+	client.Transport = externalTransport(client.Transport)
 	warmupResp, err := client.Get(testURL)
 	if err != nil {
 		return 0, 0, common.NewErrorf("Request failed: %v", err)

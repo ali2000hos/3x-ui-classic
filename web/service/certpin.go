@@ -42,6 +42,13 @@ func CertPin(address, port, serverName string) (string, error) {
 	if serverName == "" {
 		serverName = address
 	}
+	if blockPrivateEgress() {
+		ip, err := publicDestination(ctx, address)
+		if err != nil {
+			return "", err
+		}
+		address = ip
+	}
 	dialer := tls.Dialer{Config: &tls.Config{
 		ServerName:         serverName,
 		InsecureSkipVerify: true,

@@ -236,6 +236,7 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		},
 	}
 
+	optimizedHTTPClient.Transport = externalTransport(optimizedHTTPClient.Transport)
 	t.SetHostname()
 
 	// Get Telegram bot token

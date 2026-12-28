@@ -52,7 +52,7 @@ func (s *WarpService) GetWarpConfig() (string, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := externalClient(15 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -110,7 +110,7 @@ func (s *WarpService) register(publicKey string) (*warpRegistration, error) {
 	req.Header.Add("CF-Client-Version", "a-7.21-0721")
 	req.Header.Add("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := externalClient(15 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -199,7 +199,7 @@ func (s *WarpService) applyLicense(warpData map[string]string, license string) e
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := externalClient(15 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
