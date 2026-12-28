@@ -21,12 +21,15 @@ type Route struct {
 	CDN                   bool
 	Countries             []string
 	BasicAuth, PortPrefix bool
+	FilterUA              bool
+	BlockedUA             string
 }
 type Site struct {
 	Domain      string
 	Routes      []Route
 	AutoRenew   bool
 	LandingPage bool
+	HTTP3       bool
 }
 type Policy struct {
 	IPv6       bool
@@ -127,6 +130,7 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 		inventory[t.ID] = t
 	}
 	seen := map[string]bool{}
+	firstQUIC := true
 	for _, s := range p.Sites {
 		h := s.Domain
 		if !ValidHost(h) || seen[h] || len(s.Routes) < 1 || len(s.Routes) > 128 {
@@ -139,6 +143,18 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 			extra = " listen [::]:443 ssl http2;"
 		}
 		fmt.Fprintf(&b, "server {\n listen 443 ssl http2;%s\n server_tokens off;\n server_name %s;\n ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n ssl_protocols TLSv1.2 TLSv1.3;\n if ($host != %s) { return 421; }\n if ($ssl_server_name != $host) { return 421; }\n", extra, h, h, h, h)
+		if s.HTTP3 {
+			options := ""
+			if firstQUIC {
+				options = " reuseport"
+				firstQUIC = false
+			}
+			fmt.Fprintf(&b, " listen 443 quic%s;\n", options)
+			if p.IPv6 {
+				fmt.Fprintf(&b, " listen [::]:443 quic%s;\n", options)
+			}
+			b.WriteString(" http3 on;\n" + advertiseH3)
+		}
 		fmt.Fprintf(&b, " location = /__xui_check { allow 127.0.0.1; deny all; empty_gif; add_header X-XUI-Site %s; add_header X-XUI-Generation %s; }\n", h, strings.Repeat("0", 64))
 		paths := map[string]bool{}
 		rootPrefix := false

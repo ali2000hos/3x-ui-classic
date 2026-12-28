@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/quic-go/quic-go/http3"
 )
 
 type Certificate struct {
@@ -120,6 +122,11 @@ func (host Host) probe(g *Generation, h string) error {
 		}
 		resp.Body.Close()
 		if resp.StatusCode == 200 && resp.Header.Get("X-XUI-Site") == h && resp.Header.Get("X-XUI-Generation") == generation && resp.TLS.PeerCertificates[0].Equal(leaf) {
+			for _, site := range g.Policy.Sites {
+				if site.Domain == h && site.HTTP3 {
+					return probeHTTP3(h, generation, roots, leaf)
+				}
+			}
 			return nil
 		}
 	}
@@ -411,4 +418,26 @@ func verifyTarget(t Target) error {
 		return fmt.Errorf("local service unavailable: %s", t.Label)
 	}
 	return conn.Close()
+}
+
+// Check the UDP listener independently of TCP fallback and public DNS.
+func probeHTTP3(domain, generation string, roots *x509.CertPool, leaf *x509.Certificate) error {
+	tr := &http3.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, ServerName: domain, MinVersion: tls.VersionTLS13}}
+	defer tr.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://127.0.0.1/__xui_check", nil)
+	if err != nil {
+		return err
+	}
+	req.Host = domain
+	resp, err := tr.RoundTrip(req)
+	if err != nil {
+		return fmt.Errorf("local HTTP/3 check failed for %s on UDP 443: %w", domain, err)
+	}
+	defer resp.Body.Close()
+	if resp.ProtoMajor != 3 || resp.StatusCode != 200 || resp.Header.Get("X-XUI-Site") != domain || resp.Header.Get("X-XUI-Generation") != generation || resp.TLS == nil || !resp.TLS.PeerCertificates[0].Equal(leaf) {
+		return fmt.Errorf("unexpected HTTP/3 response from %s", domain)
+	}
+	return nil
 }

@@ -21,7 +21,7 @@ const LocalOpsMixin = {
             this.$confirm({title,okText:this.ct('Confirm','تأیید'),cancelText:this.ct('Cancel','انصراف'),onOk:fn});
         },
         localAdd(){
-            const s={Domain:'',Routes:[],AutoRenew:false,LandingPage:false};
+            const s={Domain:'',Routes:[],AutoRenew:false,LandingPage:false,HTTP3:false};
             this.localRoute(s);
             this.localPolicy.Sites.push(s);
         },
@@ -31,13 +31,13 @@ const LocalOpsMixin = {
         },
         localRoute(s){
             const t=(this.localView.Targets||[]).find(t=>!s.Routes.some(x=>x.Target===t.ID));
-            if(t)s.Routes.push({Target:t.ID,BasicAuth:false,PortPrefix:false,CDN:false,Countries:[]});
+            if(t)s.Routes.push({Target:t.ID,BasicAuth:false,PortPrefix:false,FilterUA:false,BlockedUA:'',CDN:false,Countries:[]});
         },
         localOpenPorts(site){
             return [...new Set((this.localView.Targets||[]).filter(t=>t.Exposed && site.Routes.some(r=>r.Target===t.ID)).map(t=>t.Port))].join(', ');
         },
         localType(r){return (this.localView.Targets||[]).find(t=>t.ID===r.Target)?.Protocol;},
-        localChangeTarget(r){r.BasicAuth=false;r.PortPrefix=false;},
+        localChangeTarget(r){r.BasicAuth=false;r.PortPrefix=false;r.FilterUA=false;r.BlockedUA='';},
         localTarget(t){return [t.Label,t.Protocol,'127.0.0.1:'+t.Port,t.Path,t.Domain].filter(Boolean).join(' · ');},
         localCertificate(domain){return (this.localValidProof?this.localProof.Certificates:this.localView.Certificates).find(c=>c.Domain===domain);},
         localExpiry(c){return c.Problem || new Date(c.Expires*1000).toLocaleDateString(this.coreFA?'fa-IR':'en-GB');},

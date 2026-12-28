@@ -34,11 +34,13 @@
             <article class="cores-panel" v-for="(site,si) in localPolicy.Sites" :key="si">
                 <div class="cores-row">
                     <a-input style="max-width:330px" dir="ltr" aria-label="Domain" placeholder="panel.example.org" v-model.trim="site.Domain"></a-input>
-                    <a-checkbox v-model="site.AutoRenew">[[ct('Auto-renew TLS','تمدید خودکار گواهی')]]</a-checkbox>
+                    <a-checkbox v-model="site.HTTP3">HTTP/3</a-checkbox>
+                    <a-checkbox v-model="site.AutoRenew" >[[ct('Auto-renew TLS','تمدید خودکار گواهی')]]</a-checkbox>
                     <a-checkbox v-model="site.LandingPage">[[ct('Static home page','صفحهٔ اصلی ثابت')]]</a-checkbox>
                     <a-tag v-if="localCertificate(site.Domain)" :color="localCertificate(site.Domain).Problem?'orange':'green'">[[localExpiry(localCertificate(site.Domain))]]</a-tag>
                     <a-button size="small" class="cores-end" type="danger" ghost @click="localPolicy.Sites.splice(si,1)">[[ct('Remove domain','حذف دامنه')]]</a-button>
                 </div>
+                <a-alert v-if="site.HTTP3" type="info" show-icon :message="ct('Requires Nginx with QUIC and UDP 443. TCP remains available. Check the public firewall separately.','به ماژول QUIC در Nginx و پورت ۴۴۳ روی UDP نیاز دارد. TCP فعال می‌ماند. فایروال عمومی را جداگانه بررسی کنید.')"></a-alert>
                 <a-alert v-if="localOpenPorts(site)" type="warning" show-icon :message="ct('These listeners may accept direct connections outside Nginx. Check the firewall or bind to loopback. ','این پورت‌ها ممکن است خارج از Nginx مستقیماً در دسترس باشند. فایروال یا محدودیت شنود محلی را بررسی کنید. ')+localOpenPorts(site)"></a-alert>
                 <p v-if="site.LandingPage" >[[ct('Reserve / for the local HTML file','مسیر / مخصوص فایل محلی است')]] <code dir="ltr">/var/www/3x-ui-classic/[[site.Domain || 'example.org']]/index.html</code></p>
                 <a-alert v-if="site.Routes.some(r=>r.BasicAuth)" type="warning" show-icon :message="ct('Requires /etc/nginx/3x-ui-classic.htpasswd readable by Nginx. Bearer API tokens cannot use this route.','فایل /etc/nginx/3x-ui-classic.htpasswd باید برای Nginx خواندنی باشد. توکن Bearer در این مسیر کار نمی‌کند.')"></a-alert>
@@ -48,12 +50,19 @@
                     </a-select>
                     <a-checkbox v-if="localType(route)==='panel'" v-model="route.BasicAuth">[[ct('Nginx login','ورود دوم Nginx')]]</a-checkbox>
                     <a-checkbox v-if="localType(route)==='subscription'" v-model="route.PortPrefix">[[ct('Also allow /port/path','مسیر دوم با پیشوند پورت')]]</a-checkbox>
-                    <a-checkbox v-model="route.CDN"  @change="e=>{if(!e.target.checked)route.Countries=[]}">[[ct('Cloudflare only','فقط Cloudflare')]]</a-checkbox>
+                    <a-checkbox v-model="route.FilterUA">[[ct('Filter User-Agent','فیلتر User-Agent')]]</a-checkbox>
+                    <a-checkbox v-model="route.CDN"   @change="e=>{if(!e.target.checked)route.Countries=[]}">[[ct('Cloudflare only','فقط Cloudflare')]]</a-checkbox>
                     <a-input v-if="route.CDN" dir="ltr" style="flex:1 1 145px" :placeholder="ct('All or DE,NL','همه یا DE,NL')" :aria-label="ct('Allowed countries','کشورهای مجاز')" :value="(route.Countries||[]).join(',')" @change="e=>localCountries(route,e.target.value)"></a-input>
                     <a-button icon="minus" size="small" aria-label="Remove route" @click="site.Routes.splice(ri,1)"></a-button>
+                    <div v-if="route.FilterUA" style="flex:1 0 100%;min-width:0">
+                        <label>[[ct('Block requests containing any of these terms, ignoring case','رد درخواست حاوی هرکدام از این عبارت‌ها، بدون حساسیت به بزرگی حروف')]]
+                        <a-input dir="ltr" aria-label="Blocked User-Agent terms" placeholder="crawler, ExampleBot" :value="route.BlockedUA" @change="e=>route.BlockedUA=e.target.value.replace(/،/g,',')"></a-input></label>
+                        <small>[[ct('Up to 32 comma-separated terms of 1–48 letters, digits or _ . / - each.','حداکثر ۳۲ عبارت با کاما، هرکدام ۱ تا ۴۸ حرف انگلیسی، عدد یا _ . / -')]]</small>
+                        <a-alert type="warning" show-icon :message="ct('Matching clients receive 403. Broad terms can block your own browser. This header can be changed by the client.','کلاینت مطابق با فیلتر خطای ۴۰۳ می‌گیرد. عبارت عمومی ممکن است مرورگر خودتان را مسدود کند. کلاینت می‌تواند این هدر را تغییر دهد.')"></a-alert>
+                    </div>
                 </div>
                 <div class="cores-row cores-version">
-                    <a-button size="small" icon="plus" :disabled="site.Routes.length>=(localView.Targets||[]).length" @click="localRoute(site)">[[ct('Local service','سرویس محلی')]]</a-button>
+                    <a-button size="small" icon="plus"  :disabled="site.Routes.length>=(localView.Targets||[]).length" @click="localRoute(site)">[[ct('Local service','سرویس محلی')]]</a-button>
                     <a-button size="small" icon="safety-certificate" :disabled="!localValidProof||!localView.Managed||!localPolicy.Email" @click="localAsk('issue',site.Domain)">[[ct('Request / renew TLS','صدور یا تمدید گواهی')]]</a-button>
                 </div>
             </article>
