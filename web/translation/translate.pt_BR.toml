@@ -321,6 +321,7 @@
 "h2FrameSizeDesc" = "Maior quadro HTTP/2 que o servidor anuncia. Um valor pequeno como 16384 reduz a memória dos clientes móveis (principalmente iOS). Vazio: 1 MiB."
 "sessionIdInvalid" = "Precisa de um comprimento como 16-32 que permita ao menos 2 bilhões de ids; caso contrário, os dois campos não são salvos."
 "echDynamicHint" = "Uma configuração ECH em base64, ou “domínio+URL DoH” para o cliente obtê-la por DNS. Atrás de um CDN use a segunda forma: uma chave gerada aqui não funciona lá."
+"speed" = "Velocidade"
 
 [pages.client]
 "add" = "Adicionar Cliente"

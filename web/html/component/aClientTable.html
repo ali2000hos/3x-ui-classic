@@ -58,6 +58,9 @@
       <a-tag>{{ i18n "offline" }}</a-tag>
     </template>
   </a-popover>
+  <div v-if="speeds.clients[client.email]" class="live-speed">
+    ↑ [[ formatSpeed(speeds.clients[client.email].up) ]]<br>↓ [[ formatSpeed(speeds.clients[client.email].down) ]]
+  </div>
 </template>
 <template slot="client" slot-scope="text, client">
   <a-space direction="horizontal" :size="2">

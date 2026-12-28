@@ -428,6 +428,13 @@
                         </a-tag>
                       </a-popover>
                     </template>
+                    <template slot="speed" slot-scope="text, dbInbound">
+                      <div v-if="speeds.inbounds[dbInbound.tag]" class="live-speed">
+                        <div>↑ [[ formatSpeed(speeds.inbounds[dbInbound.tag].up) ]]</div>
+                        <div>↓ [[ formatSpeed(speeds.inbounds[dbInbound.tag].down) ]]</div>
+                      </div>
+                      <span v-else>-</span>
+                    </template>
                     <template slot="allTimeInbound" slot-scope="text, dbInbound">
                       <a-tag>[[ SizeFormatter.sizeFormat(dbInbound.allTime || 0)
                         ]]</a-tag>
@@ -721,6 +728,7 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/inbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/dbinbound.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/inbounds_ui.js?{{ .cur_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
 {{template "component/aCustomStatistic" .}}
@@ -999,6 +1007,13 @@
       customRender: 'traffic'
     },
   }, {
+    title: '{{ i18n "pages.inbounds.speed" }}',
+    align: 'center',
+    width: 60,
+    scopedSlots: {
+      customRender: 'speed'
+    },
+  }, {
     title: '{{ i18n "pages.inbounds.allTimeTraffic" }}',
     align: 'center',
     width: 60,
@@ -1119,6 +1134,7 @@
       ipLimitEnable: false,
       pageSize: 0,
       selectedClients: {},
+      speeds: { inbounds: {}, clients: {} },
       adjust: { days: 0, gb: 0 },
     },
     methods: {
@@ -1174,6 +1190,18 @@
         } finally {
           this.loading(false);
         }
+      },
+      // the traffic job sends what moved since its last tick
+      updateSpeeds(payload) {
+        const now = Date.now();
+        const gap = (now - (this.lastTrafficAt || 0)) / 1000;
+        this.lastTrafficAt = now;
+        this.speeds = liveSpeeds(payload, gap >= 5 && gap <= 30 ? gap : 10);
+        clearTimeout(this.speedTimer);
+        this.speedTimer = setTimeout(() => this.speeds = { inbounds: {}, clients: {} }, 25000);
+      },
+      formatSpeed(bytesPerSecond) {
+        return SizeFormatter.sizeFormat(bytesPerSecond) + '/s';
       },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
@@ -2305,6 +2333,7 @@
         // the 'client_stats' event in applyClientStatsDelta.
         window.wsClient.on('traffic', (payload) => {
           if (!payload || typeof payload !== 'object') return;
+          this.updateSpeeds(payload);
 
           // Normalize onlineClients: server marshals a nil []string slice as
           // JSON null when nobody is online. Treat null/undefined/missing as
@@ -2442,6 +2471,13 @@
   .inbounds-page .protocol-tags .ant-tag {
     margin: 0;
     line-height: 20px;
+  }
+
+  .inbounds-page .live-speed {
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
   }
 
   /* Traffic / expiry cell — flex layout:

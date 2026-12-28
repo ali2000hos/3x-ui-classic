@@ -321,6 +321,7 @@
 "h2FrameSizeDesc" = "Sunucunun bildirdiği en büyük HTTP/2 çerçevesi. 16384 gibi küçük bir değer mobil istemcilerde (özellikle iOS) bellek kullanımını azaltır. Boş: 1 MiB."
 "sessionIdInvalid" = "En az 2 milyar kimliğe izin veren 16-32 gibi bir uzunluk gerekir; aksi halde iki alan kaydedilmez."
 "echDynamicHint" = "base64 ECH yapılandırması veya istemcinin DNS'ten alacağı “alan adı+DoH URL”. CDN arkasında ikinci biçimi kullanın: burada üretilen anahtar orada çalışmaz."
+"speed" = "Hız"
 
 [pages.client]
 "add" = "Müşteri Ekle"
