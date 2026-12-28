@@ -12,6 +12,7 @@ const Protocols = {
     HTTP: "http",
     Loopback: "loopback",
     OpenVPN: "openvpn",
+    AmneziaWG: "amneziawg",
 };
 
 const SSMethods = {
@@ -1278,7 +1279,7 @@ class Outbound extends CommonClass {
     }
 
     toJson() {
-        if (this.protocol === Protocols.OpenVPN) {
+        if ([Protocols.OpenVPN, Protocols.AmneziaWG].includes(this.protocol)) {
             return {protocol: this.protocol, tag: this.tag, settings: {...this.settings}};
         }
         var stream;
@@ -1299,6 +1300,100 @@ class Outbound extends CommonClass {
             ...(this.targetStrategy ? { targetStrategy: this.targetStrategy } : {}),
             ...(this.mux?.enabled ? { mux: this.mux } : {}),
         };
+    }
+
+    // The AmneziaVPN app wraps its config in a qCompress JSON document.
+    // 3x-ui also accepts a base64url-encoded plain .conf. Neither form
+    // should leave the browser until the user saves the parsed settings.
+    static async fromAmneziaVPN(link) {
+        const limit = 1 << 20;
+        if (!link.startsWith('vpn://') || link.length > 2 * limit) return null;
+        try {
+            const raw = atob(link.slice(6).replace(/-/g, '+').replace(/_/g, '/'));
+            const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            if (bytes.length > 6 && bytes[4] === 0x78) {
+                const compressed = new Blob([bytes.subarray(4)]).stream();
+                const reader = compressed.pipeThrough(new DecompressionStream('deflate')).getReader();
+                let json = '', size = 0;
+                for (;;) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+                    size += value.byteLength;
+                    if (size > limit) {
+                        await reader.cancel();
+                        return null;
+                    }
+                    json += decoder.decode(value, {stream: true});
+                }
+                const key = JSON.parse(json + decoder.decode());
+                for (const container of key.containers) {
+                    if (!container.awg?.last_config) continue;
+                    const {config} = JSON.parse(container.awg.last_config);
+                    if (config) return Outbound.fromAmneziaWGConf(config, key.description);
+                }
+                return null;
+            }
+            if (bytes.length > limit) return null;
+            return Outbound.fromAmneziaWGConf(decoder.decode(bytes));
+        } catch {
+            return null;
+        }
+    }
+
+    static fromAmneziaWGConf(conf, description = '') {
+        const numbers = ['mtu', 'jc', 'jmin', 'jmax', 's1', 's2', 's3', 's4'];
+        const strings = ['h1', 'h2', 'h3', 'h4', 'i1', 'i2', 'i3', 'i4', 'i5',
+            'headerProtectionKey', 'contentPaddingAddition', 'rekeyAfterTime',
+            'rekeyTimeout', 'rejectAfterTime', 'keepaliveTimeout', 'maxHandshakeAttempts'];
+        const csv = value => value.split(',').map(s => s.trim()).filter(Boolean);
+        const flag = value => /^on$/i.test(value) || (/^\d+$/.test(value) && /[1-9]/.test(value));
+        const peer = {allowedIPs: ['0.0.0.0/0', '::/0']};
+        const settings = {randomTrailers: false, disableCookies: false, peers: [peer]};
+        for (const field of numbers) settings[field] = 0;
+        let tag = '', peerCount = 0;
+        for (const line of conf.split('\n').map(s => s.trim())) {
+            if (line.startsWith('#')) {
+                if (!tag) tag = line.slice(1).trim();
+                continue;
+            }
+            // Do not collapse multiple peers into one mixed configuration.
+            if (/^\[peer\]$/i.test(line) && ++peerCount > 1) return null;
+            const eq = line.indexOf('=');
+            if (eq < 1) continue;
+            const key = line.slice(0, eq).trim().toLowerCase();
+            const value = line.slice(eq + 1).trim();
+            if (numbers.includes(key)) {
+                if (!/^\d+$/.test(value) || Number(value) > 2147483647) return null;
+                settings[key] = Number(value);
+                continue;
+            }
+            const field = strings.find(s => s.toLowerCase() === key);
+            if (field) {
+                settings[field] = value;
+                continue;
+            }
+            // Only transfer supported fields. Never retain wg-quick hooks.
+            switch (key) {
+                case 'privatekey': settings.secretKey = value; break;
+                case 'address': settings.address = csv(value); break;
+                case 'dns': settings.dns = csv(value)[0]; break;
+                case 'randomtrailers': settings.randomTrailers = flag(value); break;
+                case 'disablecookies': settings.disableCookies = flag(value); break;
+                case 'publickey': peer.publicKey = value; break;
+                case 'presharedkey': peer.presharedKey = value; break;
+                case 'allowedips': peer.allowedIPs = csv(value); break;
+                case 'endpoint': peer.endpoint = value; break;
+                case 'persistentkeepalive': {
+                    const low = value.split('-')[0].trim();
+                    if (/^\d+$/.test(low)) peer.keepAlive = Number(low);
+                    break;
+                }
+            }
+        }
+        if (!settings.secretKey || !settings.address?.length || !peer.publicKey || !peer.endpoint) return null;
+        if (!tag && typeof description === 'string') tag = description.trim();
+        return new Outbound(tag || 'amneziawg', Protocols.AmneziaWG, settings);
     }
 
     static fromLink(link) {
@@ -1600,6 +1695,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.HTTP: return new Outbound.HttpSettings();
             case Protocols.Wireguard: return new Outbound.WireguardSettings();
             case Protocols.Hysteria: return new Outbound.HysteriaSettings();
+            case Protocols.AmneziaWG: return {};
             case Protocols.OpenVPN: return {profile: "", username: "", password: "", serverName: "", disabled: false};
             case Protocols.Loopback: return new Outbound.LoopbackSettings();
             default: return null;
@@ -1619,6 +1715,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.HTTP: return Outbound.HttpSettings.fromJson(json);
             case Protocols.Wireguard: return Outbound.WireguardSettings.fromJson(json);
             case Protocols.Hysteria: return Outbound.HysteriaSettings.fromJson(json);
+            case Protocols.AmneziaWG: return {...json};
             case Protocols.OpenVPN: return {...Outbound.Settings.getSettings(protocol), ...json};
             case Protocols.Loopback: return Outbound.LoopbackSettings.fromJson(json);
             default: return null;
