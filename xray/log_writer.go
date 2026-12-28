@@ -1,6 +1,7 @@
 package xray
 
 import (
+	"os"
 	"regexp"
 	"runtime"
 	"strings"
@@ -15,7 +16,8 @@ func NewLogWriter() *LogWriter {
 
 // LogWriter processes and filters log output from the Xray process, handling crash detection and message filtering.
 type LogWriter struct {
-	lastLine string
+	lastLine    string
+	crashReport string // path, once the core has panicked
 }
 
 // Write processes and filters log output from the Xray process, handling crash detection and message filtering.
@@ -31,11 +33,21 @@ func (lw *LogWriter) Write(m []byte) (n int, err error) {
 		return len(m), nil
 	}
 
+	// a panic arrives in several writes: everything after the first belongs to the report
+	if lw.crashReport != "" {
+		if f, err := os.OpenFile(lw.crashReport, os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+			defer f.Close()
+			_, _ = f.Write(m)
+		}
+		return len(m), nil
+	}
+
 	// Check if the message contains a crash
 	if crashRegex.MatchString(message) {
 		logger.Debug("Core crash detected:\n", message)
 		lw.lastLine = message
-		err1 := writeCrashReport(m)
+		var err1 error
+		lw.crashReport, err1 = writeCrashReport(m)
 		if err1 != nil {
 			logger.Error("Unable to write crash report:", err1)
 		}

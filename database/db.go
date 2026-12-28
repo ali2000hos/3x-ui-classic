@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"io/fs"
 	"log"
 	"os"
 	"path"
@@ -123,7 +122,7 @@ func isTableEmpty(tableName string) (bool, error) {
 // InitDB sets up the database connection, migrates models, and runs seeders.
 func InitDB(dbPath string) error {
 	dir := path.Dir(dbPath)
-	err := os.MkdirAll(dir, fs.ModePerm)
+	err := os.MkdirAll(dir, 0o750)
 	if err != nil {
 		return err
 	}
@@ -154,6 +153,10 @@ func InitDB(dbPath string) error {
 	}
 
 	if err := initUser(); err != nil {
+		return err
+	}
+	// the database holds every password and key; older installs created it world-readable
+	if err := os.Chmod(dbPath, 0o600); err != nil {
 		return err
 	}
 	return runSeeders(isUsersEmpty)

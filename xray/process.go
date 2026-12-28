@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"runtime"
@@ -120,7 +119,8 @@ func NewTestProcess(xrayConfig *Config, configPath string) *Process {
 }
 
 type process struct {
-	cmd *exec.Cmd
+	cmd  *exec.Cmd
+	done chan struct{} // closed when the core has exited
 
 	version string
 	apiPort int
@@ -258,7 +258,10 @@ func (p *process) Start() (err error) {
 	if p.configPath != "" {
 		configPath = p.configPath
 	}
-	err = os.WriteFile(configPath, data, fs.ModePerm)
+	err = os.WriteFile(configPath, data, 0o600)
+	if err == nil {
+		err = os.Chmod(configPath, 0o600) // WriteFile keeps the mode of an existing file
+	}
 	if err != nil {
 		return common.NewErrorf("Failed to write configuration file: %v", err)
 	}
@@ -269,7 +272,10 @@ func (p *process) Start() (err error) {
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
 
+	done := make(chan struct{})
+	p.done = done
 	go func() {
+		defer close(done)
 		err := cmd.Run()
 		if err != nil {
 			// On Windows, killing the process results in "exit status 1" which isn't an error for us
@@ -311,12 +317,20 @@ func (p *process) Stop() error {
 	if runtime.GOOS == "windows" {
 		return p.cmd.Process.Kill()
 	} else {
-		return p.cmd.Process.Signal(syscall.SIGTERM)
+		if err := p.cmd.Process.Signal(syscall.SIGTERM); err != nil {
+			return err
+		}
+		select {
+		case <-p.done:
+			return nil
+		case <-time.After(5 * time.Second):
+			return p.cmd.Process.Kill()
+		}
 	}
 }
 
 // writeCrashReport writes a crash report to the binary folder with a timestamped filename.
-func writeCrashReport(m []byte) error {
+func writeCrashReport(m []byte) (string, error) {
 	crashReportPath := config.GetBinFolderPath() + "/core_crash_" + time.Now().Format("20060102_150405") + ".log"
-	return os.WriteFile(crashReportPath, m, os.ModePerm)
+	return crashReportPath, os.WriteFile(crashReportPath, m, 0o600)
 }
