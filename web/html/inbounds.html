@@ -195,6 +195,7 @@
                       <a-radio-button value="online">{{ i18n "online"
                         }}</a-radio-button>
                     </a-radio-group>
+                    <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
                   <a-table :columns="isMobile ? mobileColumns : columns" :row-key="dbInbound => dbInbound.id"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
