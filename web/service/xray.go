@@ -28,6 +28,7 @@ var (
 	isNeedXrayRestart atomic.Bool // Indicates that restart was requested for Xray
 	isManuallyStopped atomic.Bool // Indicates that Xray was stopped manually from the panel
 	result            string
+	refused           atomic.String // why the running core was not replaced
 )
 
 // XrayService provides business logic for Xray process management.
@@ -41,6 +42,11 @@ type XrayService struct {
 // IsXrayRunning checks if the Xray process is currently running.
 func (s *XrayService) IsXrayRunning() bool {
 	return p != nil && p.IsRunning()
+}
+
+// RefusedConfig is why the saved configuration is not the one running, or "".
+func (s *XrayService) RefusedConfig() string {
+	return refused.Load()
 }
 
 // GetXrayErr returns the error from the Xray process, if any.
@@ -504,10 +510,12 @@ func (s *XrayService) RestartXray(isForce bool) error {
 
 	if s.IsXrayRunning() {
 		if !isForce && p.GetConfig().Equals(xrayConfig) && !isNeedXrayRestart.Load() {
+			refused.Store("") // the change that was refused has been taken back
 			logger.Debug("It does not need to restart Xray")
 			return nil
 		}
 		if err := xray.Validate(xrayConfig); err != nil {
+			refused.Store(err.Error())
 			return err // the running core keeps serving
 		}
 		logger.Info("restarting Xray:", restartReason(isForce, p.GetConfig().Equals(xrayConfig)))
@@ -515,6 +523,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		p.Stop()
 	}
 
+	refused.Store("")
 	p = xray.NewProcess(xrayConfig)
 	result = ""
 	err = p.Start()
