@@ -3000,10 +3000,11 @@ Inbound.TunnelSettings = class extends Inbound.Settings {
     static fromJson(json = {}) {
         return new Inbound.TunnelSettings(
             Protocols.TUNNEL,
-            json.address,
-            json.port,
+            // the core's newer names, as pasted or imported JSON may carry them
+            json.address ?? json.rewriteAddress,
+            json.port ?? json.rewritePort,
             XrayCommonClass.toHeaders(json.portMap),
-            json.network,
+            json.network ?? json.allowedNetwork,
             json.followRedirect,
         );
     }
