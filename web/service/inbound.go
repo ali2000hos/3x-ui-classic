@@ -2024,7 +2024,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			traffic.ResetCount += renewals
 			c["expiryTime"] = newExpiryTime
 			traffic.ExpiryTime = newExpiryTime
-			if newExpiryTime < now { // the allowance ran out before catching up: stays expired
+			if newExpiryTime <= now { // the allowance ran out before catching up: stays expired
 				continue
 			}
 			traffic.Down = 0

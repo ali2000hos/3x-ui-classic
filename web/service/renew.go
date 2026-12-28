@@ -58,7 +58,7 @@ func catchUpRenewal(traffic *xray.ClientTraffic, now int64, loc *time.Location) 
 			expiry = boundary
 		}
 	}
-	for expiry < now && (traffic.ResetMax <= 0 || traffic.ResetCount+renewals < traffic.ResetMax) {
+	for expiry <= now && (traffic.ResetMax <= 0 || traffic.ResetCount+renewals < traffic.ResetMax) {
 		next := nextRenewal(expiry, traffic, loc)
 		if next <= expiry { // never spin while holding the traffic writer
 			break
