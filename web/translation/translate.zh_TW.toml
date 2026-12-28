@@ -382,6 +382,9 @@
 "columns" = "欄位"
 "enable" = "啟用"
 "renewMax" = "最大續期次數（0 = 不限）"
+"renewDay" = "每月續期日"
+"renewWeekday" = "每週續期日"
+"renewCalendarDesc" = "在該日零點續期，而非每 N 天。需要設定到期日期。0 = 關閉。"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"

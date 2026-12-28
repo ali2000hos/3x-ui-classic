@@ -8,7 +8,7 @@ import (
 // A 2.9 database gets the columns added since with a value, not NULL, in the rows it has.
 func TestAddedColumnsFillExistingRows(t *testing.T) {
 	added := map[string][]string{
-		"client_traffics": {"reset_max", "reset_count"},
+		"client_traffics": {"reset_max", "reset_count", "reset_day", "reset_weekday"},
 	}
 	path := filepath.Join(t.TempDir(), "x.db")
 	if err := InitDB(path); err != nil {

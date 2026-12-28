@@ -19,4 +19,7 @@ type ClientTraffic struct {
 	// added after 2.9: the default fills the rows an upgrade finds
 	ResetMax   int `json:"resetMax" form:"resetMax" gorm:"default:0"`     // auto renewals allowed, 0 is unlimited
 	ResetCount int `json:"resetCount" form:"resetCount" gorm:"default:0"` // auto renewals done
+	// calendar renewal, as in the client settings
+	ResetDay     int `json:"resetDay" form:"resetDay" gorm:"default:0"`
+	ResetWeekday int `json:"resetWeekday" form:"resetWeekday" gorm:"default:0"`
 }

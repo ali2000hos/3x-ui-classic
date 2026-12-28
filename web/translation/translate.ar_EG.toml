@@ -382,6 +382,9 @@
 "columns" = "الأعمدة"
 "enable" = "تفعيل"
 "renewMax" = "أقصى عدد للتجديد (0 = بلا حد)"
+"renewDay" = "التجديد في يوم من الشهر"
+"renewWeekday" = "التجديد في يوم من الأسبوع"
+"renewCalendarDesc" = "يجدد عند منتصف ليل هذا اليوم بدلا من كل عدد من الأيام. يتطلب تاريخ انتهاء. 0 = إيقاف."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

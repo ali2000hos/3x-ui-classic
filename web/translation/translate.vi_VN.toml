@@ -382,6 +382,9 @@
 "columns" = "Cột"
 "enable" = "Bật"
 "renewMax" = "Số lần gia hạn tối đa (0 = không giới hạn)"
+"renewDay" = "Gia hạn vào ngày trong tháng"
+"renewWeekday" = "Gia hạn vào thứ"
+"renewCalendarDesc" = "Gia hạn lúc nửa đêm ngày này thay vì mỗi N ngày. Cần có ngày hết hạn. 0 = tắt."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

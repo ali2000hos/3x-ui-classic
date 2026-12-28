@@ -2001,6 +2001,8 @@ Inbound.ClientBase = class extends XrayCommonClass {
     ) {
         super();
         this.resetMax = extra.resetMax || 0;
+        this.resetDay = extra.resetDay || 0;
+        this.resetWeekday = extra.resetWeekday || 0;
         this.email = email;
         this.limitIp = limitIp;
         this.totalGB = totalGB;
@@ -2044,6 +2046,8 @@ Inbound.ClientBase = class extends XrayCommonClass {
             reset: this.reset,
             // left out while unused, so stored clients stay as they were
             ...(this.resetMax && { resetMax: this.resetMax }),
+            ...(this.resetDay && { resetDay: this.resetDay }),
+            ...(this.resetWeekday && { resetWeekday: this.resetWeekday }),
             created_at: this.created_at,
             updated_at: this.updated_at,
         };

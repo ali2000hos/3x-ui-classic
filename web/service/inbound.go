@@ -552,7 +552,7 @@ func freeTunnelClient(client map[string]any) bool {
 		return false
 	}
 	changed := false
-	for _, limit := range []string{"totalGB", "expiryTime", "limitIp", "reset", "resetMax"} {
+	for _, limit := range []string{"totalGB", "expiryTime", "limitIp", "reset", "resetMax", "resetDay", "resetWeekday"} {
 		if value, ok := client[limit].(float64); ok && value != 0 {
 			client[limit] = 0
 			changed = true
@@ -1625,7 +1625,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && freeTunnelClient(newMap) {
 			clients[0].TotalGB, clients[0].ExpiryTime, clients[0].LimitIP, clients[0].Reset = 0, 0, 0, 0
-			clients[0].ResetMax = 0
+			clients[0].ResetMax, clients[0].ResetDay, clients[0].ResetWeekday = 0, 0, 0
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok {
 			numericTgID(newMap)
@@ -1960,7 +1960,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	now := time.Now().Unix() * 1000
 	var err, err1 error
 
-	err = tx.Model(xray.ClientTraffic{}).Where("reset > 0 and expiry_time > 0 and expiry_time <= ?", now).
+	err = tx.Model(xray.ClientTraffic{}).Where(autoRenews+" and expiry_time > 0 and expiry_time <= ?", now).
 		Where(renewalsLeft).Find(&traffics).Error
 	if err != nil {
 		return false, 0, err
@@ -1968,6 +1968,12 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	// return if there is no client to renew
 	if len(traffics) == 0 {
 		return false, 0, nil
+	}
+
+	location, err := (&SettingService{}).GetTimeLocation()
+	if err != nil || location == nil {
+		logger.Warning("renewing by UTC, the panel time zone could not be read:", err)
+		location = time.UTC
 	}
 
 	var inbound_ids []int
@@ -2010,7 +2016,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			if !expired {
 				continue
 			}
-			newExpiryTime, renewals := catchUpRenewal(traffic, now)
+			newExpiryTime, renewals := catchUpRenewal(traffic, now, location)
 			traffic.ResetCount += renewals
 			c["expiryTime"] = newExpiryTime
 			traffic.ExpiryTime = newExpiryTime
@@ -2281,6 +2287,8 @@ func (s *InboundService) AddClientStat(tx *gorm.DB, inboundId int, client *model
 	clientTraffic.Down = 0
 	clientTraffic.Reset = client.Reset
 	clientTraffic.ResetMax = client.ResetMax
+	clientTraffic.ResetDay = client.ResetDay
+	clientTraffic.ResetWeekday = client.ResetWeekday
 	result := tx.Create(&clientTraffic)
 	err := result.Error
 	return err
@@ -2290,12 +2298,14 @@ func (s *InboundService) UpdateClientStat(tx *gorm.DB, email string, client *mod
 	result := tx.Model(xray.ClientTraffic{}).
 		Where("email = ?", email).
 		Updates(map[string]any{
-			"enable":      client.Enable,
-			"email":       client.Email,
-			"total":       client.TotalGB,
-			"expiry_time": client.ExpiryTime,
-			"reset":       client.Reset,
-			"reset_max":   client.ResetMax,
+			"enable":        client.Enable,
+			"email":         client.Email,
+			"total":         client.TotalGB,
+			"expiry_time":   client.ExpiryTime,
+			"reset":         client.Reset,
+			"reset_max":     client.ResetMax,
+			"reset_day":     client.ResetDay,
+			"reset_weekday": client.ResetWeekday,
 		})
 	err := result.Error
 	return err
@@ -3017,7 +3027,7 @@ const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total >
 const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total))"
 
 func (s *InboundService) DelDepletedClients(id int) error {
-	whereText := "(reset = 0 or not " + renewalsLeft + ") and inbound_id "
+	whereText := "(not " + autoRenews + " or not " + renewalsLeft + ") and inbound_id "
 	if id < 0 {
 		whereText += "> ?"
 	} else {

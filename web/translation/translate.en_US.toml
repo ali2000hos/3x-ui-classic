@@ -382,6 +382,9 @@
 "columns" = "Columns"
 "enable" = "Enable"
 "renewMax" = "Max renewals (0 = unlimited)"
+"renewDay" = "Renew on day of month"
+"renewWeekday" = "Renew on weekday"
+"renewCalendarDesc" = "Renews at midnight of this day instead of every N days. Needs an expiry date. 0 = off."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"

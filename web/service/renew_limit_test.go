@@ -54,3 +54,25 @@ func TestRenewalLimit(t *testing.T) {
 		t.Error("only the used-up plan goes:", left)
 	}
 }
+
+func TestCalendarRenewal(t *testing.T) {
+	at := func(y int, m time.Month, d int) int64 { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).UnixMilli() }
+	for _, tc := range []struct {
+		name      string
+		traffic   xray.ClientTraffic
+		now, want int64
+		renewals  int
+	}{
+		{"31st clamps", xray.ClientTraffic{ResetDay: 31, ExpiryTime: at(2027, 1, 31)}, at(2027, 2, 1), at(2027, 2, 28), 1},
+		{"31st comes back", xray.ClientTraffic{ResetDay: 31, ExpiryTime: at(2027, 2, 28)}, at(2027, 3, 1), at(2027, 3, 31), 1},
+		{"over new year", xray.ClientTraffic{ResetDay: 5, ExpiryTime: at(2026, 12, 5)}, at(2026, 12, 6), at(2027, 1, 5), 1},
+		{"last second", xray.ClientTraffic{ResetDay: 1, ExpiryTime: at(2027, 2, 1) - 1000}, at(2027, 2, 1) + 1, at(2027, 3, 1), 1},
+		{"monday", xray.ClientTraffic{ResetWeekday: 1, ExpiryTime: at(2027, 1, 6)}, at(2027, 1, 13), at(2027, 1, 18), 2},
+		{"nothing set", xray.ClientTraffic{ExpiryTime: at(2027, 1, 1)}, at(2027, 2, 1), at(2027, 1, 1), 0},
+	} {
+		got, renewals := catchUpRenewal(&tc.traffic, tc.now, time.UTC)
+		if got != tc.want || renewals != tc.renewals {
+			t.Error(tc.name, time.UnixMilli(got).UTC(), renewals)
+		}
+	}
+}

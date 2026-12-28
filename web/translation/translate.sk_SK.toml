@@ -382,6 +382,9 @@
 "columns" = "Stĺpce"
 "enable" = "Zapnúť"
 "renewMax" = "Max. počet obnovení (0 = bez limitu)"
+"renewDay" = "Obnoviť v deň mesiaca"
+"renewWeekday" = "Obnoviť v deň týždňa"
+"renewCalendarDesc" = "Obnoví o polnoci v tento deň namiesto každých N dní. Vyžaduje dátum expirácie. 0 = vypnuté."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nikdy"

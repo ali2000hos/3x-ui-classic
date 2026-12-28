@@ -382,6 +382,9 @@
 "columns" = "Kolom"
 "enable" = "Aktifkan"
 "renewMax" = "Maks. perpanjangan (0 = tanpa batas)"
+"renewDay" = "Perpanjang pada tanggal"
+"renewWeekday" = "Perpanjang pada hari"
+"renewCalendarDesc" = "Diperpanjang tengah malam pada tanggal ini, bukan tiap N hari. Perlu tanggal kedaluwarsa. 0 = nonaktif."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

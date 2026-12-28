@@ -183,6 +183,9 @@ type Client struct {
 	Comment    string         `json:"comment" form:"comment"`       // Client comment
 	Reset      int            `json:"reset" form:"reset"`           // Reset period in days
 	ResetMax   int            `json:"resetMax,omitempty"`           // Auto renewals allowed, 0 is unlimited
-	CreatedAt  int64          `json:"created_at,omitempty"`         // Creation timestamp
-	UpdatedAt  int64          `json:"updated_at,omitempty"`         // Last update timestamp
+	// renew on the calendar instead of every Reset days; a day of the month wins over a weekday
+	ResetDay     int   `json:"resetDay,omitempty"`     // 1-31, clamped to short months
+	ResetWeekday int   `json:"resetWeekday,omitempty"` // 1 Monday to 7 Sunday
+	CreatedAt    int64 `json:"created_at,omitempty"`   // Creation timestamp
+	UpdatedAt    int64 `json:"updated_at,omitempty"`   // Last update timestamp
 }

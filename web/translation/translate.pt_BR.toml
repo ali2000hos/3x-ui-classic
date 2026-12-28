@@ -382,6 +382,9 @@
 "columns" = "Colunas"
 "enable" = "Ativar"
 "renewMax" = "Máximo de renovações (0 = ilimitado)"
+"renewDay" = "Renovar no dia do mês"
+"renewWeekday" = "Renovar no dia da semana"
+"renewCalendarDesc" = "Renova à meia-noite desse dia em vez de a cada N dias. Requer data de expiração. 0 = desativado."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"

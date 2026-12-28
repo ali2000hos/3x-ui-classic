@@ -382,6 +382,9 @@
 "columns" = "列"
 "enable" = "有効にする"
 "renewMax" = "最大更新回数 (0 = 無制限)"
+"renewDay" = "毎月の更新日"
+"renewWeekday" = "毎週の更新曜日"
+"renewCalendarDesc" = "N日ごとではなく、この日の午前0時に更新します。有効期限が必要です。0 = 無効。"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"

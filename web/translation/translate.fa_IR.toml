@@ -382,6 +382,9 @@
 "columns" = "ستون‌ها"
 "enable" = "فعال کردن"
 "renewMax" = "سقف تمدید (۰ = بدون محدودیت)"
+"renewDay" = "تمدید در این روز ماه"
+"renewWeekday" = "تمدید در این روز هفته"
+"renewCalendarDesc" = "به‌جای هر چند روز، در نیمه‌شب این روز تمدید می‌کند. تاریخ انقضا لازم است. ۰ = خاموش."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"
