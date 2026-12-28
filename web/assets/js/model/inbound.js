@@ -1252,7 +1252,7 @@ class TcpMask extends XrayCommonClass {
             case 'fragment':
                 return {
                     packets: settings.packets ?? 'tlshello',
-                    length: settings.length ?? '',
+                    length: settings.length ?? '100-200',
                     delay: settings.delay ?? '',
                     maxSplit: settings.maxSplit ?? '',
                     lengths: Array.isArray(settings.lengths) ? settings.lengths : [],
@@ -1308,6 +1308,8 @@ class TcpMask extends XrayCommonClass {
 
         if (this.type === 'fragment') {
             settings = { ...settings };
+            // the core refuses a zero length
+            if (!(settings.lengths?.length > 0) && !(parseInt(settings.length) > 0)) settings.length = '100-200';
             for (const key of ['lengths', 'delays']) {
                 if (!(settings[key]?.length > 0)) delete settings[key];
             }
