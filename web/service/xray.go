@@ -360,20 +360,29 @@ func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, 
 }
 
 // RestartXray restarts the Xray process, optionally forcing a restart even if config unchanged.
+// saveTrafficBeforeStop stores the counters, which die with the core process.
+func (s *XrayService) saveTrafficBeforeStop() {
+	traffics, clients, err := s.GetXrayTraffic()
+	if err != nil {
+		return
+	}
+	needRestart, disabled, err := s.inboundService.AddTraffic(traffics, clients)
+	if err != nil {
+		logger.Warning("could not save traffic before the restart:", err)
+	}
+	if err, _ := (&OutboundService{}).AddTraffic(traffics, clients); err != nil {
+		logger.Warning("could not save outbound traffic before the restart:", err)
+	}
+	if needRestart || disabled { // the config about to start was built before this sample
+		s.SetToNeedRestart()
+	}
+}
+
 func (s *XrayService) RestartXray(isForce bool) error {
 	lock.Lock()
 	defer lock.Unlock()
 	logger.Debug("restart Xray, force:", isForce)
 	isManuallyStopped.Store(false)
-
-	// the counters live in the core: read them before it can be stopped
-	if s.IsXrayRunning() {
-		if traffics, clients, err := s.GetXrayTraffic(); err == nil {
-			if _, _, err := s.inboundService.AddTraffic(traffics, clients); err != nil {
-				logger.Warning("could not save traffic before the restart:", err)
-			}
-		}
-	}
 
 	xrayConfig, err := s.GetXrayConfig()
 	if err != nil {
@@ -388,6 +397,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 		if err := xray.Validate(xrayConfig); err != nil {
 			return err // the running core keeps serving
 		}
+		s.saveTrafficBeforeStop()
 		p.Stop()
 	}
 
