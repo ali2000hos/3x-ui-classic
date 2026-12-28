@@ -5,7 +5,8 @@ import "testing"
 func TestClientMayCall(t *testing.T) {
 	owns := func(email string) bool { return email == "mine" }
 	for data, want := range map[string]bool{
-		"client_traffic": true, "client_sub_links": true, "client_qr_links mine": true,
+		"client_traffic": true, "client_sub_links": true, "client_commands": true,
+		"client_individual_links": true, "client_qr_links": true, "client_sub_links mine": true, "client_qr_links mine": true,
 		"client_individual_links mine": true, "client_sub_links other": false,
 		// admin actions, reachable by a forged button before the allow-list
 		"get_backup": false, "add_client": false, "add_client_submit_enable": false,

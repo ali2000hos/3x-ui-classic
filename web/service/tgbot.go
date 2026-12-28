@@ -477,8 +477,13 @@ func (t *Tgbot) OnReceive() {
 				messageWorkerPool <- struct{}{}        // Acquire worker
 				defer func() { <-messageWorkerPool }() // Release worker
 
-				delete(userStates, message.Chat.ID)
-				t.answerCommand(&message, message.Chat.ID, checkAdmin(message.From.ID))
+				defer recoverBotHandler()
+
+				isAdmin := checkAdmin(message.From.ID)
+				if isAdmin { // another group member must not cancel an admin's steps
+					delete(userStates, message.Chat.ID)
+				}
+				t.answerCommand(&message, message.Chat.ID, isAdmin)
 			}()
 			return nil
 		}, th.AnyCommand())
@@ -489,13 +494,19 @@ func (t *Tgbot) OnReceive() {
 				messageWorkerPool <- struct{}{}        // Acquire worker
 				defer func() { <-messageWorkerPool }() // Release worker
 
-				delete(userStates, query.Message.GetChat().ID)
-				t.answerCallback(&query, checkAdmin(query.From.ID))
+				defer recoverBotHandler()
+
+				isAdmin := checkAdmin(query.From.ID)
+				if isAdmin {
+					delete(userStates, query.Message.GetChat().ID)
+				}
+				t.answerCallback(&query, isAdmin)
 			}()
 			return nil
 		}, th.AnyCallbackQueryWithMessage())
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
+			defer recoverBotHandler()
 			// only an admin starts these steps; in a group others must not finish them
 			if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
 				switch userState {
@@ -2060,6 +2071,14 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 			t.sendClientQRLinks(chatId, email)
 			return
 		}
+	}
+}
+
+// recoverBotHandler keeps a bad update (a button for a deleted inbound, say)
+// from taking the whole panel down.
+func recoverBotHandler() {
+	if r := recover(); r != nil {
+		logger.Error("Telegram handler failed:", r)
 	}
 }
 
