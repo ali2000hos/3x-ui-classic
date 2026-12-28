@@ -10,6 +10,7 @@ import (
 // where the panel and the subscription listen, their certificates and public addresses.
 var hostSettingKeys = []string{
 	"webListen", "webDomain", "webPort", "webCertFile", "webKeyFile", "webBasePath",
+	"subPath", "subJsonPath", "subClashPath",
 	"subListen", "subDomain", "subPort", "subCertFile", "subKeyFile", "subURI", "subJsonURI", "subClashURI",
 }
 
