@@ -102,7 +102,7 @@
 </a-layout>
 {{template "page/body_scripts" .}}
 {{template "component/aThemeSwitch" .}}
-<script>
+<script data-cfasync="false">
   const app = new Vue({
     delimiters: ['[[', ']]'],
     el: '#app',

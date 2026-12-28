@@ -4,7 +4,7 @@
     :class="themeSwitcher.currentTheme" :ok-text="inModal.okText" cancel-text='{{ i18n "close" }}'>
     {{template "form/inbound" .}}
 </a-modal>
-<script>
+<script data-cfasync="false">
     // Make inModal globally available to ensure it works with any base path
     const inModal = (window.inModal = {
         title: "",

@@ -531,7 +531,7 @@
     </template>
     </template>
 </a-modal>
-<script>
+<script data-cfasync="false">
   function refreshIPs(email) {
     return HttpUtil.post(`/panel/api/inbounds/clientIps/${email}`).then((msg) => {
       if (!msg.success) {
