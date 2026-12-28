@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "Complete con una ruta absoluta que comience con '/'"
 "subPath" = "Ruta Raíz de la URL de Suscripción"
 "subPathDesc" = "Debe empezar con '/' y terminar con '/'"
+"subExcludeInbounds" = "Entradas excluidas de las suscripciones"
+"subExcludeInboundsDesc" = "ID de entradas separados por comas. Siguen activas, pero sus configuraciones no aparecen en ninguna suscripción."
 "subDomain" = "Dominio de Escucha"
 "subDomainDesc" = "Dejar en blanco por defecto para monitorear todos los dominios e IPs."
 "subUpdates" = "Intervalos de Actualización de Suscripción"

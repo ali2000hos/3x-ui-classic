@@ -56,6 +56,7 @@ class AllSetting {
         this.publicIpv6Disabled = false;
         this.publicIpv4Override = "";
         this.publicIpv6Override = "";
+        this.subExcludeInbounds = "";
         this.subCertFile = "";
         this.subKeyFile = "";
         this.subUpdates = 12;

@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "Abonelik hizmeti için özel anahtar dosya yolu. ('/' ile başlar)"
 "subPath" = "URI Yolu"
 "subPathDesc" = "Abonelik hizmeti için URI yolu. ('/' ile başlar ve '/' ile biter)"
+"subExcludeInbounds" = "Abonelik dışı gelen bağlantılar"
+"subExcludeInboundsDesc" = "Virgülle ayrılmış gelen bağlantı kimlikleri. Etkin kalırlar ancak yapılandırmaları hiçbir abonelikte listelenmez."
 "subDomain" = "Dinleme Alan Adı"
 "subDomainDesc" = "Abonelik hizmeti için alan adı. (tüm alan adlarını ve IP'leri dinlemek için boş bırakın)"
 "subUpdates" = "Güncelleme Aralıkları"

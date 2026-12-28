@@ -140,7 +140,7 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	if err != nil {
 		return nil, err
 	}
-	return inbounds, nil
+	return s.dropExcluded(inbounds), nil
 }
 
 // subClients returns the traffic row of every client that shares subId.

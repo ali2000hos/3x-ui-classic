@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "The private key file path for the subscription service. (begins with ‘/‘)"
 "subPath" = "URI Path"
 "subPathDesc" = "The URI path for the subscription service. (begins with ‘/‘ and concludes with ‘/‘)"
+"subExcludeInbounds" = "Inbounds left out of subscriptions"
+"subExcludeInboundsDesc" = "Inbound IDs, comma separated. They stay active but their configs are not listed in any subscription."
 "subDomain" = "Listen Domain"
 "subDomainDesc" = "The domain name for the subscription service. (leave blank to listen on all domains and IPs)"
 "subUpdates" = "Update Intervals"

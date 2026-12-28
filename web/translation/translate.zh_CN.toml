@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "订阅服务使用的私钥文件路径（以 '/' 开头）"
 "subPath" = "URI 路径"
 "subPathDesc" = "订阅服务使用的 URI 路径（以 '/' 开头，以 '/' 结尾）"
+"subExcludeInbounds" = "不列入订阅的入站"
+"subExcludeInboundsDesc" = "入站 ID，用逗号分隔。它们保持启用，但配置不会出现在任何订阅中。"
 "subDomain" = "监听域名"
 "subDomainDesc" = "订阅服务监听的域名（留空表示监听所有域名和 IP）"
 "subUpdates" = "更新间隔"

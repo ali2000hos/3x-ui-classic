@@ -102,6 +102,7 @@ var defaultValueMap = map[string]string{
 	"publicIpv6Disabled":          "false",
 	"publicIpv4Override":          "",
 	"publicIpv6Override":          "",
+	"subExcludeInbounds":          "",
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 
 	// LDAP defaults
@@ -708,6 +709,11 @@ func (s *SettingService) GetPeriodicResetKeepUsage() (bool, error) {
 // GetExternalTrafficInformEvery is the least number of seconds between traffic reports.
 func (s *SettingService) GetExternalTrafficInformEvery() (int, error) {
 	return s.getInt("externalTrafficInformEvery")
+}
+
+// GetSubExcludeInbounds lists the inbound IDs left out of subscriptions.
+func (s *SettingService) GetSubExcludeInbounds() (string, error) {
+	return s.getString("subExcludeInbounds")
 }
 
 func (s *SettingService) GetRestartXrayOnClientDisable() (bool, error) {

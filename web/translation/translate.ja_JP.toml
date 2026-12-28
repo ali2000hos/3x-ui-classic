@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "サブスクリプションサービスで使用する秘密鍵ファイルのパス（'/'で始まる）"
 "subPath" = "URIパス"
 "subPathDesc" = "サブスクリプションサービスで使用するURIパス（'/'で始まり、'/'で終わる）"
+"subExcludeInbounds" = "サブスクリプションから除外するインバウンド"
+"subExcludeInboundsDesc" = "インバウンド ID をカンマ区切りで指定します。有効なままですが、設定はどのサブスクリプションにも含まれません。"
 "subDomain" = "監視ドメイン"
 "subDomainDesc" = "サブスクリプションサービスが監視するドメイン（空白にするとすべてのドメインとIPを監視）"
 "subUpdates" = "更新間隔"

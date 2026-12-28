@@ -493,6 +493,8 @@
 "subKeyPathDesc" = "Path berkas kunci privat untuk layanan langganan. (dimulai dengan ‘/‘)"
 "subPath" = "URI Path"
 "subPathDesc" = "URI path untuk layanan langganan. (dimulai dengan ‘/‘ dan diakhiri dengan ‘/‘)"
+"subExcludeInbounds" = "Inbound yang dikecualikan dari langganan"
+"subExcludeInboundsDesc" = "ID inbound dipisahkan koma. Tetap aktif, tetapi konfigurasinya tidak muncul di langganan mana pun."
 "subDomain" = "Domain Pendengar"
 "subDomainDesc" = "Nama domain untuk layanan langganan. (biarkan kosong untuk mendengarkan semua domain dan IP)"
 "subUpdates" = "Interval Pembaruan"

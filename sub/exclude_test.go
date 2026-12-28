@@ -1,0 +1,34 @@
+package sub
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+)
+
+func TestExcludedInboundsStayOutOfSubscriptions(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	db := database.GetDB()
+	for i, tag := range []string{"a", "b"} {
+		in := model.Inbound{Tag: tag, Port: 1000 + i, Enable: true, Protocol: "vless",
+			Settings: `{"clients":[{"email":"` + tag + `","subId":"s"}]}`}
+		if err := db.Create(&in).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &SubService{}
+	all, err := s.getInboundsBySubId("s")
+	if err != nil || len(all) != 2 {
+		t.Fatal(len(all), err)
+	}
+	db.Create(&model.Setting{Key: "subExcludeInbounds", Value: " " + "1 ,7"})
+	left, err := s.getInboundsBySubId("s")
+	if err != nil || len(left) != 1 || left[0].Tag != "b" {
+		t.Fatal(len(left), err)
+	}
+}
