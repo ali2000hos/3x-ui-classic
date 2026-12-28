@@ -173,7 +173,7 @@
                       <a-button icon="table" title='{{ i18n "pages.client.columns" }}'
                         aria-label='{{ i18n "pages.client.columns" }}'></a-button>
                     </a-popover>
-                    <a-button icon="sync" @click="manualRefresh" :loading="refreshing"></a-button>
+                    <a-button icon="sync" @click="manualRefresh" :loading="refreshing" aria-label='{{ i18n "pages.inbounds.refresh" }}'></a-button>
                     <a-popover placement="bottomRight" trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
                       <template #title>
                         <div class="ant-custom-popover-title">
@@ -191,7 +191,7 @@
                           </a-select>
                         </a-space>
                       </template>
-                      <a-button icon="down"></a-button>
+                      <a-button icon="down" aria-label='{{ i18n "pages.inbounds.autoRefresh" }}'></a-button>
                     </a-popover>
                   </a-button-group>
                 </template>
@@ -199,7 +199,7 @@
                   <div :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
                     <a-switch v-model="enableFilter"
                       :style="isMobile ? { marginBottom: '.5rem', display: 'flex' } : { marginRight: '.5rem' }"
-                      @change="toggleFilter">
+                      @change="toggleFilter" aria-label='{{ i18n "filter" }}'>
                       <a-icon slot="checkedChildren" type="search"></a-icon>
                       <a-icon slot="unCheckedChildren" type="filter"></a-icon>
                     </a-switch>
@@ -251,7 +251,8 @@
                         @keydown.enter="openEditInbound(dbInbound.id)"
                         :style="{ fontSize: '18px', marginInlineEnd: '10px' }"></a-icon>
                       <a-dropdown :trigger="['click']">
-                        <a-icon @click="e => e.preventDefault()" type="more"
+                        <a-icon @click="e => e.preventDefault()" type="more" role="button" tabindex="0"
+                          aria-label='{{ i18n "pages.inbounds.operate" }}' @keydown.enter="$event.currentTarget.click()"
                           :style="{ fontSize: '20px', textDecoration: 'solid' }"></a-icon>
                         <a-menu slot="overlay" @click="a => clickAction(a, dbInbound)"
                           :theme="themeSwitcher.currentTheme">
@@ -697,7 +698,8 @@
                         <a-badge>
                           <a-icon v-if="!dbInbound.enable" slot="count" type="pause-circle"
                             :style="{ color: themeSwitcher.isDarkTheme ? '#2c3950' : '#bcbcbc' }"></a-icon>
-                          <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }">
+                          <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }"
+                            aria-label='{{ i18n "pages.inbounds.info" }}'>
                             <a-icon type="info"></a-icon>
                           </a-button>
                         </a-badge>
@@ -1547,6 +1549,8 @@
         this.enableFilter = false;
         this.filterBy = '';
         this.searchKey = decodeURIComponent(match[1]);
+        // picking the same result again must count as a change
+        history.replaceState(null, '', window.location.pathname);
         this.refreshRows();
       },
       // a click on a number of the summary card shows those clients; a second click shows all

@@ -2,22 +2,26 @@
 <template slot="actions" slot-scope="text, client, index">
   <a-tooltip>
     <template slot="title">{{ i18n "qrCode" }}</template>
-    <a-icon :style="{ fontSize: '22px', marginInlineStart: '14px' }" class="normal-icon" type="qrcode"
+    <a-icon :style="{ fontSize: '22px', marginInlineStart: '14px' }" class="normal-icon" type="qrcode" role="button" tabindex="0"
+      aria-label='{{ i18n "qrCode" }}' @keydown.enter="$event.currentTarget.click()"
       v-if="record.hasLink()" @click="showQrcode(record.id,client);"></a-icon>
   </a-tooltip>
   <a-tooltip>
     <template slot="title">{{ i18n "pages.client.edit" }}</template>
-    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="edit"
+    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="edit" role="button" tabindex="0"
+      aria-label='{{ i18n "pages.client.edit" }}' @keydown.enter="$event.currentTarget.click()"
       @click="openEditClient(record.id,client);"></a-icon>
   </a-tooltip>
   <a-tooltip>
     <template slot="title">{{ i18n "pages.inbounds.clone" }}</template>
-    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="copy"
+    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="copy" role="button" tabindex="0"
+      aria-label='{{ i18n "pages.inbounds.clone" }}' @keydown.enter="$event.currentTarget.click()"
       @click="openCloneClient(record.id,client);"></a-icon>
   </a-tooltip>
   <a-tooltip>
     <template slot="title">{{ i18n "info" }}</template>
-    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="info-circle"
+    <a-icon :style="{ fontSize: '22px' }" class="normal-icon" type="info-circle" role="button" tabindex="0"
+      aria-label='{{ i18n "info" }}' @keydown.enter="$event.currentTarget.click()"
       @click="showInfo(record.id,client);"></a-icon>
   </a-tooltip>
   <a-tooltip>
@@ -26,7 +30,8 @@
       title='{{ i18n "pages.inbounds.resetTrafficContent"}}' :overlay-class-name="themeSwitcher.currentTheme"
       ok-text='{{ i18n "reset"}}' cancel-text='{{ i18n "cancel"}}'>
       <a-icon slot="icon" type="question-circle-o" :style="{ color: 'var(--color-primary-100)'}"></a-icon>
-      <a-icon :style="{ fontSize: '22px', cursor: 'pointer' }" class="normal-icon" type="retweet"
+      <a-icon :style="{ fontSize: '22px', cursor: 'pointer' }" class="normal-icon" type="retweet" role="button" tabindex="0"
+      aria-label='{{ i18n "pages.inbounds.resetTraffic" }}' @keydown.enter="$event.currentTarget.click()"
         v-if="client.email.length > 0"></a-icon>
     </a-popconfirm>
   </a-tooltip>
@@ -38,13 +43,15 @@
       :overlay-class-name="themeSwitcher.currentTheme" ok-text='{{ i18n "delete"}}' ok-type="danger"
       cancel-text='{{ i18n "cancel"}}'>
       <a-icon slot="icon" type="question-circle-o" :style="{ color: '#e04141' }"></a-icon>
-      <a-icon :style="{ fontSize: '22px', cursor: 'pointer' }" class="delete-icon" type="delete"
+      <a-icon :style="{ fontSize: '22px', cursor: 'pointer' }" class="delete-icon" type="delete" role="button" tabindex="0"
+      aria-label='{{ i18n "delete" }}' @keydown.enter="$event.currentTarget.click()"
         v-if="isRemovable(record.id)"></a-icon>
     </a-popconfirm>
   </a-tooltip>
 </template>
 <template slot="enable" slot-scope="text, client, index">
-  <a-switch v-model="client.enable" @change="switchEnableClient(record.id, client, $event)"></a-switch>
+  <a-switch v-model="client.enable" @change="switchEnableClient(record.id, client, $event)"
+    :aria-label="client.email"></a-switch>
 </template>
 <template slot="online" slot-scope="text, client, index">
   <a-popover :overlay-class-name="themeSwitcher.currentTheme">
@@ -167,7 +174,8 @@
 </template>
 <template slot="actionMenu" slot-scope="text, client, index">
   <a-dropdown :trigger="['click']">
-    <a-icon @click="e => e.preventDefault()" type="ellipsis" :style="{ fontSize: '20px' }"></a-icon>
+    <a-icon @click="e => e.preventDefault()" type="ellipsis" role="button" tabindex="0"
+      aria-label='{{ i18n "pages.inbounds.operate" }}' @keydown.enter="$event.currentTarget.click()" :style="{ fontSize: '20px' }"></a-icon>
     <a-menu slot="overlay" :theme="themeSwitcher.currentTheme">
       <a-menu-item v-if="record.hasLink()" @click="showQrcode(record.id,client);">
         <a-icon :style="{ fontSize: '14px' }" type="qrcode"></a-icon>
@@ -292,7 +300,8 @@
     <a-badge>
       <a-icon v-if="!client.enable" slot="count" type="pause-circle" theme="filled"
         :style="{ color: themeSwitcher.isDarkTheme ? '#2c3950' : '#bcbcbc' }"></a-icon>
-      <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }">
+      <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }"
+        aria-label='{{ i18n "info" }}'>
         <a-icon type="solution"></a-icon>
       </a-button>
     </a-badge>

@@ -324,6 +324,7 @@
 "sessionIdInvalid" = "需要如 16-32 的长度，使可能的 ID 不少于 20 亿；否则这两项不会保存。"
 "echDynamicHint" = "base64 的 ECH 配置，或“域名+DoH 地址”让客户端通过 DNS 获取。经 CDN 时请用后者：此处生成的密钥在那里无效。"
 "speed" = "速度"
+"refresh" = "刷新"
 
 [pages.client]
 "add" = "添加客户端"

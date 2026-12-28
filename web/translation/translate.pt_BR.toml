@@ -324,6 +324,7 @@
 "sessionIdInvalid" = "Precisa de um comprimento como 16-32 que permita ao menos 2 bilhões de ids; caso contrário, os dois campos não são salvos."
 "echDynamicHint" = "Uma configuração ECH em base64, ou “domínio+URL DoH” para o cliente obtê-la por DNS. Atrás de um CDN use a segunda forma: uma chave gerada aqui não funciona lá."
 "speed" = "Velocidade"
+"refresh" = "Atualizar"
 
 [pages.client]
 "add" = "Adicionar Cliente"

@@ -324,6 +324,7 @@
 "sessionIdInvalid" = "Cần độ dài như 16-32 cho ít nhất 2 tỷ id; nếu không, hai trường sẽ không được lưu."
 "echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
 "speed" = "Tốc độ"
+"refresh" = "Làm mới"
 
 [pages.client]
 "add" = "Thêm người dùng"
