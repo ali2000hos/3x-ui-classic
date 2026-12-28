@@ -400,7 +400,7 @@ func (s *Server) Start() (err error) {
 	}
 	// without Recover one panicking job takes the whole panel down
 	s.cron = cron.New(cron.WithLocation(loc), cron.WithSeconds(),
-		cron.WithChain(cron.Recover(cron.PrintfLogger(cronPanicLogger{}))))
+		cron.WithChain(cron.SkipIfStillRunning(cron.DiscardLogger), cron.Recover(cron.PrintfLogger(cronPanicLogger{}))))
 	s.cron.Start()
 
 	s.customGeoService = service.NewCustomGeoService()
@@ -425,6 +425,14 @@ func (s *Server) Start() (err error) {
 	port, err := s.settingService.GetPort()
 	if err != nil {
 		return err
+	}
+	// lets a container or service file choose the port without touching the database
+	if value := os.Getenv("XUI_PORT"); value != "" {
+		if fromEnv, err := strconv.Atoi(value); err == nil && fromEnv > 0 && fromEnv < 65536 {
+			port = fromEnv
+		} else {
+			logger.Warning("ignoring invalid XUI_PORT:", value)
+		}
 	}
 	listenAddr := net.JoinHostPort(listen, strconv.Itoa(port))
 	listener, err := net.Listen("tcp", listenAddr)
