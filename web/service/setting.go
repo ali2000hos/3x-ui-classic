@@ -35,8 +35,7 @@ var defaultValueMap = map[string]string{
 	"webCertFile":                 "",
 	"webKeyFile":                  "",
 	"secret":                      random.Seq(32),
-	// XUI_INIT_WEB_BASE_PATH is the path of an install that has not saved one, like a new container
-	"webBasePath":                 cmp.Or(os.Getenv("XUI_INIT_WEB_BASE_PATH"), "/"),
+	"webBasePath":                 cmp.Or(os.Getenv("XUI_INIT_WEB_BASE_PATH"), "/"), // until one is saved
 	"sessionMaxAge":               "360",
 	"pageSize":                    "25",
 	"expireDiff":                  "0",

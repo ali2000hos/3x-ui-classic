@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 // DomainValidatorMiddleware returns a Gin middleware that validates the request domain.
