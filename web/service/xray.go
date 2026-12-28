@@ -276,37 +276,6 @@ func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
-// confineDNSScript keeps the Lua file the core runs inside the bin folder, so a saved
-// template cannot make it read any other file. It reports whether a script is set.
-func confineDNSScript(dnsConfig json_util.RawMessage) (json_util.RawMessage, bool) {
-	var parsed map[string]json.RawMessage
-	if json.Unmarshal(dnsConfig, &parsed) != nil {
-		return dnsConfig, false
-	}
-	found := false
-	// the core reads keys case-insensitively, so every spelling counts
-	for key, value := range parsed {
-		var script string
-		if !strings.EqualFold(key, "script") || json.Unmarshal(value, &script) != nil || script == "" {
-			continue
-		}
-		path, err := filepath.Abs(filepath.Join(config.GetBinFolderPath(), filepath.Base(script)))
-		if err != nil {
-			path = ""
-		}
-		parsed[key], _ = json.Marshal(path)
-		found = true
-	}
-	if !found {
-		return dnsConfig, false
-	}
-	out, err := json.Marshal(parsed)
-	if err != nil {
-		return dnsConfig, false
-	}
-	return out, true
-}
-
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
@@ -348,7 +317,6 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 	dropDisabledRules(xrayConfig)
 	dropLegacyReverse(xrayConfig)
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
-	xrayConfig.DNSConfig, _ = confineDNSScript(xrayConfig.DNSConfig)
 
 	inbounds, err := s.inboundService.GetAllInbounds()
 	if err != nil {
@@ -398,6 +366,9 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 		return nil, err
 	}
 	injectPanelEgress(xrayConfig, panelOutbound, egressPortFree)
+	if err := applyPanelLua(xrayConfig); err != nil {
+		return nil, err
+	}
 	return xrayConfig, nil
 }
 

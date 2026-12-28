@@ -40,6 +40,9 @@ func inboundLoads(binary, template string, old, inbound *model.Inbound) error {
 		}
 		config.OutboundConfigs = converted
 		config.OutboundConfigs = xraycompat.Outbounds(config.OutboundConfigs)
+		if err := applyPanelLua(config); err != nil {
+			return err
+		}
 		data, err := json.Marshal(config)
 		if err != nil {
 			return err

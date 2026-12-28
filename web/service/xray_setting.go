@@ -49,6 +49,13 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err := checkObservatories(xrayConfig); err != nil {
 		return err
 	}
+	if routing, found, err := localLua(xrayConfig.RouterConfig, true); err != nil {
+		return err
+	} else if found {
+		if err := xray.TestConfig(xray.GetBinaryPath(), fmt.Appendf(nil, `{"routing":%s}`, routing)); err != nil {
+			return err
+		}
+	}
 	if err := testDNSScript(xray.GetBinaryPath(), xrayConfig.DNSConfig); err != nil {
 		return err
 	}
@@ -73,7 +80,10 @@ func testGeodata(binary string, geodata []byte) error {
 // testDNSScript has the core load a DNS script before it is saved: a missing file or
 // a setting that does not go with a script would keep it from starting.
 func testDNSScript(binary string, dnsConfig []byte) error {
-	confined, found := confineDNSScript(dnsConfig)
+	confined, found, err := localLua(dnsConfig, false)
+	if err != nil {
+		return err
+	}
 	if !found {
 		return nil
 	}

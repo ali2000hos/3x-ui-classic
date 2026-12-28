@@ -2,6 +2,11 @@
 <a-space direction="vertical" size="small" :style="{ marginTop: '20px' }">
     <a-list-item-meta title='{{ i18n "pages.xray.Template"}}'
         description='{{ i18n "pages.xray.TemplateDesc"}}'></a-list-item-meta>
+    <a-form-item label="Routing · Lua">
+        <a-input v-model.lazy.trim="routingScript" allow-clear placeholder="routing.lua"></a-input>
+        <a-alert v-if="routingScript" type="warning" show-icon
+            message="Lua replaces routing rules and domainStrategy. HandleRoute must send the api inbound to api. Clear this field to restore rules."></a-alert>
+    </a-form-item>
     <a-radio-group v-model="advSettings" @change="changeCode" button-style="solid" :style="{ margin: '10px 0' }"
         :size="isMobile ? 'small' : ''">
         <a-radio-button value="xraySetting">{{ i18n "pages.xray.completeTemplate"}}</a-radio-button>

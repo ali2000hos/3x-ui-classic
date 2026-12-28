@@ -2229,6 +2229,17 @@
           this.templateSettings = newTemplateSettings;
         }
       },
+      routingScript: {
+        get() { return this.templateSettings?.routing?.script || ''; },
+        set(value) {
+          const t = this.templateSettings;
+          if (!t) return;
+          t.routing = t.routing || {rules: []};
+          if (value) t.routing.script = value;
+          else delete t.routing.script;
+          this.templateSettings = t;
+        }
+      },
       dnsScript: {
         get: function() {
           return this.enableDNS ? (this.templateSettings.dns.script || '') : '';
