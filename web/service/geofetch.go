@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -17,7 +16,7 @@ import (
 
 // regionalGeofiles are fetched when a config names one that is not there; geoip.dat
 // and geosite.dat always ship with the panel.
-var regionalGeofiles = []string{"geoip_IR.dat", "geosite_IR.dat", "geoip_RU.dat", "geosite_RU.dat"}
+var regionalGeofiles = []string{"geoip_IR.dat", "geosite_IR.dat", "geoip_RU.dat", "geosite_RU.dat", "geoip_FDeghy.dat", "geosite_FDeghy.dat", "iran.dat"}
 
 var geoFetch struct {
 	sync.Mutex
@@ -64,7 +63,7 @@ func (s *XrayService) fetchMissingGeofiles(xrayConfig *xray.Config) {
 		var failure error
 		for _, name := range missing {
 			logger.Infof("Downloading %s, which the Xray config needs", name)
-			if err := downloadGeofile(geoURL(geofileAllowlist[name]), filepath.Join(folder, name)); err != nil {
+			if err := downloadGeofile(geofileAllowlist[name].URL, filepath.Join(folder, name)); err != nil {
 				logger.Warning(err)
 				failure = err
 			}
@@ -79,14 +78,6 @@ func (s *XrayService) fetchMissingGeofiles(xrayConfig *xray.Config) {
 			s.SetToNeedRestart()
 		}
 	}()
-}
-
-// A source override selects only a known repository, never a caller-provided URL.
-func geoURL(entry geofileEntry) string {
-	if strings.EqualFold(os.Getenv("XUI_IR_GEO_SOURCE"), "FDeghy") && strings.HasSuffix(entry.FileName, "_IR.dat") {
-		return strings.Replace(entry.URL, "/chocolate4u/", "/FDeghy/", 1)
-	}
-	return entry.URL
 }
 
 func bundledOrInstalled(folder, name string) bool {

@@ -373,8 +373,12 @@
             value: 'geoip:private'
           },
           {
-            label: '🇮🇷 Iran',
+            label: '🇮🇷 Iran (chocolate4u)',
             value: 'ext:geoip_IR.dat:ir'
+          },
+          {
+            label: '🇮🇷 Iran (FDeghy)',
+            value: 'ext:geoip_FDeghy.dat:ir'
           },
           {
             label: '🇨🇳 China',
@@ -410,8 +414,16 @@
           },
         ],
         DomainsOptions: [{
-            label: '🇮🇷 Iran',
+            label: '🇮🇷 Iran (chocolate4u)',
             value: 'ext:geosite_IR.dat:ir'
+          },
+          {
+            label: '🇮🇷 Iran (FDeghy)',
+            value: 'ext:geosite_FDeghy.dat:ir'
+          },
+          {
+            label: '🇮🇷 Iran (Bootmortis)',
+            value: 'ext:iran.dat:ir'
           },
           {
             label: '🇮🇷 .ir',
@@ -479,8 +491,16 @@
             value: 'geosite:category-porn'
           },
           {
-            label: '🇮🇷 Iran',
+            label: '🇮🇷 Iran (chocolate4u)',
             value: 'ext:geosite_IR.dat:ir'
+          },
+          {
+            label: '🇮🇷 Iran (FDeghy)',
+            value: 'ext:geosite_FDeghy.dat:ir'
+          },
+          {
+            label: '🇮🇷 Iran (Bootmortis)',
+            value: 'ext:iran.dat:ir'
           },
           {
             label: '🇮🇷 .ir',
@@ -598,11 +618,15 @@
         const sources = {
           '': 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/',
           '_IR': 'https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/',
+          '_FDeghy': 'https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/',
           '_RU': 'https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/',
         };
         this.changeGeodata(g => {
           g.cron = g.cron || '0 4 * * *';
           g.assets = g.assets || [];
+          if (!g.assets.some(a => a.file === 'iran.dat')) {
+            g.assets.push({ url: 'https://cdn.jsdelivr.net/gh/bootmortis/iran-hosted-domains@release/iran.dat', file: 'iran.dat' });
+          }
           for (const [region, base] of Object.entries(sources)) {
             for (const name of ['geoip', 'geosite']) {
               const file = name + region + '.dat';

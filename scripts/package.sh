@@ -36,7 +36,7 @@ if [ ! -f "$core" ]; then
     core=$1
 fi
 cp "$core" "$stage/x-ui/bin/xray-linux-$arch"
-for file in "$bindir"/LICENSE "$bindir"/README.md "$bindir"/geoip*.dat "$bindir"/geosite*.dat; do
+for file in "$bindir"/LICENSE "$bindir"/README.md "$bindir"/geoip.dat "$bindir"/geosite.dat; do
     if [ -f "$file" ]; then cp "$file" "$stage/x-ui/bin/"; fi
 done
 chmod +x "$stage/x-ui/x-ui" "$stage"/x-ui/*.sh "$stage/x-ui/bin/xray-linux-$arch"

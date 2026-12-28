@@ -1004,6 +1004,8 @@ update_all_geofiles() {
     local failed=
     update_geofiles "main" || failed=1
     update_geofiles "IR" installed || failed=1
+    update_geofiles "FDeghy" installed || failed=1
+    update_geofiles "Bootmortis" installed || failed=1
     update_geofiles "RU" installed || failed=1
     [[ -z "${failed}" ]]
 }
@@ -1018,7 +1020,13 @@ update_geofiles() {
         "IR")
             dat_files=(geoip_IR geosite_IR)
             dat_source="chocolate4u/Iran-v2ray-rules"
-            [[ "${XUI_IR_GEO_SOURCE,,}" == "fdeghy" ]] && dat_source="FDeghy/Iran-v2ray-rules"
+            ;;
+        "FDeghy")
+            dat_files=(geoip_FDeghy geosite_FDeghy)
+            dat_source="FDeghy/Iran-v2ray-rules"
+            ;;
+        "Bootmortis")
+            dat_files=(iran)
             ;;
         "RU")
             dat_files=(geoip_RU geosite_RU)
@@ -1029,16 +1037,28 @@ update_geofiles() {
         [[ "$2" == installed && ! -f "${xui_folder}/bin/${dat}.dat" ]] && continue
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
-        curl --connect-timeout 10 --max-time 120 -fLRo ${xui_folder}/bin/${dat}.dat -z ${xui_folder}/bin/${dat}.dat \
-            https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat || failed=1
+        local url="https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat"
+        [[ "$1" != Bootmortis ]] || url="https://cdn.jsdelivr.net/gh/bootmortis/iran-hosted-domains@release/iran.dat"
+        local dest="${xui_folder}/bin/${dat}.dat" tmp
+        tmp=$(mktemp "${dest}.XXXXXX") || return 1
+        if curl --connect-timeout 10 --max-time 120 -fLRo "$tmp" -z "$dest" "$url"; then
+            if [[ -s "$tmp" ]]; then
+                chmod 644 "$tmp" && mv -f "$tmp" "$dest" || failed=1
+            fi
+        else
+            failed=1
+        fi
+        rm -f "$tmp"
     done
     [[ -z "${failed}" ]]
 }
 
 update_geo() {
     echo -e "${green}\t1.${plain} Loyalsoldier (geoip.dat, geosite.dat)"
-    echo -e "${green}\t2.${plain} Iran (geoip_IR.dat, geosite_IR.dat)"
+    echo -e "${green}\t2.${plain} Iran - chocolate4u (geoip_IR.dat, geosite_IR.dat)"
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
+    echo -e "${green}\t5.${plain} Iran - FDeghy (geoip_FDeghy.dat, geosite_FDeghy.dat)"
+    echo -e "${green}\t6.${plain} Iran - Bootmortis (iran.dat, domains only)"
     echo -e "${green}\t4.${plain} All"
     echo -e "${green}\t0.${plain} Back to Main Menu"
     read -rp "Choose an option: " choice
@@ -1070,6 +1090,11 @@ update_geo() {
                 && echo -e "${green}All geo files have been updated successfully!${plain}" \
                 || echo -e "${red}Some geo files could not be downloaded.${plain}"
             restart
+            ;;
+        5 | 6)
+            local source=FDeghy
+            [[ "$choice" != 6 ]] || source=Bootmortis
+            update_geofiles "$source" && restart || LOGE "Could not update $source."
             ;;
         *)
             echo -e "${red}Invalid option. Please select a valid number.${plain}\n"
