@@ -41,7 +41,7 @@ func clientShareLinks(inbound *model.Inbound, email string, host string) []contr
 		s.remarkModel = model
 	}
 	s.address = host
-	clients, err := s.inboundService.GetClients(inbound)
+	clients, err := subscriptionClients(inbound)
 	if err != nil {
 		return nil
 	}

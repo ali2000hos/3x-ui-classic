@@ -76,7 +76,7 @@ func wireguardEndpoints(inbound *model.Inbound, host string) (endpoints []wiregu
 
 func (s *SubService) genWireguardLink(inbound *model.Inbound, email string) string {
 	server, ok := readWireguardServer(inbound)
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 	index := findClientIndex(clients, email)
 	if !ok || index < 0 || clients[index].PrivateKey == "" { // a client may keep its private key to itself
 		return ""
