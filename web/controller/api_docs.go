@@ -42,6 +42,7 @@ var apiDocs = map[string]string{
 	"POST /panel/xray/certPin":               "SHA-256 pin of a server certificate",
 
 	"GET /panel/api/inbounds/list":                            "All inbounds with client traffic",
+	"GET /panel/api/inbounds/options":                         "Inbounds for pickers: tag, protocol, port, remark, client emails and comments",
 	"GET /panel/api/inbounds/get/:id":                         "One inbound",
 	"GET /panel/api/inbounds/getClientTraffics/:email":        "Traffic of a client by email",
 	"GET /panel/api/inbounds/getClientTrafficsById/:id":       "Traffic of a client by ID",

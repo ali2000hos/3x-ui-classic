@@ -1170,7 +1170,10 @@
     },
     computed: {
       historyMetricOptions() {
-        const names = this.historyMetrics.length ? this.historyMetrics : [this.historyModal.metric]
+        // system first, then the core, then each outbound
+        const order = ['cpu', 'mem', 'swap', 'load', 'netUp', 'netDown', 'tcp', 'udp', 'xrHeap', 'xrSys', 'xrObjects', 'xrGC', 'xrPause']
+        const rank = name => order.includes(name) ? order.indexOf(name) : order.length
+        const names = this.historyMetrics.length ? [...this.historyMetrics].sort((a, b) => rank(a) - rank(b)) : [this.historyModal.metric]
         return names.map(value => {
           let label = this.historyKind(value)[0]
           const seen = this.observatory.find(o => 'obs.' + o.tag === value)

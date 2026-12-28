@@ -127,16 +127,7 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/jshint.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/jsonlint.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/lint/lint.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/lint/javascript-lint.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/hint/javascript-hint.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/fold/foldcode.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/fold/foldgutter.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/fold/brace-fold.js"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/code_editor.js?{{ .cur_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
 {{template "component/aTableSortable" .}}
@@ -921,7 +912,8 @@
         }
         this.templateSettings = newTemplateSettings;
       },
-      changeCode() {
+      async changeCode() {
+        await this.loadCodeEditor();
         if (this.cm != null) {
           this.cm.toTextArea();
         }
@@ -1554,7 +1546,11 @@
         else rule.enabled = false;
         this.templateSettings = template;
       },
-      exportRules() {
+      loadCodeEditor() {
+        return CodeEditor.load('{{ .base_path }}assets/codemirror/', '{{ .cur_ver }}');
+      },
+      async exportRules() {
+        await this.loadCodeEditor().catch(() => {}); // the plain text box works without it
         txtModal.show('{{ i18n "pages.xray.rules.export" }}',
           JSON.stringify(this.templateSettings.routing.rules, null, 2), 'routing-rules.json', true);
       },
