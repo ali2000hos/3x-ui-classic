@@ -37,3 +37,13 @@ func TestOutboundTCP(t *testing.T) {
 		t.Fatal("nothing to dial passed")
 	}
 }
+
+func TestParseEgress(t *testing.T) {
+	ip, country := parseEgress("fl=1\nip=203.0.113.9\nloc=DE\n")
+	if ip != "203.0.113.9" || country != "DE" {
+		t.Fatal(ip, country)
+	}
+	if ip, country = parseEgress("ip=<html>\nloc=XX\n"); ip != "" || country != "" {
+		t.Fatal(ip, country)
+	}
+}

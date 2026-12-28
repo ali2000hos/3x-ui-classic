@@ -140,7 +140,7 @@
             </a-tooltip>
         </template>
         <template slot="testResult" slot-scope="text, outbound, index">
-            <div class="outbound-result-cell" v-if="outboundTestResult(index)">
+            <div class="outbound-result-cell" :style="{ flexDirection: 'column' }" v-if="outboundTestResult(index)">
                 <span v-if="outboundTestResult(index).success"
                     class="outbound-result-pill outbound-result-ok">
                     <a-icon type="check-circle" theme="filled"></a-icon>
@@ -150,7 +150,10 @@
                         · [[ outboundTestResult(index).statusCode ]]
                     </span>
                 </span>
-                <a-tooltip v-else
+                <div class="outbound-egress" v-if="outboundTestResult(index).ip">
+                    [[ countryFlag(outboundTestResult(index).country) ]] [[ outboundTestResult(index).ip ]]
+                </div>
+                <a-tooltip v-else-if="!outboundTestResult(index).success"
                     :title="outboundTestResult(index).error"
                     :overlay-class-name="themeSwitcher.currentTheme">
                     <span class="outbound-result-pill outbound-result-fail">
