@@ -749,6 +749,10 @@ func (s *ServerService) UpdateXray(version string) error {
 		err = copyZipFile("xray", xray.GetBinaryPath())
 	}
 	if err != nil {
+		// put whatever binary is there back to work rather than leave the server down
+		if restartErr := s.xrayService.RestartXray(true); restartErr != nil {
+			logger.Error("restart after failed update:", restartErr)
+		}
 		return err
 	}
 
