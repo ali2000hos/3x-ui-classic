@@ -14,10 +14,28 @@
         <a-input v-model.trim="outbound.tag" @change="outModal.check()"
           placeholder='{{ i18n "pages.xray.outbound.tagDesc" }}'></a-input>
       </a-form-item>
-      <a-form-item label='{{ i18n "pages.xray.outbound.sendThrough" }}'>
+      <template v-if="outbound.protocol === Protocols.OpenVPN">
+        <a-form-item label="OpenVPN (.ovpn)">
+          <a-textarea v-model="outbound.settings.profile" dir="ltr" :rows="9" :maxlength="131072" spellcheck="false" placeholder="client"></a-textarea>
+          <input type="file" accept=".ovpn" @change="outModal.readOpenVPN($event)" />
+        </a-form-item>
+        <a-form-item label='{{ i18n "username" }}'>
+          <a-input v-model="outbound.settings.username" autocomplete="off"></a-input>
+        </a-form-item>
+        <a-form-item label='{{ i18n "password" }}'>
+          <a-input-password v-model="outbound.settings.password" autocomplete="new-password"></a-input-password>
+        </a-form-item>
+        <a-form-item label="TLS server name">
+          <a-input v-model.trim="outbound.settings.serverName"></a-input>
+        </a-form-item>
+        <a-form-item label='{{ i18n "enable" }}'>
+          <a-switch :checked="!outbound.settings.disabled" @change="value => outbound.settings.disabled = !value"></a-switch>
+        </a-form-item>
+      </template>
+      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label='{{ i18n "pages.xray.outbound.sendThrough" }}'>
         <a-input v-model="outbound.sendThrough"></a-input>
       </a-form-item>
-      <a-form-item label="Target Strategy">
+      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label="Target Strategy">
         <a-select v-model="outbound.targetStrategy" allow-clear :dropdown-class-name="themeSwitcher.currentTheme">
           <a-select-option v-for="s in OutboundDomainStrategies" :value="s">[[ s ]]</a-select-option>
         </a-select>
@@ -1196,7 +1214,7 @@
       </template>
 
       <!-- sockopt settings -->
-      <a-form-item label="Sockopts">
+      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label="Sockopts">
         <a-switch v-model="outbound.stream.sockoptSwitch"></a-switch>
       </a-form-item>
       <template v-if="outbound.stream.sockoptSwitch">

@@ -74,6 +74,19 @@
             // the form may show another outbound by now
             if (msg.success && this.outbound.stream === stream) stream.tls.pinnedPeerCertSha256 = msg.obj;
         },
+        async readOpenVPN(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            if (file.size > 131072) return Vue.prototype.$message.error('OpenVPN .ovpn ≤ 128 KiB');
+            const settings = this.outbound.settings;
+            try {
+                const profile = await file.text();
+                if (this.visible && this.outbound.settings === settings) settings.profile = profile;
+            } catch {
+                Vue.prototype.$message.error('OpenVPN .ovpn: ' + file.name);
+            }
+        },
         async toggleJson(jsonTab) {
             this.wantJson = jsonTab;
             if (jsonTab) {

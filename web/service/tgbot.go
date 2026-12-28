@@ -3984,15 +3984,19 @@ func (t *Tgbot) sendBackup(chatId int64) {
 	// Small delay between file sends
 	time.Sleep(500 * time.Millisecond)
 
-	// Send config.json backup
-	file, err := os.Open(xray.GetConfigPath())
+	// Do not distribute process-local OpenVPN bridge credentials.
+	cfg, err := (&XrayService{}).exportXrayConfig()
 	if err == nil {
-		defer file.Close()
+		data, err := json.MarshalIndent(cfg, "", "  ")
+		if err != nil {
+			logger.Error("Error in encoding config.json: ", err)
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		document := tu.Document(
 			tu.ID(chatId),
-			tu.File(file),
+			tu.FileFromBytes(data, "config.json"),
 		)
 		_, err = bot.SendDocument(ctx, inAdminTopic(document))
 		if err != nil {

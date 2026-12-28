@@ -228,6 +228,8 @@ func (s *OutboundService) TestOutbound(outboundJSON string, testURL string, allO
 
 	// Copy all outbounds as-is, add only test inbound and route rule
 	testConfig := s.createTestConfig(outboundTag, allOutbounds, testPort)
+	out, _ := panelOpenVPN.TransformProbe(json.RawMessage(testConfig.OutboundConfigs))
+	testConfig.OutboundConfigs = json_util.RawMessage(out)
 
 	// Use a temporary config file so the main config.json is never overwritten
 	testConfigPath, err := createTestConfigPath()
