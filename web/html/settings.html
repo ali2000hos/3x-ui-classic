@@ -442,7 +442,8 @@
       },
       // loads url once the restarted panel answers there, so no browser error page shows
       async openWhenUp(url) {
-        await PromiseUtil.sleep(3000);
+        // the old instance still answers while it shuts down, 3 s after the request
+        await PromiseUtil.sleep(5000);
         // an https page may not probe http, so it can only wait
         const canProbe = window.location.protocol !== 'https:' || url.protocol === 'https:';
         for (let i = 0; canProbe && i < 20; i++) {
@@ -453,7 +454,6 @@
             await PromiseUtil.sleep(1000);
           }
         }
-        if (!canProbe) await PromiseUtil.sleep(2000);
         window.location.replace(url.toString());
       },
       toggleTwoFactor(newValue) {

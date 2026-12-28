@@ -2235,9 +2235,16 @@ EOF
     # SSH and the panel stay reachable from a banned address: an over-limit proxy client
     # must never lock the administrator out. Every other port stays banned.
     local ssh_ports panel_port exempt_ports
-    ssh_ports=$(grep -ohP '^[[:space:]]*Port[[:space:]]+\K[0-9]+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null | sort -u | paste -sd, -)
+    ssh_ports=$({
+        sshd -T 2> /dev/null | awk '$1 == "port" {print $2}'
+        grep -ohiP '^[[:space:]]*Port[[:space:]=]+\K[0-9]+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null
+    } | sort -un | paste -sd, -)
     [[ -z "${ssh_ports}" ]] && ssh_ports="22"
-    panel_port="${XUI_PORT:-$(${xui_folder}/x-ui setting -show 2> /dev/null | awk -F': ' '/^port:/ {print $2}')}"
+    # the service takes XUI_PORT from its environment file, which this shell does not have
+    local env_port
+    env_port=$(sed -n 's/^XUI_PORT=["'\'']\{0,1\}\([0-9]*\).*/\1/p' /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui 2> /dev/null | tail -1)
+    panel_port="${env_port:-${XUI_PORT}}"
+    panel_port="${panel_port:-$(${xui_folder}/x-ui setting -show 2> /dev/null | awk -F': ' '/^port:/ {print $2}')}"
     exempt_ports="${ssh_ports}"
     [[ "${panel_port}" =~ ^[0-9]+$ ]] && exempt_ports="${exempt_ports},${panel_port}"
 

@@ -183,7 +183,8 @@ func (s *AllSetting) CheckValid() error {
 		}
 	}
 
-	if uri := s.ExternalTrafficInformURI; uri != "" {
+	// only while reporting is on: an old stored value must not block every other save
+	if uri := s.ExternalTrafficInformURI; s.ExternalTrafficInformEnable && uri != "" {
 		if u, err := url.Parse(uri); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return common.NewError("external traffic report address must be an http or https URL:", uri)
 		}

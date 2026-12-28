@@ -2788,6 +2788,8 @@ func enableClients(settings string, emails []string) (string, bool) {
 }
 
 func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 
 	changed, err := s.reenableUsedUp(db, "email = ?", clientEmail)
@@ -2812,6 +2814,8 @@ func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
 }
 
 func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	needRestart := false
 
 	// before the settings are read below, so a used-up client counts as enabled again
@@ -2881,6 +2885,8 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 }
 
 func (s *InboundService) ResetAllClientTraffics(id int) error {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 	now := time.Now().Unix() * 1000
 
@@ -3004,6 +3010,7 @@ func (s *InboundService) DelDepletedClients(id int) error {
 	}
 
 	var emptied []int
+	inboundWrites.Lock() // not for DelInbound below, which takes it itself
 	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
 		// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
 		now := time.Now().Unix() * 1000
@@ -3060,6 +3067,7 @@ func (s *InboundService) DelDepletedClients(id int) error {
 		}
 		return nil
 	})
+	inboundWrites.Unlock()
 	if err != nil {
 		return err
 	}
@@ -3675,6 +3683,8 @@ func (s *InboundService) FilterAndSortClientEmails(emails []string) ([]string, [
 	return validEmails, extraEmails, nil
 }
 func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	oldInbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		logger.Error("Load Old Data Error")
