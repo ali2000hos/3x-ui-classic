@@ -753,9 +753,9 @@ func applyShareNetworkParams(stream map[string]any, streamNetwork string, params
 		applyPathAndHostParams(ws, params)
 	case "grpc":
 		grpc, _ := stream["grpcSettings"].(map[string]any)
-		params["serviceName"] = grpc["serviceName"].(string)
+		params["serviceName"], _ = grpc["serviceName"].(string)
 		params["authority"], _ = grpc["authority"].(string)
-		if grpc["multiMode"].(bool) {
+		if multi, _ := grpc["multiMode"].(bool); multi {
 			params["mode"] = "multi"
 		}
 	case "httpupgrade":
@@ -818,9 +818,9 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 		applyPathAndHostObj(ws, obj)
 	case "grpc":
 		grpc, _ := stream["grpcSettings"].(map[string]any)
-		obj["path"] = grpc["serviceName"].(string)
+		obj["path"], _ = grpc["serviceName"].(string)
 		obj["authority"] = grpc["authority"].(string)
-		if grpc["multiMode"].(bool) {
+		if multi, _ := grpc["multiMode"].(bool); multi {
 			obj["type"] = "multi"
 		}
 	case "httpupgrade":
