@@ -819,7 +819,7 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 	case "grpc":
 		grpc, _ := stream["grpcSettings"].(map[string]any)
 		obj["path"], _ = grpc["serviceName"].(string)
-		obj["authority"] = grpc["authority"].(string)
+		obj["authority"], _ = grpc["authority"].(string)
 		if multi, _ := grpc["multiMode"].(bool); multi {
 			obj["type"] = "multi"
 		}
