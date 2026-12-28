@@ -1408,6 +1408,7 @@
           cancelText: '{{ i18n "cancel" }}',
           onOk: () => {
             const baseInbound = dbInbound.toInbound();
+            if (baseInbound.stream?.isReality) baseInbound.stream.reality.shortIds = RandomUtil.randomShortIds();
             dbInbound.up = 0;
             dbInbound.down = 0;
             this.cloneInbound(baseInbound, dbInbound);
