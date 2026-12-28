@@ -390,6 +390,7 @@
 "renewDay" = "每月续期日"
 "renewWeekday" = "每周续期日"
 "renewCalendarDesc" = "在该日零点续期，而非每 N 天。需要设置到期日期。0 = 关闭。"
+"lastSubFetch" = "订阅最后拉取"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "客户打开链接即可绑定 Telegram。链接由订阅 ID 生成，因此持有订阅链接的任何人都能认领未绑定的客户端。"
 "panelOutbound" = "面板流量出站"
 "panelOutboundDesc" = "面板自身请求使用的 Xray 出站或负载均衡器标签：Xray 版本与下载、geo 文件、Telegram（未单独设置代理时）和 Discord。留空为直连。修改后请重启面板。"
+"subTrackLastFetch" = "记录订阅拉取时间"
+"subTrackLastFetchDesc" = "在客户端信息中显示应用最后一次拉取订阅的时间。"
 
 [pages.xray]
 "connIdle" = "连接空闲超时（秒）"

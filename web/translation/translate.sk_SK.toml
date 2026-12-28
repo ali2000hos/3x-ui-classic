@@ -390,6 +390,7 @@
 "renewDay" = "Obnoviť v deň mesiaca"
 "renewWeekday" = "Obnoviť v deň týždňa"
 "renewCalendarDesc" = "Obnoví o polnoci v tento deň namiesto každých N dní. Vyžaduje dátum expirácie. 0 = vypnuté."
+"lastSubFetch" = "Odber naposledy stiahnutý"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nikdy"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "Klient si prepojí účet Telegram otvorením odkazu. Odkaz sa tvorí z ID odberu, takže nepriradeného klienta si môže prisvojiť ktokoľvek, kto má odkaz na odber."
 "panelOutbound" = "Výstup pre požiadavky panelu"
 "panelOutboundDesc" = "Tag výstupu alebo balancera Xray pre vlastné požiadavky panela: verzie a sťahovanie Xray, geo súbory, Telegram (bez vlastného proxy) a Discord. Prázdne pole = priame pripojenie. Po zmene reštartujte panel."
+"subTrackLastFetch" = "Zaznamenávať stiahnutia odberu"
+"subTrackLastFetchDesc" = "V informáciách o klientovi zobrazí, kedy aplikácia naposledy stiahla odber."
 
 [pages.xray]
 "applyLive" = "Použiť bez reštartu"

@@ -16,6 +16,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/util/ratelimit"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/web/middleware"
+	"github.com/mhsanaei/3x-ui/v2/web/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -141,6 +142,8 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 			return
 		}
 		c.Header("Cache-Control", "no-store")
+		c.Next()
+		a.noteFetch(c)
 	})
 	gLink := g.Group(a.subPath)
 	gLink.GET(":subid", a.subs)
@@ -156,6 +159,20 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 		gClash.HEAD(":subid", a.subClashs) // some apps probe the link first
 		a.initLegacyClashRoute(g)
 	}
+}
+
+// noteFetch records that a client app got a subscription; the info page and its data do not count.
+func (a *SUBController) noteFetch(c *gin.Context) {
+	subId := c.Param("subid")
+	if subId == "" || c.Request.Method != http.MethodGet || c.Writer.Status() != http.StatusOK ||
+		strings.HasPrefix(c.Writer.Header().Get("Content-Type"), "text/html") || strings.EqualFold(c.Query("format"), "info") {
+		return
+	}
+	go func() { // never holds up the answer
+		if err := (&service.InboundService{}).RecordSubFetch(subId, time.Now()); err != nil {
+			logger.Warning("sub: last fetch time not saved:", err)
+		}
+	}()
 }
 
 // initLegacyClashRoute adds the old-format Clash route, if one is set. A path that

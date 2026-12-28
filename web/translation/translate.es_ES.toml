@@ -390,6 +390,7 @@
 "renewDay" = "Renovar el día del mes"
 "renewWeekday" = "Renovar el día de la semana"
 "renewCalendarDesc" = "Renueva a medianoche de ese día en lugar de cada N días. Requiere fecha de caducidad. 0 = desactivado."
+"lastSubFetch" = "Última descarga de la suscripción"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "El cliente vincula su cuenta de Telegram abriendo un enlace. Se basa en el ID de suscripción: quien tenga el enlace de suscripción puede reclamar un cliente sin vincular."
 "panelOutbound" = "Salida del tráfico del panel"
 "panelOutboundDesc" = "Etiqueta de una salida o balanceador de Xray para las peticiones del propio panel: versiones y descargas de Xray, archivos geo, Telegram (sin proxy propio) y Discord. Vacío conecta directo. Reinicia el panel tras cambiarlo."
+"subTrackLastFetch" = "Registrar descargas de la suscripción"
+"subTrackLastFetchDesc" = "Muestra en la información del cliente cuándo una aplicación descargó la suscripción por última vez."
 
 [pages.xray]
 "connIdle" = "Tiempo de inactividad de conexión (segundos)"

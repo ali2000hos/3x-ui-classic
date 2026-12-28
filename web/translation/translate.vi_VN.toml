@@ -390,6 +390,7 @@
 "renewDay" = "Gia hạn vào ngày trong tháng"
 "renewWeekday" = "Gia hạn vào thứ"
 "renewCalendarDesc" = "Gia hạn lúc nửa đêm ngày này thay vì mỗi N ngày. Cần có ngày hết hạn. 0 = tắt."
+"lastSubFetch" = "Lần tải gói gần nhất"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "Khách hàng liên kết Telegram bằng cách mở một liên kết. Liên kết được tạo từ ID đăng ký, nên ai có liên kết đăng ký đều có thể nhận client chưa liên kết."
 "panelOutbound" = "Outbound cho lưu lượng panel"
 "panelOutboundDesc" = "Thẻ của outbound hoặc bộ cân bằng Xray cho các yêu cầu của chính bảng điều khiển: phiên bản và tải Xray, tệp geo, Telegram (khi không có proxy riêng) và Discord. Để trống là kết nối trực tiếp. Khởi động lại bảng sau khi đổi."
+"subTrackLastFetch" = "Ghi lại lần tải gói đăng ký"
+"subTrackLastFetchDesc" = "Hiển thị trong thông tin khách lần cuối ứng dụng tải gói đăng ký."
 
 [pages.xray]
 "connIdle" = "Thời gian chờ khi nhàn rỗi (giây)"

@@ -141,6 +141,7 @@ var defaultValueMap = map[string]string{
 	"publicIpv4Override":          "",
 	"publicIpv6Override":          "",
 	"subExcludeInbounds":          "",
+	"subTrackLastFetch":           "false",
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 
 	// LDAP defaults
@@ -803,6 +804,10 @@ func (s *SettingService) GetPeriodicResetKeepUsage() (bool, error) {
 // GetExternalTrafficInformEvery is the least number of seconds between traffic reports.
 func (s *SettingService) GetExternalTrafficInformEvery() (int, error) {
 	return s.getInt("externalTrafficInformEvery")
+}
+
+func (s *SettingService) GetSubTrackLastFetch() (bool, error) {
+	return s.getBool("subTrackLastFetch")
 }
 
 // GetSubExcludeInbounds lists the inbound IDs left out of subscriptions.

@@ -390,6 +390,7 @@
 "renewDay" = "Renovar no dia do mês"
 "renewWeekday" = "Renovar no dia da semana"
 "renewCalendarDesc" = "Renova à meia-noite desse dia em vez de a cada N dias. Requer data de expiração. 0 = desativado."
+"lastSubFetch" = "Último acesso à assinatura"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "O cliente vincula o Telegram abrindo um link. O link vem do ID da assinatura, então quem tiver o link de assinatura pode reivindicar um cliente sem vínculo."
 "panelOutbound" = "Saída do tráfego do painel"
 "panelOutboundDesc" = "Tag de uma saída ou balanceador do Xray para as requisições do próprio painel: versões e downloads do Xray, arquivos geo, Telegram (sem proxy próprio) e Discord. Vazio conecta direto. Reinicie o painel após mudar."
+"subTrackLastFetch" = "Registrar acessos à assinatura"
+"subTrackLastFetchDesc" = "Mostra nas informações do cliente quando um app buscou a assinatura pela última vez."
 
 [pages.xray]
 "connIdle" = "Tempo ocioso da conexão (segundos)"

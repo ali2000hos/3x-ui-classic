@@ -390,6 +390,7 @@
 "renewDay" = "毎月の更新日"
 "renewWeekday" = "毎週の更新曜日"
 "renewCalendarDesc" = "N日ごとではなく、この日の午前0時に更新します。有効期限が必要です。0 = 無効。"
+"lastSubFetch" = "サブスクリプション最終取得"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "クライアントはリンクを開いて Telegram を連携します。リンクはサブスクリプション ID から作られるため、サブスクリプションリンクを持つ人は未連携のクライアントを取得できます。"
 "panelOutbound" = "パネルトラフィックのアウトバウンド"
 "panelOutboundDesc" = "パネル自身の通信に使う Xray のアウトバウンドまたはバランサーのタグ：Xray のバージョン確認と取得、geo ファイル、Telegram（専用プロキシがない場合）、Discord。空欄は直接接続。変更後はパネルを再起動してください。"
+"subTrackLastFetch" = "サブスクリプション取得を記録"
+"subTrackLastFetchDesc" = "アプリが最後にサブスクリプションを取得した日時をクライアント情報に表示します。"
 
 [pages.xray]
 "connIdle" = "接続のアイドルタイムアウト（秒）"

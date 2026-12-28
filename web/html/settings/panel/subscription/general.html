@@ -96,6 +96,13 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subTrackLastFetch"}}</template>
+            <template #description>{{ i18n "pages.settings.subTrackLastFetchDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subTrackLastFetch"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subURI"}}</template>
             <template #description>{{ i18n
                 "pages.settings.subURIDesc"}}</template>

@@ -20,8 +20,9 @@ type ClientTraffic struct {
 	ResetMax   int `json:"resetMax" form:"resetMax" gorm:"default:0"`     // auto renewals allowed, 0 is unlimited
 	ResetCount int `json:"resetCount" form:"resetCount" gorm:"default:0"` // auto renewals done
 	// calendar renewal, as in the client settings
-	ResetDay     int `json:"resetDay" form:"resetDay" gorm:"default:0"`
-	ResetWeekday int `json:"resetWeekday" form:"resetWeekday" gorm:"default:0"`
+	ResetDay     int   `json:"resetDay" form:"resetDay" gorm:"default:0"`
+	ResetWeekday int   `json:"resetWeekday" form:"resetWeekday" gorm:"default:0"`
+	LastSubFetch int64 `json:"lastSubFetch" form:"lastSubFetch" gorm:"default:0"` // unix ms, only with subTrackLastFetch
 	// the client's own usage reset cycle
 	TrafficReset    string `json:"trafficReset" form:"trafficReset" gorm:"default:''"`
 	TrafficResetDay int    `json:"trafficResetDay" form:"trafficResetDay" gorm:"default:0"`

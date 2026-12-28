@@ -390,6 +390,7 @@
 "renewDay" = "Renew on day of month"
 "renewWeekday" = "Renew on weekday"
 "renewCalendarDesc" = "Renews at midnight of this day instead of every N days. Needs an expiry date. 0 = off."
+"lastSubFetch" = "Subscription last fetched"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "A client links their Telegram account by opening a link. The link is built from the subscription ID, so anyone who has the subscription link can claim an unlinked client."
 "panelOutbound" = "Panel Traffic Outbound"
 "panelOutboundDesc" = "Tag of an Xray outbound or balancer for the panel's own requests: Xray versions and downloads, geo files, Telegram (without its own proxy) and Discord. Empty connects directly. Restart the panel after a change."
+"subTrackLastFetch" = "Record subscription fetches"
+"subTrackLastFetchDesc" = "Show in client information when an app last fetched the subscription."
 
 [pages.xray]
 "connIdle" = "Connection idle timeout (seconds)"

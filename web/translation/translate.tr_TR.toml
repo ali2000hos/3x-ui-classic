@@ -390,6 +390,7 @@
 "renewDay" = "Ayın bu gününde yenile"
 "renewWeekday" = "Haftanın bu gününde yenile"
 "renewCalendarDesc" = "Her N günde bir yerine bu günün gece yarısında yeniler. Bitiş tarihi gerekir. 0 = kapalı."
+"lastSubFetch" = "Abonelik son çekilme"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "İstemci bir bağlantıyı açarak Telegram hesabını bağlar. Bağlantı abonelik kimliğinden oluşur; abonelik bağlantısına sahip herkes bağlanmamış istemciyi sahiplenebilir."
 "panelOutbound" = "Panel Trafiği Gideni"
 "panelOutboundDesc" = "Panelin kendi istekleri için bir Xray giden bağlantısı veya dengeleyici etiketi: Xray sürümleri ve indirmeleri, geo dosyaları, Telegram (kendi proxy'si yoksa) ve Discord. Boşsa doğrudan bağlanır. Değişiklikten sonra paneli yeniden başlatın."
+"subTrackLastFetch" = "Abonelik çekimlerini kaydet"
+"subTrackLastFetchDesc" = "Bir uygulamanın aboneliği en son ne zaman çektiğini istemci bilgisinde gösterir."
 
 [pages.xray]
 "connIdle" = "Bağlantı boşta kalma süresi (saniye)"

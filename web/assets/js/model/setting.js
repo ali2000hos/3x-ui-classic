@@ -120,6 +120,7 @@ class AllSetting {
         this.publicIpv4Override = "";
         this.publicIpv6Override = "";
         this.subExcludeInbounds = "";
+        this.subTrackLastFetch = false;
         this.subCertFile = "";
         this.subKeyFile = "";
         this.subUpdates = 12;

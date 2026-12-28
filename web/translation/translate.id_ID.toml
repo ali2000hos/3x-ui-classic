@@ -390,6 +390,7 @@
 "renewDay" = "Perpanjang pada tanggal"
 "renewWeekday" = "Perpanjang pada hari"
 "renewCalendarDesc" = "Diperpanjang tengah malam pada tanggal ini, bukan tiap N hari. Perlu tanggal kedaluwarsa. 0 = nonaktif."
+"lastSubFetch" = "Langganan terakhir diambil"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"
@@ -662,6 +663,8 @@
 "tgBotInviteDesc" = "Klien menautkan akun Telegram dengan membuka tautan. Tautan dibuat dari ID langganan, jadi siapa pun yang punya tautan langganan dapat mengklaim klien yang belum tertaut."
 "panelOutbound" = "Outbound lalu lintas panel"
 "panelOutboundDesc" = "Tag outbound atau balancer Xray untuk permintaan panel sendiri: versi dan unduhan Xray, berkas geo, Telegram (tanpa proxy sendiri) dan Discord. Kosong berarti langsung. Mulai ulang panel setelah mengubah."
+"subTrackLastFetch" = "Catat pengambilan langganan"
+"subTrackLastFetchDesc" = "Tampilkan di info klien kapan aplikasi terakhir mengambil langganan."
 
 [pages.xray]
 "connIdle" = "Batas idle koneksi (detik)"
