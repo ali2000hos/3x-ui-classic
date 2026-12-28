@@ -64,13 +64,17 @@
                           <div>
                             <a-back-top :target="() => document.getElementById('content-layout')"
                               visibility-height="200"></a-back-top>
-                            <a-tag color="green">[[ total.clients ]]</a-tag>
+                            <a-tag color="green" class="stat-filter" role="button" tabindex="0"
+                              aria-label='{{ i18n "clients" }}' @click="showBucket('')" @keydown.enter="showBucket('')">[[
+                              total.clients ]]</a-tag>
                             <a-popover title='{{ i18n "disabled" }}' :overlay-class-name="themeSwitcher.currentTheme">
                               <template slot="content">
                                 <div v-for="clientEmail in total.deactive"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag v-if="total.deactive.length">[[
+                              <a-tag v-if="total.deactive.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "disabled" }}' @click="showBucket('deactive')"
+                                @keydown.enter="showBucket('deactive')">[[
                                 total.deactive.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depleted" }}' :overlay-class-name="themeSwitcher.currentTheme">
@@ -78,7 +82,9 @@
                                 <div v-for="clientEmail in total.depleted"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="red" v-if="total.depleted.length">[[
+                              <a-tag color="red" v-if="total.depleted.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "depleted" }}' @click="showBucket('depleted')"
+                                @keydown.enter="showBucket('depleted')">[[
                                 total.depleted.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depletingSoon" }}'
@@ -87,7 +93,9 @@
                                 <div v-for="clientEmail in total.expiring"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="orange" v-if="total.expiring.length">[[
+                              <a-tag color="orange" v-if="total.expiring.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "depletingSoon" }}' @click="showBucket('expiring')"
+                                @keydown.enter="showBucket('expiring')">[[
                                 total.expiring.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "online" }}' :overlay-class-name="themeSwitcher.currentTheme">
@@ -95,7 +103,9 @@
                                 <div v-for="clientEmail in onlineClients"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="blue" v-if="onlineClients.length">[[
+                              <a-tag color="blue" v-if="onlineClients.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "online" }}' @click="showBucket('online')"
+                                @keydown.enter="showBucket('online')">[[
                                 onlineClients.length ]]</a-tag>
                             </a-popover>
                           </div>
@@ -1481,6 +1491,21 @@
           });
         }
       },
+      // a click on a number of the summary card shows those clients; a second click shows all
+      showBucket(bucket) {
+        const off = !bucket || (this.enableFilter && this.filterBy === bucket);
+        this.enableFilter = !off;
+        this.searchKey = '';
+        this.filterBy = off ? '' : bucket;
+        this.refreshRows();
+      },
+      refreshRows() {
+        if (this.enableFilter) {
+          this.filterInbounds();
+        } else {
+          this.searchInbounds(this.searchKey);
+        }
+      },
       toggleFilter() {
         if (this.enableFilter) {
           this.searchKey = '';
@@ -2505,6 +2530,10 @@
   .inbounds-page .protocol-tags .ant-tag {
     margin: 0;
     line-height: 20px;
+  }
+
+  .inbounds-page .stat-filter {
+    cursor: pointer;
   }
 
   .inbounds-page .live-speed {
