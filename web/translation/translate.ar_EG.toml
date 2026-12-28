@@ -708,6 +708,10 @@
 "userLevelDesc" = "ستستخدم جميع الاتصالات المُرسلة عبر هذا الإدخال مستوى المستخدم هذا. القيمة الافتراضية هي 0"
 
 [pages.xray.dns]
+"hostValues" = "عناوين IP أو نطاق"
+"addHost" = "إضافة سجل hosts"
+"hostTaken" = "لهذا النطاق سجل بالفعل."
+"deleteHosts" = "حذف كل السجلات"
 "enable" = "فعل DNS"
 "enableDesc" = "فعل سيرفر DNS المدمج"
 "tag" = "تاج إدخال DNS"

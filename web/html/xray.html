@@ -149,6 +149,7 @@
 {{template "modals/dnsModal" .}}
 {{template "modals/dnsPresetsModal" .}}
 {{template "modals/fakednsModal" .}}
+{{template "modals/hostsModal" .}}
 {{template "modals/warpModal" .}}
 {{template "modals/nordModal" .}}
 <script data-cfasync="false">
@@ -264,6 +265,12 @@
         customRender: 'expectIPs'
       }
     },
+  ];
+
+  const hostsColumns = [
+    { title: '#', align: 'center', width: 80, scopedSlots: { customRender: 'action' } },
+    { title: '{{ i18n "pages.xray.outbound.domain"}}', dataIndex: 'domain', align: 'left' },
+    { title: '{{ i18n "pages.xray.dns.hostValues"}}', align: 'left', scopedSlots: { customRender: 'values' } },
   ];
 
   const fakednsColumns = [{
@@ -1354,6 +1361,32 @@
         newDnsServers.splice(index, 1);
         this.dnsServers = newDnsServers;
       },
+      // editHost adds a record when the domain is empty.
+      editHost(domain = '') {
+        const hosts = this.templateSettings.dns.hosts || {};
+        hostsModal.show(domain || '{{ i18n "pages.xray.dns.addHost" }}', domain, hosts[domain] || [], (name, values) => {
+          if (name !== domain && Object.prototype.hasOwnProperty.call(hosts, name)) {
+            return this.$message.error('{{ i18n "pages.xray.dns.hostTaken" }}');
+          }
+          const value = values.length > 1 ? values : values[0];
+          // rebuilt, so that a renamed record keeps its place
+          const entries = Object.entries(hosts).map(e => e[0] === domain ? [name, value] : e);
+          if (!domain) entries.push([name, value]);
+          this.setHosts(Object.fromEntries(entries));
+          hostsModal.visible = false;
+        });
+      },
+      deleteHost(domain) {
+        const hosts = { ...this.templateSettings.dns.hosts };
+        delete hosts[domain];
+        this.setHosts(hosts);
+      },
+      setHosts(hosts) {
+        const template = this.templateSettings;
+        if (Object.keys(hosts).length) template.dns.hosts = hosts;
+        else delete template.dns.hosts;
+        this.templateSettings = template;
+      },
       addFakedns() {
         fakednsModal.show({
           title: '{{ i18n "pages.xray.fakedns.add" }}',
@@ -2098,6 +2131,10 @@
           newTemplateSettings.dns.servers = newValue;
           this.templateSettings = newTemplateSettings;
         }
+      },
+      dnsHosts: function() {
+        const hosts = this.enableDNS ? this.templateSettings.dns.hosts || {} : {};
+        return Object.entries(hosts).map(([domain, value]) => ({ domain, values: [].concat(value) }));
       },
       fakeDns: {
         get: function() {

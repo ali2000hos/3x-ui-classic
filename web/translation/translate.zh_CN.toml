@@ -708,6 +708,10 @@
 "userLevelDesc" = "通过此入站的所有连接都将使用此用户级别。默认值为 0"
 
 [pages.xray.dns]
+"hostValues" = "IP 地址或域名"
+"addHost" = "添加 hosts 记录"
+"hostTaken" = "该域名已有记录。"
+"deleteHosts" = "删除全部记录"
 "enable" = "启用 DNS"
 "enableDesc" = "启用内置 DNS 服务器"
 "tag" = "DNS 入站标签"

@@ -708,6 +708,10 @@
 "userLevelDesc" = "Tất cả các kết nối được thực hiện thông qua inbound này sẽ sử dụng mức người dùng này. Giá trị mặc định là 0"
 
 [pages.xray.dns]
+"hostValues" = "Địa chỉ IP hoặc tên miền"
+"addHost" = "Thêm bản ghi hosts"
+"hostTaken" = "Tên miền này đã có bản ghi."
+"deleteHosts" = "Xoá tất cả bản ghi"
 "enable" = "Kích hoạt DNS"
 "enableDesc" = "Kích hoạt máy chủ DNS tích hợp"
 "tag" = "Thẻ gửi đến DNS"

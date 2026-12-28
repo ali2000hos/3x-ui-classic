@@ -708,6 +708,10 @@
 "userLevelDesc" = "このインバウンドを通じて確立されたすべての接続は、このユーザーレベルを使用します。デフォルトは 0 です"
 
 [pages.xray.dns]
+"hostValues" = "IP アドレスまたはドメイン"
+"addHost" = "hosts レコードを追加"
+"hostTaken" = "このドメインのレコードは既にあります。"
+"deleteHosts" = "すべてのレコードを削除"
 "enable" = "DNSを有効にする"
 "enableDesc" = "組み込みDNSサーバーを有効にする"
 "tag" = "DNSインバウンドタグ"

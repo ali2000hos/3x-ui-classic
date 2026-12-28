@@ -708,6 +708,10 @@
 "userLevelDesc" = "Todas as conexões feitas através deste inbound usarão este nível de usuário. O padrão é 0"
 
 [pages.xray.dns]
+"hostValues" = "Endereços IP ou domínio"
+"addHost" = "Adicionar registro hosts"
+"hostTaken" = "Este domínio já tem um registro."
+"deleteHosts" = "Excluir todos os registros"
 "enable" = "Ativar DNS"
 "enableDesc" = "Ativar o servidor DNS integrado"
 "tag" = "Tag de Entrada DNS"

@@ -708,6 +708,10 @@
 "userLevelDesc" = "All connections made through this inbound will use this user level. Default is 0"
 
 [pages.xray.dns]
+"hostValues" = "IP addresses or domain"
+"addHost" = "Add host record"
+"hostTaken" = "This domain already has a record."
+"deleteHosts" = "Delete all records"
 "enable" = "Enable DNS"
 "enableDesc" = "Enable built-in DNS server"
 "tag" = "DNS Inbound Tag"

@@ -708,6 +708,10 @@
 "userLevelDesc" = "Bu giriş yoluyla yapılan tüm bağlantılar bu kullanıcı seviyesini kullanacaktır. Varsayılan değer 0'dır"
 
 [pages.xray.dns]
+"hostValues" = "IP adresleri veya alan adı"
+"addHost" = "hosts kaydı ekle"
+"hostTaken" = "Bu alan adının zaten bir kaydı var."
+"deleteHosts" = "Tüm kayıtları sil"
 "enable" = "DNS'yi Etkinleştir"
 "enableDesc" = "Dahili DNS sunucusunu etkinleştir"
 "tag" = "DNS Gelen Etiketi"
