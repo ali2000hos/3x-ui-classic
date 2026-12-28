@@ -65,6 +65,8 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getClientTrafficsById/:id", a.getClientTrafficsById)
 	g.GET("/getClientTrafficsByTgId/:tgId", a.getClientTrafficsByTgID)
 	g.GET("/getClientTrafficsBySubId/:subId", a.getClientTrafficsBySubID)
+	g.GET("/subLinks/:subId", a.getSubLinks)
+	g.GET("/links/:email", a.getClientLinks)
 
 	g.POST("/add", a.addInbound)
 	g.POST("/del/:id", a.delInbound)
