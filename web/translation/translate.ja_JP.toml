@@ -89,6 +89,7 @@
 "noExpiry" = "期限なし"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "テーマ"
 "dark" = "ダーク"

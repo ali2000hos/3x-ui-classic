@@ -1,0 +1,56 @@
+:root:not([data-theme="ultra-dark"]) {
+    --dark-color-background:#0d141c;
+    --dark-color-surface-100:#15202b;
+    --dark-color-surface-200:#1b2a38;
+    --dark-color-surface-300:#283b4b;
+    --dark-color-surface-400:#304558;
+    --dark-color-surface-500:#314658;
+    --dark-color-surface-600:#41586c;
+    --dark-color-surface-700:#111c26;
+    --dark-color-surface-700-rgb:17,28,38;
+    --dark-color-text-primary:#e3edf5;
+    --dark-color-stroke:#33495b;
+    --dark-color-table-hover:#203343;
+}
+body { --panel-focus:#006e62; }
+body.dark { --panel-focus:#5ce2c4; color-scheme:dark; }
+body :focus-visible { outline:3px solid var(--panel-focus)!important; outline-offset:2px; }
+.skip-content { position:fixed; top:8px; left:12px; z-index:2000; transform:translateY(-180%); padding:10px 18px; border-radius:8px; background:#fff; color:#005a50; }
+.skip-content:focus { transform:none; }
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+}
+#app.login-app .under { background:radial-gradient(ellipse at 74% 14%,#d1f6ee,transparent 58%),#edf4f7; }
+#app.login-app.dark .under { background:radial-gradient(ellipse at 74% 14%,#123b40,transparent 55%),var(--dark-color-background); }
+#app.login-app #login { position:relative; padding:36px 32px 28px; border-radius:20px; box-shadow:0 12px 50px #002c4214; width:min(400px,92vw); max-width:none; }
+#app.login-app #login .setting-section { position:absolute!important; top:24px!important; right:28px!important; z-index:2; display:flex; gap:8px; }
+#app.login-app .login-brand { color:#008771; font-weight:700; font-size:15px; letter-spacing:.03em; }
+#app.login-app.dark .login-brand { color:#69dfc8; }
+#app.login-app #login h1 { font-size:26px; font-weight:650; line-height:1.35; height:auto; margin:24px 0 20px; text-align:start; }
+#app.login-app #login .ant-input, #app.login-app #login .ant-btn-primary-login { border-radius:10px; height:46px; }
+#app.login-app #login .ant-form-item { margin-bottom:8px; }
+#app.login-app #login .ant-form .ant-space-vertical { width:100%; }
+#app.login-app #login .ant-btn-primary-login { margin-top:8px; background:#007462; border-color:#007462; }
+#app.login-app #login .ant-btn-primary-login:hover { background:#005e51; }
+.client-column-option { display:flex; align-items:center; gap:6px; min-height:36px; }
+.client-column-option input { margin-inline-start:auto; width:74px; padding:3px 6px; border:1px solid #8195a3; border-radius:5px; background:transparent; color:inherit; }
+.directory-filters { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.directory-filters > .ant-input-affix-wrapper { width:min(250px,100%); }
+.directory-filters > .ant-select { min-width:145px; }
+@media(max-width:768px) {
+    .inbounds-page :is(.inbound-cards,.client-cards) .ant-table-body table { table-layout:auto; border-spacing:0 10px; width:100%; }
+    .inbounds-page :is(.inbound-cards,.client-cards) tr.ant-table-row { background:white; box-shadow:0 1px 5px #0f39511c; border-radius:12px; }
+    .inbounds-page.dark :is(.inbound-cards,.client-cards) tr.ant-table-row { background:var(--dark-color-surface-200); }
+    .inbounds-page :is(.inbound-cards,.client-cards) tr.ant-table-row > td { padding:14px 5px!important; overflow-wrap:anywhere; border-block:1px solid #8195a338; }
+    .inbounds-page :is(.inbound-cards,.client-cards) tr.ant-table-row > td:first-child { border-inline-start:1px solid #8195a338; border-radius:12px 0 0 12px; }
+    .inbounds-page :is(.inbound-cards,.client-cards) tr.ant-table-row > td:last-child { border-inline-end:1px solid #8195a338; border-radius:0 12px 12px 0; }
+    .inbounds-page .card-line { display:block; line-height:1.6; white-space:normal; }
+    .inbounds-page .client-email { overflow-wrap:anywhere; white-space:normal; }
+    .inbounds-page .ant-table-expanded-row > td { padding:8px 3px!important; }
+    .log-modal-wrap .ant-modal-content { min-height:100dvh; }
+    .log-modal-wrap .ant-form { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+    .log-modal-wrap .log-container { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; font-size:13px!important; }
+}
+#app.login-app #login input::placeholder { opacity:1; color:#576875; }
+#app.login-app.dark #login input::placeholder { color:#b0c4d2; }
+#app.login-app #login .login-brand { text-align:left; direction:ltr; }

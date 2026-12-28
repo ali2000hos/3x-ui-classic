@@ -89,6 +89,7 @@
 "noExpiry" = "Bez obmedzenia platnosti"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Vzhľad"
 "dark" = "Tmavá"

@@ -89,6 +89,7 @@
 "noExpiry" = "بدون انتهاء"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "الثيم"
 "dark" = "داكن"

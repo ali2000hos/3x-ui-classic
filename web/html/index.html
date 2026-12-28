@@ -430,7 +430,7 @@
     :class="themeSwitcher.currentTheme" width="800px" footer="">
     <template slot="title">
       {{ i18n "pages.index.logs" }}
-      <a-icon :spin="logModal.loading" type="sync" class="va-middle ml-10" :disabled="logModal.loading"
+      <a-icon :spin="logModal.loading" type="sync" role="button" tabindex="0" @keydown.enter="$event.currentTarget.click()" aria-label='{{ i18n "pages.inbounds.refresh" }}' class="va-middle ml-10" :disabled="logModal.loading"
         @click="openLogs()">
       </a-icon>
     </template>
@@ -467,13 +467,13 @@
           @click="FileManager.downloadTextFile(logModal.logs?.join('\n'), 'x-ui.log')"></a-button>
       </a-form-item>
     </a-form>
-    <div class="ant-input log-container" v-html="logModal.formattedLogs"></div>
+    <div class="ant-input log-container" role="log" tabindex="0" aria-live="off" aria-label='{{ i18n "pages.index.logs" }}' v-html="logModal.formattedLogs"></div>
   </a-modal>
   <a-modal id="xraylog-modal" wrap-class-name="log-modal-wrap" v-model="xraylogModal.visible" :closable="true"
     @cancel="() => xraylogModal.visible = false" :class="themeSwitcher.currentTheme" width="80vw" footer="">
     <template slot="title">
       {{ i18n "pages.index.logs" }}
-      <a-icon :spin="xraylogModal.loading" type="sync" class="va-middle ml-10" :disabled="xraylogModal.loading"
+      <a-icon :spin="xraylogModal.loading" type="sync" role="button" tabindex="0" @keydown.enter="$event.currentTarget.click()" aria-label='{{ i18n "pages.inbounds.refresh" }}' class="va-middle ml-10" :disabled="xraylogModal.loading"
         @click="openXrayLogs()">
       </a-icon>
     </template>
@@ -506,7 +506,7 @@
         <a-button type="primary" icon="download" @click="downloadXrayLogs"></a-button>
       </a-form-item>
     </a-form>
-    <div class="ant-input log-container" v-html="xraylogModal.formattedLogs"></div>
+    <div class="ant-input log-container" role="log" tabindex="0" aria-live="off" aria-label='{{ i18n "pages.index.logs" }}' v-html="xraylogModal.formattedLogs"></div>
   </a-modal>
   <a-modal id="backup-modal" v-model="backupModal.visible" title='{{ i18n "pages.index.backupTitle" }}' :closable="true"
     footer="" :class="themeSwitcher.currentTheme">

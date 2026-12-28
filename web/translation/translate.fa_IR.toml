@@ -89,6 +89,7 @@
 "noExpiry" = "بدون انقضا"
 
 [menu]
+"skipContent" = "رفتن به محتوای اصلی"
 "apiDocs" = "API"
 "theme" = "تم"
 "dark" = "تیره"

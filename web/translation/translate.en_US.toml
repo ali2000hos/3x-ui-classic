@@ -89,6 +89,7 @@
 "noExpiry" = "No expiry"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Theme"
 "dark" = "Dark"

@@ -89,6 +89,7 @@
 "noExpiry" = "Süresiz"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Koyu"

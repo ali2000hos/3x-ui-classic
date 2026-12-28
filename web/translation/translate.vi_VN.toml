@@ -89,6 +89,7 @@
 "noExpiry" = "Không hết hạn"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Chủ đề"
 "dark" = "Tối"

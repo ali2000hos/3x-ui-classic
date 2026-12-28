@@ -89,6 +89,7 @@
 "noExpiry" = "無到期"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "主題"
 "dark" = "深色"

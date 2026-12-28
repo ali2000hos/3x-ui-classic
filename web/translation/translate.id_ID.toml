@@ -89,6 +89,7 @@
 "noExpiry" = "Tanpa kedaluwarsa"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Gelap"

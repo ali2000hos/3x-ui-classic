@@ -89,6 +89,7 @@
 "noExpiry" = "Бессрочно"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Тема"
 "dark" = "Темная"

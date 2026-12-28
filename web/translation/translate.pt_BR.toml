@@ -89,6 +89,7 @@
 "noExpiry" = "Sem validade"
 
 [menu]
+"skipContent" = "Skip to main content"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Escuro"
