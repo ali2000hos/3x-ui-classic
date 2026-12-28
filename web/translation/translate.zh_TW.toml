@@ -551,6 +551,9 @@
 "smtpTo" = "收件人"
 "smtpToDesc" = "以逗號分隔的收件人電子郵件地址"
 "notifyEvents" = "事件警報"
+"eventGroupSystem" = "系統"
+"eventGroupSecurity" = "安全性"
+"eventGroupReport" = "報告"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"

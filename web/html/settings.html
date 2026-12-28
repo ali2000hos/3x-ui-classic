@@ -112,6 +112,7 @@
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
 {{template "component/aSettingListItem" .}}
+{{template "component/aNotifyEvents" .}}
 {{template "modals/twoFactorModal" .}}
 <script data-cfasync="false">
   const app = new Vue({
@@ -282,12 +283,6 @@
       }
     },
     methods: {
-      eventList(key) {
-        return (this.allSetting[key] || '').split(',').filter(Boolean);
-      },
-      setEventList(key, list) {
-        this.allSetting[key] = list.join(',');
-      },
       // the model's constructor holds the shipped defaults (service/setting.go)
       isDefault(key) {
         return this.allSetting[key] === this.shippedSetting[key];

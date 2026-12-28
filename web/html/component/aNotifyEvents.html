@@ -1,0 +1,62 @@
+{{define "component/notifyEventsTemplate"}}
+<template>
+    <a-row :gutter="[12, 12]">
+        <a-col :xs="24" :md="12" v-for="group in groups" :key="group.title">
+            <a-card size="small" :title="group.title">
+                <div v-for="event in group.events" :key="event.key"
+                    :style="{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }">
+                    <span>[[ event.label ]]</span>
+                    <a-switch size="small" :checked="selected.includes(event.key)"
+                        @change="on => toggle(event.key, on)"></a-switch>
+                </div>
+            </a-card>
+        </a-col>
+    </a-row>
+</template>
+{{end}}
+
+{{define "component/aNotifyEvents"}}
+<script type="text/x-template" id="notify-events-template">
+    {{ template "component/notifyEventsTemplate" . }}
+</script>
+<script>
+  // value is the comma separated list of events a channel wants
+  Vue.component('a-notify-events', {
+    delimiters: ['[[', ']]'],
+    props: { value: { type: String, default: '' } },
+    template: '#notify-events-template',
+    data() {
+      return {
+        groups: [
+          {
+            title: '{{ i18n "pages.settings.eventGroupSystem" }}',
+            events: [
+              { key: 'cpu', label: '{{ i18n "pages.settings.tgNotifyCpu" }}' },
+              { key: 'memory', label: '{{ i18n "pages.settings.tgNotifyMemory" }}' },
+            ],
+          },
+          {
+            title: '{{ i18n "pages.settings.eventGroupSecurity" }}',
+            events: [{ key: 'login', label: '{{ i18n "pages.settings.tgNotifyLogin" }}' }],
+          },
+          {
+            title: '{{ i18n "pages.settings.eventGroupReport" }}',
+            events: [{ key: 'report', label: '{{ i18n "pages.settings.telegramNotifyTime" }}' }],
+          },
+        ],
+      };
+    },
+    computed: {
+      selected() {
+        return this.value.split(',').filter(Boolean);
+      },
+    },
+    methods: {
+      toggle(key, on) {
+        const rest = this.selected.filter(k => k !== key);
+        this.$emit('input', (on ? rest.concat(key) : rest).join(','));
+      },
+    },
+  });
+</script>
+{{end}}

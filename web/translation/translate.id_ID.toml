@@ -551,6 +551,9 @@
 "smtpTo" = "Penerima"
 "smtpToDesc" = "Alamat email penerima dipisahkan dengan koma"
 "notifyEvents" = "Peringatan peristiwa"
+"eventGroupSystem" = "Sistem"
+"eventGroupSecurity" = "Keamanan"
+"eventGroupReport" = "Laporan"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

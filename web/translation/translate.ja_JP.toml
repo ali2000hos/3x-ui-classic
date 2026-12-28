@@ -551,6 +551,9 @@
 "smtpTo" = "受信者"
 "smtpToDesc" = "受信者のメールアドレス（カンマ区切り）"
 "notifyEvents" = "イベントアラート"
+"eventGroupSystem" = "システム"
+"eventGroupSecurity" = "セキュリティ"
+"eventGroupReport" = "レポート"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"

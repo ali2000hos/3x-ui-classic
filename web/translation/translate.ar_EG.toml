@@ -551,6 +551,9 @@
 "smtpTo" = "المستلمون"
 "smtpToDesc" = "عناوين البريد الإلكتروني للمستلمين مفصولة بفواصل"
 "notifyEvents" = "تنبيهات الأحداث"
+"eventGroupSystem" = "النظام"
+"eventGroupSecurity" = "الأمان"
+"eventGroupReport" = "التقارير"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

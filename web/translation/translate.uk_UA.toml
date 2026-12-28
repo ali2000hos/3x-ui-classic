@@ -551,6 +551,9 @@
 "smtpTo" = "Отримувачі"
 "smtpToDesc" = "Адреси електронної пошти отримувачів, розділені комами"
 "notifyEvents" = "Сповіщення про події"
+"eventGroupSystem" = "Система"
+"eventGroupSecurity" = "Безпека"
+"eventGroupReport" = "Звіти"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."

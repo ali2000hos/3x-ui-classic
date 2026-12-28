@@ -51,17 +51,10 @@
                 <a-input type="text" v-model="allSetting.smtpTo"></a-input>
             </template>
         </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.notifyEvents" }}</template>
-            <template #control>
-                <a-checkbox-group :value="eventList('smtpEvents')" @change="v => setEventList('smtpEvents', v)">
-                    <a-checkbox value="login">{{ i18n "pages.settings.tgNotifyLogin" }}</a-checkbox>
-                    <a-checkbox value="cpu">{{ i18n "pages.settings.tgNotifyCpu" }}</a-checkbox>
-                    <a-checkbox value="memory">{{ i18n "pages.settings.tgNotifyMemory" }}</a-checkbox>
-                    <a-checkbox value="report">{{ i18n "pages.settings.telegramNotifyTime" }}</a-checkbox>
-                </a-checkbox-group>
-            </template>
-        </a-setting-list-item>
+        <div :style="{ padding: '12px' }">
+            <p>{{ i18n "pages.settings.notifyEvents" }}</p>
+            <a-notify-events v-model="allSetting.smtpEvents"></a-notify-events>
+        </div>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

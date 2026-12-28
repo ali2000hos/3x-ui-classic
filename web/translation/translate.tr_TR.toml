@@ -551,6 +551,9 @@
 "smtpTo" = "Alıcılar"
 "smtpToDesc" = "Virgülle ayrılmış alıcı e-posta adresleri"
 "notifyEvents" = "Olay uyarıları"
+"eventGroupSystem" = "Sistem"
+"eventGroupSecurity" = "Güvenlik"
+"eventGroupReport" = "Raporlar"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

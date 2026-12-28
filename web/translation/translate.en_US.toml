@@ -551,6 +551,9 @@
 "smtpTo" = "Recipients"
 "smtpToDesc" = "Comma-separated recipient email addresses"
 "notifyEvents" = "Event alerts"
+"eventGroupSystem" = "System"
+"eventGroupSecurity" = "Security"
+"eventGroupReport" = "Reports"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
