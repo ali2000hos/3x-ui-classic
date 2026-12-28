@@ -192,7 +192,7 @@ func (j *LdapSyncJob) buildClient(ib *model.Inbound, email string, defGB, defExp
 		Email:   email,
 		Enable:  true,
 		LimitIP: defLimitIP,
-		TotalGB: int64(defGB),
+		TotalGB: int64(defGB) << 30, // stored in bytes
 	}
 	if defExpiryDays > 0 {
 		c.ExpiryTime = time.Now().Add(time.Duration(defExpiryDays) * 24 * time.Hour).UnixMilli()
@@ -206,34 +206,22 @@ func (j *LdapSyncJob) buildClient(ib *model.Inbound, email string, defGB, defExp
 	return c
 }
 
-// batchSetEnable enables/disables clients in batch through a single call
+// batchSetEnable enables/disables the listed clients and restarts the core once
 func (j *LdapSyncJob) batchSetEnable(ib *model.Inbound, emails []string, enable bool) {
-	if len(emails) == 0 {
-		return
-	}
-
-	// Prepare JSON for mass update
-	clients := make([]model.Client, 0, len(emails))
+	changed := 0
 	for _, email := range emails {
-		clients = append(clients, model.Client{
-			Email:  email,
-			Enable: enable,
-		})
+		// adding them again (as before) is refused as a duplicate, so switch each one
+		ok, _, err := j.inboundService.SetClientEnableByEmail(email, enable)
+		if err != nil {
+			logger.Warningf("LDAP: set enable=%v for %s in %s: %v", enable, email, ib.Tag, err)
+		} else if ok {
+			changed++
+		}
 	}
-
-	payload := &model.Inbound{
-		Id:       ib.Id,
-		Settings: j.clientsToJSON(clients),
+	if changed > 0 {
+		logger.Infof("Batch set enable=%v for %d clients in inbound %s", enable, changed, ib.Tag)
+		j.xrayService.SetToNeedRestart()
 	}
-
-	// Use a single AddInboundClient call to update enable
-	if _, err := j.inboundService.AddInboundClient(payload); err != nil {
-		logger.Warningf("Batch set enable failed for inbound %s: %v", ib.Tag, err)
-		return
-	}
-
-	logger.Infof("Batch set enable=%v for %d clients in inbound %s", enable, len(emails), ib.Tag)
-	j.xrayService.SetToNeedRestart()
 }
 
 // deleteClientsNotInLDAP deletes clients not in LDAP using batches and a single restart
