@@ -432,7 +432,7 @@
               <a-tag color="green">[[ account.user ]]</a-tag>
             </td>
             <td>
-              <a-tag color="green">[[ account.pass ]]</a-tag>
+              <a-input-password size="small" :value="account.pass" readonly></a-input-password>
             </td>
           </tr>
         </template>
@@ -449,7 +449,7 @@
             <a-tag color="green">[[ account.user ]]</a-tag>
           </td>
           <td>
-            <a-tag color="green">[[ account.pass ]]</a-tag>
+            <a-input-password size="small" :value="account.pass" readonly></a-input-password>
           </td>
         </tr>
       </table>
