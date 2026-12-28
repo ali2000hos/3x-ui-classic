@@ -1,3 +1,60 @@
+// The rule lists of subJsonRules: one rule per outbound and field, block rules first.
+const SubJsonRules = {
+    parse(text) {
+        const rules = text ? JSON.parse(text) : [];
+        return Array.isArray(rules) ? rules : [];
+    },
+    get(text, tag, field) {
+        return this.parse(text).find(r => r.outboundTag === tag && r[field])?.[field] ?? [];
+    },
+    set(text, tag, field, values) {
+        let rules = this.parse(text);
+        const rule = rules.find(r => r.outboundTag === tag && r[field]);
+        if (values.length === 0) {
+            rules = rules.filter(r => r !== rule);
+        } else if (rule) {
+            rule[field] = [...values];
+        } else {
+            const added = { type: "field", outboundTag: tag, [field]: [...values] };
+            tag === "block" ? rules.unshift(added) : rules.push(added);
+        }
+        return rules.length || tag !== "block" ? JSON.stringify(rules) : "";
+    },
+    hasTag(text, tag) {
+        return this.parse(text).some(r => r.outboundTag === tag);
+    },
+    // switching "direct" keeps the block rules
+    toggleDirect(text, on, defaults) {
+        const others = this.parse(text).filter(r => r.outboundTag !== "direct");
+        const rules = on ? others.concat(defaults) : others;
+        return rules.length ? JSON.stringify(rules) : "";
+    },
+};
+
+// The one balancer of subJsonBalancer, edited field by field. No strategy is off.
+const SubJsonBalancer = {
+    parse(text) {
+        return text ? JSON.parse(text) : {};
+    },
+    set(text, key, value) {
+        const balancer = { ...this.parse(text), [key]: value };
+        return balancer.strategy ? JSON.stringify(balancer) : "";
+    },
+    // "remark=weight" tags to the weights map and back
+    weights(text) {
+        return Object.entries(this.parse(text).weights || {}).map(([k, v]) => `${k}=${v}`);
+    },
+    setWeights(text, tags) {
+        const weights = {};
+        tags.forEach(tag => {
+            const at = tag.lastIndexOf("=");
+            const value = Number(tag.slice(at + 1));
+            if (at > 0 && value > 0) weights[tag.slice(0, at).trim()] = value;
+        });
+        return this.set(text, "weights", weights);
+    },
+};
+
 class AllSetting {
 
     constructor(data) {
@@ -66,6 +123,10 @@ class AllSetting {
         this.subJsonNoises = "";
         this.subJsonMux = "";
         this.subJsonRules = "";
+        this.subJsonBalancer = "";
+        this.subJsonDns = "";
+        this.subJsonFinalMask = "";
+        this.subClashRules = "";
 
         this.timeLocation = "Local";
 

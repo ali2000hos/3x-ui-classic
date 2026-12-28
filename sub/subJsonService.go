@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -25,6 +26,8 @@ type SubJsonService struct {
 	defaultOutbounds []json_util.RawMessage
 	fragmentOrNoises bool
 	mux              string
+	finalMask        map[string]any // added to every proxy, nil is off
+	balancer         *jsonBalancer  // nil is off
 
 	inboundService service.InboundService
 	SubService     *SubService
@@ -86,6 +89,23 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 	}
 }
 
+// setOptions applies the opt-in JSON features; empty or invalid values change nothing.
+func (s *SubJsonService) setOptions(options SubOptions) {
+	s.finalMask = jsonObject(options.JsonFinalMask)
+	s.balancer = parseJsonBalancer(options.JsonBalancer)
+	if dns := jsonObject(options.JsonDns); dns != nil {
+		s.configJson["dns"] = dns
+	}
+}
+
+func jsonObject(text string) map[string]any {
+	var object map[string]any
+	if json.Unmarshal([]byte(text), &object) != nil || len(object) == 0 {
+		return nil
+	}
+	return object
+}
+
 // GetJson generates a JSON subscription configuration for the given subscription ID and host.
 func (s *SubJsonService) GetJson(subId string, host string) (string, string, error) {
 	inbounds, err := s.SubService.getInboundsBySubId(subId)
@@ -97,6 +117,7 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 	var traffic xray.ClientTraffic
 	var clientTraffics []xray.ClientTraffic
 	var configArray []json_util.RawMessage
+	var members []balancerMember
 
 	// Prepare Inbounds
 	for _, inbound := range inbounds {
@@ -121,6 +142,9 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 				clientTraffics = append(clientTraffics, s.SubService.getClientTraffics(inbound.ClientStats, client.Email))
 				newConfigs := s.getConfig(inbound, client, host)
 				configArray = append(configArray, newConfigs...)
+				for _, config := range newConfigs {
+					members = append(members, balancerMember{inbound.Remark, config})
+				}
 			}
 		}
 	}
@@ -150,6 +174,10 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 				traffic.ExpiryTime = 0
 			}
 		}
+	}
+
+	if config := s.balancerConfig(members); config != nil {
+		configArray = append([]json_util.RawMessage{config}, configArray...)
 	}
 
 	if remark := s.SubService.infoRemark(subId); remark != "" {
@@ -206,7 +234,11 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 		extPrxy := ep.(map[string]any)
 		inbound.Listen = extPrxy["dest"].(string)
 		inbound.Port = int(extPrxy["port"].(float64))
-		newStream := stream
+		newStream := maps.Clone(stream) // one entry's changes must not reach the next
+		if tag, _ := extPrxy["dialerProxy"].(string); tag != "" {
+			// an outbound of the client app's own config; it wins over fragment's
+			newStream["sockopt"] = map[string]any{"dialerProxy": tag}
+		}
 		switch extPrxy["forceTls"].(string) {
 		case "tls":
 			if newStream["security"] != "tls" {
@@ -244,6 +276,11 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 		newConfigJson["outbounds"] = newOutbounds
 		newConfigJson["remarks"] = s.SubService.genRemark(inbound, client.Email, extPrxy["remark"].(string))
 
+		// shown under the server's name by Happ and ignored by Xray
+		if description, _ := extPrxy["serverDescription"].(string); description != "" {
+			newConfigJson["meta"] = map[string]any{"serverDescription": description}
+		}
+
 		newConfig, _ := json.MarshalIndent(newConfigJson, "", "  ")
 		newJsonArray = append(newJsonArray, newConfig)
 	}
@@ -262,6 +299,10 @@ func (s *SubJsonService) streamData(stream string) map[string]any {
 		streamSettings["realitySettings"] = s.realityData(streamSettings["realitySettings"].(map[string]any))
 	}
 	delete(streamSettings, "sockopt")
+
+	if s.finalMask != nil {
+		streamSettings["finalmask"] = mergeFinalMask(streamSettings["finalmask"], s.finalMask)
+	}
 
 	if s.fragmentOrNoises {
 		streamSettings["sockopt"] = json_util.RawMessage(`{"dialerProxy": "direct_out", "tcpKeepAliveIdle": 100}`)
@@ -466,6 +507,9 @@ func (s *SubJsonService) genHy(inbound *model.Inbound, newStream map[string]any,
 	newStream["hysteriaSettings"] = outHyStream
 
 	if finalmask, ok := hyStream["finalmask"].(map[string]any); ok {
+		if s.finalMask != nil { // keep the subscription's masks too
+			finalmask = mergeFinalMask(finalmask, s.finalMask)
+		}
 		newStream["finalmask"] = finalmask
 	}
 
@@ -504,6 +548,30 @@ func clientShape(outbound json_util.RawMessage) json_util.RawMessage {
 		return outbound
 	}
 	return result
+}
+
+// mergeFinalMask adds the subscription's masks after the inbound's own, which
+// keeps them on the outside of the wire format. The inbound's quicParams win.
+func mergeFinalMask(base any, extra map[string]any) map[string]any {
+	merged := map[string]any{}
+	own, _ := base.(map[string]any)
+	maps.Copy(merged, own)
+	for key, value := range extra {
+		switch key {
+		case "tcp", "udp":
+			masks, _ := merged[key].([]any)
+			if more, _ := value.([]any); len(more) > 0 {
+				merged[key] = append(slices.Clone(masks), more...)
+			}
+		case "quicParams":
+			if _, exists := merged[key]; !exists {
+				merged[key] = value
+			}
+		default:
+			merged[key] = value
+		}
+	}
+	return merged
 }
 
 type Outbound struct {

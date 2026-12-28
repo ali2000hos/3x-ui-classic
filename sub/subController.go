@@ -47,6 +47,10 @@ type SubOptions struct {
 	IncyHeaders     string // "Name: value" lines sent to Incy
 	ThemeDir        string // folder of the admin's own info page template
 	ThemeFuncs      template.FuncMap
+	ClashRules      string // custom rules or YAML merged into Clash profiles
+	JsonFinalMask   string // finalmask JSON added to every JSON proxy
+	JsonDns         string // Xray dns object replacing the JSON default
+	JsonBalancer    string // {"strategy","remarks","weights"}: an extra load balancing profile
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -99,6 +103,8 @@ func NewSUBController(
 		subJsonService:  NewSubJsonService(jsonFragment, jsonNoise, jsonMux, jsonRules, sub),
 		subClashService: NewSubClashService(sub),
 	}
+	a.subClashService.rules = options.ClashRules
+	a.subJsonService.setOptions(options)
 	a.initRouter(g)
 	return a
 }

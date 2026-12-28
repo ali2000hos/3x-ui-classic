@@ -193,6 +193,10 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
 	options.InfoNode, _ = s.settingService.GetSubInfoNode()
 	options.ClashLegacyPath, _ = s.settingService.GetSubClashLegacyPath()
+	options.ClashRules, _ = s.settingService.GetSubClashRules()
+	options.JsonFinalMask, _ = s.settingService.GetSubJsonFinalMask()
+	options.JsonDns, _ = s.settingService.GetSubJsonDns()
+	options.JsonBalancer, _ = s.settingService.GetSubJsonBalancer()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {
 		rules, _ := s.settingService.GetSubIncyRoutingRules()

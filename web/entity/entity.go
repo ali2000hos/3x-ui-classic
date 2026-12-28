@@ -3,6 +3,7 @@ package entity
 
 import (
 	"crypto/tls"
+	"encoding/json"
 	"math"
 	"net"
 	"path/filepath"
@@ -96,6 +97,10 @@ type AllSetting struct {
 	SubJsonNoises               string `json:"subJsonNoises" form:"subJsonNoises"`                             // JSON subscription noise configuration
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
 	SubJsonRules                string `json:"subJsonRules" form:"subJsonRules"`
+	SubClashRules               string `json:"subClashRules" form:"subClashRules"`       // Custom Clash/Mihomo rules or YAML, empty keeps MATCH only
+	SubJsonFinalMask            string `json:"subJsonFinalMask" form:"subJsonFinalMask"` // finalmask added to every JSON subscription proxy, empty is off
+	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`             // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
+	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"`   // load balancing profile of the JSON subscription, empty is off
 
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
@@ -210,6 +215,13 @@ func (s *AllSetting) CheckValid() error {
 		}
 		if strings.ContainsAny(s.SubClashLegacyPath, ":*") || PathsOverlap(s.SubClashLegacyPath, "/assets/", s.SubPath, s.SubJsonPath, s.SubClashPath) {
 			return common.NewError("legacy Clash path is invalid or overlaps another subscription path:", s.SubClashLegacyPath)
+		}
+	}
+
+	for name, value := range map[string]string{"subJsonFinalMask": s.SubJsonFinalMask, "subJsonDns": s.SubJsonDns, "subJsonBalancer": s.SubJsonBalancer} {
+		var object map[string]any
+		if value != "" && json.Unmarshal([]byte(value), &object) != nil {
+			return common.NewError(name, "must be a JSON object")
 		}
 	}
 

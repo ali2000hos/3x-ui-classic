@@ -2,6 +2,8 @@ package sub
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/goccy/go-json"
@@ -16,12 +18,7 @@ import (
 type SubClashService struct {
 	inboundService service.InboundService
 	SubService     *SubService
-}
-
-type ClashConfig struct {
-	Proxies     []map[string]any `yaml:"proxies"`
-	ProxyGroups []map[string]any `yaml:"proxy-groups"`
-	Rules       []string         `yaml:"rules"`
+	rules          string // the admin's rules or YAML, empty is off
 }
 
 func NewSubClashService(subService *SubService) *SubClashService {
@@ -120,17 +117,20 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		proxyNames[0], proxyNames[1] = proxyNames[1], proxyNames[0]
 	}
 
-	config := ClashConfig{
-		Proxies: proxies,
-		ProxyGroups: []map[string]any{{
+	config := map[string]any{
+		"proxies": proxies,
+		"proxy-groups": []map[string]any{{
 			"name":    "PROXY",
 			"type":    "select",
 			"proxies": proxyNames,
 		}},
-		Rules: []string{"MATCH,PROXY"},
+		"rules": []any{"MATCH,PROXY"},
+	}
+	if !legacy { // old apps cannot read Mihomo's rule types and groups
+		mergeClashRules(config, s.rules)
 	}
 
-	quoteNumberLike(config.Proxies)
+	quoteNumberLike(config)
 	finalYAML, err := yaml.Marshal(config)
 	if err != nil {
 		return "", "", err
@@ -202,10 +202,6 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	if network == "xhttp" && inbound.Protocol != model.VLESS { // mihomo has XHTTP for VLESS only
 		return nil
 	}
-	if !s.applyTransport(proxy, network, stream) {
-		return nil
-	}
-
 	switch inbound.Protocol {
 	case model.VMESS:
 		proxy["type"] = "vmess"
@@ -246,6 +242,19 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 			}
 		}
 	default:
+		return nil
+	}
+
+	// Shadowsocks over xray's HTTP header is what mihomo calls the obfs plugin. It
+	// only ever asks for "/", so the header must accept that path.
+	transport := stream
+	if inbound.Protocol == model.Shadowsocks && (network == "" || network == "tcp") {
+		if plugin, ok := obfsPlugin(stream); ok {
+			proxy["plugin"], proxy["plugin-opts"] = "obfs", plugin
+			transport = map[string]any{}
+		}
+	}
+	if !s.applyTransport(proxy, network, transport) {
 		return nil
 	}
 
@@ -383,9 +392,9 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 			proxy["grpc-opts"] = grpcOpts
 		}
 		return true
-	case "httpupgrade", "xhttp":
-		settings, _ := stream[network+"Settings"].(map[string]any)
-		opts := map[string]any{}
+	case "httpupgrade": // mihomo runs it as a websocket variant
+		settings, _ := stream["httpupgradeSettings"].(map[string]any)
+		opts := map[string]any{"v2ray-http-upgrade": true}
 		if path, _ := settings["path"].(string); path != "" {
 			opts["path"] = path
 		}
@@ -393,25 +402,138 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 		if host == "" {
 			host = searchHost(settings["headers"])
 		}
-		if network == "httpupgrade" { // mihomo runs it as a websocket variant
-			opts["v2ray-http-upgrade"] = true
-			if host != "" {
-				opts["headers"] = map[string]any{"Host": host}
-			}
-			proxy["network"], proxy["ws-opts"] = "ws", opts
-			return true
-		}
 		if host != "" {
-			opts["host"] = host
+			opts["headers"] = map[string]any{"Host": host}
 		}
-		if mode, _ := settings["mode"].(string); mode != "" {
-			opts["mode"] = mode
-		}
-		proxy["network"], proxy["xhttp-opts"] = "xhttp", opts
+		proxy["network"], proxy["ws-opts"] = "ws", opts
+		return true
+	case "xhttp":
+		settings, _ := stream["xhttpSettings"].(map[string]any)
+		proxy["network"], proxy["xhttp-opts"] = "xhttp", xhttpClashOpts(settings)
 		return true
 	default:
 		return false
 	}
+}
+
+// xhttpClashOpts maps the client-side xhttpSettings to mihomo's xhttp-opts
+// (from upstream v3.13.0). Server-only fields are left out on purpose.
+func xhttpClashOpts(xhttp map[string]any) map[string]any {
+	opts := map[string]any{}
+	// the old session names are what the 2.9 forms save
+	for _, f := range []struct{ src, dst, skip string }{
+		{"path", "path", ""},
+		{"mode", "mode", ""},
+		{"host", "host", ""},
+		{"xPaddingBytes", "x-padding-bytes", ""},
+		{"uplinkHTTPMethod", "uplink-http-method", ""},
+		{"sessionPlacement", "session-placement", ""},
+		{"sessionKey", "session-key", ""},
+		{"sessionIDPlacement", "session-placement", ""},
+		{"sessionIDKey", "session-key", ""},
+		{"sessionIDTable", "session-table", ""},
+		{"sessionIDLength", "session-length", ""},
+		{"seqPlacement", "seq-placement", ""},
+		{"seqKey", "seq-key", ""},
+		{"uplinkDataPlacement", "uplink-data-placement", ""},
+		{"uplinkDataKey", "uplink-data-key", ""},
+		{"scMaxEachPostBytes", "sc-max-each-post-bytes", "1000000"},
+		{"scMinPostsIntervalMs", "sc-min-posts-interval-ms", "30"},
+	} {
+		if v, _ := xhttp[f.src].(string); v != "" && v != f.skip {
+			opts[f.dst] = v
+		}
+	}
+	headers, _ := xhttp["headers"].(map[string]any)
+	if opts["host"] == nil {
+		if host := searchHost(headers); host != "" {
+			opts["host"] = host
+		}
+	}
+	others := map[string]any{}
+	for k, v := range headers {
+		if !strings.EqualFold(k, "host") {
+			others[k] = v
+		}
+	}
+	if len(others) > 0 {
+		opts["headers"] = others
+	}
+	if v, _ := xhttp["noGRPCHeader"].(bool); v {
+		opts["no-grpc-header"] = true
+	}
+	if v, _ := xhttp["xPaddingObfsMode"].(bool); v {
+		opts["x-padding-obfs-mode"] = true
+		for src, dst := range map[string]string{
+			"xPaddingKey": "x-padding-key", "xPaddingHeader": "x-padding-header",
+			"xPaddingPlacement": "x-padding-placement", "xPaddingMethod": "x-padding-method",
+		} {
+			if v, _ := xhttp[src].(string); v != "" {
+				opts[dst] = v
+			}
+		}
+	}
+	if v, ok := xhttp["uplinkChunkSize"].(float64); ok && v > 0 {
+		opts["uplink-chunk-size"] = int(v)
+	}
+	xmux, _ := xhttp["xmux"].(map[string]any)
+	reuse := map[string]any{}
+	for src, dst := range map[string]string{
+		"maxConcurrency": "max-concurrency", "maxConnections": "max-connections",
+		"cMaxReuseTimes": "c-max-reuse-times", "hMaxRequestTimes": "h-max-request-times",
+		"hMaxReusableSecs": "h-max-reusable-secs",
+	} {
+		switch v := xmux[src].(type) { // mihomo takes these as strings
+		case string:
+			if v != "" && v != "0" {
+				reuse[dst] = v
+			}
+		case float64:
+			if v != 0 {
+				reuse[dst] = strconv.FormatFloat(v, 'f', -1, 64)
+			}
+		}
+	}
+	if v, ok := xmux["hKeepAlivePeriod"].(float64); ok && v != 0 {
+		reuse["h-keep-alive-period"] = int(v)
+	}
+	if len(reuse) > 0 {
+		opts["reuse-settings"] = reuse
+	}
+	return opts
+}
+
+// obfsPlugin returns mihomo's obfs options for a TCP HTTP header it can speak to.
+func obfsPlugin(stream map[string]any) (map[string]any, bool) {
+	tcp, _ := stream["tcpSettings"].(map[string]any)
+	header, _ := tcp["header"].(map[string]any)
+	if header["type"] != "http" {
+		return nil, false
+	}
+	request, _ := header["request"].(map[string]any)
+	var paths []any
+	switch p := request["path"].(type) {
+	case []any:
+		paths = p
+	case string: // hand-written JSON; the core also takes a comma separated string
+		for _, path := range strings.Split(p, ",") {
+			paths = append(paths, path)
+		}
+	}
+	if len(paths) > 0 && !slices.Contains(paths, any("/")) {
+		return nil, false
+	}
+	opts := map[string]any{"mode": "http"}
+	headers, _ := request["headers"].(map[string]any)
+	for name, value := range headers {
+		if list, ok := value.([]any); ok && len(list) > 0 {
+			value = list[0]
+		}
+		if host, ok := value.(string); ok && strings.EqualFold(name, "host") && host != "" {
+			opts["host"] = host
+		}
+	}
+	return opts, true
 }
 
 // uniqueNames numbers repeated names: a Clash client rejects the whole file otherwise.
@@ -469,8 +591,11 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 			realityOpts["short-id"] = shortID
 		}
 		if len(realityOpts) > 0 {
+			// Xray 26.9.8+ rejects REALITY handshakes without an ML-KEM key share.
+			realityOpts["support-x25519mlkem768"] = true
 			proxy["reality-opts"] = realityOpts
 		}
+		proxy["client-fingerprint"] = "chrome" // mihomo needs one for REALITY
 		if fingerprint, ok := realitySettings["fingerprint"].(string); ok && fingerprint != "" {
 			proxy["client-fingerprint"] = fingerprint
 		}
