@@ -13,19 +13,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/goccy/go-yaml"
-	"github.com/op/go-logging"
 	"github.com/xtls/xray-core/infra/conf/serial"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
 // testDB holds one subscription "s" with a VMess and a Trojan client.
 func testDB(t *testing.T) {
 	t.Helper()
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +69,7 @@ func get(engine *gin.Engine, path string, headers ...string) *httptest.ResponseR
 	}
 	w := httptest.NewRecorder()
 	engine.ServeHTTP(w, req)
+	fetchNotes.Wait()
 	return w
 }
 

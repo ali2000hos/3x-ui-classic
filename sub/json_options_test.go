@@ -8,8 +8,6 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/op/go-logging"
 	"github.com/xtls/xray-core/infra/conf/serial"
 )
 
@@ -17,7 +15,6 @@ import (
 // and loads every config in the pinned core.
 func jsonConfigs(t *testing.T, stream string, options SubOptions, rules ...string) []map[string]any {
 	t.Helper()
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
 		t.Fatal(err)
 	}

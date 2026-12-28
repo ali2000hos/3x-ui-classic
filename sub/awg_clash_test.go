@@ -6,16 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/op/go-logging"
-
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawg"
-	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 func TestAWGClashSubscription(t *testing.T) {
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "panel.db")); err != nil {
 		t.Fatal(err)
 	}

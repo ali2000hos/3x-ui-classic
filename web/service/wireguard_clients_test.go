@@ -29,7 +29,7 @@ func TestWireguardClients(t *testing.T) {
 	t.Cleanup(func() { p = old })
 	s := &InboundService{}
 
-	inbound := &model.Inbound{UserId: 1, Port: 1001, Enable: true, Protocol: model.WireGuard, Tag: "wg", Settings: wgPeerSettings}
+	inbound := &model.Inbound{UserId: 1, Port: 51001, Enable: true, Protocol: model.WireGuard, Tag: "wg", Settings: wgPeerSettings}
 	if _, _, err := s.AddInbound(inbound); err != nil {
 		t.Fatal(err)
 	}

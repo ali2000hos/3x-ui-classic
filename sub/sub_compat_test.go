@@ -8,8 +8,6 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/op/go-logging"
 	"github.com/xtls/xray-core/infra/conf/serial"
 	_ "github.com/xtls/xray-core/main/distro/all"
 )
@@ -18,7 +16,6 @@ const testUUID = "b831381d-6324-4d53-ad4f-8cda48b30811"
 
 // Every subscription config must load in the pinned core, with all JSON options on.
 func TestSubscriptionLoadsInCore(t *testing.T) {
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
 		t.Fatal(err)
 	}

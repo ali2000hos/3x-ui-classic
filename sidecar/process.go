@@ -23,6 +23,8 @@ func Start(label, binary string, args ...string) (*Process, error) {
 	cmd := exec.Command(binary, args...)
 	out := &lineLogger{label: label}
 	cmd.Stdout, cmd.Stderr = out, out
+	// a child of the program keeps the output pipe open: do not let it keep Wait from returning
+	cmd.WaitDelay = time.Second
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}

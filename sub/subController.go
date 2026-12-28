@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
@@ -165,6 +166,9 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	}
 }
 
+// fetchNotes lets tests wait for the last-fetch writes before they swap the database.
+var fetchNotes sync.WaitGroup
+
 // noteFetch records that a client app got a subscription; the info page and its data do not count.
 func (a *SUBController) noteFetch(c *gin.Context) {
 	subId := c.Param("subid")
@@ -172,11 +176,11 @@ func (a *SUBController) noteFetch(c *gin.Context) {
 		strings.HasPrefix(c.Writer.Header().Get("Content-Type"), "text/html") || strings.EqualFold(c.Query("format"), "info") {
 		return
 	}
-	go func() { // never holds up the answer
+	fetchNotes.Go(func() { // never holds up the answer
 		if err := (&service.InboundService{}).RecordSubFetch(subId, time.Now()); err != nil {
 			logger.Warning("sub: last fetch time not saved:", err)
 		}
-	}()
+	})
 }
 
 // initLegacyClashRoute adds the old-format Clash route, if one is set. A path that

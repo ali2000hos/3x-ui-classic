@@ -6,16 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/op/go-logging"
-
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 // Exercise the subscription path: safeLink can silently omit a broken link.
 func TestMixedSubscriptionWithMinimalGRPC(t *testing.T) {
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "mixed.db")); err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,8 @@ const (
 )
 
 var (
-	logger  *logging.Logger
+	// never nil: code that runs before InitLogger (tests, early start-up) may log
+	logger  = logging.MustGetLogger("x-ui")
 	logFile *cappedFile
 
 	// logBuffer maintains recent log entries in memory for web UI retrieval

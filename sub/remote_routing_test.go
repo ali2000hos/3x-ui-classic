@@ -8,12 +8,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/op/go-logging"
 )
 
 func TestRemoteRouting(t *testing.T) {
-	logger.InitLogger(logging.CRITICAL)
 	body, status := `{ "Name": "x" }`, http.StatusOK
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(status)
@@ -75,7 +72,6 @@ func TestRoutingURLIsNeverSent(t *testing.T) {
 }
 
 func TestRemoteJSONProfile(t *testing.T) {
-	logger.InitLogger(logging.CRITICAL)
 	body := `[{"domain":["example.org"],"outboundTag":"block"}]`
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(body)) }))
 	defer srv.Close()

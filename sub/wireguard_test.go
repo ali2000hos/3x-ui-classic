@@ -6,16 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/op/go-logging"
 	"github.com/xtls/xray-core/infra/conf"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 func TestWireguardSubscription(t *testing.T) {
-	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
 		t.Fatal(err)
 	}

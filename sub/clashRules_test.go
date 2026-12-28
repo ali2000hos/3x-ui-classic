@@ -3,13 +3,9 @@ package sub
 import (
 	"fmt"
 	"testing"
-
-	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/op/go-logging"
 )
 
 func TestMergeClashRules(t *testing.T) {
-	logger.InitLogger(logging.ERROR)
 	merge := func(text string) map[string]any {
 		config := map[string]any{
 			"proxies":      []map[string]any{{"name": "a"}},
