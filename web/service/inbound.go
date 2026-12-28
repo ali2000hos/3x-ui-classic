@@ -2840,6 +2840,9 @@ const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total >
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
 	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
 
+// with periodicResetKeepUsage no reset gives a used-up quota back, so periodic inbounds are no exception
+const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total))"
+
 func (s *InboundService) DelDepletedClients(id int) error {
 	whereText := "reset = 0 and inbound_id "
 	if id < 0 {
@@ -2848,13 +2851,22 @@ func (s *InboundService) DelDepletedClients(id int) error {
 		whereText += "= ?"
 	}
 
+	clause := depletedClause
+	keep, err := (&SettingService{}).GetPeriodicResetKeepUsage()
+	if err != nil {
+		return err
+	}
+	if keep {
+		clause = depletedKeptUsageClause
+	}
+
 	var emptied []int
-	err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
 		// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
 		now := time.Now().Unix() * 1000
 		depletedClients := []xray.ClientTraffic{}
 		err := tx.Model(xray.ClientTraffic{}).
-			Where(whereText+depletedClause, id, now).
+			Where(whereText+clause, id, now).
 			Select("inbound_id, GROUP_CONCAT(email) as email").
 			Group("inbound_id").
 			Find(&depletedClients).Error

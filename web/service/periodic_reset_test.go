@@ -36,6 +36,17 @@ func TestPeriodicResetCanKeepClientUsage(t *testing.T) {
 	if err != nil || got.LastTrafficResetTime == 0 {
 		t.Fatal("reset time not stamped", err)
 	}
+	// kept usage never comes back, so a used-up client of a periodic inbound counts as depleted
+	var depleted int64
+	db.Model(xray.ClientTraffic{}).Where("inbound_id > ?"+depletedKeptUsageClause, -1, 1).Count(&depleted)
+	if depleted != 0 {
+		t.Fatal("client with quota left counted as depleted")
+	}
+	db.Model(xray.ClientTraffic{}).Where("email = ?", "a").Update("total", 5)
+	db.Model(xray.ClientTraffic{}).Where("inbound_id > ?"+depletedKeptUsageClause, -1, 1).Count(&depleted)
+	if depleted != 1 {
+		t.Fatal("used-up client not counted", depleted)
+	}
 	db.Delete(&keep)
 	if err := s.ResetPeriodicClientTraffics(inbound.Id); err != nil || up() != 0 {
 		t.Fatal("usage not reset", up(), err)

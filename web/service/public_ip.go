@@ -1,8 +1,11 @@
 package service
 
 import (
+	"errors"
 	"strings"
 	"time"
+
+	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 var (
@@ -29,16 +32,23 @@ type publicIPOptions struct {
 	override4, override6 string // shown instead of looking up
 	noIPv6               bool
 	refresh              time.Duration // 0 keeps the first answer
+	unreadable           bool          // settings could not be read: look nothing up
 }
 
 func (s *ServerService) publicIPOptions() publicIPOptions {
+	var errs [4]error
 	var o publicIPOptions
-	o.override4, _ = s.settingService.getString("publicIpv4Override")
-	o.override6, _ = s.settingService.getString("publicIpv6Override")
+	var minutes int
+	o.override4, errs[0] = s.settingService.getString("publicIpv4Override")
+	o.override6, errs[1] = s.settingService.getString("publicIpv6Override")
+	o.noIPv6, errs[2] = s.settingService.getBool("publicIpv6Disabled")
+	minutes, errs[3] = s.settingService.getInt("publicIpRefreshMinutes")
 	o.override4, o.override6 = strings.TrimSpace(o.override4), strings.TrimSpace(o.override6)
-	o.noIPv6, _ = s.settingService.getBool("publicIpv6Disabled")
-	minutes, _ := s.settingService.getInt("publicIpRefreshMinutes")
 	o.refresh = time.Duration(minutes) * time.Minute
+	if err := errors.Join(errs[:]...); err != nil {
+		logger.Warning("get public IP settings failed:", err)
+		o.unreadable = true
+	}
 	return o
 }
 
@@ -60,6 +70,9 @@ func (s *ServerService) publicIPs(o publicIPOptions) (ipv4, ipv6 string) {
 
 	s.ipMu.Lock()
 	defer s.ipMu.Unlock()
+	if o.unreadable { // the admin may have turned lookups off
+		return s.cachedIPv4, s.cachedIPv6
+	}
 	if s.ipCheckedAt.IsZero() {
 		s.ipCheckedAt = time.Now()
 	}

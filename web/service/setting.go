@@ -823,11 +823,13 @@ func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting) error {
 	fields := reflect_util.GetFields(t)
 
 	// one transaction, so a save is all or nothing and costs one fsync instead of one per field
+	// The rows are read first: a transaction that reads and then writes gets "database is
+	// locked" at once when another writer is busy, instead of waiting for it.
+	var rows []*model.Setting
+	if err := database.GetDB().Order("id").Find(&rows).Error; err != nil {
+		return err
+	}
 	return database.GetDB().Transaction(func(tx *gorm.DB) error {
-		var rows []*model.Setting
-		if err := tx.Order("id").Find(&rows).Error; err != nil {
-			return err
-		}
 		byKey := make(map[string]*model.Setting, len(rows))
 		for _, row := range rows {
 			if byKey[row.Key] == nil { // the lowest id, as getSetting reads it
