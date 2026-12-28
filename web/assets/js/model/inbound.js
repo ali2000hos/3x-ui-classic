@@ -2196,23 +2196,25 @@ class Inbound extends XrayCommonClass {
     }
 
     getWireguardTxt(address, port, remark, peerId) {
+        // a line break inside a value would add directives, and wg-quick runs PostUp as root
+        const line = v => String(v ?? '').replace(/[\r\n]+/g, ' ');
         let txt = `[Interface]\n`
-        txt += `PrivateKey = ${this.settings.peers[peerId].privateKey}\n`
-        txt += `Address = ${this.settings.peers[peerId].allowedIPs[0]}\n`
+        txt += `PrivateKey = ${line(this.settings.peers[peerId].privateKey)}\n`
+        txt += `Address = ${line(this.settings.peers[peerId].allowedIPs[0])}\n`
         txt += `DNS = 1.1.1.1, 1.0.0.1\n`
         if (this.settings.mtu) {
-            txt += `MTU = ${this.settings.mtu}\n`
+            txt += `MTU = ${line(this.settings.mtu)}\n`
         }
-        txt += `\n# ${remark}\n`
+        txt += `\n# ${line(remark)}\n`
         txt += `[Peer]\n`
-        txt += `PublicKey = ${this.settings.pubKey}\n`
+        txt += `PublicKey = ${line(this.settings.pubKey)}\n`
         txt += `AllowedIPs = 0.0.0.0/0, ::/0\n`
-        txt += `Endpoint = ${address}:${port}`
+        txt += `Endpoint = ${line(address)}:${port}`
         if (this.settings.peers[peerId].psk) {
-            txt += `\nPresharedKey = ${this.settings.peers[peerId].psk}`
+            txt += `\nPresharedKey = ${line(this.settings.peers[peerId].psk)}`
         }
         if (this.settings.peers[peerId].keepAlive) {
-            txt += `\nPersistentKeepalive = ${this.settings.peers[peerId].keepAlive}\n`
+            txt += `\nPersistentKeepalive = ${line(this.settings.peers[peerId].keepAlive)}\n`
         }
         return txt;
     }
