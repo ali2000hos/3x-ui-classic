@@ -51,6 +51,10 @@ func TestClashMihomoExtras(t *testing.T) {
 	if legacyClashProxy(map[string]any{"type": "ss", "cipher": "aes-128-gcm", "plugin": "obfs"}) != nil {
 		t.Error("obfs node reached the legacy list")
 	}
+	stream["tcpSettings"].(map[string]any)["header"].(map[string]any)["request"] = map[string]any{"path": "/abc"}
+	if _, ok := obfsPlugin(stream); ok {
+		t.Error("obfs for a path mihomo cannot ask for")
+	}
 	reuse := xhttpClashOpts(map[string]any{"xmux": map[string]any{"maxConcurrency": "16-32", "maxConnections": 0.0, "hMaxReusableSecs": 1000000.0}})["reuse-settings"]
 	want := map[string]any{"max-concurrency": "16-32", "h-max-reusable-secs": "1000000"}
 	if !reflect.DeepEqual(reuse, want) {

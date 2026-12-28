@@ -511,7 +511,16 @@ func obfsPlugin(stream map[string]any) (map[string]any, bool) {
 		return nil, false
 	}
 	request, _ := header["request"].(map[string]any)
-	if paths, ok := request["path"].([]any); ok && len(paths) > 0 && !slices.Contains(paths, any("/")) {
+	var paths []any
+	switch p := request["path"].(type) {
+	case []any:
+		paths = p
+	case string: // hand-written JSON; the core also takes a comma separated string
+		for _, path := range strings.Split(p, ",") {
+			paths = append(paths, path)
+		}
+	}
+	if len(paths) > 0 && !slices.Contains(paths, any("/")) {
 		return nil, false
 	}
 	opts := map[string]any{"mode": "http"}
