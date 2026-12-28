@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"net"
 	"net/http"
@@ -130,6 +131,9 @@ func html(c *gin.Context, name string, title string, data gin.H) {
 		}
 	}
 	data["host"] = host
+	if name == "login.html" { // no version for visitors who are not signed in; a digest still busts caches
+		data["cur_ver"] = fmt.Sprintf("%x", sha256.Sum256([]byte(config.GetVersion())))[:8]
+	}
 	data["request_uri"] = c.Request.RequestURI
 	data["base_path"] = c.GetString("base_path")
 	c.HTML(http.StatusOK, name, getContext(data))
