@@ -158,6 +158,7 @@ func (a *SUBController) subs(c *gin.Context) {
 				"subUrl":       page.SubUrl,
 				"subJsonUrl":   page.SubJsonUrl,
 				"subClashUrl":  page.SubClashUrl,
+				"announce":     a.subAnnounce,
 				"result":       page.Result,
 			})
 			return

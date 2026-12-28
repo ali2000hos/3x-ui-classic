@@ -22,6 +22,7 @@
     uploadByte: parseInt(el.getAttribute('data-uploadbyte') || '0', 10) || 0,
     totalByte: parseInt(el.getAttribute('data-totalbyte') || '0', 10) || 0,
     datepicker: el.getAttribute('data-datepicker') || 'gregorian',
+    announce: el.getAttribute('data-announce') || '',
   };
 
   // Normalize lastOnline to milliseconds if it looks like seconds
@@ -160,6 +161,14 @@
       renderLink,
       copy,
       open,
+      downloadLinks() {
+        const url = URL.createObjectURL(new Blob([this.links.join('\n') + '\n'], { type: 'text/plain' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (this.app.sId || 'subscription').replace(/[^\w.-]+/g, '_') + '.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
       linkName,
       i18nLabel(key) {
         return '{{ i18n "' + key + '" }}';

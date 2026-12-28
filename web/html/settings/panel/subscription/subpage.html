@@ -96,6 +96,8 @@
                         </a-popover>
                     </template>
 
+                    <a-alert v-if="app.announce" :message="app.announce" type="info" show-icon style="margin-bottom:16px; white-space:pre-line"></a-alert>
+
                     <a-form layout="vertical">
                         <a-form-item>
                             <a-space direction="vertical" align="center">
@@ -202,6 +204,10 @@
                     </a-form>
 
                     <br />
+                    <a-space v-if="links.length > 1" style="display:flex; justify-content:center; margin-bottom:20px">
+                        <a-button icon="copy" @click="copy(links.join('\n'))">{{ i18n "copy" }} ([[ links.length ]])</a-button>
+                        <a-button icon="download" @click="downloadLinks">{{ i18n "download" }}</a-button>
+                    </a-space>
                     <div v-for="(link, idx) in links" :key="link"
                         style="position: relative; margin-bottom: 20px; text-align: center;">
                         <div class="qr-box" style="display: inline-block; width: 100%; max-width: 100%;">
@@ -278,7 +284,8 @@
     data-subclash-url="{{ .subClashUrl }}" data-download="{{ .download }}" data-upload="{{ .upload }}"
     data-used="{{ .used }}" data-total="{{ .total }}" data-remained="{{ .remained }}" data-expire="{{ .expire }}"
     data-lastonline="{{ .lastOnline }}" data-downloadbyte="{{ .downloadByte }}" data-uploadbyte="{{ .uploadByte }}"
-    data-totalbyte="{{ .totalByte }}" data-datepicker="{{ .datepicker }}" data-enabled="{{ .enabled }}"></template>
+    data-totalbyte="{{ .totalByte }}" data-datepicker="{{ .datepicker }}" data-enabled="{{ .enabled }}"
+    data-announce="{{ .announce }}"></template>
 <textarea id="subscription-links" style="display:none">{{ range .result }}{{ . }}
 {{ end }}</textarea>
 
