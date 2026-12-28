@@ -2007,8 +2007,10 @@ before = iptables-allports.conf
 actionstart = <iptables> -N f2b-<name>
               <iptables> -A f2b-<name> -j <returntype>
               <iptables> -I <chain> -p <protocol> -j f2b-<name>
+              <iptables> -I <chain> -p udp -j f2b-<name>
 
 actionstop = <iptables> -D <chain> -p <protocol> -j f2b-<name>
+             <iptables> -D <chain> -p udp -j f2b-<name>
              <actionflush>
              <iptables> -X f2b-<name>
 
