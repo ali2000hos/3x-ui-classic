@@ -362,6 +362,8 @@
 "addDays" = "روزهای اضافه"
 "addTraffic" = "حجم اضافه (GB)"
 "adjustHint" = "عدد منفی کم می‌کند. کلاینت نامحدود، نامحدود می‌ماند."
+"exportList" = "خروجی فهرست کلاینت‌ها"
+"importList" = "ورود فهرست کلاینت‌ها"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"

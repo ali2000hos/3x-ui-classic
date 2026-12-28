@@ -362,6 +362,8 @@
 "addDays" = "Tambahan hari"
 "addTraffic" = "Tambahan kuota (GB)"
 "adjustHint" = "Angka negatif mengurangi. Klien tanpa batas tetap tanpa batas."
+"exportList" = "Ekspor daftar klien"
+"importList" = "Impor daftar klien"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

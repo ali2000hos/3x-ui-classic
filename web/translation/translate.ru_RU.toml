@@ -362,6 +362,8 @@
 "addDays" = "Добавить дней"
 "addTraffic" = "Добавить трафик (GB)"
 "adjustHint" = "Отрицательное число уменьшает. Безлимитные клиенты не меняются."
+"exportList" = "Экспорт списка клиентов"
+"importList" = "Импорт списка клиентов"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Никогда"

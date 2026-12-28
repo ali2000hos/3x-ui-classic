@@ -238,6 +238,14 @@
                               <a-icon type="copy"></a-icon>
                               {{ i18n "pages.client.copyFromInbound"}}
                             </a-menu-item>
+                            <a-menu-item key="exportClients">
+                              <a-icon type="download"></a-icon>
+                              {{ i18n "pages.client.exportList"}}
+                            </a-menu-item>
+                            <a-menu-item key="importClients">
+                              <a-icon type="upload"></a-icon>
+                              {{ i18n "pages.client.importList"}}
+                            </a-menu-item>
                             <a-menu-item key="resetClients">
                               <a-icon type="file-done"></a-icon>
                               {{ i18n
@@ -1471,6 +1479,12 @@
           case "addBulkClient":
             this.openAddBulkClient(dbInbound.id)
             break;
+          case "exportClients":
+            this.exportClients(dbInbound.id);
+            break;
+          case "importClients":
+            this.importClients(dbInbound.id);
+            break;
           case "copyClients":
             copyClientsModal.show(dbInbound);
             break;
@@ -2100,6 +2114,37 @@
           '{{ i18n "pages.inbounds.export"}} - {{ i18n "pages.settings.subSettings" }}',
           [...new Set(subLinks)].join('\n'),
           dbInbound.remark + "-Subs");
+      },
+      // the clients of one inbound with their counters, for another inbound or panel
+      exportClients(dbInboundId) {
+        const dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
+        const settings = JSON.parse(dbInbound.settings);
+        const clients = (settings.clients || []).map(client => {
+          const stats = this.getClientStats(dbInbound, client.email);
+          if (!stats) return client;
+          const { up, down, allTime, lastOnline } = stats;
+          return { ...client, up, down, allTime, lastOnline };
+        });
+        txtModal.show('{{ i18n "pages.client.exportList" }}',
+          JSON.stringify({ protocol: dbInbound.protocol, method: settings.method, clients }, null, 2),
+          `${dbInbound.remark || dbInbound.id}-clients.json`, true);
+      },
+      importClients(dbInboundId) {
+        promptModal.open({
+          title: '{{ i18n "pages.client.importList" }}',
+          type: 'textarea',
+          value: '',
+          okText: '{{ i18n "pages.inbounds.import" }}',
+          json: true,
+          confirm: async (data) => {
+            const msg = await HttpUtil.postWithModal(`/panel/api/inbounds/${dbInboundId}/importClients`, { data }, promptModal);
+            if (!msg.success) return;
+            const result = msg.obj || {};
+            this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}, ` +
+              `{{ i18n "pages.client.bulkSkipped" }}: ${(result.skipped || []).length}`);
+            await this.getDBInbounds();
+          },
+        });
       },
       importInbound() {
         promptModal.open({

@@ -9,7 +9,9 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+	"github.com/op/go-logging"
 )
 
 func TestBulkClients(t *testing.T) {
@@ -116,5 +118,44 @@ func TestBulkAdjust(t *testing.T) {
 	}
 	if !rows["spent"].Enable || rows["off"].Enable {
 		t.Error("only the used-up client comes back", rows["spent"].Enable, rows["off"].Enable)
+	}
+}
+
+func TestImportClients(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	db := database.GetDB()
+	logger.InitLogger(logging.CRITICAL)
+	p = xray.NewProcess(&xray.Config{}) // never started: live API calls just fail
+	s := &InboundService{}
+	db.Create(&model.Inbound{Id: 1, Port: 1, Protocol: model.VLESS, Tag: "a",
+		Settings: `{"clients":[{"id":"1","email":"Here","enable":true}]}`})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "Here", Up: 7})
+
+	if _, _, err := s.ImportClients(1, `{"protocol":"trojan","clients":[{"email":"x","password":"p"}]}`); err == nil {
+		t.Error("another protocol accepted")
+	}
+	result, _, err := s.ImportClients(1, `{"protocol":"vless","clients":[`+
+		`{"id":"2","email":"here","up":99},`+
+		`{"id":"3","email":"new","enable":true,"flow":"xtls-rprx-vision","up":5,"down":6,"allTime":20},`+
+		`{"id":"4","email":"tunnel","reverse":{"tag":"r"}}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Changed != 1 || len(result.Skipped) != 2 {
+		t.Fatal(result)
+	}
+	var row, old xray.ClientTraffic
+	db.Where("email = ?", "new").First(&row)
+	db.Where("email = ?", "Here").First(&old)
+	if row.Up != 5 || row.Down != 6 || row.AllTime != 20 || old.Up != 7 {
+		t.Error("counters:", row, old)
+	}
+	var in model.Inbound
+	db.First(&in, 1)
+	if strings.Contains(in.Settings, "flow") || strings.Contains(in.Settings, "allTime") {
+		t.Error(in.Settings)
 	}
 }

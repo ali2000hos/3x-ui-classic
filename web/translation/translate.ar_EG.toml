@@ -362,6 +362,8 @@
 "addDays" = "الأيام المضافة"
 "addTraffic" = "الحجم المضاف (GB)"
 "adjustHint" = "العدد السالب يطرح. العملاء غير المحدودين يبقون كذلك."
+"exportList" = "تصدير قائمة العملاء"
+"importList" = "استيراد قائمة العملاء"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

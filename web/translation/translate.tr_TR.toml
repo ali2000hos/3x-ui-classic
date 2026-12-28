@@ -362,6 +362,8 @@
 "addDays" = "Eklenecek gün"
 "addTraffic" = "Eklenecek kota (GB)"
 "adjustHint" = "Negatif sayı azaltır. Sınırsız istemciler sınırsız kalır."
+"exportList" = "İstemci listesini dışa aktar"
+"importList" = "İstemci listesini içe aktar"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

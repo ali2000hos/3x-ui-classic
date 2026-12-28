@@ -362,6 +362,8 @@
 "addDays" = "Days to add"
 "addTraffic" = "Traffic to add (GB)"
 "adjustHint" = "A negative number takes away. Unlimited clients stay unlimited."
+"exportList" = "Export client list"
+"importList" = "Import client list"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"

@@ -257,3 +257,84 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	}
 	return result, needRestart, nil
 }
+
+// ImportClients adds the clients of an exported list that this panel does not have yet,
+// with their traffic counters. Existing clients are never touched.
+func (s *InboundService) ImportClients(inboundId int, data string) (*BulkClientsResult, bool, error) {
+	var list struct {
+		Protocol model.Protocol   `json:"protocol"`
+		Method   string           `json:"method"`
+		Clients  []map[string]any `json:"clients"`
+	}
+	if err := json.Unmarshal([]byte(data), &list); err != nil {
+		return nil, false, err
+	}
+	inbound, err := s.GetInbound(inboundId)
+	if err != nil {
+		return nil, false, err
+	}
+	var settings struct {
+		Method string `json:"method"`
+	}
+	json.Unmarshal([]byte(inbound.Settings), &settings)
+	// credentials of one protocol or cipher do not work on another
+	if list.Protocol != inbound.Protocol || list.Method != settings.Method {
+		return nil, false, common.NewError("these clients come from a different protocol or cipher:", list.Protocol, list.Method)
+	}
+	emails, err := s.getAllEmails()
+	if err != nil {
+		return nil, false, err
+	}
+	taken := map[string]bool{}
+	for _, email := range emails {
+		taken[strings.ToLower(email)] = true
+	}
+
+	result := &BulkClientsResult{Skipped: []string{}}
+	var fresh []map[string]any
+	counters := map[string]map[string]any{}
+	for _, client := range list.Clients {
+		email, _ := client["email"].(string)
+		// a reverse tunnel client belongs to the routing of the panel it came from
+		if email == "" || taken[strings.ToLower(email)] || client["reverse"] != nil {
+			result.Skipped = append(result.Skipped, email)
+			continue
+		}
+		taken[strings.ToLower(email)] = true
+		used := map[string]any{}
+		for key, column := range map[string]string{"up": "up", "down": "down", "allTime": "all_time", "lastOnline": "last_online"} {
+			if value, ok := client[key].(float64); ok && value > 0 {
+				used[column] = int64(value)
+			}
+			delete(client, key)
+		}
+		if !flowFits(inbound) {
+			delete(client, "flow")
+		}
+		counters[email] = used
+		fresh = append(fresh, client)
+	}
+	if len(fresh) == 0 {
+		return result, false, nil
+	}
+	added, err := json.Marshal(map[string]any{"clients": fresh})
+	if err != nil {
+		return nil, false, err
+	}
+	needRestart, err := s.AddInboundClient(&model.Inbound{Id: inboundId, Settings: string(added)})
+	if err != nil {
+		return nil, false, err
+	}
+	result.Changed = len(fresh)
+	for email, used := range counters {
+		if len(used) == 0 {
+			continue
+		}
+		err := database.GetDB().Model(xray.ClientTraffic{}).
+			Where("inbound_id = ? AND email = ?", inboundId, email).Updates(used).Error
+		if err != nil {
+			return result, needRestart, err
+		}
+	}
+	return result, needRestart, nil
+}
