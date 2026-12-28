@@ -1762,6 +1762,12 @@ class Inbound extends XrayCommonClass {
     get isSSMultiUser() {
         return this.method != SSMethods.BLAKE3_CHACHA20_POLY1305;
     }
+    newShadowsocksClient() {
+        // An emptied inbound has no first client to copy the method from.
+        const method = this.settings.shadowsockses[0]?.method ?? (this.isSS2022 ? '' : this.settings.method);
+        return new Inbound.ShadowsocksSettings.Shadowsocks(method, RandomUtil.randomShadowsocksPassword(this.settings.method));
+    }
+
     get isSS2022() {
         return this.method.substring(0, 4) === "2022";
     }

@@ -1295,6 +1295,7 @@
       },
       deleteAllClients(id) {
         const record = this.dbInbounds.find(row => row.id === id);
+        const revision = record?.revision;
         const emails = (this.getInboundClients(record) || []).filter(c => c.email && !c.reverse && !c.reverseTag).map(c => c.email);
         if (!emails.length) return this.$message.info('{{ i18n "noData" }}');
         this.$confirm({
@@ -1304,7 +1305,7 @@
           okText: '{{ i18n "delete" }}',
           okType: 'danger',
           cancelText: '{{ i18n "cancel" }}',
-          onOk: () => this.bulkClients(record, 'deleteAll', {}, emails),
+          onOk: () => this.bulkClients(record, 'deleteAll', { revision }, emails),
         });
       },
       delSelectedClients(record) {
