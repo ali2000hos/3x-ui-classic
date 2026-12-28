@@ -91,6 +91,9 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 // setOptions applies the opt-in JSON features; empty or invalid values change nothing.
 func (s *SubJsonService) setOptions(options SubOptions) {
 	s.finalMask = jsonObject(options.JsonFinalMask)
+	if dns := jsonObject(options.JsonDns); dns != nil {
+		s.configJson["dns"] = dns
+	}
 }
 
 func jsonObject(text string) map[string]any {

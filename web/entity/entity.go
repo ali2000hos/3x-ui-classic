@@ -99,6 +99,7 @@ type AllSetting struct {
 	SubJsonRules                string `json:"subJsonRules" form:"subJsonRules"`
 	SubClashRules               string `json:"subClashRules" form:"subClashRules"`       // Custom Clash/Mihomo rules or YAML, empty keeps MATCH only
 	SubJsonFinalMask            string `json:"subJsonFinalMask" form:"subJsonFinalMask"` // finalmask added to every JSON subscription proxy, empty is off
+	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`             // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
 
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
@@ -216,7 +217,7 @@ func (s *AllSetting) CheckValid() error {
 		}
 	}
 
-	for name, value := range map[string]string{"subJsonFinalMask": s.SubJsonFinalMask} {
+	for name, value := range map[string]string{"subJsonFinalMask": s.SubJsonFinalMask, "subJsonDns": s.SubJsonDns} {
 		var object map[string]any
 		if value != "" && json.Unmarshal([]byte(value), &object) != nil {
 			return common.NewError(name, "must be a JSON object")

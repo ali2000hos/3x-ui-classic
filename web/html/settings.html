@@ -217,6 +217,11 @@
           value: 'geoip:br'
         },
       ],
+      blockDomainsOptions: [
+        { label: 'Ads', value: 'geosite:category-ads-all' },
+        { label: '🇮🇷 Iran', value: 'geosite:category-ir' },
+        { label: '🇨🇳 China', value: 'geosite:cn' },
+      ],
       diretDomainsOptions: [{
           label: 'Private DNS',
           value: 'geosite:private'
@@ -635,58 +640,43 @@
       },
       enableDirect: {
         get: function() {
-          return this.allSetting?.subJsonRules != "";
+          const text = this.allSetting?.subJsonRules;
+          return !!text && (SubJsonRules.hasTag(text, "direct") || !SubJsonRules.hasTag(text, "block"));
         },
         set: function(v) {
-          this.allSetting.subJsonRules = v ? JSON.stringify(this.defaultRules) : "";
+          this.allSetting.subJsonRules = SubJsonRules.toggleDirect(this.allSetting.subJsonRules, v, this.defaultRules);
         }
       },
       directIPs: {
         get: function() {
-          if (!this.enableDirect) return [];
-          const rules = JSON.parse(this.allSetting.subJsonRules);
-          if (!Array.isArray(rules)) return [];
-          const ipRule = rules.find(r => r.ip);
-          return ipRule?.ip ?? [];
+          return SubJsonRules.get(this.allSetting?.subJsonRules, "direct", "ip");
         },
         set: function(v) {
-          let rules = JSON.parse(this.allSetting.subJsonRules);
-          if (!Array.isArray(rules)) return;
-
-          if (v.length == 0) {
-            rules = rules.filter(r => !r.ip);
-          } else {
-            let ruleIndex = rules.findIndex(r => r.ip);
-            if (ruleIndex == -1) ruleIndex = rules.push(this.defaultRules[1]) - 1;
-
-            rules[ruleIndex].ip = [];
-            v.forEach(d => {
-              rules[ruleIndex].ip.push(d);
-            });
-          }
-          this.allSetting.subJsonRules = JSON.stringify(rules);
+          this.allSetting.subJsonRules = SubJsonRules.set(this.allSetting.subJsonRules, "direct", "ip", v);
         }
       },
       directDomains: {
         get: function() {
-          if (!this.enableDirect) return [];
-          const rules = JSON.parse(this.allSetting.subJsonRules);
-          if (!Array.isArray(rules)) return [];
-          const domainRule = rules.find(r => r.domain);
-          return domainRule?.domain ?? [];
+          return SubJsonRules.get(this.allSetting?.subJsonRules, "direct", "domain");
         },
         set: function(v) {
-          let rules = JSON.parse(this.allSetting.subJsonRules);
-          if (!Array.isArray(rules)) return;
-          if (v.length == 0) {
-            rules = rules.filter(r => !r.domain);
-          } else {
-            let ruleIndex = rules.findIndex(r => r.domain);
-            if (ruleIndex == -1) ruleIndex = rules.push(this.defaultRules[0]) - 1;
-
-            rules[ruleIndex].domain = v;
-          }
-          this.allSetting.subJsonRules = JSON.stringify(rules);
+          this.allSetting.subJsonRules = SubJsonRules.set(this.allSetting.subJsonRules, "direct", "domain", v);
+        }
+      },
+      blockIPs: {
+        get: function() {
+          return SubJsonRules.get(this.allSetting?.subJsonRules, "block", "ip");
+        },
+        set: function(v) {
+          this.allSetting.subJsonRules = SubJsonRules.set(this.allSetting.subJsonRules, "block", "ip", v);
+        }
+      },
+      blockDomains: {
+        get: function() {
+          return SubJsonRules.get(this.allSetting?.subJsonRules, "block", "domain");
+        },
+        set: function(v) {
+          this.allSetting.subJsonRules = SubJsonRules.set(this.allSetting.subJsonRules, "block", "domain", v);
         }
       },
       confAlerts: {

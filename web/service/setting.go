@@ -88,6 +88,7 @@ var defaultValueMap = map[string]string{
 	"subJsonNoises":               "",
 	"subJsonMux":                  "",
 	"subJsonRules":                "",
+	"subJsonDns":                  "",
 	"subJsonFinalMask":            "",
 	"subClashRules":               "",
 	"datepicker":                  "gregorian",
@@ -659,6 +660,10 @@ func (s *SettingService) GetSubClashRules() (string, error) {
 
 func (s *SettingService) GetSubJsonFinalMask() (string, error) {
 	return s.getString("subJsonFinalMask")
+}
+
+func (s *SettingService) GetSubJsonDns() (string, error) {
+	return s.getString("subJsonDns")
 }
 
 func (s *SettingService) GetDatepicker() (string, error) {

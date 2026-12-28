@@ -86,3 +86,10 @@ func TestJsonFinalMask(t *testing.T) {
 		t.Error(merged)
 	}
 }
+
+func TestJsonDnsAndBlockRules(t *testing.T) {
+	config := jsonConfigs(t, plainStream, SubOptions{JsonDns: `{"queryStrategy":"UseIPv4","servers":["1.1.1.1"]}`})[0]
+	if dig(config, "dns", "servers", 0) != "1.1.1.1" {
+		t.Error(config["dns"])
+	}
+}

@@ -221,6 +221,39 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="7" header='DNS / {{ i18n "pages.settings.subJsonBlock" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>DNS</template>
+            <template #description>{{ i18n "pages.settings.subJsonDnsDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subJsonDns" :auto-size="{ minRows: 3, maxRows: 12 }"
+                    placeholder='{"queryStrategy":"UseIP","servers":["1.1.1.1"]}'></a-textarea>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subJsonBlock"}} IP</template>
+            <template #description>{{ i18n "pages.settings.subJsonBlockDesc"}}</template>
+            <template #control>
+                <a-select mode="tags" :style="{ width: '100%' }" v-model="blockIPs"
+                    :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option :value="p.value" :label="p.label" v-for="p in directIPsOptions">
+                        <span>[[ p.label ]]</span>
+                    </a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subJsonBlock"}} Domain</template>
+            <template #control>
+                <a-select mode="tags" :style="{ width: '100%' }" v-model="blockDomains"
+                    :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option :value="p.value" :label="p.label" v-for="p in blockDomainsOptions">
+                        <span>[[ p.label ]]</span>
+                    </a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
     <a-collapse-panel key="5" header='{{ i18n "pages.settings.direct" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.direct"}}</template>

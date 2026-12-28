@@ -1,3 +1,36 @@
+// The rule lists of subJsonRules: one rule per outbound and field, block rules first.
+const SubJsonRules = {
+    parse(text) {
+        const rules = text ? JSON.parse(text) : [];
+        return Array.isArray(rules) ? rules : [];
+    },
+    get(text, tag, field) {
+        return this.parse(text).find(r => r.outboundTag === tag && r[field])?.[field] ?? [];
+    },
+    set(text, tag, field, values) {
+        let rules = this.parse(text);
+        const rule = rules.find(r => r.outboundTag === tag && r[field]);
+        if (values.length === 0) {
+            rules = rules.filter(r => r !== rule);
+        } else if (rule) {
+            rule[field] = [...values];
+        } else {
+            const added = { type: "field", outboundTag: tag, [field]: [...values] };
+            tag === "block" ? rules.unshift(added) : rules.push(added);
+        }
+        return rules.length || tag !== "block" ? JSON.stringify(rules) : "";
+    },
+    hasTag(text, tag) {
+        return this.parse(text).some(r => r.outboundTag === tag);
+    },
+    // switching "direct" keeps the block rules
+    toggleDirect(text, on, defaults) {
+        const others = this.parse(text).filter(r => r.outboundTag !== "direct");
+        const rules = on ? others.concat(defaults) : others;
+        return rules.length ? JSON.stringify(rules) : "";
+    },
+};
+
 class AllSetting {
 
     constructor(data) {
@@ -66,6 +99,7 @@ class AllSetting {
         this.subJsonNoises = "";
         this.subJsonMux = "";
         this.subJsonRules = "";
+        this.subJsonDns = "";
         this.subJsonFinalMask = "";
         this.subClashRules = "";
 
