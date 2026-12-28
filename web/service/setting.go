@@ -79,6 +79,7 @@ var defaultValueMap = map[string]string{
 	"subRateLimit":                "0",
 	"webStrictOrigin":             "false",
 	"apiToken":                    "",
+	"apiTokens":                   "",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",

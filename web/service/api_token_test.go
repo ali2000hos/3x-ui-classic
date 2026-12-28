@@ -37,3 +37,41 @@ func TestAPIToken(t *testing.T) {
 		t.Fatal("revoked", err)
 	}
 }
+
+func TestNamedAPITokens(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	s := &SettingService{}
+	unnamed, err := s.NewAPIToken(APITokenFull, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bot, err := s.NewNamedAPIToken("bot", APITokenRead, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shop, err := s.NewNamedAPIToken("shop", APITokenFull, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.NewNamedAPIToken("bot", APITokenFull, 0); err == nil {
+		t.Fatal("same name twice")
+	}
+	if s.APITokenScope(unnamed) != APITokenFull || s.APITokenScope(bot) != APITokenRead || s.APITokenScope(shop) != APITokenFull {
+		t.Fatal("scopes")
+	}
+	if err := s.SetAPITokenEnabled("bot", false); err != nil || s.APITokenScope(bot) != "" || s.APITokenScope(shop) == "" {
+		t.Fatal("disable one", err)
+	}
+	if err := s.SetAPITokenEnabled("bot", true); err != nil || s.APITokenScope(bot) != APITokenRead {
+		t.Fatal("enable again", err)
+	}
+	if err := s.RevokeNamedAPIToken("shop"); err != nil || s.APITokenScope(shop) != "" || s.APITokenScope(bot) == "" {
+		t.Fatal("revoke one", err)
+	}
+	if s.RevokeNamedAPIToken("shop") == nil || s.SetAPITokenEnabled("none", true) == nil {
+		t.Fatal("unknown names")
+	}
+}
