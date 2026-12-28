@@ -1478,7 +1478,7 @@ ssl_cert_issue_CF() {
     LOGI "****** Instructions for Use ******"
     LOGI "Follow the steps below to complete the process:"
     LOGI "1. Cloudflare Registered E-mail."
-    LOGI "2. Cloudflare Global API Key."
+    LOGI "2. Cloudflare API Token (Zone:DNS:Edit), or the Global API Key."
     LOGI "3. The Domain Name."
     LOGI "4. Once the certificate is issued, you will be prompted to set the certificate for the panel (optional)."
     LOGI "5. The script also supports automatic renewal of the SSL certificate after installation."
@@ -1505,13 +1505,12 @@ ssl_cert_issue_CF() {
         # Set up Cloudflare API details
         CF_GlobalKey=""
         CF_AccountEmail=""
-        LOGD "Please set the API key:"
-        read -rp "Input your key here: " CF_GlobalKey
-        LOGD "Your API key is: ${CF_GlobalKey}"
+        LOGD "Please set the API token or Global API key:"
+        read -rsp "Input your token or key here: " CF_GlobalKey
+        echo
 
-        LOGD "Please set up registered email:"
+        LOGD "Registered email (leave empty when you entered an API token):"
         read -rp "Input your email here: " CF_AccountEmail
-        LOGD "Your registered email address is: ${CF_AccountEmail}"
 
         # Set the default CA to Let's Encrypt
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
@@ -1520,8 +1519,15 @@ ssl_cert_issue_CF() {
             exit 1
         fi
 
-        export CF_Key="${CF_GlobalKey}"
-        export CF_Email="${CF_AccountEmail}"
+        # a scoped token is enough and safer than the key that opens the whole account
+        if [[ -z "${CF_AccountEmail}" ]]; then
+            export CF_Token="${CF_GlobalKey}"
+            unset CF_Key CF_Email
+        else
+            export CF_Key="${CF_GlobalKey}"
+            export CF_Email="${CF_AccountEmail}"
+            unset CF_Token
+        fi
 
         # Issue the certificate using Cloudflare DNS
         ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${CF_Domain} -d *.${CF_Domain} --log --force
