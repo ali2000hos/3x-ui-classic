@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "إعادة تعيين حركة المرور"
 "periodicTrafficResetDesc" = "إعادة تعيين عداد حركة المرور تلقائيًا في فترات محددة"
 "lastReset" = "آخر إعادة تعيين"
+"realityMlkemNote" = "يرفض هذا الإصدار من Xray-core اتصالات REALITY من العملاء الذين لا يرسلون مفتاح X25519MLKEM768 (يظهر في السجل REALITY: processed invalid connection). حدّث تطبيقات العملاء القديمة، وفي إعدادات Mihomo/Clash المكتوبة يدويًا ضع support-x25519mlkem768: true ضمن reality-opts."
 
 [pages.client]
 "add" = "أضف عميل"

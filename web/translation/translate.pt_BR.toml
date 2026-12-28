@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "Reset de Tráfego"
 "periodicTrafficResetDesc" = "Reinicia automaticamente o contador de tráfego em intervalos especificados"
 "lastReset" = "Último Reset"
+"realityMlkemNote" = "Este núcleo Xray rejeita conexões REALITY de clientes que não enviam o compartilhamento de chave X25519MLKEM768 (REALITY: processed invalid connection no log). Atualize os aplicativos antigos; numa configuração Mihomo/Clash escrita à mão, defina support-x25519mlkem768: true em reality-opts."
 
 [pages.client]
 "add" = "Adicionar Cliente"

@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "Reset Trafik Berkala"
 "periodicTrafficResetDesc" = "Reset otomatis penghitung trafik pada interval tertentu"
 "lastReset" = "Reset Terakhir"
+"realityMlkemNote" = "Inti Xray ini menolak handshake REALITY dari klien yang tidak mengirim key share X25519MLKEM768 (REALITY: processed invalid connection di log). Perbarui aplikasi klien lama; pada konfigurasi Mihomo/Clash buatan tangan, setel support-x25519mlkem768: true di bawah reality-opts."
 
 [pages.client]
 "add" = "Tambah Klien"

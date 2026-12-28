@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "Traffic Reset"
 "periodicTrafficResetDesc" = "Automatically reset traffic counter at specified intervals"
 "lastReset" = "Last Reset"
+"realityMlkemNote" = "This Xray core rejects REALITY handshakes from clients that do not send an X25519MLKEM768 key share (REALITY: processed invalid connection in the log). Update old client apps; in a hand-written Mihomo/Clash config set support-x25519mlkem768: true under reality-opts."
 
 [pages.client]
 "add" = "Add Client"

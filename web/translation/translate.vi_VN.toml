@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "Đặt lại lưu lượng"
 "periodicTrafficResetDesc" = "Tự động đặt lại bộ đếm lưu lượng theo khoảng thời gian xác định"
 "lastReset" = "Đặt lại lần cuối"
+"realityMlkemNote" = "Lõi Xray này từ chối kết nối REALITY từ ứng dụng không gửi khóa X25519MLKEM768 (nhật ký: REALITY: processed invalid connection). Hãy cập nhật ứng dụng cũ; với cấu hình Mihomo/Clash viết tay, đặt support-x25519mlkem768: true trong reality-opts."
 
 [pages.client]
 "add" = "Thêm người dùng"

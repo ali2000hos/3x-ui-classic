@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "流量重置"
 "periodicTrafficResetDesc" = "按指定間隔自動重置流量計數器"
 "lastReset" = "上次重置"
+"realityMlkemNote" = "此 Xray 核心會拒絕未傳送 X25519MLKEM768 金鑰共享的用戶端的 REALITY 交握（記錄中顯示 REALITY: processed invalid connection）。請更新舊版用戶端；手寫的 Mihomo/Clash 設定需在 reality-opts 下設定 support-x25519mlkem768: true。"
 
 [pages.client]
 "add" = "新增客戶端"

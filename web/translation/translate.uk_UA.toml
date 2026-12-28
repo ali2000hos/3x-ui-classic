@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "Скидання трафіку"
 "periodicTrafficResetDesc" = "Автоматично скидати лічильник трафіку через певні проміжки часу"
 "lastReset" = "Останнє скидання"
+"realityMlkemNote" = "Це ядро Xray відхиляє REALITY-з'єднання клієнтів, які не надсилають X25519MLKEM768 (у журналі: REALITY: processed invalid connection). Оновіть старі клієнтські застосунки; у написаному вручну конфігу Mihomo/Clash вкажіть support-x25519mlkem768: true у reality-opts."
 
 [pages.client]
 "add" = "Додати клієнта"

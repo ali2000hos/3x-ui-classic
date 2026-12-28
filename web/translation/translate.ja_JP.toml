@@ -302,6 +302,7 @@
 "periodicTrafficResetTitle" = "トラフィックリセット"
 "periodicTrafficResetDesc" = "指定された間隔でトラフィックカウンタを自動的にリセット"
 "lastReset" = "最後のリセット"
+"realityMlkemNote" = "この Xray コアは X25519MLKEM768 の鍵共有を送らないクライアントの REALITY 接続を拒否します（ログに REALITY: processed invalid connection）。古いクライアントアプリを更新してください。手書きの Mihomo/Clash 設定では reality-opts に support-x25519mlkem768: true を指定します。"
 
 [pages.client]
 "add" = "クライアント追加"
