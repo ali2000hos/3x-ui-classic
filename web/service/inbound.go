@@ -125,40 +125,22 @@ func apiPortOf(template string) int {
 }
 
 // checkPortExist reports whether another listener already holds one of these transports on the port.
-func (s *InboundService) checkPortExist(listen string, port int, ignoreId int, bits transportBits) (bool, error) {
+func (s *InboundService) checkPortExist(bind bindAddr, port int, ignoreId int, bits transportBits) (bool, error) {
 	// the core's own API listens on loopback; a second listener there stops the core
-	switch listen {
-	case "", "0.0.0.0", "::", "::0", "127.0.0.1":
+	if listenOverlaps(bindAddr{listen: "127.0.0.1"}, bind) {
 		template, err := (&SettingService{}).GetXrayConfigTemplate()
 		if err == nil && bits&transportTCP != 0 && port == apiPortOf(template) {
 			return true, nil
 		}
 	}
-	owner, err := portOwner(listen, port, ignoreId, bits)
+	owner, err := portOwner(bind, port, ignoreId, bits)
 	return owner != nil, err
 }
 
 // portOwner returns an inbound whose listener already holds one of these transports on
 // listen:port, or nil.
-func portOwner(listen string, port int, ignoreId int, bits transportBits) (*model.Inbound, error) {
-	db := database.GetDB()
-	if listen == "" || listen == "0.0.0.0" || listen == "::" || listen == "::0" {
-		db = db.Model(model.Inbound{}).Where("port = ?", port)
-	} else {
-		db = db.Model(model.Inbound{}).
-			Where("port = ?", port).
-			Where(
-				db.Model(model.Inbound{}).Where(
-					"listen = ?", listen,
-				).Or(
-					"listen = \"\"",
-				).Or(
-					"listen = \"0.0.0.0\"",
-				).Or(
-					"listen = \"::\"",
-				).Or(
-					"listen = \"::0\""))
-	}
+func portOwner(bind bindAddr, port int, ignoreId int, bits transportBits) (*model.Inbound, error) {
+	db := database.GetDB().Model(model.Inbound{}).Where("port = ?", port)
 	if ignoreId > 0 {
 		db = db.Where("id != ?", ignoreId)
 	}
@@ -167,7 +149,7 @@ func portOwner(listen string, port int, ignoreId int, bits transportBits) (*mode
 		return nil, err
 	}
 	for i := range others {
-		if inboundTransports(&others[i])&bits != 0 {
+		if listenOverlaps(bind, inboundBind(&others[i])) && inboundTransports(&others[i])&bits != 0 {
 			return &others[i], nil
 		}
 	}
@@ -175,8 +157,8 @@ func portOwner(listen string, port int, ignoreId int, bits transportBits) (*mode
 }
 
 // portTakenError names what holds the port, so the admin need not search for it.
-func portTakenError(listen string, port int, ignoreId int, bits transportBits) error {
-	owner, err := portOwner(listen, port, ignoreId, bits)
+func portTakenError(bind bindAddr, port int, ignoreId int, bits transportBits) error {
+	owner, err := portOwner(bind, port, ignoreId, bits)
 	if err != nil || owner == nil {
 		return common.NewError(fmt.Sprintf("Port already exists: %d (used by the Xray API)", port))
 	}
@@ -288,12 +270,12 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0, inboundTransports(inbound))
+	exist, err := s.checkPortExist(inboundBind(inbound), inbound.Port, 0, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, portTakenError(inbound.Listen, inbound.Port, 0, inboundTransports(inbound))
+		return inbound, false, portTakenError(inboundBind(inbound), inbound.Port, 0, inboundTransports(inbound))
 	}
 	if err := checkCertificates("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
@@ -676,12 +658,12 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id, inboundTransports(inbound))
+	exist, err := s.checkPortExist(inboundBind(inbound), inbound.Port, inbound.Id, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, portTakenError(inbound.Listen, inbound.Port, inbound.Id, inboundTransports(inbound))
+		return inbound, false, portTakenError(inboundBind(inbound), inbound.Port, inbound.Id, inboundTransports(inbound))
 	}
 
 	oldInbound, err := s.GetInbound(inbound.Id)

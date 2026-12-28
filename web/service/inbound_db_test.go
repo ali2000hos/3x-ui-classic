@@ -88,7 +88,7 @@ func TestInboundStorageSafety(t *testing.T) {
 	}
 
 	// the core's API port is taken
-	if exists, err := s.checkPortExist("", 62789, 0, transportTCP); err != nil || !exists {
+	if exists, err := s.checkPortExist(bindAddr{}, 62789, 0, transportTCP); err != nil || !exists {
 		t.Error("API port accepted", err)
 	}
 
