@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Na adresu, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel. Loopback sa neobmedzuje."
 "webStrictOrigin" = "Prísna kontrola pôvodu živých aktualizácií"
 "webStrictOriginDesc" = "WebSocket musí mať rovnakú schému, hostiteľa a port ako panel. Reverzné proxy musí posielať Host a X-Forwarded-Proto. Ak aktualizácie prestanú, vypnite to. Reštartujte panel."
+"webSecurityHeaders" = "Bezpečnostné hlavičky prehliadača"
+"webSecurityHeadersDesc" = "Posielať bezpečnostné hlavičky (zákaz rámovania inými stránkami, zákaz odhadu typu obsahu, politika bezpečnosti obsahu) a odmietať zmeny, ktoré cez váš prehliadač posiela iná stránka. Na uplatnenie reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Cho mỗi địa chỉ, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển. Loopback không bị giới hạn."
 "webStrictOrigin" = "Kiểm tra nguồn chặt chẽ cho cập nhật trực tiếp"
 "webStrictOriginDesc" = "WebSocket phải cùng giao thức, host và cổng với bảng điều khiển. Reverse proxy phải chuyển Host và X-Forwarded-Proto. Nếu mất cập nhật trực tiếp thì tắt đi. Khởi động lại bảng điều khiển."
+"webSecurityHeaders" = "Tiêu đề bảo mật trình duyệt"
+"webSecurityHeadersDesc" = "Gửi các tiêu đề bảo mật (không cho trang khác nhúng khung, không đoán loại nội dung, chính sách bảo mật nội dung) và từ chối thay đổi do trang web khác gửi qua trình duyệt của bạn. Khởi động lại bảng điều khiển để áp dụng."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

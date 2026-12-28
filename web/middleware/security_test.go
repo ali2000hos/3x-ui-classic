@@ -12,7 +12,7 @@ import (
 func TestSecurityRefusesOtherSites(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.Use(Security(0))
+	engine.Use(Security(0, true))
 	engine.Any("/", func(c *gin.Context) {})
 	for _, test := range []struct {
 		method, site string
@@ -36,6 +36,22 @@ func TestSecurityRefusesOtherSites(t *testing.T) {
 	}
 }
 
+func TestSecurityIsOffByDefault(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(Security(0, false))
+	engine.Any("/", func(c *gin.Context) {})
+	for _, site := range []string{"same-site", "cross-site"} {
+		request := httptest.NewRequest("POST", "/", nil)
+		request.Header.Set("Sec-Fetch-Site", site)
+		response := httptest.NewRecorder()
+		engine.ServeHTTP(response, request)
+		if response.Code != http.StatusOK || len(response.Header()) != 0 {
+			t.Error(site, response.Code, response.Header())
+		}
+	}
+}
+
 func TestHSTSOnlyOverTLS(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for name, test := range map[string]struct {
@@ -48,7 +64,7 @@ func TestHSTSOnlyOverTLS(t *testing.T) {
 		"tls":   {2, "https://h/", "max-age=172800"},
 	} {
 		engine := gin.New()
-		engine.Use(Security(test.days))
+		engine.Use(Security(test.days, false))
 		response := httptest.NewRecorder()
 		engine.ServeHTTP(response, httptest.NewRequest("GET", test.url, nil))
 		if got := response.Header().Get("Strict-Transport-Security"); got != test.want {

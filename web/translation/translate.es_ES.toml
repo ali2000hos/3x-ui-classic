@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Por dirección, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel. El loopback no se limita."
 "webStrictOrigin" = "Origen estricto en actualizaciones en vivo"
 "webStrictOriginDesc" = "El WebSocket debe venir del mismo esquema, host y puerto que el panel. El proxy inverso debe pasar Host y X-Forwarded-Proto. Si fallan las actualizaciones, desactívelo. Reinicie el panel."
+"webSecurityHeaders" = "Cabeceras de seguridad del navegador"
+"webSecurityHeadersDesc" = "Envía las cabeceras de seguridad (sin marcos de otros sitios, sin detección de tipo de contenido, política de seguridad de contenido) y rechaza los cambios que otro sitio envíe a través de su navegador. Reinicie el panel para aplicar."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

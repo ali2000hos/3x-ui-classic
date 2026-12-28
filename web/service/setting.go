@@ -78,6 +78,7 @@ var defaultValueMap = map[string]string{
 	"webMaxConnsPerIP":            "0",
 	"subRateLimit":                "0",
 	"webStrictOrigin":             "false",
+	"webSecurityHeaders":          "false",
 	"apiToken":                    "",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
@@ -461,6 +462,11 @@ func (s *SettingService) GetSubRateLimit() (int, error) {
 // GetWebStrictOrigin is require the live connection to come from the same scheme, host and port.
 func (s *SettingService) GetWebStrictOrigin() (bool, error) {
 	return s.getBool("webStrictOrigin")
+}
+
+// GetWebSecurityHeaders is send the browser security headers and refuse writes another site sends.
+func (s *SettingService) GetWebSecurityHeaders() (bool, error) {
+	return s.getBool("webSecurityHeaders")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Per alamat, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua pengguna berbagi satu alamat. Mulai ulang panel. Loopback tidak dibatasi."
 "webStrictOrigin" = "Asal ketat untuk pembaruan langsung"
 "webStrictOriginDesc" = "WebSocket harus berasal dari skema, host, dan port yang sama dengan panel. Reverse proxy harus meneruskan Host dan X-Forwarded-Proto. Jika pembaruan berhenti, matikan. Mulai ulang panel."
+"webSecurityHeaders" = "Header keamanan peramban"
+"webSecurityHeadersDesc" = "Kirim header keamanan (tanpa bingkai dari situs lain, tanpa penebakan tipe konten, kebijakan keamanan konten) dan tolak perubahan yang dikirim situs lain melalui peramban Anda. Mulai ulang panel untuk menerapkan."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Allowed per address, 0 is off. Behind a reverse proxy, set Trusted proxies first, or all users share one address. Restart the panel to apply. Loopback is never limited."
 "webStrictOrigin" = "Strict origin for live updates"
 "webStrictOriginDesc" = "The WebSocket must come from the same scheme, host and port as the panel. A reverse proxy must pass Host and X-Forwarded-Proto. If live updates stop, turn it off. Restart the panel to apply."
+"webSecurityHeaders" = "Browser security headers"
+"webSecurityHeadersDesc" = "Send the security headers (no framing by other sites, no content sniffing, content security policy) and refuse changes that another website sends through your browser. Restart the panel to apply."
 
 [pages.settings.toasts]
 "modifySettings" = "The parameters have been changed."

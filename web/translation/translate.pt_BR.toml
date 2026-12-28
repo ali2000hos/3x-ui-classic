@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Por endereço, 0 desativa. Atrás de um proxy reverso, defina antes os proxies confiáveis, ou todos compartilham um endereço. Reinicie o painel. Loopback nunca é limitado."
 "webStrictOrigin" = "Origem estrita nas atualizações ao vivo"
 "webStrictOriginDesc" = "O WebSocket deve vir do mesmo esquema, host e porta do painel. O proxy reverso deve repassar Host e X-Forwarded-Proto. Se as atualizações pararem, desative. Reinicie o painel."
+"webSecurityHeaders" = "Cabeçalhos de segurança do navegador"
+"webSecurityHeadersDesc" = "Envia os cabeçalhos de segurança (sem enquadramento por outros sites, sem detecção de tipo de conteúdo, política de segurança de conteúdo) e recusa alterações que outro site envie pelo seu navegador. Reinicie o painel para aplicar."
 
 [pages.settings.toasts]
 "modifySettings" = "Os parâmetros foram alterados."

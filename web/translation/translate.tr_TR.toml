@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "Adres başına, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın. Loopback sınırlanmaz."
 "webStrictOrigin" = "Canlı güncellemelerde sıkı köken denetimi"
 "webStrictOriginDesc" = "WebSocket panelle aynı şema, ana makine ve porttan gelmeli. Ters vekil Host ve X-Forwarded-Proto iletmeli. Canlı güncelleme durursa kapatın. Paneli yeniden başlatın."
+"webSecurityHeaders" = "Tarayıcı güvenlik başlıkları"
+"webSecurityHeadersDesc" = "Güvenlik başlıklarını gönderir (başka sitelerin çerçeveye almasını ve içerik türü tahminini engeller, içerik güvenlik politikası) ve başka bir sitenin tarayıcınız üzerinden gönderdiği değişiklikleri reddeder. Uygulamak için paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

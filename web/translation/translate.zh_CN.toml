@@ -938,6 +938,8 @@
 "subRateLimitDesc" = "每个地址的上限，0 为关闭。使用反向代理时请先设置受信任的代理，否则所有用户共用一个地址。重启面板后生效。本机回环不受限制。"
 "webStrictOrigin" = "实时更新严格校验来源"
 "webStrictOriginDesc" = "WebSocket 必须与面板的协议、主机和端口一致。反向代理需传递 Host 和 X-Forwarded-Proto。若实时更新停止，请关闭此项。重启面板后生效。"
+"webSecurityHeaders" = "浏览器安全响应头"
+"webSecurityHeadersDesc" = "发送安全响应头（禁止其他网站嵌套、禁止猜测内容类型、内容安全策略），并拒绝其他网站通过您的浏览器发送的修改请求。重启面板后生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "参数已更改。"
