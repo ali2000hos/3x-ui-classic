@@ -165,8 +165,11 @@ func CustomGeoLocalFileNeedsRepair(path string) bool {
 
 func isBlockedIP(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || sharedAddressSpace.Contains(ip)
 }
+
+// sharedAddressSpace (RFC 6598) is carrier-grade NAT and overlay networks, internal too.
+var sharedAddressSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
 
 // checkSSRFDefault validates that the given host does not resolve to a private/internal IP.
 // It is context-aware so that dial context cancellation/deadlines are respected during DNS resolution.

@@ -599,7 +599,8 @@ func (j *CheckClientIpJob) getInboundByEmail(clientEmail string) (*model.Inbound
 	db := database.GetDB()
 	inbound := &model.Inbound{}
 
-	err := db.Model(&model.Inbound{}).Where("settings LIKE ?", "%"+clientEmail+"%").First(inbound).Error
+	err := db.Model(&model.Inbound{}).Where("EXISTS (SELECT 1 FROM JSON_EACH(inbounds.settings, '$.clients') AS client WHERE JSON_EXTRACT(client.value, '$.email') = ?)", clientEmail).
+		First(inbound).Error
 	if err != nil {
 		return nil, err
 	}
