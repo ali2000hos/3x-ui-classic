@@ -696,6 +696,10 @@
 "mtuDesc" = "Đơn vị Truyền Tối đa. Kích thước tối đa của các gói dữ liệu. Giá trị mặc định là 1500"
 "userLevel" = "Mức Người Dùng"
 "userLevelDesc" = "Tất cả các kết nối được thực hiện thông qua inbound này sẽ sử dụng mức người dùng này. Giá trị mặc định là 0"
+"descDesc" = "Chỉ Windows: loại tunnel của adapter Wintun mới. Mặc định Wintun"
+"guidDesc" = "Chỉ Windows: GUID của adapter Wintun mới. Để trống sẽ tạo từ tên"
+"autoDnsDesc" = "Chỉ Linux: trỏ DNS hệ thống tới gateway TUN. Cần gateway"
+"wfpDesc" = "Chỉ Windows: chặn rò rỉ lưu lượng ngoài TUN. Cần bảng định tuyến tự động; bộ lọc DNS cần thêm máy chủ DNS"
 
 [pages.xray.dns]
 "enable" = "Kích hoạt DNS"

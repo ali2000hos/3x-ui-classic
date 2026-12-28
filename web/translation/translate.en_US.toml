@@ -696,6 +696,10 @@
 "mtuDesc" = "Maximum Transmission Unit. The maximum size of data packets. Default is 1500"
 "userLevel" = "User Level"
 "userLevelDesc" = "All connections made through this inbound will use this user level. Default is 0"
+"descDesc" = "Windows only: tunnel type of a newly created Wintun adapter. Default is Wintun"
+"guidDesc" = "Windows only: GUID of a newly created Wintun adapter. Derived from the name when empty"
+"autoDnsDesc" = "Linux only: point the system DNS at the TUN gateway. Needs a gateway"
+"wfpDesc" = "Windows only: block traffic leaking past the TUN. Needs the auto routing table; DNS filters also need DNS servers"
 
 [pages.xray.dns]
 "enable" = "Enable DNS"

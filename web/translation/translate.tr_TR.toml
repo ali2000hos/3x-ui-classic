@@ -696,6 +696,10 @@
 "mtuDesc" = "Maksimum İletim Birimi. Veri paketlerinin maksimum boyutu. Varsayılan değer 1500'dür"
 "userLevel" = "Kullanıcı Seviyesi"
 "userLevelDesc" = "Bu giriş yoluyla yapılan tüm bağlantılar bu kullanıcı seviyesini kullanacaktır. Varsayılan değer 0'dır"
+"descDesc" = "Yalnızca Windows: yeni Wintun bağdaştırıcısının tünel türü. Varsayılan Wintun"
+"guidDesc" = "Yalnızca Windows: yeni Wintun bağdaştırıcısının GUID değeri. Boşsa addan türetilir"
+"autoDnsDesc" = "Yalnızca Linux: sistem DNS'ini TUN ağ geçidine yönlendirir. Gateway gerekir"
+"wfpDesc" = "Yalnızca Windows: TUN dışına trafik sızıntısını engeller. Otomatik yönlendirme tablosu gerekir; DNS filtreleri DNS sunucusu da ister"
 
 [pages.xray.dns]
 "enable" = "DNS'yi Etkinleştir"

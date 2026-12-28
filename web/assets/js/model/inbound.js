@@ -3225,7 +3225,11 @@ Inbound.TunSettings = class extends Inbound.Settings {
         dns = [],
         userLevel = 0,
         autoSystemRoutingTable = [],
-        autoOutboundsInterface = 'auto'
+        autoOutboundsInterface = 'auto',
+        desc = '',
+        guid = '',
+        autoSystemDnsToGateway = false,
+        autoSystemWfpBlockLeak = []
     ) {
         super(protocol);
         this.name = name;
@@ -3235,6 +3239,10 @@ Inbound.TunSettings = class extends Inbound.Settings {
         this.userLevel = userLevel;
         this.autoSystemRoutingTable = Array.isArray(autoSystemRoutingTable) ? autoSystemRoutingTable : [];
         this.autoOutboundsInterface = autoOutboundsInterface;
+        this.desc = desc;
+        this.guid = guid;
+        this.autoSystemDnsToGateway = autoSystemDnsToGateway;
+        this.autoSystemWfpBlockLeak = Array.isArray(autoSystemWfpBlockLeak) ? autoSystemWfpBlockLeak : [];
     }
 
     static fromJson(json = {}) {
@@ -3246,7 +3254,11 @@ Inbound.TunSettings = class extends Inbound.Settings {
             json.dns ?? json.DNS ?? [],
             json.userLevel ?? 0,
             json.autoSystemRoutingTable ?? [],
-            Object.prototype.hasOwnProperty.call(json, 'autoOutboundsInterface') ? json.autoOutboundsInterface : 'auto'
+            Object.prototype.hasOwnProperty.call(json, 'autoOutboundsInterface') ? json.autoOutboundsInterface : 'auto',
+            json.desc,
+            json.guid,
+            json.autoSystemDnsToGateway,
+            json.autoSystemWfpBlockLeak
         );
     }
 
@@ -3259,6 +3271,10 @@ Inbound.TunSettings = class extends Inbound.Settings {
             userLevel: this.userLevel || 0,
             autoSystemRoutingTable: this.autoSystemRoutingTable,
             autoOutboundsInterface: this.autoOutboundsInterface,
+            desc: this.desc || undefined,
+            guid: this.guid || undefined,
+            autoSystemDnsToGateway: this.autoSystemDnsToGateway || undefined,
+            autoSystemWfpBlockLeak: this.autoSystemWfpBlockLeak.length > 0 ? this.autoSystemWfpBlockLeak : undefined,
         };
     }
 };

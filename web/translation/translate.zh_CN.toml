@@ -696,6 +696,10 @@
 "mtuDesc" = "最大传输单元。数据包的最大大小。默认值为 1500"
 "userLevel" = "用户级别"
 "userLevelDesc" = "通过此入站的所有连接都将使用此用户级别。默认值为 0"
+"descDesc" = "仅 Windows：新建 Wintun 网卡的隧道类型。默认 Wintun"
+"guidDesc" = "仅 Windows：新建 Wintun 网卡的 GUID。留空则由名称生成"
+"autoDnsDesc" = "仅 Linux：将系统 DNS 指向 TUN 网关。需要填写 gateway"
+"wfpDesc" = "仅 Windows：阻止流量绕过 TUN 泄漏。需要自动路由表；DNS 过滤还需要 DNS 服务器"
 
 [pages.xray.dns]
 "enable" = "启用 DNS"

@@ -51,5 +51,56 @@
   <a-form-item label="Auto Outbounds">
     <a-input v-model.trim="inbound.settings.autoOutboundsInterface" placeholder="auto"></a-input>
   </a-form-item>
+  <a-form-item>
+    <template slot="label">
+      <a-tooltip>
+        <template slot="title">
+          <span>{{ i18n "pages.xray.tun.descDesc" }}</span>
+        </template>
+        Description
+        <a-icon type="question-circle"></a-icon>
+      </a-tooltip>
+    </template>
+    <a-input v-model.trim="inbound.settings.desc" placeholder="Wintun"></a-input>
+  </a-form-item>
+  <a-form-item>
+    <template slot="label">
+      <a-tooltip>
+        <template slot="title">
+          <span>{{ i18n "pages.xray.tun.guidDesc" }}</span>
+        </template>
+        GUID
+        <a-icon type="question-circle"></a-icon>
+      </a-tooltip>
+    </template>
+    <a-input v-model.trim="inbound.settings.guid"></a-input>
+  </a-form-item>
+  <a-form-item>
+    <template slot="label">
+      <a-tooltip>
+        <template slot="title">
+          <span>{{ i18n "pages.xray.tun.autoDnsDesc" }}</span>
+        </template>
+        DNS to Gateway
+        <a-icon type="question-circle"></a-icon>
+      </a-tooltip>
+    </template>
+    <a-switch v-model="inbound.settings.autoSystemDnsToGateway"></a-switch>
+  </a-form-item>
+  <a-form-item>
+    <template slot="label">
+      <a-tooltip>
+        <template slot="title">
+          <span>{{ i18n "pages.xray.tun.wfpDesc" }}</span>
+        </template>
+        WFP Block Leak
+        <a-icon type="question-circle"></a-icon>
+      </a-tooltip>
+    </template>
+    <a-select mode="tags" v-model="inbound.settings.autoSystemWfpBlockLeak" :style="{ width: '100%' }" :token-separators="[',', ' ']"
+      :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option v-for="v in ['all', 'allexceptlan', 'dns', 'windnsclient', 'misconfigtun', 'tcp', 'udp', 'icmp']" :key="v" :value="v">[[ v ]]</a-select-option>
+    </a-select>
+  </a-form-item>
 </a-form>
 {{end}}
