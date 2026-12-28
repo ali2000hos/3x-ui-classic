@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Bot token from the Discord Developer Portal"
 "discordChannelId" = "Channel ID"
 "discordChannelIdDesc" = "The Discord channel ID where notifications will be sent"
+"eventGroupClient" = "Clients"
+"trafficAlertMB" = "Heavy traffic alert (MB)"
+"trafficAlertMBDesc" = "Alert when a client uses more than this within the window below. 0 turns it off."
+"trafficAlertMinutes" = "Window (minutes)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 Email: {{ .ClientEmail }}\n🏁 Result: ✅ Success"
 "FailedResetTraffic" = "📧 Email: {{ .ClientEmail }}\n🏁 Result: ❌ Failed \n\n🛠️ Error: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 Traffic reset process finished for all clients."
+"clientTrafficHigh" = "Client traffic over {{ .Limit }} MB within {{ .Minutes }} minutes"
+"clientTrafficMore" = "…and {{ .Count }} more"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Close Keyboard"

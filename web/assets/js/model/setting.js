@@ -81,6 +81,8 @@ class AllSetting {
         this.discordBotToken = "";
         this.discordChannelId = "";
         this.discordEvents = "";
+        this.trafficAlertMB = 0;
+        this.trafficAlertMinutes = 60;
 
         // LDAP settings
         this.ldapEnable = false;

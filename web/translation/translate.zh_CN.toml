@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "来自 Discord 开发者门户的机器人令牌"
 "discordChannelId" = "频道 ID"
 "discordChannelIdDesc" = "接收通知的 Discord 频道 ID"
+"eventGroupClient" = "客户端"
+"trafficAlertMB" = "大流量告警 (MB)"
+"trafficAlertMBDesc" = "客户端在下面的时间段内用量超过此值时告警。0 表示关闭。"
+"trafficAlertMinutes" = "时间段（分钟）"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 邮箱: {{ .ClientEmail }}\n🏁 结果: ✅ 成功"
 "FailedResetTraffic" = "📧 邮箱: {{ .ClientEmail }}\n🏁 结果: ❌ 失败 \n\n🛠️ 错误: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 所有客户的流量重置已完成。"
+"clientTrafficHigh" = "客户端流量在 {{ .Minutes }} 分钟内超过 {{ .Limit }} MB"
+"clientTrafficMore" = "…以及另外 {{ .Count }} 个"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ 关闭键盘"

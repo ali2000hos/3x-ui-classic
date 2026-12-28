@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Token del bot del Portal de Desarrolladores de Discord"
 "discordChannelId" = "ID del canal"
 "discordChannelIdDesc" = "ID del canal de Discord donde se enviarán las notificaciones"
+"eventGroupClient" = "Clientes"
+"trafficAlertMB" = "Alerta de tráfico elevado (MB)"
+"trafficAlertMBDesc" = "Avisa cuando un cliente usa más de esto dentro del intervalo de abajo. 0 lo desactiva."
+"trafficAlertMinutes" = "Intervalo (minutos)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 Correo: {{ .ClientEmail }}\n🏁 Resultado: ✅ Éxito"
 "FailedResetTraffic" = "📧 Correo: {{ .ClientEmail }}\n🏁 Resultado: ❌ Fallido \n\n🛠️ Error: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 Proceso de reinicio de tráfico finalizado para todos los clientes."
+"clientTrafficHigh" = "Tráfico de cliente superior a {{ .Limit }} MB en {{ .Minutes }} minutos"
+"clientTrafficMore" = "…y {{ .Count }} más"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Cerrar Teclado"

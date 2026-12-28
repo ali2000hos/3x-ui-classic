@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Discord Geliştirici Portalından alınan bot belirteci"
 "discordChannelId" = "Kanal Kimliği"
 "discordChannelIdDesc" = "Bildirimlerin gönderileceği Discord kanal kimliği"
+"eventGroupClient" = "Kullanıcılar"
+"trafficAlertMB" = "Yüksek trafik uyarısı (MB)"
+"trafficAlertMBDesc" = "Bir istemci aşağıdaki süre içinde bundan fazlasını kullanırsa uyarır. 0 kapatır."
+"trafficAlertMinutes" = "Süre (dakika)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 E-posta: {{ .ClientEmail }}\n🏁 Sonuç: ✅ Başarılı"
 "FailedResetTraffic" = "📧 E-posta: {{ .ClientEmail }}\n🏁 Sonuç: ❌ Başarısız \n\n🛠️ Hata: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 Tüm müşteriler için trafik sıfırlama işlemi tamamlandı."
+"clientTrafficHigh" = "Kullanıcı trafiği {{ .Minutes }} dakika içinde {{ .Limit }} MB sınırını aştı"
+"clientTrafficMore" = "…ve {{ .Count }} kullanıcı daha"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Klavyeyi Kapat"

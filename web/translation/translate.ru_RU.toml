@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Токен бота из Discord Developer Portal"
 "discordChannelId" = "ID канала"
 "discordChannelIdDesc" = "ID канала Discord, куда будут отправляться уведомления"
+"eventGroupClient" = "Клиенты"
+"trafficAlertMB" = "Оповещение о большом трафике (МБ)"
+"trafficAlertMBDesc" = "Оповещать, когда клиент расходует больше за указанный ниже интервал. 0 — выключено."
+"trafficAlertMinutes" = "Интервал (минуты)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 Почта: {{ .ClientEmail }}\n🏁 Результат: ✅ Успешно"
 "FailedResetTraffic" = "📧 Почта: {{ .ClientEmail }}\n🏁 Результат: ❌ Неудача \n\n🛠️ Ошибка: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 Сброс трафика завершён для всех клиентов."
+"clientTrafficHigh" = "Трафик клиента превысил {{ .Limit }} МБ за {{ .Minutes }} мин."
+"clientTrafficMore" = "…и ещё {{ .Count }}"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Закрыть клавиатуру"

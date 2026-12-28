@@ -114,6 +114,9 @@ type AllSetting struct {
 	DiscordChannelId string `json:"discordChannelId" form:"discordChannelId"` // Discord channel that receives alerts
 	DiscordEvents    string `json:"discordEvents" form:"discordEvents"`       // Alerts sent to Discord
 
+	TrafficAlertMB      int `json:"trafficAlertMB" form:"trafficAlertMB"`           // Alert when a client uses more than this many MB within the window, 0 is off
+	TrafficAlertMinutes int `json:"trafficAlertMinutes" form:"trafficAlertMinutes"` // Length of the traffic alert window
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

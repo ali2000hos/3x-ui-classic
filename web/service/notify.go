@@ -147,3 +147,16 @@ func (t *Tgbot) sendChannelReport() {
 	t.SetHostname()
 	NotifyChannels(EventReport, t.prepareServerUsageInfo())
 }
+
+// GetTrafficAlertRule returns the traffic alert: more than limitMB within
+// minutes. A limit of 0 turns it off.
+func (s *SettingService) GetTrafficAlertRule() (limitMB, minutes int, err error) {
+	if limitMB, err = s.getInt("trafficAlertMB"); err != nil {
+		return 0, 0, err
+	}
+	minutes, err = s.getInt("trafficAlertMinutes")
+	if err != nil || minutes <= 0 {
+		minutes = 60
+	}
+	return limitMB, minutes, nil
+}

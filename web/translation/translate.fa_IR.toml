@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "توکن ربات از پنل توسعه‌دهندگان دیسکورد"
 "discordChannelId" = "شناسه کانال"
 "discordChannelIdDesc" = "شناسه کانال دیسکورد برای دریافت اعلان‌ها"
+"eventGroupClient" = "کاربران"
+"trafficAlertMB" = "هشدار مصرف بیش از حد (مگابایت)"
+"trafficAlertMBDesc" = "وقتی یک کلاینت در بازه‌ی زیر بیش از این مقدار مصرف کند هشدار می‌دهد. ۰ یعنی خاموش."
+"trafficAlertMinutes" = "بازه (دقیقه)"
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 ایمیل: {{ .ClientEmail }}\n🏁 نتیجه: ✅ موفقیت‌آمیز"
 "FailedResetTraffic" = "📧 ایمیل: {{ .ClientEmail }}\n🏁 نتیجه: ❌ ناموفق \n\n🛠️ خطا: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 فرآیند بازنشانی ترافیک برای همه مشتریان به پایان رسید."
+"clientTrafficHigh" = "مصرف کاربر بیش از {{ .Limit }} مگابایت در {{ .Minutes }} دقیقه"
+"clientTrafficMore" = "…و {{ .Count }} کاربر دیگر"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ بستن کیبورد"

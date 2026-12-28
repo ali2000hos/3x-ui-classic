@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "رمز البوت من بوابة مطوري ديسكورد"
 "discordChannelId" = "معرّف القناة"
 "discordChannelIdDesc" = "معرّف قناة ديسكورد حيث سيتم إرسال الإشعارات"
+"eventGroupClient" = "عملاء"
+"trafficAlertMB" = "تنبيه الاستهلاك المرتفع (MB)"
+"trafficAlertMBDesc" = "تنبيه عندما يستهلك عميل أكثر من هذا خلال المدة أدناه. 0 يعني الإيقاف."
+"trafficAlertMinutes" = "المدة (دقائق)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 البريد الإلكتروني: {{ .ClientEmail }}\n🏁 النتيجة: ✅ تم بنجاح"
 "FailedResetTraffic" = "📧 البريد الإلكتروني: {{ .ClientEmail }}\n🏁 النتيجة: ❌ فشل \n\n🛠️ الخطأ: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 عملية إعادة ضبط الترافيك خلصت لكل العملاء."
+"clientTrafficHigh" = "استهلاك العميل تجاوز {{ .Limit }} ميجابايت خلال {{ .Minutes }} دقيقة"
+"clientTrafficMore" = "…و{{ .Count }} آخرين"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ اقفل الكيبورد"

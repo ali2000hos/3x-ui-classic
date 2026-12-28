@@ -62,6 +62,8 @@ var defaultValueMap = map[string]string{
 	"discordBotToken":             "",
 	"discordChannelId":            "",
 	"discordEvents":               "",
+	"trafficAlertMB":              "0",
+	"trafficAlertMinutes":         "60",
 	"tgLang":                      "en-US",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",

@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Token bot từ Discord Developer Portal"
 "discordChannelId" = "ID kênh"
 "discordChannelIdDesc" = "ID kênh Discord nơi thông báo sẽ được gửi"
+"eventGroupClient" = "Các khách hàng"
+"trafficAlertMB" = "Cảnh báo lưu lượng cao (MB)"
+"trafficAlertMBDesc" = "Cảnh báo khi một client dùng quá mức này trong khoảng thời gian bên dưới. 0 là tắt."
+"trafficAlertMinutes" = "Khoảng thời gian (phút)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 Email: {{ .ClientEmail }}\n🏁 Kết quả: ✅ Thành công"
 "FailedResetTraffic" = "📧 Email: {{ .ClientEmail }}\n🏁 Kết quả: ❌ Thất bại \n\n🛠️ Lỗi: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 Quá trình đặt lại lưu lượng đã hoàn tất cho tất cả khách hàng."
+"clientTrafficHigh" = "Lưu lượng của khách hàng vượt {{ .Limit }} MB trong {{ .Minutes }} phút"
+"clientTrafficMore" = "…và {{ .Count }} khách hàng khác"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Đóng Bàn Phím"

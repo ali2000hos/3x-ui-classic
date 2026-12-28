@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "Discord Developer PortalからのBotトークン"
 "discordChannelId" = "チャンネルID"
 "discordChannelIdDesc" = "通知が送信されるDiscordチャンネルID"
+"eventGroupClient" = "クライアント"
+"trafficAlertMB" = "大量通信の警告 (MB)"
+"trafficAlertMBDesc" = "下の期間内にクライアントがこの量を超えて使うと通知します。0 で無効。"
+"trafficAlertMinutes" = "期間（分）"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 メール: {{ .ClientEmail }}\n🏁 結果: ✅ 成功"
 "FailedResetTraffic" = "📧 メール: {{ .ClientEmail }}\n🏁 結果: ❌ 失敗 \n\n🛠️ エラー: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 すべてのクライアントのトラフィックリセットが完了しました。"
+"clientTrafficHigh" = "クライアントのトラフィックが {{ .Minutes }} 分以内に {{ .Limit }} MB を超えました"
+"clientTrafficMore" = "…ほか {{ .Count }} 件"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ キーボードを閉じる"

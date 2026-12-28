@@ -562,6 +562,10 @@
 "discordBotTokenDesc" = "來自 Discord 開發者門戶的機器人權杖"
 "discordChannelId" = "頻道 ID"
 "discordChannelIdDesc" = "接收通知的 Discord 頻道 ID"
+"eventGroupClient" = "客戶端"
+"trafficAlertMB" = "大流量告警 (MB)"
+"trafficAlertMBDesc" = "客戶端在下面的時間段內用量超過此值時告警。0 表示關閉。"
+"trafficAlertMinutes" = "時間段（分鐘）"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
@@ -892,6 +896,8 @@
 "SuccessResetTraffic" = "📧 電子郵件: {{ .ClientEmail }}\n🏁 結果: ✅ 成功"
 "FailedResetTraffic" = "📧 電子郵件: {{ .ClientEmail }}\n🏁 結果: ❌ 失敗 \n\n🛠️ 錯誤: [ {{ .ErrorMessage }} ]"
 "FinishProcess" = "🔚 所有客戶的流量重置已完成。"
+"clientTrafficHigh" = "客戶端流量在 {{ .Minutes }} 分鐘內超過 {{ .Limit }} MB"
+"clientTrafficMore" = "…以及另外 {{ .Count }} 個"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ 關閉鍵盤"

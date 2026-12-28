@@ -2,6 +2,7 @@ package web
 
 import (
 	"strings"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/job"
@@ -20,6 +21,9 @@ func (s *Server) startAlertJobs() {
 	}
 	if threshold, err := s.settingService.GetTgMemory(); err == nil && threshold > 0 && wanted(service.EventMemory) {
 		s.cron.AddJob("@every 1m", job.NewCheckMemoryJob())
+	}
+	if limitMB, minutes, err := s.settingService.GetTrafficAlertRule(); err == nil && limitMB > 0 && wanted(service.EventTraffic) {
+		s.cron.AddJob("@every "+job.TrafficAlertPeriod.String(), job.NewTrafficAlertJob(time.Duration(minutes)*time.Minute))
 	}
 	// with the bot on, its own report job also serves the channels
 	if !tgOn && service.ChannelsListen(service.EventReport) {
