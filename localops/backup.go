@@ -30,7 +30,7 @@ type File struct {
 	Encrypted bool
 }
 
-var backupName = regexp.MustCompile("^classic-[0-9]{8}T[0-9]{6}Z-[0-9]{9}\\.tar\\.gz(\\.age)?$")
+var backupName = regexp.MustCompile(`^classic-[0-9]{8}T[0-9]{6}Z-[0-9]{9}\.tar\.gz(\.age)?$`)
 
 func (p BackupPlan) Validate() error {
 	if p.HourUTC < 0 || p.HourUTC > 23 || p.Keep < 1 || p.Keep > 90 {

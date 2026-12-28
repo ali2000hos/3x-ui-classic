@@ -42,6 +42,7 @@ func TestHappCrypt5Layout(t *testing.T) {
 		}
 		return b
 	}
+	//lint:ignore SA1019 Happ apps read this link format with PKCS#1 v1.5 only
 	wrapped, err := rsa.DecryptPKCS1v15(nil, key, decode(rest[n:]))
 	if err != nil {
 		t.Fatal(err)

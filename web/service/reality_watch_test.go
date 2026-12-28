@@ -30,7 +30,7 @@ func TestRealityWatch(t *testing.T) {
 		}
 	}
 	s := &RealityWatchService{}
-	if s.Check() || s.Check() {
+	if first, second := s.Check(), s.Check(); first || second {
 		t.Fatal("moved before the third failure")
 	}
 	if !s.Check() {

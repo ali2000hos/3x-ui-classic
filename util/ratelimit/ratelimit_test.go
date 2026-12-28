@@ -14,11 +14,13 @@ func TestLimiter(t *testing.T) {
 	now := time.Unix(0, 0)
 	l := New(2, time.Minute)
 	l.now = func() time.Time { return now }
-	if !l.Allow("a") || !l.Allow("a") || l.Allow("a") || !l.Allow("b") {
+	first, second, third := l.Allow("a"), l.Allow("a"), l.Allow("a")
+	if !first || !second || third || !l.Allow("b") {
 		t.Fatal("limit of two per key")
 	}
 	l.Reset("a")
-	if !l.Allow("a") || !l.Allow("a") || l.Allow("a") {
+	first, second, third = l.Allow("a"), l.Allow("a"), l.Allow("a")
+	if !first || !second || third {
 		t.Fatal("reset starts over")
 	}
 	now = now.Add(time.Minute)

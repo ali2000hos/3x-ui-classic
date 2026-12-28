@@ -17,14 +17,18 @@ import (
 
 // What the panel keeps about a client outside the inbound settings is keyed by email.
 // clientExtraTables lists those tables, so a rename or a delete reaches all of them.
-var clientExtraTables = []any{&model.ClientExternalLink{}, &model.ClientDeviceLimit{},
-	&model.ClientUsagePeriod{}, &model.ClientChange{}}
+// A function, not a variable: GORM writes updated values into the model it is given, and
+// a shared one would narrow every later rename and delete to the previous client.
+func clientExtraTables() []any {
+	return []any{&model.ClientExternalLink{}, &model.ClientDeviceLimit{},
+		&model.ClientUsagePeriod{}, &model.ClientChange{}}
+}
 
 // dropClientExtras forgets what was kept about deleted clients, so that a new client
 // with one of these emails starts clean.
 func dropClientExtras(tx *gorm.DB, emails ...string) error {
 	for _, batch := range chunkStrings(uniqueNonEmptyStrings(emails), sqliteMaxVars) {
-		for _, table := range clientExtraTables {
+		for _, table := range clientExtraTables() {
 			if err := tx.Where("email IN ?", batch).Delete(table).Error; err != nil {
 				return err
 			}
@@ -40,7 +44,7 @@ func renameClientExtras(tx *gorm.DB, oldEmail, newEmail string) error {
 	if err := dropClientExtras(tx, newEmail); err != nil {
 		return err
 	}
-	for _, table := range clientExtraTables {
+	for _, table := range clientExtraTables() {
 		if err := tx.Model(table).Where("email = ?", oldEmail).Update("email", newEmail).Error; err != nil {
 			return err
 		}

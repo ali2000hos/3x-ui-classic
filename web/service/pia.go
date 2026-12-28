@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"crypto/tls"
@@ -169,9 +170,10 @@ func (s *PiaService) Outbound(username, password, regionID, ca string) (map[stri
 	address := net.JoinHostPort(region.ip.String(), strconv.Itoa(port))
 	transport := &http.Transport{
 		// the certificate names the server, the list gives its address
-		DialTLS: func(network, _ string) (net.Conn, error) {
-			return tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, network, address,
-				&tls.Config{ServerName: region.host, RootCAs: roots, MinVersion: tls.VersionTLS12})
+		DialTLSContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			dialer := &tls.Dialer{NetDialer: &net.Dialer{Timeout: 10 * time.Second},
+				Config: &tls.Config{ServerName: region.host, RootCAs: roots, MinVersion: tls.VersionTLS12}}
+			return dialer.DialContext(ctx, network, address)
 		},
 		DisableKeepAlives: true,
 	}

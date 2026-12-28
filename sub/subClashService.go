@@ -15,9 +15,8 @@ import (
 )
 
 type SubClashService struct {
-	inboundService service.InboundService
-	SubService     *SubService
-	rules          string // the admin's rules or YAML, empty is off
+	SubService *SubService
+	rules      string // the admin's rules or YAML, empty is off
 }
 
 func NewSubClashService(subService *SubService) *SubClashService {

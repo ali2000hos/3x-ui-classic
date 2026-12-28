@@ -37,7 +37,8 @@ func TestSpiderX(t *testing.T) {
 }
 
 func TestClientSpiderXIsStable(t *testing.T) {
-	if clientSpiderX("a@b/s") != clientSpiderX("a@b/s") || clientSpiderX("a@b/s") == clientSpiderX("c@d/s") {
+	first, again := clientSpiderX("a@b/s"), clientSpiderX("a@b/s")
+	if first != again || first == clientSpiderX("c@d/s") {
 		t.Error("spiderX must be the client's own and the same on every fetch")
 	}
 }

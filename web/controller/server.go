@@ -27,7 +27,6 @@ type ServerController struct {
 
 	serverService  service.ServerService
 	settingService service.SettingService
-	panelService   service.PanelService
 
 	lastStatus atomic.Pointer[service.Status]
 	refreshMu  sync.Mutex

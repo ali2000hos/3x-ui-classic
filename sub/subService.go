@@ -39,7 +39,6 @@ type SubService struct {
 	remarkTemplate string         // names links by itself when set
 	zone           *time.Location // of the dates in names; nil is the server's
 	datepicker     string
-	inboundService service.InboundService
 	settingService service.SettingService
 }
 

@@ -103,6 +103,7 @@ func encryptHappSource(source string, key *rsa.PublicKey) (string, error) {
 	}
 	rsaPlain := swapHappPairs([]byte(base64.StdEncoding.EncodeToString(wrappedKey)))
 	//nolint:staticcheck // Happ Crypt5 requires PKCS#1 v1.5 key wrapping; OAEP changes the wire format.
+	//lint:ignore SA1019 Happ apps read this link format with PKCS#1 v1.5 only
 	rsaCipher, err := rsa.EncryptPKCS1v15(rand.Reader, key, rsaPlain)
 	if err != nil {
 		return "", fmt.Errorf("happ RSA wrapping: %w", err)
