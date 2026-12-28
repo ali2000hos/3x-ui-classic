@@ -4,6 +4,12 @@ title: "Feature request"
 labels: ["enhancement"]
 
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **3X-UI Classic** · English and Persian are welcome.
+        Remove credentials, URLs, keys, subscriptions and private logs. For sensitive reports, read [SECURITY.md](https://github.com/ali2000hos/3x-ui-classic/blob/main/SECURITY.md).
+        اطلاعات محرمانه را حذف کنید. گزارش فارسی پذیرفته می‌شود.
   - type: textarea
     id: is-related-problem
     attributes:
@@ -28,12 +34,3 @@ body:
       description: A clear and concise description of any alternative solutions or features you've considered.
     validations:
       required: false
-
-  - type: checkboxes
-    id: checklist
-    attributes:
-      label: Checklist
-      description: Please check all the checkboxes
-      options:
-        - label: This feature report is written entirely in English.
-          required: true

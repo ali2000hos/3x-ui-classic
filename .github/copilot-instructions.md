@@ -1,4 +1,6 @@
-# 3X-UI Development Guide
+# 3X-UI Classic Development Guide
+
+Start with [AGENTS.md](../AGENTS.md) for fork-specific conventions and [OPERATIONS.md](../OPERATIONS.md) for installation and the single-host panel map. Changes target ali2000hos/3x-ui-classic. The upstream project is a read-only reference.
 
 ## Project Overview
 3X-UI is a web-based control panel for managing Xray-core servers. It's a Go application using Gin web framework with embedded static assets and SQLite database. The panel manages VPN/proxy inbounds, monitors traffic, and provides Telegram bot integration.

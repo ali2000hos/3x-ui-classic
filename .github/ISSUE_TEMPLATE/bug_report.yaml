@@ -7,7 +7,16 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a bug! Please fill out the following information.
+        **3X-UI Classic** · English and Persian are welcome.
+        Remove credentials, URLs, keys, subscriptions and private logs. For sensitive reports, read [SECURITY.md](https://github.com/ali2000hos/3x-ui-classic/blob/main/SECURITY.md).
+        اطلاعات محرمانه را حذف کنید. گزارش فارسی پذیرفته می‌شود.
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, architecture and install method
+      placeholder: Debian 12, amd64, local package
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -50,9 +59,9 @@ body:
   - type: input
     id: xui-version
     attributes:
-      label: 3x-ui Version
-      description: Which version of 3x-ui are you using?
-      placeholder: 2.X.X
+      label: Classic commit or version
+      description: Include the Git commit because different builds can display 2.9.4.
+      placeholder: Commit or tag
     validations:
       required: true
 
@@ -64,14 +73,3 @@ body:
       placeholder: 2.X.X
     validations:
       required: false
-
-  - type: checkboxes
-    id: checklist
-    attributes:
-      label: Checklist
-      description: Please check all the checkboxes
-      options:
-        - label: This bug report is written entirely in English.
-          required: true
-        - label: This bug report is new and no one has reported it before me.
-          required: true

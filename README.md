@@ -1,59 +1,54 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md)
+![3X-UI Classic](media/classic/header.png)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">
-    <img alt="3x-ui" src="./media/3x-ui-light.png">
-  </picture>
+<a href="README.md">English</a> · <a href="README.fa_IR.md">فارسی</a> · <a href="README.ar_EG.md">العربية</a> · <a href="README.zh_CN.md">中文</a> · <a href="README.es_ES.md">Español</a> · <a href="README.ru_RU.md">Русский</a>
 </p>
 
-[![Release](https://img.shields.io/github/v/release/mhsanaei/3x-ui.svg)](https://github.com/MHSanaei/3x-ui/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/mhsanaei/3x-ui/release.yml.svg)](https://github.com/MHSanaei/3x-ui/actions)
-[![GO Version](https://img.shields.io/github/go-mod/go-version/mhsanaei/3x-ui.svg)](#)
-[![Downloads](https://img.shields.io/github/downloads/mhsanaei/3x-ui/total.svg)](https://github.com/MHSanaei/3x-ui/releases/latest)
-[![License](https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true)](https://www.gnu.org/licenses/gpl-3.0.en.html)
-[![Go Reference](https://pkg.go.dev/badge/github.com/mhsanaei/3x-ui/v2.svg)](https://pkg.go.dev/github.com/mhsanaei/3x-ui/v2)
-[![Go Report Card](https://goreportcard.com/badge/github.com/mhsanaei/3x-ui/v2)](https://goreportcard.com/report/github.com/mhsanaei/3x-ui/v2)
+# 3X-UI Classic
 
-**3X-UI** — advanced, open-source web-based control panel designed for managing Xray-core server. It offers a user-friendly interface for configuring and monitoring various VPN and proxy protocols.
+Manage **one Linux server** from the familiar 3X-UI 2.9 interface. Set client quotas, publish subscription links, route traffic through local processes and preview Nginx changes before applying them.
+
+[Quick start](#quick-start) · [Screenshots](docs/GALLERY.md) · [Operations](OPERATIONS.md) · [Documentation](docs/README.md) · [Development](AGENTS.md)
 
 > [!IMPORTANT]
-> This project is only for personal usage, please do not use it for illegal purposes, and please do not use it in a production environment.
+> **Source preview.** This independent fork starts from [MHSanaei/3x-ui v2.9.4](https://github.com/MHSanaei/3x-ui/tree/v2.9.4). The panel still reports 2.9.4. Use the Git commit to identify your build. Keep an independent backup and test in isolation before deployment. Upstream 3.x installation commands target a different project.
 
-As an enhanced fork of the original X-UI project, 3X-UI provides improved stability, broader protocol support, and additional features.
+[![Core Manager showing the local Xray process and available Aether, Paqet and Tor versions](media/classic/en-cores.png)](docs/GALLERY.md)
 
-## Quick Start
+## What you can manage
 
-```bash
+| Task | Where to start |
+|---|---|
+| Create inbounds, set traffic limits and expiry, or issue client links | Inbounds and [subscriptions](OPERATIONS.md) |
+| Configure DNS, routing rules, outbounds, reverse tunnels and balancers | Xray Configs |
+| Run Aether, Paqet or a system Tor client and connect local SOCKS outputs to Xray | [Core Manager](docs/CORE_MANAGER.md) |
+| Share port 443 across domains with TLS, Cloudflare rules, optional HTTP/3 and per-route User-Agent filtering | [Domains & backups](docs/LOCAL_SERVICES.md) |
+| Schedule SQLite snapshots, include local core data and download age-encrypted archives | [Backup and recovery](OPERATIONS.md) |
+| Integrate automation with scoped API tokens and opt-in MCP | [Access and automation](OPERATIONS.md) |
+
+## Quick start
+
+Use Git and Docker on a trusted build machine matching your Linux target architecture. The build downloads dependencies, Xray and geo data.
+
+```sh
+git clone https://github.com/ali2000hos/3x-ui-classic.git
+cd 3x-ui-classic
 ./scripts/package.sh
 ```
 
-[3x-ui-classic 2.9 · Linux · نصب و ارتقا](docs/INSTALL.md)
+This creates an archive and its `.sha256` file in `dist/`. For an isolated local trial, follow the [Docker instructions](OPERATIONS.md#docker). For a new **Linux amd64** host, review the scripts first, then run from the checkout on that host.
 
-For full documentation, please visit the [project Wiki](https://github.com/MHSanaei/3x-ui/wiki).
+```sh
+(cd dist && sha256sum -c x-ui-linux-amd64.tar.gz.sha256)
+sudo bash ./install.sh --no-ssl ./dist/x-ui-linux-amd64.tar.gz
+```
 
-## A Special Thanks to
+Use `arm64` for an ARM64 build. The installer prints private credentials and a random URL. This fresh installation binds the panel to loopback. Use an SSH tunnel or a TLS reverse proxy. For an existing installation, follow the [upgrade procedure](OPERATIONS.md#upgrade).
 
-- [alireza0](https://github.com/alireza0/)
+## Before you deploy
 
-## Acknowledgment
+- Core downloads require administrator action. Paqet is experimental and may require elevated network privileges.
+- Nginx management, scheduled backups and MCP start disabled. Keep the age private key off the server. Plaintext archives can expose credentials.
+- Local tests cover Go, JavaScript, browser flows and isolated Linux services. Public DNS, certificate issuance and connectivity depend on your deployment. See the [roadmap](docs/ROADMAP.md).
 
-- [Iran v2ray rules](https://github.com/chocolate4u/Iran-v2ray-rules) (License: **GPL-3.0**): _Enhanced v2ray/xray and v2ray/xray-clients routing rules with built-in Iranian domains and a focus on security and adblocking._
-- [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (License: **GPL-3.0**): _This repository contains automatically updated V2Ray routing rules based on data on blocked domains and addresses in Russia._
-
-## Support project
-
-**If this project is helpful to you, you may wish to give it a**:star2:
-
-<a href="https://www.buymeacoffee.com/MHSanaei" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
-</a>
-
-</br>
-<a href="https://nowpayments.io/donation/hsanaei" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
-</a>
-
-## Stargazers over Time
-
-[![Stargazers over time](https://starchart.cc/MHSanaei/3x-ui.svg?variant=adaptive)](https://starchart.cc/MHSanaei/3x-ui)
+[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Credits](docs/CREDITS.md) · [GPL-3.0](LICENSE)

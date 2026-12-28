@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+db
+cert
+acme
+dist
+backup
+local/backups
+classic-*.tar.gz*
+node_modules
+*.log
+media

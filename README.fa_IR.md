@@ -1,59 +1,50 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md)
+![3X-UI Classic](media/classic/header.png)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">
-    <img alt="3x-ui" src="./media/3x-ui-light.png">
-  </picture>
+<a href="README.md">English</a> · <a href="README.fa_IR.md">فارسی</a> · <a href="README.ar_EG.md">العربية</a> · <a href="README.zh_CN.md">中文</a> · <a href="README.es_ES.md">Español</a> · <a href="README.ru_RU.md">Русский</a>
 </p>
 
-[![Release](https://img.shields.io/github/v/release/mhsanaei/3x-ui.svg)](https://github.com/MHSanaei/3x-ui/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/mhsanaei/3x-ui/release.yml.svg)](https://github.com/MHSanaei/3x-ui/actions)
-[![GO Version](https://img.shields.io/github/go-mod/go-version/mhsanaei/3x-ui.svg)](#)
-[![Downloads](https://img.shields.io/github/downloads/mhsanaei/3x-ui/total.svg)](https://github.com/MHSanaei/3x-ui/releases/latest)
-[![License](https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true)](https://www.gnu.org/licenses/gpl-3.0.en.html)
-[![Go Reference](https://pkg.go.dev/badge/github.com/mhsanaei/3x-ui/v2.svg)](https://pkg.go.dev/github.com/mhsanaei/3x-ui/v2)
-[![Go Report Card](https://goreportcard.com/badge/github.com/mhsanaei/3x-ui/v2)](https://goreportcard.com/report/github.com/mhsanaei/3x-ui/v2)
+# 3X-UI Classic
 
-**3X-UI** — یک پنل کنترل پیشرفته مبتنی بر وب با کد باز که برای مدیریت سرور Xray-core طراحی شده است. این پنل یک رابط کاربری آسان برای پیکربندی و نظارت بر پروتکل‌های مختلف VPN و پراکسی ارائه می‌دهد.
+از رابط آشنای نسخهٔ ۲٫۹ برای مدیریت **یک سرور لینوکسی** استفاده کنید. برای کاربران سقف مصرف و تاریخ انقضا تعیین کنید، لینک اشتراک بدهید، مسیر ترافیک را تنظیم کنید و قبل از اعمال تغییرات Nginx پیش‌نمایش بگیرید.
+
+[شروع کار](OPERATIONS.md) · [گالری تصاویر](docs/GALLERY.md) · [راهنماها](docs/README.md) · [توسعه](AGENTS.md) · [رودمپ](docs/ROADMAP.md)
 
 > [!IMPORTANT]
-> این پروژه فقط برای استفاده شخصی و ارتباطات است، لطفاً از آن برای اهداف غیرقانونی استفاده نکنید، لطفاً از آن در محیط تولید استفاده نکنید.
+> این نسخهٔ آزمایشی از [۳X-UI نسخهٔ ۲٫۹٫۴](https://github.com/MHSanaei/3x-ui/tree/v2.9.4) منشعب شده است. پنل همچنان شمارهٔ ۲٫۹٫۴ را نشان می‌دهد. برای تشخیص نسخه، شناسهٔ کامیت را هم ثبت کنید. پیش از استقرار، نسخهٔ پشتیبان مستقل بگیرید و نصب را در محیط جداگانه آزمایش کنید. دستورهای نصب پروژهٔ اصلی ممکن است نسخهٔ ۳ را نصب کنند.
 
-به عنوان یک نسخه بهبود یافته از پروژه اصلی X-UI، 3X-UI پایداری بهتر، پشتیبانی گسترده‌تر از پروتکل‌ها و ویژگی‌های اضافی را ارائه می‌دهد.
+[![مدیریت هسته‌ها و نسخه‌های قابل استفاده روی همین میزبان](media/classic/fa-cores.png)](docs/GALLERY.md)
+
+## امکانات
+
+| هدف | بخش مرتبط |
+|---|---|
+| ایجاد ورودی، تنظیم حجم و اعتبار، ساخت لینک و مدیریت دستگاه‌ها | [ورودی‌ها و اشتراک](OPERATIONS.md) |
+| تنظیم DNS، مسیریابی، تونل معکوس و توزیع بار | تنظیمات Xray |
+| مدیریت Aether، Paqet و Tor و اتصال خروجی SOCKS به Xray | [مدیریت هسته‌ها](docs/CORE_MANAGER.md) |
+| چند دامنه، TLS، محدودیت کشور، Cloudflare، HTTP/3 و فیلتر User-Agent | [دامنه و بکاپ](docs/LOCAL_SERVICES.md) |
+| بکاپ روزانه، رمزگذاری با age و دانلود آرشیو | [پشتیبان‌گیری و بازیابی](OPERATIONS.md) |
+| توکن‌های سطح‌بندی‌شده و MCP اختیاری | [دسترسی و خودکارسازی](OPERATIONS.md) |
 
 ## شروع سریع
 
-```
+برای ساخت بسته به Git، Docker و اینترنت نیاز دارید. معماری ماشین ساخت باید با لینوکس مقصد یکسان باشد.
+
+```sh
+git clone https://github.com/ali2000hos/3x-ui-classic.git
+cd 3x-ui-classic
 ./scripts/package.sh
 ```
 
-[3x-ui-classic 2.9 · Linux · نصب و ارتقا](docs/INSTALL.md)
+بسته و فایل بررسی صحت آن در `dist/` قرار می‌گیرند. برای آزمایش روی رایانهٔ خود از [راهنمای Docker](OPERATIONS.md#docker) استفاده کنید. برای نصب تازه روی لینوکس amd64، بعد از بررسی اسکریپت‌ها از ریشهٔ همین مخزن روی سرور اجرا کنید.
 
-برای مستندات کامل، لطفاً به [ویکی پروژه](https://github.com/MHSanaei/3x-ui/wiki) مراجعه کنید.
+```sh
+(cd dist && sha256sum -c x-ui-linux-amd64.tar.gz.sha256)
+sudo bash ./install.sh --no-ssl ./dist/x-ui-linux-amd64.tar.gz
+```
 
-## تشکر ویژه از
+برای ARM64 نام معماری را به `arm64` تغییر دهید. پنل در این نصب تازه فقط روی آدرس محلی گوش می‌دهد. اطلاعات ورود و مسیر تصادفی را محرمانه نگه دارید و از تونل SSH یا پراکسی دارای TLS استفاده کنید. برای پنل موجود [راهنمای ارتقا](docs/INSTALL.md) را بخوانید.
 
-- [alireza0](https://github.com/alireza0/)
+مدیریت Nginx، بکاپ خودکار و MCP پیش‌فرض خاموش‌اند. Paqet آزمایشی است و ممکن است به دسترسی ویژهٔ شبکه نیاز داشته باشد. اتصال عمومی و صدور گواهی را روی میزبان مقصد آزمایش کنید.
 
-## قدردانی
-
-- [Iran v2ray rules](https://github.com/chocolate4u/Iran-v2ray-rules) (مجوز: **GPL-3.0**): _قوانین مسیریابی بهبود یافته v2ray/xray و v2ray/xray-clients با دامنه‌های ایرانی داخلی و تمرکز بر امنیت و مسدود کردن تبلیغات._
-- [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (مجوز: **GPL-3.0**): _این مخزن شامل قوانین مسیریابی V2Ray به‌روزرسانی شده خودکار بر اساس داده‌های دامنه‌ها و آدرس‌های مسدود شده در روسیه است._
-
-## پشتیبانی از پروژه
-
-**اگر این پروژه برای شما مفید است، می‌توانید به آن یک**:star2: بدهید
-
-<a href="https://www.buymeacoffee.com/MHSanaei" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
-</a>
-
-</br>
-<a href="https://nowpayments.io/donation/hsanaei" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
-</a>
-
-## ستاره‌ها در طول زمان
-
-[![Stargazers over time](https://starchart.cc/MHSanaei/3x-ui.svg?variant=adaptive)](https://starchart.cc/MHSanaei/3x-ui)
+[مشارکت](CONTRIBUTING.md) · [گزارش امنیتی](SECURITY.md) · [قدردانی](docs/CREDITS.md) · [مجوز GPL-3.0](LICENSE)

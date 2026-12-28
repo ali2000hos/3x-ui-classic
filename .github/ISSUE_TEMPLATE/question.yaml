@@ -1,9 +1,15 @@
 name: Question
-description: Describe this issue template's purpose here.
+description: Ask about a Classic feature or installation in English or Persian.
 title: "Question"
 labels: ["question"]
 
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **3X-UI Classic** · English and Persian are welcome.
+        Remove credentials, URLs, keys, subscriptions and private logs. For sensitive reports, read [SECURITY.md](https://github.com/ali2000hos/3x-ui-classic/blob/main/SECURITY.md).
+        اطلاعات محرمانه را حذف کنید. گزارش فارسی پذیرفته می‌شود.
   - type: textarea
     id: question
     attributes:
@@ -11,12 +17,3 @@ body:
       placeholder: I have a question, ..., how can I solve it?
     validations:
       required: true
-
-  - type: checkboxes
-    id: checklist
-    attributes:
-      label: Checklist
-      description: Please check all the checkboxes
-      options:
-        - label: This question is written entirely in English.
-          required: true
