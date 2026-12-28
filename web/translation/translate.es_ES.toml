@@ -922,6 +922,8 @@
 "loginMaxFailuresDesc" = "Accesos fallidos permitidos por dirección y usuario en 15 minutos, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel."
 "webHstsDays" = "HSTS (días)"
 "webHstsDaysDesc" = "El navegador usará solo HTTPS para este nombre, en todos los puertos, durante estos días; 0 desactiva. Lo recuerda aunque lo desactive o falle el certificado. Solo con el certificado del panel. Reinicie el panel."
+"webMaxConnsPerIP" = "Conexiones al panel por IP"
+"webMaxConnsPerIPDesc" = "Conexiones abiertas por dirección, y ocho veces eso en total; 0 desactiva. El loopback no se limita. Un proxy inverso remoto cuenta como una dirección. Un navegador usa unas 10. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

@@ -457,6 +457,14 @@ func (s *Server) Start() (err error) {
 	if err != nil {
 		return err
 	}
+	perIP, err := s.settingService.GetWebMaxConnsPerIP()
+	if err != nil {
+		return err
+	}
+	if perIP > 0 {
+		// eight addresses at their limit fill the panel, the ratio upstream uses
+		listener = network.NewLimitListener(listener, 8*perIP, perIP)
+	}
 	if certFile != "" || keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err == nil {

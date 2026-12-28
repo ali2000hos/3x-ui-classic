@@ -62,6 +62,13 @@
                 <a-input-number :min="0" :max="730" v-model="allSetting.webHstsDays" :style="{ width: '100%' }"></a-input-number>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.security.webMaxConnsPerIP" }}</template>
+            <template #description>{{ i18n "pages.settings.security.webMaxConnsPerIPDesc" }}</template>
+            <template #control>
+                <a-input-number :min="0" :max="10000" v-model="allSetting.webMaxConnsPerIP" :style="{ width: '100%' }"></a-input-number>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

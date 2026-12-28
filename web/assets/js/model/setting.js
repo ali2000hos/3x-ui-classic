@@ -84,6 +84,7 @@ class AllSetting {
         this.trustedProxies = "";
         this.loginMaxFailures = 0;
         this.webHstsDays = 0;
+        this.webMaxConnsPerIP = 0;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";
         this.xrayTemplateConfig = "";

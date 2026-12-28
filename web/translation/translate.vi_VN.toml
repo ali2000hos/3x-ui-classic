@@ -922,6 +922,8 @@
 "loginMaxFailuresDesc" = "Số lần đăng nhập sai cho mỗi địa chỉ và tên người dùng trong 15 phút, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển."
 "webHstsDays" = "HSTS (ngày)"
 "webHstsDaysDesc" = "Yêu cầu trình duyệt chỉ dùng HTTPS cho tên miền này trên mọi cổng trong số ngày đó, 0 là tắt. Trình duyệt vẫn nhớ dù bạn tắt hoặc chứng chỉ hỏng. Chỉ với chứng chỉ của bảng điều khiển. Khởi động lại bảng điều khiển."
+"webMaxConnsPerIP" = "Số kết nối bảng điều khiển mỗi IP"
+"webMaxConnsPerIPDesc" = "Số kết nối mở cho mỗi địa chỉ, tổng gấp tám lần, 0 là tắt. Loopback không bị giới hạn. Reverse proxy ở xa được tính là một địa chỉ. Trình duyệt cần khoảng 10. Khởi động lại bảng điều khiển."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

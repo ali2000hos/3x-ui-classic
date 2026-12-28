@@ -56,6 +56,7 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
+	WebMaxConnsPerIP int    `json:"webMaxConnsPerIP" form:"webMaxConnsPerIP"` // Open panel connections allowed per address, 0 is off
 	WebHstsDays      int    `json:"webHstsDays" form:"webHstsDays"`           // How long browsers are told to use only HTTPS for the panel, 0 is off
 	LoginMaxFailures int    `json:"loginMaxFailures" form:"loginMaxFailures"` // Failed logins of one address and username allowed per 15 minutes, 0 is off
 	TrustedProxies   string `json:"trustedProxies" form:"trustedProxies"`     // Proxies whose forwarded headers count, empty is anyone
@@ -203,6 +204,10 @@ func (s *AllSetting) CheckValid() error {
 
 	if s.WebHstsDays < 0 || s.WebHstsDays > 730 {
 		return common.NewError("HSTS days must be 0 to 730:", s.WebHstsDays)
+	}
+
+	if s.WebMaxConnsPerIP < 0 || s.WebMaxConnsPerIP > 10000 {
+		return common.NewError("connections per address must be 0 to 10000:", s.WebMaxConnsPerIP)
 	}
 
 	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {

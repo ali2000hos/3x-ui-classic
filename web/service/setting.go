@@ -72,6 +72,7 @@ var defaultValueMap = map[string]string{
 	"trustedProxies":              "",
 	"loginMaxFailures":            "0",
 	"webHstsDays":                 "0",
+	"webMaxConnsPerIP":            "0",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -437,6 +438,11 @@ func (s *SettingService) GetLoginMaxFailures() (int, error) {
 // GetWebHstsDays is how long browsers are told to use only HTTPS for the panel, 0 is off.
 func (s *SettingService) GetWebHstsDays() (int, error) {
 	return s.getInt("webHstsDays")
+}
+
+// GetWebMaxConnsPerIP is open panel connections allowed per address, 0 is off.
+func (s *SettingService) GetWebMaxConnsPerIP() (int, error) {
+	return s.getInt("webMaxConnsPerIP")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {
