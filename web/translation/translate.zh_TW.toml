@@ -499,6 +499,8 @@
 "information" = "資訊"
 "language" = "語言"
 "telegramBotLanguage" = "Telegram 機器人語言"
+"subHideSettings" = "隱藏伺服器設定"
+"subHideSettingsDesc" = "在 VPN 用戶端中隱藏查看和編輯伺服器配置的功能。（僅限 Happ）"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"

@@ -49,6 +49,7 @@ class AllSetting {
         this.subUpdates = 12;
         this.subEncrypt = true;
         this.subShowInfo = true;
+        this.subHideSettings = false;
         this.subURI = "";
         this.subJsonURI = "";
         this.subClashURI = "";

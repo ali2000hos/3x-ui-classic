@@ -499,6 +499,8 @@
 "information" = "Bilgi"
 "language" = "Dil"
 "telegramBotLanguage" = "Telegram Bot Dili"
+"subHideSettings" = "Sunucu ayarlarını gizle"
+"subHideSettingsDesc" = "VPN istemcisinde sunucu yapılandırmalarını görüntüleme ve düzenleme özelliğini gizleyin. (Yalnızca Happ için)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

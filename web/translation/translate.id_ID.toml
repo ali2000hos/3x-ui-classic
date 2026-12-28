@@ -499,6 +499,8 @@
 "information" = "Informasi"
 "language" = "Bahasa"
 "telegramBotLanguage" = "Bahasa Bot Telegram"
+"subHideSettings" = "Sembunyikan pengaturan server"
+"subHideSettingsDesc" = "Menyembunyikan kemampuan untuk melihat dan mengedit konfigurasi server di klien VPN. (Hanya untuk Happ)"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

@@ -13,6 +13,8 @@ import (
 
 // SUBController handles HTTP requests for subscription links and JSON configurations.
 type SUBController struct {
+	options SubOptions
+
 	subTitle         string
 	subSupportUrl    string
 	subProfileUrl    string
@@ -30,6 +32,11 @@ type SUBController struct {
 	subService      *SubService
 	subJsonService  *SubJsonService
 	subClashService *SubClashService
+}
+
+// SubOptions are the opt-in subscription features; the zero value changes nothing.
+type SubOptions struct {
+	HideSettings bool // ask Happ to hide the server settings
 }
 
 // NewSUBController creates a new subscription controller with the given configuration.
@@ -54,9 +61,11 @@ func NewSUBController(
 	subAnnounce string,
 	subEnableRouting bool,
 	subRoutingRules string,
+	options SubOptions,
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
 	a := &SUBController{
+		options:          options,
 		subTitle:         subTitle,
 		subSupportUrl:    subSupportUrl,
 		subProfileUrl:    subProfileUrl,
@@ -245,6 +254,9 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 
 	//Advanced (Happ)
+	if a.options.HideSettings {
+		c.Writer.Header().Set("Hide-Settings", "1")
+	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {
 		c.Writer.Header().Set("Routing", profileRoutingRules)
