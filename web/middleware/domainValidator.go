@@ -21,7 +21,7 @@ func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 			host, _, _ = net.SplitHostPort(c.Request.Host)
 		}
 
-		if host != domain {
+		if !strings.EqualFold(host, domain) { // host names are case-insensitive
 			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}
