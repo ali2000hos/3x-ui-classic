@@ -280,7 +280,12 @@ func (p *process) Start() (err error) {
 	p.done = done
 	go func() {
 		defer close(done)
-		err := cmd.Run()
+		err := cmd.Start()
+		if err == nil {
+			p.logLifecycle("xray-core started, PID: ", cmd.Process.Pid)
+			err = cmd.Wait()
+			p.logLifecycle("xray-core exited, PID: ", cmd.Process.Pid)
+		}
 		if err != nil {
 			// On Windows, killing the process results in "exit status 1" which isn't an error for us
 			if runtime.GOOS == "windows" {
@@ -302,11 +307,22 @@ func (p *process) Start() (err error) {
 	return nil
 }
 
+// logLifecycle records starts and exits of the serving core; test runs stay at debug level.
+func (p *process) logLifecycle(args ...any) {
+	if p.configPath != "" {
+		logger.Debug(args...)
+		return
+	}
+	logger.Info(args...)
+}
+
 // Stop terminates the running Xray process.
 func (p *process) Stop() error {
 	if !p.IsRunning() {
 		return errors.New("xray is not running")
 	}
+
+	p.logLifecycle("stopping xray-core, PID: ", p.cmd.Process.Pid)
 
 	// Remove temporary config file used for test runs so main config is never touched
 	if p.configPath != "" {
@@ -328,6 +344,7 @@ func (p *process) Stop() error {
 		case <-p.done:
 			return nil
 		case <-time.After(5 * time.Second):
+			logger.Warning("xray-core did not stop after SIGTERM, killing process")
 			return p.cmd.Process.Kill()
 		}
 	}
