@@ -983,8 +983,15 @@
           outbound: app.templateSettings.outbounds[index],
           confirm: (outbound) => {
             outModal.loading();
-            this.templateSettings.outbounds[index] = outbound;
-            this.outboundSettings = JSON.stringify(this.templateSettings.outbounds);
+            const template = this.templateSettings;
+            const previous = template.outbounds[index].tag;
+            template.outbounds[index] = outbound;
+            // rules and fallbacks follow a renamed outbound, or their traffic is dropped
+            if (previous && outbound.tag && previous !== outbound.tag) {
+              (template.routing?.rules || []).filter(r => r.outboundTag === previous).forEach(r => r.outboundTag = outbound.tag);
+              (template.routing?.balancers || []).filter(b => b.fallbackTag === previous).forEach(b => b.fallbackTag = outbound.tag);
+            }
+            this.templateSettings = template;
             outModal.close();
           },
           isEdit: true,
