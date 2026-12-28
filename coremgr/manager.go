@@ -87,11 +87,16 @@ func New(root string) (*Manager, error) {
 		if _, ok := m.instances[i.Name]; ok {
 			return nil, errors.New("duplicate name")
 		}
+		// the name becomes a data path; anything else wrong only keeps this instance from starting
+		if !valid.MatchString(i.Name) {
+			return nil, errors.New("invalid instance name")
+		}
+		c := &child{}
 		if e = m.validate(i); e != nil {
-			return nil, e
+			c.event("invalid saved settings: " + e.Error())
 		}
 		m.instances[i.Name] = i
-		m.jobs[i.Name] = &child{}
+		m.jobs[i.Name] = c
 	}
 	return m, nil
 }
@@ -286,7 +291,11 @@ func (m *Manager) Tick() {
 		if c.attempted && (!i.AutoRestart || time.Now().Before(c.retry)) {
 			continue
 		}
-		if e := m.start(i, c); e != nil {
+		e := m.validate(i)
+		if e == nil {
+			e = m.start(i, c)
+		}
+		if e != nil {
 			c.failed("start failed: " + e.Error())
 		}
 	}
@@ -341,7 +350,7 @@ func (m *Manager) Snapshot() Snapshot {
 			}
 		}
 		i.Options = opts
-		st := State{Instance: i, Events: slices.Clone(c.events), Proxy: d.Proxy(i), Running: c.alive()}
+		st := State{Instance: i, Events: slices.Clone(c.events), Proxy: m.IsProxy(i), Running: c.alive()}
 		if st.Running {
 			st.PID = c.cmd.Process.Pid
 			st.Ready = c.ready

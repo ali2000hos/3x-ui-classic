@@ -27,12 +27,19 @@ case $1 in
         FNAME="amd64"
         ;;
 esac
+root=$(pwd)
+# every download is pinned: a changed or truncated file fails the build
+check() { grep "  $1\$" "$root/scripts/downloads.sha256" | sha256sum -c -; }
+geo=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612
 mkdir -p build/bin
 cd build/bin
 curl -sfLRO "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-${ARCH}.zip"
+check "Xray-linux-${ARCH}.zip"
 unzip "Xray-linux-${ARCH}.zip"
 rm -f "Xray-linux-${ARCH}.zip" geoip.dat geosite.dat
 mv xray "xray-linux-${FNAME}"
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+curl -sfLRO "$geo/geoip.dat"
+curl -sfLRO "$geo/geosite.dat"
+check geoip.dat
+check geosite.dat
 cd ../../

@@ -22,7 +22,7 @@ RUN ./DockerInit.sh "$TARGETARCH$TARGETVARIANT"
 # ========================================================
 # Stage: Final Image of 3x-ui
 # ========================================================
-FROM alpine
+FROM alpine:3.25
 ENV TZ=Asia/Tehran
 WORKDIR /app
 

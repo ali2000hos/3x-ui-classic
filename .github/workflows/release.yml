@@ -100,11 +100,12 @@ jobs:
           esac
           echo "Resolving Bootlin musl toolchain for arch=$BOOTLIN_ARCH (platform=${{ matrix.platform }})"
           TARBALL_BASE="https://toolchains.bootlin.com/downloads/releases/toolchains/$BOOTLIN_ARCH/tarballs/"
-          TARBALL_URL=$(curl -fsSL "$TARBALL_BASE" | grep -oE "${BOOTLIN_ARCH}--musl--stable-[^\"]+\\.tar\\.xz" | sort -r | head -n1)
-          [ -z "$TARBALL_URL" ] && { echo "Failed to locate Bootlin musl toolchain for arch=$BOOTLIN_ARCH" >&2; exit 1; }
+          TARBALL_URL=$(grep -oE "  ${BOOTLIN_ARCH}--musl--stable-.*" scripts/downloads.sha256 | tr -d ' ')
+          [ -z "$TARBALL_URL" ] && { echo "No pinned toolchain for arch=$BOOTLIN_ARCH" >&2; exit 1; }
           echo "Downloading: $TARBALL_URL"
           cd /tmp
           curl -fL -sS -o "$(basename "$TARBALL_URL")" "$TARBALL_BASE/$TARBALL_URL"
+          grep "  $TARBALL_URL\$" "$GITHUB_WORKSPACE/scripts/downloads.sha256" | sha256sum -c -
           tar -xf "$(basename "$TARBALL_URL")"
           TOOLCHAIN_DIR=$(find . -maxdepth 1 -type d -name "${BOOTLIN_ARCH}--musl--stable-*" | head -n1)
           export PATH="$(realpath "$TOOLCHAIN_DIR")/bin:$PATH"
@@ -120,38 +121,26 @@ jobs:
 
           # Download dependencies
           Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
-          if [ "${{ matrix.platform }}" == "amd64" ]; then
-            wget -q ${Xray_URL}Xray-linux-64.zip
-            unzip Xray-linux-64.zip
-            rm -f Xray-linux-64.zip
-          elif [ "${{ matrix.platform }}" == "arm64" ]; then
-            wget -q ${Xray_URL}Xray-linux-arm64-v8a.zip
-            unzip Xray-linux-arm64-v8a.zip
-            rm -f Xray-linux-arm64-v8a.zip
-          elif [ "${{ matrix.platform }}" == "armv7" ]; then
-            wget -q ${Xray_URL}Xray-linux-arm32-v7a.zip
-            unzip Xray-linux-arm32-v7a.zip
-            rm -f Xray-linux-arm32-v7a.zip
-          elif [ "${{ matrix.platform }}" == "armv6" ]; then
-            wget -q ${Xray_URL}Xray-linux-arm32-v6.zip
-            unzip Xray-linux-arm32-v6.zip
-            rm -f Xray-linux-arm32-v6.zip
-          elif [ "${{ matrix.platform }}" == "386" ]; then
-            wget -q ${Xray_URL}Xray-linux-32.zip
-            unzip Xray-linux-32.zip
-            rm -f Xray-linux-32.zip
-          elif [ "${{ matrix.platform }}" == "armv5" ]; then
-            wget -q ${Xray_URL}Xray-linux-arm32-v5.zip
-            unzip Xray-linux-arm32-v5.zip
-            rm -f Xray-linux-arm32-v5.zip
-          elif [ "${{ matrix.platform }}" == "s390x" ]; then
-            wget -q ${Xray_URL}Xray-linux-s390x.zip
-            unzip Xray-linux-s390x.zip
-            rm -f Xray-linux-s390x.zip
-          fi
+          case "${{ matrix.platform }}" in
+            amd64) XRAY=64 ;;
+            arm64) XRAY=arm64-v8a ;;
+            armv7) XRAY=arm32-v7a ;;
+            armv6) XRAY=arm32-v6 ;;
+            armv5) XRAY=arm32-v5 ;;
+            386) XRAY=32 ;;
+            s390x) XRAY=s390x ;;
+          esac
+          check() { grep "  $1\$" ../scripts/downloads.sha256 | sha256sum -c -; }
+          wget -q ${Xray_URL}Xray-linux-$XRAY.zip
+          check Xray-linux-$XRAY.zip
+          unzip Xray-linux-$XRAY.zip
+          rm -f Xray-linux-$XRAY.zip
           rm -f geoip.dat geosite.dat
-          wget -q https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-          wget -q https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+          GEO=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612
+          wget -q $GEO/geoip.dat
+          wget -q $GEO/geosite.dat
+          check geoip.dat
+          check geosite.dat
           mv xray xray-linux-${{ matrix.platform }}
           cd ..
 
@@ -247,11 +236,18 @@ jobs:
           # Download Xray for Windows
           $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
           Invoke-WebRequest -Uri "${Xray_URL}Xray-windows-64.zip" -OutFile "Xray-windows-64.zip"
+          function Check($name) {
+            $want = ((Select-String -Path "$env:GITHUB_WORKSPACE/scripts/downloads.sha256" -SimpleMatch "  $name").Line -split ' ')[0]
+            if ((Get-FileHash $name -Algorithm SHA256).Hash.ToLower() -ne $want) { throw "checksum mismatch: $name" }
+          }
+          Check "Xray-windows-64.zip"
           Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
           Remove-Item "Xray-windows-64.zip"
           Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
-          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip.dat"
-          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite.dat"
+          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612/geoip.dat" -OutFile "geoip.dat"
+          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612/geosite.dat" -OutFile "geosite.dat"
+          Check "geoip.dat"
+          Check "geosite.dat"
           Rename-Item xray.exe xray-windows-amd64.exe
           cd ..
           Copy-Item -Path ..\windows_files\* -Destination . -Recurse

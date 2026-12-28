@@ -68,7 +68,8 @@ func (h Host) View(targets []Target) (View, error) {
 		v.Policy = st.Active.Policy
 		if len(v.Policy.Sites) > 0 {
 			rendered, err := Render(v.Policy, targets, st.Ranges)
-			v.NeedsApply = err != nil || rendered != st.Active.Text
+			onDisk, diskErr := h.loadFile()
+			v.NeedsApply = err != nil || rendered != st.Active.Text || diskErr != nil || v.Managed && onDisk != st.Active.Text
 		}
 	}
 	if st.Previous != nil {
