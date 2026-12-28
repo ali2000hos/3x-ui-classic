@@ -207,6 +207,9 @@
                       <a-radio-button value="online">{{ i18n "online"
                         }}</a-radio-button>
                     </a-radio-group>
+                    <a-input v-if="enableFilter && filterBy" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
+                      :style="isMobile ? { marginTop: '.5rem' } : { maxWidth: '200px', marginLeft: '.5rem' }"
+                      :size="isMobile ? 'small' : ''"></a-input>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
                   <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
@@ -713,7 +716,8 @@
                         </a-space>
                         <a-table :row-key="client => client.email || client.id"
                           :row-selection="clientSelection(record)"
-                          :columns="isMobile ? innerMobileColumns : innerColumns"
+                          :columns="clientColumns(record)"
+                          @change="(p, f, sorter) => setSort('clientSort', sorter)"
                           :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
                           :data-source="getInboundClients(record)"
                           :pagination=pagination(getInboundClients(record))
@@ -1083,13 +1087,13 @@
   }];
 
   const innerColumns = [
-    { title: '{{ i18n "pages.inbounds.operate" }}', width: 180, scopedSlots: { customRender: 'actions' } },
-    { title: '{{ i18n "pages.inbounds.enable" }}', width: 60, scopedSlots: { customRender: 'enable' } },
-    { title: '{{ i18n "online" }}', width: 80, scopedSlots: { customRender: 'online' } },
-    { title: '{{ i18n "pages.inbounds.client" }}', width: 160, scopedSlots: { customRender: 'client' } },
-    { title: '{{ i18n "pages.inbounds.traffic" }}', width: 200, align: 'center', scopedSlots: { customRender: 'traffic' } },
-    { title: '{{ i18n "pages.inbounds.allTimeTraffic" }}', width: 110, align: 'center', scopedSlots: { customRender: 'allTime' } },
-    { title: '{{ i18n "pages.inbounds.expireDate" }}', width: 180, align: 'center', scopedSlots: { customRender: 'expiryTime' } },
+    { title: '{{ i18n "pages.inbounds.operate" }}', width: 180, key: 'actions', scopedSlots: { customRender: 'actions' } },
+    { title: '{{ i18n "pages.inbounds.enable" }}', width: 60, key: 'enable', scopedSlots: { customRender: 'enable' } },
+    { title: '{{ i18n "online" }}', width: 80, key: 'online', scopedSlots: { customRender: 'online' } },
+    { title: '{{ i18n "pages.inbounds.client" }}', width: 160, key: 'client', scopedSlots: { customRender: 'client' } },
+    { title: '{{ i18n "pages.inbounds.traffic" }}', width: 200, align: 'center', key: 'traffic', scopedSlots: { customRender: 'traffic' } },
+    { title: '{{ i18n "pages.inbounds.allTimeTraffic" }}', width: 110, align: 'center', key: 'allTime', scopedSlots: { customRender: 'allTime' } },
+    { title: '{{ i18n "pages.inbounds.expireDate" }}', width: 180, align: 'center', key: 'expiryTime', scopedSlots: { customRender: 'expiryTime' } },
   ];
 
   const innerMobileColumns = [{
@@ -1104,6 +1108,7 @@
       title: '{{ i18n "pages.inbounds.client" }}',
       width: 90,
       align: 'left',
+      key: 'client',
       scopedSlots: {
         customRender: 'client'
       }
@@ -1162,6 +1167,7 @@
       selectedClients: {},
       speeds: { inbounds: {}, clients: {} },
       inboundSort: JSON.parse(localStorage.getItem('inboundSort')) || {},
+      clientSort: JSON.parse(localStorage.getItem('clientSort')) || {},
       adjust: { days: 0, gb: 0 },
     },
     methods: {
@@ -1221,6 +1227,15 @@
       setSort(name, sorter) {
         this[name] = sorter && sorter.order ? { key: sorter.columnKey, order: sorter.order } : {};
         localStorage.setItem(name, JSON.stringify(this[name]));
+      },
+      clientColumns(record) {
+        return sortableColumns(this.isMobile ? innerMobileColumns : innerColumns, {
+          client: c => c.email,
+          online: c => this.isClientOnline(c.email) ? Number.MAX_SAFE_INTEGER : this.getLastOnline(c.email) || 0,
+          traffic: c => this.getSumStats(record, c.email),
+          allTime: c => this.getAllTimeClient(record, c.email),
+          expiryTime: c => expiryRank(c.expiryTime, Date.now()),
+        }, this.clientSort);
       },
       // the traffic job sends what moved since its last tick
       updateSpeeds(payload) {
@@ -1465,7 +1480,7 @@
       },
       filterInbounds() {
         if (ObjectUtil.isEmpty(this.filterBy)) {
-          this.searchedInbounds = this.dbInbounds.slice();
+          this.searchInbounds(this.searchKey);
         } else {
           this.searchedInbounds.splice(0, this.searchedInbounds.length);
           this.dbInbounds.forEach(inbound => {
@@ -1479,13 +1494,16 @@
                 };
                 if (inboundSettings.clients) {
                   inboundSettings.clients.forEach(client => {
-                    if (list.includes(client.email)) {
+                    if (list.includes(client.email) &&
+                      (ObjectUtil.isEmpty(this.searchKey) || ObjectUtil.deepSearch(client, this.searchKey))) {
                       filteredSettings.clients.push(client);
                     }
                   });
                 }
                 newInbound.settings = Inbound.Settings.fromJson(inbound.protocol, filteredSettings);
-                this.searchedInbounds.push(newInbound);
+                if (filteredSettings.clients.length > 0 || ObjectUtil.isEmpty(this.searchKey)) {
+                  this.searchedInbounds.push(newInbound);
+                }
               }
             }
           });
@@ -2317,8 +2335,8 @@
       }
     },
     watch: {
-      searchKey: Utils.debounce(function(newVal) {
-        this.searchInbounds(newVal);
+      searchKey: Utils.debounce(function() {
+        this.refreshRows();
       }, 500)
     },
     mounted() {
