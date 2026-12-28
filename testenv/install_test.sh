@@ -182,10 +182,34 @@ if [[ -d /run/systemd/system ]]; then
     check "sandbox is applied" grep -qx "NoNewPrivileges=yes" <<< "$(systemctl show x-ui -p NoNewPrivileges)"
     check "/usr is read-only to the panel" grep -qx "ProtectSystem=full" <<< "$(systemctl show x-ui -p ProtectSystem)"
     check "panel is running" pid
+    # Issue and renew a local test certificate outside the sandbox, as the
+    # management CLI does. Both the key and fail2ban log must be usable inside.
+    certdir=$(mktemp -d /root/x-ui-cert.XXXXXX) || exit 1
+    sandbox_fixture() {
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$certdir/key.pem" -out "$certdir/cert.pem" || return 1
+        setting -webCert "$certdir/cert.pem" -webCertKey "$certdir/key.pem" || return 1
+        systemctl restart x-ui || return 1
+        local port
+        port=$(setting -show true | awk '/^port:/ {print $2}')
+        curl -ksS --retry 5 --retry-connrefused --max-time 5 "https://127.0.0.1:$port/" >/dev/null || return 1
+        local props=() line
+        while IFS= read -r line; do
+            [[ "$line" == *=* && "$line" != '#'* ]] && props+=("--property=$line")
+        done < /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf
+        systemd-run --wait --pipe "${props[@]}" /bin/sh -ec '
+            test -r "$1/key.pem" && ! test -w "$1/key.pem" || exit 1
+            touch /var/log/x-ui/3xipl.log
+            if test -S /run/fail2ban/fail2ban.sock; then fail2ban-client ping; fi
+        ' sh "$certdir"
+    }
+    check "sandbox permits TLS and the fail2ban log" sandbox_fixture
     bash /usr/local/x-ui/update.sh --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
     check "update keeps the sandbox" test -f /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf
+    check "certificate renewal after update" sandbox_fixture
     check "x-ui sandbox off" bash -c '/usr/bin/x-ui sandbox off && test ! -e /etc/systemd/system/x-ui.service.d/10-xui-sandbox.conf'
     check "x-ui sandbox on" bash -c '/usr/bin/x-ui sandbox on && systemctl is-active x-ui'
+    rm -rf "$certdir"
 fi
 
 wipe
