@@ -239,6 +239,24 @@ setup_ssl_certificate() {
     fi
 }
 
+# Prints the first stable global unicast IPv6 address of this server, if any.
+detect_ipv6() {
+    ip -6 addr show scope global 2> /dev/null \
+        | awk '$1 == "inet6" && !/temporary|deprecated|tentative/ {sub(/\/.*/, "", $2); print $2}' \
+        | grep -m1 '^[23]'
+}
+
+# Uses the caller's had_cert, ipv4, ipv6 and certDir.
+cleanup_failed_ip_cert() {
+    if [[ -n "${had_cert}" ]]; then
+        echo -e "${yellow}The previous certificate in ${certDir} was kept.${plain}"
+        return
+    fi
+    rm -rf ~/.acme.sh/${ipv4} 2> /dev/null
+    [[ -n "$ipv6" ]] && rm -rf ~/.acme.sh/${ipv6} 2> /dev/null
+    rm -rf ${certDir} 2> /dev/null
+}
+
 # Issue Let's Encrypt IP certificate with shortlived profile (~6 days validity)
 # Requires acme.sh and port 80 open for HTTP-01 challenge
 setup_ip_certificate() {
@@ -268,6 +286,9 @@ setup_ip_certificate() {
     # Create certificate directory
     local certDir="/root/cert/ip"
     mkdir -p "$certDir"
+    # a failed attempt must not delete a certificate that was working
+    local had_cert=""
+    [[ -s "${certDir}/fullchain.pem" && -s "${certDir}/privkey.pem" ]] && had_cert=1
 
     # Build domain arguments
     local domain_args="-d ${ipv4}"
@@ -332,10 +353,7 @@ setup_ip_certificate() {
     if [ $? -ne 0 ]; then
         echo -e "${red}Failed to issue IP certificate${plain}"
         echo -e "${yellow}Please ensure port ${WebPort} is reachable (or forwarded from external port 80)${plain}"
-        # Cleanup acme.sh data for both IPv4 and IPv6 if specified
-        rm -rf ~/.acme.sh/${ipv4} 2> /dev/null
-        [[ -n "$ipv6" ]] && rm -rf ~/.acme.sh/${ipv6} 2> /dev/null
-        rm -rf ${certDir} 2> /dev/null
+        cleanup_failed_ip_cert
         return 1
     fi
 
@@ -352,10 +370,7 @@ setup_ip_certificate() {
     # Verify certificate files exist (don't rely on exit code - reloadcmd failure causes non-zero)
     if [[ ! -f "${certDir}/fullchain.pem" || ! -f "${certDir}/privkey.pem" ]]; then
         echo -e "${red}Certificate files not found after installation${plain}"
-        # Cleanup acme.sh data for both IPv4 and IPv6 if specified
-        rm -rf ~/.acme.sh/${ipv4} 2> /dev/null
-        [[ -n "$ipv6" ]] && rm -rf ~/.acme.sh/${ipv6} 2> /dev/null
-        rm -rf ${certDir} 2> /dev/null
+        cleanup_failed_ip_cert
         return 1
     fi
 
@@ -439,12 +454,7 @@ ssl_cert_issue() {
 
     # create a directory for the certificate
     certPath="/root/cert/${domain}"
-    if [ ! -d "$certPath" ]; then
-        mkdir -p "$certPath"
-    else
-        rm -rf "$certPath"
-        mkdir -p "$certPath"
-    fi
+    mkdir -p "$certPath"
 
     # get the port number for the standalone server
     local WebPort=80
@@ -619,9 +629,16 @@ prompt_and_setup_ssl() {
             echo -e "${green}Using Let's Encrypt for IP certificate (shortlived profile)...${plain}"
 
             # Ask for optional IPv6
-            local ipv6_addr=""
-            read -rp "Do you have an IPv6 address to include? (leave empty to skip): " ipv6_addr
-            ipv6_addr="${ipv6_addr// /}" # Trim whitespace
+            local ipv6_addr="" detected_ipv6 answer
+            detected_ipv6=$(detect_ipv6)
+            if [[ -n "${detected_ipv6}" && "${detected_ipv6}" != "${server_ip}" ]]; then
+                read -rp "Detected IPv6 address ${detected_ipv6}. Include it in the certificate? [y/N]: " answer
+                [[ "${answer}" != "y" && "${answer}" != "Y" ]] || ipv6_addr="${detected_ipv6}"
+            fi
+            if [[ -z "${ipv6_addr}" ]]; then
+                read -rp "Another IPv6 address to include? (leave empty to skip): " ipv6_addr
+                ipv6_addr="${ipv6_addr// /}" # Trim whitespace
+            fi
 
             # Stop panel if running (port 80 needed)
             if [[ $release == "alpine" ]]; then
