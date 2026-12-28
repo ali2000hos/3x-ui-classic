@@ -145,6 +145,9 @@
     {{template "form/tun" .}}
 </template>
 
+<template v-if="inbound.protocol === Protocols.MASQUE">
+    {{template "form/masque" .}}
+</template>
 <!-- hysteria -->
 <template v-if="inbound.protocol === Protocols.HYSTERIA">
     {{template "form/hysteria" .}}

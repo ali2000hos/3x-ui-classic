@@ -225,6 +225,7 @@
                         .shadowsockses[0].method);
                 case Protocols.HYSTERIA:
                     return new Inbound.HysteriaSettings.Hysteria();
+                case Protocols.MASQUE:
                 case Protocols.TUIC:
                     return new Inbound.TuicSettings.Client();
                 case Protocols.MTPROTO:

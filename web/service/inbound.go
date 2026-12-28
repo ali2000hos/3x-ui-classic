@@ -1101,8 +1101,8 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		return false, err
 	}
 
-	if oldInbound.Protocol == model.TUIC {
-		if err := checkTUIC(string(newSettings)); err != nil {
+	if oldInbound.Protocol == model.TUIC || oldInbound.Protocol == model.MASQUE {
+		if err := checkInboundSettings(oldInbound.Protocol, "", string(newSettings)); err != nil {
 			return false, err
 		}
 	}
@@ -1225,7 +1225,7 @@ func (s *InboundService) buildTargetClientFromSource(source model.Client, target
 	target.Flow = ""
 
 	switch targetProtocol {
-	case model.TUIC:
+	case model.MASQUE, model.TUIC:
 		target.ID = uuid.NewString()
 		target.Password = s.generateRandomCredential(model.Trojan)
 	case model.VMESS:
@@ -1671,8 +1671,8 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		return false, err
 	}
 
-	if oldInbound.Protocol == model.TUIC {
-		if err := checkTUIC(string(newSettings)); err != nil {
+	if oldInbound.Protocol == model.TUIC || oldInbound.Protocol == model.MASQUE {
+		if err := checkInboundSettings(oldInbound.Protocol, "", string(newSettings)); err != nil {
 			return false, err
 		}
 	}

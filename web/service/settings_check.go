@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/netip"
 	"reflect"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/mtproto"
@@ -19,6 +20,16 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 		return checkShadowsocksKey(oldSettings, newSettings)
 	case model.WireGuard:
 		return checkPeerAddresses(oldSettings, newSettings)
+	case model.MASQUE:
+		var raw struct{ Clients []model.Client }
+		if err := json.Unmarshal([]byte(newSettings), &raw); err != nil {
+			return err
+		}
+		for _, client := range raw.Clients {
+			if client.Email == "" || strings.Contains(client.Email, ":") || client.Password == "" {
+				return common.NewError("MASQUE requires an email without a colon and a password")
+			}
+		}
 	case model.TUIC:
 		return checkTUIC(newSettings)
 	case model.MTProto:
