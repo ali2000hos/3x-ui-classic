@@ -10,7 +10,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
-var clashRuleLine = regexp.MustCompile(`^[A-Z][A-Z0-9-]*,`)
+var clashRuleLine = regexp.MustCompile(`(?i)^[a-z][a-z0-9-]*,`)
 
 // mergeClashRules adds the admin's text to a profile (from upstream v3.13.0). It is
 // either rule lines, a YAML list of rules, or a YAML map: its rules go before
