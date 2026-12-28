@@ -631,6 +631,7 @@
 "noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
+"nordKept" = "NordVPN アウトバウンドは保持されました。リバーストンネルまたは連結アウトバウンドが使用中です。"
 "testAll" = "すべてテスト"
 "deleteSelected" = "選択したアウトバウンドを削除"
 "deleteTunnel" = "リバーストンネルがこれらのアウトバウンドを使用しています。先に Reverse タブでトンネルを削除してください。"

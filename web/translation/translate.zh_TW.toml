@@ -631,6 +631,7 @@
 "noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
+"nordKept" = "已保留 NordVPN 出站：反向隧道或鏈式出站正在使用它們。"
 "testAll" = "全部測試"
 "deleteSelected" = "刪除所選出站"
 "deleteTunnel" = "反向隧道正在使用其中的某個出站。請先在 Reverse 分頁刪除該隧道。"

@@ -1967,7 +1967,7 @@
       },
       nordTag: {
         get: function() {
-          return this.templateSettings ? (this.templateSettings.outbounds.find((o) => o.tag.startsWith(
+          return this.templateSettings ? (this.templateSettings.outbounds.find((o) => o.tag?.startsWith(
             "nord-")) || {
               tag: "nord"
             }).tag : "nord";
@@ -2009,7 +2009,7 @@
       },
       NordExist: {
         get: function() {
-          return this.templateSettings ? this.templateSettings.outbounds.findIndex((o) => o.tag.startsWith(
+          return this.templateSettings ? this.templateSettings.outbounds.findIndex((o) => o.tag?.startsWith(
             "nord-")) >= 0 : false;
         },
       },

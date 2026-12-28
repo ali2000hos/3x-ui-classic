@@ -631,6 +631,7 @@
 "noteTaken" = "Outra regra já tem esta nota. Ela deve ser única."
 
 [pages.xray.outbound]
+"nordKept" = "As saídas NordVPN foram mantidas: o túnel reverso ou uma saída encadeada as usa."
 "testAll" = "Testar todas"
 "deleteSelected" = "Excluir saídas selecionadas"
 "deleteTunnel" = "O túnel reverso usa uma destas saídas. Remova primeiro o túnel na aba Reverse."

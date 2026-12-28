@@ -631,6 +631,7 @@
 "noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
+"nordKept" = "NordVPN çıkışları korundu: ters tünel veya zincirli bir çıkış onları kullanıyor."
 "testAll" = "Tümünü test et"
 "deleteSelected" = "Seçili çıkışları sil"
 "deleteTunnel" = "Ters tünel bu çıkışlardan birini kullanıyor. Önce Reverse sekmesinden tüneli kaldırın."

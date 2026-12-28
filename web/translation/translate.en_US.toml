@@ -631,6 +631,7 @@
 "noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
+"nordKept" = "The NordVPN outbounds were kept: the reverse tunnel or a chained outbound uses them."
 "testAll" = "Test all"
 "deleteSelected" = "Delete selected outbounds"
 "deleteTunnel" = "The reverse tunnel uses one of these outbounds. Remove the tunnel in the Reverse tab first."

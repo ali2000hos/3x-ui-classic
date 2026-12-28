@@ -631,6 +631,7 @@
 "noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
+"nordKept" = "Giữ lại các outbound NordVPN vì đường hầm ngược hoặc outbound nối chuỗi đang dùng."
 "testAll" = "Kiểm tra tất cả"
 "deleteSelected" = "Xoá outbound đã chọn"
 "deleteTunnel" = "Đường hầm ngược đang dùng một trong các outbound này. Hãy xoá đường hầm ở tab Reverse trước."
