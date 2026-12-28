@@ -309,6 +309,9 @@ func (t *Tgbot) trySetBotCommands(bot *telego.Bot) {
 			{Command: "help", Description: t.I18nBot("tgbot.commands.helpDesc")},
 			{Command: "status", Description: t.I18nBot("tgbot.commands.statusDesc")},
 			{Command: "id", Description: t.I18nBot("tgbot.commands.idDesc")},
+			{Command: "usage", Description: t.I18nBot("tgbot.commands.usageDesc")},
+			{Command: "inbound", Description: t.I18nBot("tgbot.commands.inboundDesc")},
+			{Command: "restart", Description: t.I18nBot("tgbot.commands.restartDesc")},
 		},
 	})
 	if err != nil {
@@ -2760,7 +2763,7 @@ func (t *Tgbot) sendClientQRLinks(chatId int64, email string) {
 	}
 
 	// Inform user
-	t.SendMsgToTgbot(chatId, "QRCode"+":")
+	t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.qrCodeForClient", "Email=="+html.EscapeString(email)))
 
 	// Send sub URL QR (filename: sub.png)
 	if png, err := createQR(subURL, 320); err == nil {
@@ -3867,8 +3870,13 @@ func (t *Tgbot) onlineClients(chatId int64, messageID ...int) {
 
 	if onlinesCount > 0 {
 		var buttons []telego.InlineKeyboardButton
-		for _, online := range onlines {
-			buttons = append(buttons, tu.InlineKeyboardButton(online).WithCallbackData(t.encodeQuery("client_get_usage "+online)))
+		inbounds, err := t.inboundService.GetAllInbounds()
+		if err != nil {
+			logger.Warning("GetAllInbounds run failed:", err)
+		}
+		labels := onlineLabels(onlines, inbounds)
+		for i, online := range onlines {
+			buttons = append(buttons, tu.InlineKeyboardButton(labels[i]).WithCallbackData(t.encodeQuery("client_get_usage "+online)))
 		}
 		cols := 0
 		if onlinesCount < 21 {
@@ -3888,9 +3896,28 @@ func (t *Tgbot) onlineClients(chatId int64, messageID ...int) {
 	}
 }
 
+// onlineLabels names each online client together with its inbound.
+func onlineLabels(emails []string, inbounds []*model.Inbound) []string {
+	remarks := make(map[string]string)
+	for _, inbound := range inbounds {
+		for _, client := range inbound.ClientStats {
+			remarks[client.Email] = inbound.Remark
+		}
+	}
+	labels := make([]string, len(emails))
+	for i, email := range emails {
+		labels[i] = email
+		if remark := remarks[email]; remark != "" {
+			labels[i] += " - " + remark
+		}
+	}
+	return labels
+}
+
 // sendBackup sends a backup of the database and configuration files.
 func (t *Tgbot) sendBackup(chatId int64) {
-	output := t.I18nBot("tgbot.messages.backupTime", "Time=="+time.Now().Format("2006-01-02 15:04:05"))
+	output := t.I18nBot("tgbot.messages.hostname", "Hostname=="+hostname)
+	output += t.I18nBot("tgbot.messages.backupTime", "Time=="+time.Now().Format("2006-01-02 15:04:05"))
 	t.SendMsgToTgbot(chatId, output)
 
 	// Send database backup
@@ -3935,7 +3962,8 @@ func (t *Tgbot) sendBackup(chatId int64) {
 // sendBanLogs sends the ban logs to the specified chat.
 func (t *Tgbot) sendBanLogs(chatId int64, dt bool) {
 	if dt {
-		output := t.I18nBot("tgbot.messages.datetime", "DateTime=="+time.Now().Format("2006-01-02 15:04:05"))
+		output := t.I18nBot("tgbot.messages.hostname", "Hostname=="+hostname)
+		output += t.I18nBot("tgbot.messages.datetime", "DateTime=="+time.Now().Format("2006-01-02 15:04:05"))
 		t.SendMsgToTgbot(chatId, output)
 	}
 

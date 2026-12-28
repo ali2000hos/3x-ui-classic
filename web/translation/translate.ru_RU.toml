@@ -755,6 +755,9 @@
 "helpDesc" = "Справка по боту"
 "statusDesc" = "Проверить статус бота"
 "idDesc" = "Показать ваш Telegram ID"
+"usageDesc" = "Показать трафик клиента: /usage email"
+"inboundDesc" = "Поиск входящих: /inbound имя (админ)"
+"restartDesc" = "Перезапустить ядро Xray (админ)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Загрузка процессора составляет {{ .Percent }}%, что превышает пороговое значение {{ .Threshold }}%"
@@ -891,3 +894,4 @@
 "askToAddUserId" = "❌ Ваша конфигурация не найдена!\r\n💭 Пожалуйста, попросите администратора использовать ваш Telegram User ID в конфигурации.\r\n\r\n🆔 Ваш User ID: <code>{{ .TgUserID }}</code>"
 "chooseClient" = "Выберите клиента для входящего подключения {{ .Inbound }}"
 "chooseInbound" = "Выберите входящее подключение"
+"qrCodeForClient" = "QR-код для клиента {{ .Email }}:"

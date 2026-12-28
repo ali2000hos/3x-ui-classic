@@ -755,6 +755,9 @@
 "helpDesc" = "Ayuda del bot"
 "statusDesc" = "Comprobar el estado del bot"
 "idDesc" = "Mostrar tu ID de Telegram"
+"usageDesc" = "Ver el uso del cliente: /usage correo"
+"inboundDesc" = "Buscar entradas: /inbound nombre (admin)"
+"restartDesc" = "Reiniciar el núcleo de Xray (admin)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 El uso de CPU {{ .Percent }}% es mayor que el umbral {{ .Threshold }}%"
@@ -891,3 +894,4 @@
 "askToAddUserId" = "¡No se encuentra su configuración!\r\nPor favor, pídale a su administrador que use su ChatID de usuario de Telegram en su(s) configuración(es).\r\n\r\nSu ChatID de usuario: <code>{{ .TgUserID }}</code>"
 "chooseClient" = "Elige un Cliente para Inbound {{ .Inbound }}"
 "chooseInbound" = "Elige un Inbound"
+"qrCodeForClient" = "Código QR para el cliente {{ .Email }}:"

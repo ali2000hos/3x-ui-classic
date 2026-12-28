@@ -755,6 +755,9 @@
 "helpDesc" = "Bot yardımı"
 "statusDesc" = "Bot durumunu kontrol et"
 "idDesc" = "Telegram ID'nizi göster"
+"usageDesc" = "İstemci kullanımını göster: /usage e-posta"
+"inboundDesc" = "Gelenleri ara: /inbound ad (yönetici)"
+"restartDesc" = "Xray çekirdeğini yeniden başlat (yönetici)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU Yükü {{ .Percent }}% eşiği {{ .Threshold }}%'yi aşıyor"
@@ -891,3 +894,4 @@
 "askToAddUserId" = "Yapılandırmanız bulunamadı!\r\nLütfen yöneticinizden yapılandırmalarınıza Telegram ChatID'nizi eklemesini isteyin.\r\n\r\nKullanıcı ChatID'niz: <code>{{ .TgUserID }}</code>"
 "chooseClient" = "Gelen {{ .Inbound }} için bir Müşteri Seçin"
 "chooseInbound" = "Bir Gelen Seçin"
+"qrCodeForClient" = "{{ .Email }} istemcisi için QR Kodu:"

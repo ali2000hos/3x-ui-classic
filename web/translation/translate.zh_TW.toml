@@ -755,6 +755,9 @@
 "helpDesc" = "機器人幫助"
 "statusDesc" = "檢查機器人狀態"
 "idDesc" = "顯示您的 Telegram ID"
+"usageDesc" = "查看客戶端用量：/usage 郵箱"
+"inboundDesc" = "搜尋入站：/inbound 備註（管理員）"
+"restartDesc" = "重啟 Xray 核心（管理員）"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU 使用率為 {{ .Percent }}%，超過閾值 {{ .Threshold }}%"
@@ -891,3 +894,4 @@
 "askToAddUserId" = "未找到您的配置！\r\n請向管理員詢問，在您的配置中使用您的 Telegram 使用者 ChatID。\r\n\r\n您的使用者 ChatID：<code>{{ .TgUserID }}</code>"
 "chooseClient" = "為入站 {{ .Inbound }} 選擇一個客戶"
 "chooseInbound" = "選擇一個入站"
+"qrCodeForClient" = "客戶端 {{ .Email }} 的二維碼："

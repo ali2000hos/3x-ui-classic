@@ -755,6 +755,9 @@
 "helpDesc" = "Bantuan bot"
 "statusDesc" = "Periksa status bot"
 "idDesc" = "Tampilkan ID Telegram Anda"
+"usageDesc" = "Lihat pemakaian klien: /usage email"
+"inboundDesc" = "Cari inbound: /inbound nama (admin)"
+"restartDesc" = "Mulai ulang inti Xray (admin)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Beban CPU {{ .Percent }}% melebihi batas {{ .Threshold }}%"
@@ -891,3 +894,4 @@
 "askToAddUserId" = "Konfigurasi Anda tidak ditemukan!\r\nSilakan minta admin Anda untuk menggunakan ChatID Telegram Anda dalam konfigurasi Anda.\r\n\r\nChatID Pengguna Anda: <code>{{ .TgUserID }}</code>"
 "chooseClient" = "Pilih Klien untuk Inbound {{ .Inbound }}"
 "chooseInbound" = "Pilih Inbound"
+"qrCodeForClient" = "Kode QR untuk klien {{ .Email }}:"
