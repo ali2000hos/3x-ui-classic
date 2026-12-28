@@ -117,6 +117,7 @@
       },
       oldAllSetting: new AllSetting(),
       allSetting: new AllSetting(),
+      shippedSetting: new AllSetting(),
       saveBtnDisable: true,
       entryHost: null,
       entryPort: null,
@@ -272,6 +273,10 @@
       }
     },
     methods: {
+      // the model's constructor holds the shipped defaults (service/setting.go)
+      isDefault(key) {
+        return this.allSetting[key] === this.shippedSetting[key];
+      },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
       },

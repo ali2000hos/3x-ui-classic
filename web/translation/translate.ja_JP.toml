@@ -500,6 +500,7 @@
 "information" = "情報"
 "language" = "言語"
 "telegramBotLanguage" = "Telegram Botの言語"
+"defaultTag" = "デフォルト"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
