@@ -30,6 +30,7 @@ RUN apk add --no-cache --update \
   ca-certificates \
   tzdata \
   fail2ban \
+  iptables \
   bash \
   curl \
   openssl

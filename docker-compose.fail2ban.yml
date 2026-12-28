@@ -1,0 +1,9 @@
+# Merge with docker-compose.yml only on hosts that permit firewall management.
+# Add site-specific SSH ports via XUI_SSH_PORTS before first startup.
+services:
+  3xui:
+    cap_add: [NET_ADMIN]
+    environment:
+      XUI_ENABLE_FAIL2BAN: "true"
+      XUI_DOCKER_IP_LIMIT: "true"
+      XUI_SSH_PORTS: "${XUI_SSH_PORTS:-22}"

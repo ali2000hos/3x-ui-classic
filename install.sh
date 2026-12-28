@@ -29,7 +29,10 @@ Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [--fail2ban] [PACKAGE.ta
   --listen-all    a new panel without a certificate still listens on every address;
                   without this it listens on 127.0.0.1
   --sandbox       run the panel service with systemd limits (kept by later updates)
-  --fail2ban      install and configure fail2ban, which the per-client IP limit needs
+  --fail2ban      install and maintain fail2ban (default on fresh installs and upgrades)
+  --no-fail2ban   skip setup for this run and preserve configured IP limits
+  If fail2ban cannot be installed and is absent, the update backs up the old
+  database and clears unenforceable IP limits. A stopped service keeps them.
 
   PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
   TAG             a release of github.com/${repo}
@@ -45,7 +48,7 @@ update_only=""
 no_ssl=""
 listen_all=""
 sandbox=""
-fail2ban=""
+fail2ban=1
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h | --help)
@@ -57,6 +60,7 @@ while [[ $# -gt 0 ]]; do
         --listen-all) listen_all=1 ;;
         --sandbox) sandbox=1 ;;
         --fail2ban) fail2ban=1 ;;
+        --no-fail2ban) fail2ban=off ;;
         -*) fail "Unknown option: $1" ;;
         *)
             [[ -z "${source_arg}" ]] || fail "Only one package or tag may be given."
@@ -1147,7 +1151,17 @@ install_x-ui() {
         fi
         keep_private_without_certificate
     fi
+    # Do not erase policy on a temporarily unavailable service. Only a
+    # definitely absent executable and a verified pre-update copy permit cleanup.
     ./x-ui migrate || fail "Database migration failed."
+    if [[ "${fail2ban}" == 1 ]]; then
+        bash /usr/bin/x-ui setup-fail2ban \
+            || echo -e "${yellow}Fail2ban is not ready. Check the 3x-ipl jail.${plain}"
+        if ! command -v fail2ban-client >/dev/null && [[ -n "${db_backup}" && -s "${db_backup}/x-ui.db" ]]; then
+            echo -e "${yellow}Fail2ban missing. Resetting IP limits after backup in ${db_backup}.${plain}"
+            ./x-ui clear-unenforced-ip-limits || fail "Could not reset unavailable limits."
+        fi
+    fi
 
     panel_service restart > /dev/null 2>&1
     healthy || fail "The panel did not start. See: journalctl -u x-ui, or /var/log/x-ui."
@@ -1164,11 +1178,6 @@ install_x-ui() {
     else
         "${xui_folder}/x-ui" setting -show true
         echo -e "${green}The login, port, path and certificate were not changed.${plain}"
-    fi
-    # after the panel is up: a failure here must not undo a working installation
-    if [[ -n "${fail2ban}" ]]; then
-        bash /usr/bin/x-ui setup-fail2ban \
-            || echo -e "${yellow}Fail2ban was not set up. Try again from the x-ui menu (IP Limit Management).${plain}"
     fi
     echo -e "Run ${blue}x-ui${plain} for the management menu."
 }
