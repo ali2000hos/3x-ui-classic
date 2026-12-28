@@ -51,6 +51,7 @@ var startTime = time.Now()
 // Some Windows registries call .js text/plain, which nosniff would make the browser refuse.
 func init() {
 	_ = mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
+	_ = mime.AddExtensionType(".woff2", "font/woff2")
 	_ = mime.AddExtensionType(".css", "text/css; charset=utf-8")
 }
 
@@ -70,6 +71,14 @@ func (f *wrapAssetsFS) Open(name string) (fs.File, error) {
 
 type wrapAssetsFile struct {
 	fs.File
+}
+
+// Preserve the embedded file's seeker for content sniffing and range requests.
+func (f *wrapAssetsFile) Seek(offset int64, whence int) (int64, error) {
+	if seeker, ok := f.File.(io.Seeker); ok {
+		return seeker.Seek(offset, whence)
+	}
+	return 0, fs.ErrInvalid
 }
 
 func (f *wrapAssetsFile) Stat() (fs.FileInfo, error) {
