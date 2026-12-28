@@ -156,6 +156,13 @@
         </template>
       </template>
 
+      <!-- loopback: traffic sent here is routed again as if it came from this inbound tag -->
+      <template v-if="outbound.protocol === Protocols.Loopback">
+        <a-form-item label="Inbound Tag">
+          <a-input v-model.trim="outbound.settings.inboundTag"></a-input>
+        </a-form-item>
+      </template>
+
       <!-- blackhole settings -->
       <template v-if="outbound.protocol === Protocols.Blackhole">
         <a-form-item label="Response Type">
