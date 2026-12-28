@@ -43,7 +43,9 @@
 <script data-cfasync="false">
   function createThemeSwitcher() {
     const darkModePreference = localStorage.getItem('dark-mode');
-    const isDarkTheme = darkModePreference === null ? true : darkModePreference === 'true';
+    // until the switch is used, follow the operating system
+    const isDarkTheme = darkModePreference === null
+      ? !window.matchMedia('(prefers-color-scheme: light)').matches : darkModePreference === 'true';
     const isUltra = localStorage.getItem('isUltraDarkThemeEnabled') === 'true';
     if (isUltra) {
       document.documentElement.setAttribute('data-theme', 'ultra-dark');
