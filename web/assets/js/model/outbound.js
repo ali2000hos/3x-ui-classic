@@ -419,8 +419,10 @@ class xHTTPStreamSettings extends CommonClass {
         },
         sessionIDTable = '',
         sessionIDLength = '',
+        downloadSettings = undefined,
     ) {
         super();
+        this.downloadSettings = xhttpDownloadForm(downloadSettings);
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
         this.path = path;
@@ -441,6 +443,7 @@ class xHTTPStreamSettings extends CommonClass {
             json.xmux,
             json.sessionIDTable,
             json.sessionIDLength,
+            json.downloadSettings,
         );
     }
 
@@ -460,6 +463,7 @@ class xHTTPStreamSettings extends CommonClass {
                 hKeepAlivePeriod: this.xmux.hKeepAlivePeriod,
             },
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
+            downloadSettings: xhttpDownloadJson(this.downloadSettings, this, false),
         };
     }
 }
@@ -1323,6 +1327,7 @@ class Outbound extends CommonClass {
             const xh = new xHTTPStreamSettings(json.path, json.host);
             if (json.mode) xh.mode = json.mode;
             if (json.xmux && typeof json.xmux === 'object') xh.xmux = json.xmux;
+            xh.downloadSettings = xhttpDownloadForm(json.downloadSettings);
             stream.xhttp = xh;
         }
 
@@ -1384,6 +1389,7 @@ class Outbound extends CommonClass {
                     if (typeof extra.xPaddingBytes === 'string' && extra.xPaddingBytes) xh.xPaddingBytes = extra.xPaddingBytes;
                     if (extra.xPaddingObfsMode === true) xh.xPaddingObfsMode = true;
                     if (extra.xmux && typeof extra.xmux === 'object') xh.xmux = extra.xmux;
+                    xh.downloadSettings = xhttpDownloadForm(extra.downloadSettings);
                     Object.assign(xh, xhttpSessionId(extra.sessionIDTable, extra.sessionIDLength));
                     ["xPaddingKey", "xPaddingHeader", "xPaddingPlacement", "xPaddingMethod"].forEach(k => {
                         if (typeof extra[k] === 'string' && extra[k]) xh[k] = extra[k];

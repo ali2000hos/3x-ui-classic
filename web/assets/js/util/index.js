@@ -945,6 +945,62 @@ function xhttpSessionId(table, length) {
     return room >= 2 ** 31 ? { sessionIDTable: table, sessionIDLength: String(length).trim() } : {};
 }
 
+// XHTTP downloadSettings: a second endpoint for the download half. The form edits
+// every nested key, so they all exist once it is switched on.
+function xhttpDownloadForm(ds) {
+    if (!ds || typeof ds !== 'object') return undefined;
+    return {
+        ...ds,
+        address: ds.address ?? '',
+        port: ds.port ?? 443,
+        security: ds.security ?? 'tls',
+        xhttpSettings: { path: '', host: '', ...ds.xhttpSettings },
+        tlsSettings: { serverName: '', fingerprint: '', alpn: [], ...ds.tlsSettings },
+        realitySettings: {
+            serverName: '', fingerprint: 'chrome', publicKey: ds.realitySettings?.password ?? '', shortId: '',
+            ...ds.realitySettings,
+        },
+    };
+}
+
+// What is saved: nothing until the core can dial it. The server checks download requests
+// against its own session, sequence and padding rules, so those are copied from the upload
+// side; on an inbound (isServer) they replace whatever the download side had.
+function xhttpDownloadJson(ds, upload, isServer) {
+    if (!ds || !ds.address || !ds.port || upload.mode === 'stream-one') return undefined;
+    const filled = o => Object.fromEntries(Object.entries(o)
+        .filter(([, v]) => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)));
+    const xhttp = { ...ds.xhttpSettings };
+    const rules = {
+        xPaddingBytes: upload.xPaddingBytes,
+        xPaddingObfsMode: upload.xPaddingObfsMode || undefined,
+        xPaddingKey: upload.xPaddingKey,
+        xPaddingHeader: upload.xPaddingHeader,
+        xPaddingPlacement: upload.xPaddingPlacement,
+        xPaddingMethod: upload.xPaddingMethod,
+        sessionIDPlacement: upload.sessionPlacement,
+        sessionIDKey: upload.sessionKey,
+        seqPlacement: upload.seqPlacement,
+        seqKey: upload.seqKey,
+        ...xhttpSessionId(upload.sessionIDTable, upload.sessionIDLength),
+    };
+    for (const key of [...Object.keys(rules), 'sessionIDTable', 'sessionIDLength']) {
+        if (rules[key]) xhttp[key] = rules[key];
+        else if (isServer) delete xhttp[key];
+    }
+    xhttp.path = xhttp.path || upload.path;
+    xhttp.host = xhttp.host || upload.host;
+    const security = ds.security || 'none';
+    return {
+        ...ds,
+        network: 'xhttp',
+        security: security,
+        xhttpSettings: filled(xhttp),
+        tlsSettings: security === 'tls' ? filled(ds.tlsSettings ?? {}) : undefined,
+        realitySettings: security === 'reality' ? filled(ds.realitySettings ?? {}) : undefined,
+    };
+}
+
 // echConfigList may also be "domain+resolver": the client then fetches the key over DNS
 const ECH_DOH_PRESETS = [
     'https://1.1.1.1/dns-query', 'https://dns.google/dns-query',

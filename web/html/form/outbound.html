@@ -617,6 +617,9 @@
           <a-form-item label="Keep Alive Period">
             <a-input-number v-model.number="outbound.stream.xhttp.xmux.hKeepAlivePeriod"></a-input-number>
           </a-form-item>
+          <template v-for="xh in [outbound.stream.xhttp]">
+            {{template "form/xhttpDownload" .}}
+          </template>
         </template>
 
         <!-- hysteria -->

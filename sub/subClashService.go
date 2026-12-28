@@ -413,6 +413,9 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 				opts["reuse-settings"] = reuse
 			}
 		}
+		if down, ok := settings["downloadSettings"].(map[string]any); ok {
+			opts["download-settings"] = clashDownloadSettings(down)
+		}
 		proxy["network"], proxy["xhttp-opts"] = "xhttp", opts
 		return true
 	default:

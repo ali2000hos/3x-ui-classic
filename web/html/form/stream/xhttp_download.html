@@ -1,0 +1,60 @@
+{{define "form/xhttpDownload"}}
+<!-- the caller names the stream settings "xh" -->
+  <a-form-item label="Separate Download">
+    <a-switch :checked="!!xh.downloadSettings" :disabled="!xh.downloadSettings && xh.mode === 'stream-one'"
+      @change="(on) => $set(xh, 'downloadSettings', on ? xhttpDownloadForm({}) : undefined)"></a-switch>
+  </a-form-item>
+  <template v-if="xh.downloadSettings">
+    <a-form-item label='{{ i18n "pages.inbounds.address" }}' :validate-status="xh.downloadSettings.address ? '' : 'error'">
+      <a-input v-model.trim="xh.downloadSettings.address"></a-input>
+    </a-form-item>
+    <a-form-item label='{{ i18n "pages.inbounds.port" }}'>
+      <a-input-number v-model.number="xh.downloadSettings.port" :min="1" :max="65535"></a-input-number>
+    </a-form-item>
+    <a-form-item label='{{ i18n "host" }}'>
+      <a-input v-model.trim="xh.downloadSettings.xhttpSettings.host"></a-input>
+    </a-form-item>
+    <a-form-item label='{{ i18n "path" }}'>
+      <a-input v-model.trim="xh.downloadSettings.xhttpSettings.path" :placeholder="xh.path"></a-input>
+    </a-form-item>
+    <a-form-item label='{{ i18n "security" }}'>
+      <a-select v-model="xh.downloadSettings.security" :dropdown-class-name="themeSwitcher.currentTheme">
+        <a-select-option value="none">none</a-select-option>
+        <a-select-option value="tls">tls</a-select-option>
+        <a-select-option value="reality">reality</a-select-option>
+      </a-select>
+    </a-form-item>
+    <template v-if="xh.downloadSettings.security === 'tls'">
+      <a-form-item label="SNI">
+        <a-input v-model.trim="xh.downloadSettings.tlsSettings.serverName"></a-input>
+      </a-form-item>
+      <a-form-item label="uTLS">
+        <a-select v-model="xh.downloadSettings.tlsSettings.fingerprint" :dropdown-class-name="themeSwitcher.currentTheme">
+          <a-select-option value="">None</a-select-option>
+          <a-select-option v-for="key in UTLS_FINGERPRINT" :key="key" :value="key">[[ key ]]</a-select-option>
+        </a-select>
+      </a-form-item>
+      <a-form-item label="ALPN">
+        <a-select mode="multiple" v-model="xh.downloadSettings.tlsSettings.alpn" :dropdown-class-name="themeSwitcher.currentTheme">
+          <a-select-option v-for="alpn in ALPN_OPTION" :key="alpn" :value="alpn">[[ alpn ]]</a-select-option>
+        </a-select>
+      </a-form-item>
+    </template>
+    <template v-if="xh.downloadSettings.security === 'reality'">
+      <a-form-item label="SNI">
+        <a-input v-model.trim="xh.downloadSettings.realitySettings.serverName"></a-input>
+      </a-form-item>
+      <a-form-item label="uTLS">
+        <a-select v-model="xh.downloadSettings.realitySettings.fingerprint" :dropdown-class-name="themeSwitcher.currentTheme">
+          <a-select-option v-for="key in UTLS_FINGERPRINT" :key="key" :value="key">[[ key ]]</a-select-option>
+        </a-select>
+      </a-form-item>
+      <a-form-item label='{{ i18n "pages.inbounds.publicKey" }}'>
+        <a-input v-model.trim="xh.downloadSettings.realitySettings.publicKey"></a-input>
+      </a-form-item>
+      <a-form-item label="Short ID">
+        <a-input v-model.trim="xh.downloadSettings.realitySettings.shortId"></a-input>
+      </a-form-item>
+    </template>
+  </template>
+{{end}}

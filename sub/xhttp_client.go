@@ -6,7 +6,7 @@ import (
 )
 
 // Settings only the client uses; the panel stores them on the inbound to hand them out.
-var xhttpClientFields = []string{"xmux"}
+var xhttpClientFields = []string{"xmux", "downloadSettings"}
 
 func applyXhttpClientFields(xhttp map[string]any, out map[string]any) {
 	for _, field := range xhttpClientFields {
@@ -14,6 +14,45 @@ func applyXhttpClientFields(xhttp map[string]any, out map[string]any) {
 			out[field] = v
 		}
 	}
+}
+
+// clashDownloadSettings is the download endpoint under mihomo's names. Mihomo fills
+// what is left out from the upload side, so TLS is stated in full.
+func clashDownloadSettings(down map[string]any) map[string]any {
+	security, _ := down["security"].(string)
+	port := down["port"]
+	if n, ok := port.(float64); ok { // YAML would write 443.0
+		port = int(n)
+	}
+	out := map[string]any{
+		"server": down["address"], "port": port,
+		"tls":          security == "tls" || security == "reality",
+		"reality-opts": map[string]any{"public-key": ""},
+	}
+	settings, _ := down[security+"Settings"].(map[string]any)
+	for src, dst := range map[string]string{"serverName": "servername", "fingerprint": "client-fingerprint", "alpn": "alpn"} {
+		if v, ok := settings[src]; ok {
+			out[dst] = v
+		}
+	}
+	if security == "reality" {
+		key, _ := settings["publicKey"].(string)
+		if key == "" {
+			key, _ = settings["password"].(string)
+		}
+		shortID, _ := settings["shortId"].(string)
+		out["reality-opts"] = map[string]any{"public-key": key, "short-id": shortID}
+	}
+	xhttp, _ := down["xhttpSettings"].(map[string]any)
+	for _, key := range []string{"path", "host"} {
+		if v, ok := xhttp[key].(string); ok && v != "" {
+			out[key] = v
+		}
+	}
+	if xmux, ok := xhttp["xmux"].(map[string]any); ok {
+		out["reuse-settings"] = clashReuseSettings(xmux)
+	}
+	return out
 }
 
 // clashReuseSettings is XMUX under mihomo's names.

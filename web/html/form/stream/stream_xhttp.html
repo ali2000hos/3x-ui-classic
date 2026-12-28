@@ -168,6 +168,9 @@
       <a-input-number v-model.number="inbound.stream.xhttp.xmux.hKeepAlivePeriod"></a-input-number>
     </a-form-item>
   </template>
+  <template v-for="xh in [inbound.stream.xhttp]">
+    {{template "form/xhttpDownload" .}}
+  </template>
   <a-form-item label="No SSE Header">
     <a-switch v-model="inbound.stream.xhttp.noSSEHeader"></a-switch>
   </a-form-item>

@@ -501,8 +501,10 @@ class xHTTPStreamSettings extends XrayCommonClass {
         sessionIDLength = '',
         serverMaxHeaderBytes = 0,
         xmux = undefined,
+        downloadSettings = undefined,
     ) {
         super();
+        this.downloadSettings = xhttpDownloadForm(downloadSettings);
         // client-side only: it goes into links and subscriptions, never into the listener
         this.xmux = xmux;
         this.serverMaxHeaderBytes = serverMaxHeaderBytes;
@@ -558,6 +560,10 @@ class xHTTPStreamSettings extends XrayCommonClass {
         return entries.length > 0 ? Object.fromEntries(entries) : undefined;
     }
 
+    get sharedDownload() {
+        return xhttpDownloadJson(this.downloadSettings, this, true);
+    }
+
     // the server advertises this HTTP/2 frame size; the core wants a whole number
     get maxReadFrameSize() {
         return this.h2Params.MaxReadFrameSize;
@@ -598,6 +604,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.sessionIDLength,
             json.serverMaxHeaderBytes,
             json.xmux,
+            json.downloadSettings,
         );
     }
 
@@ -628,6 +635,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
             serverMaxHeaderBytes: this.serverMaxHeaderBytes > 0 ? this.serverMaxHeaderBytes : undefined,
             xmux: this.sharedXmux,
+            downloadSettings: this.sharedDownload,
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
@@ -1643,6 +1651,7 @@ class Inbound extends XrayCommonClass {
         });
         Object.assign(extra, Inbound.xhttpSessionExtra(xhttp));
         if (xhttp.sharedXmux) extra.xmux = xhttp.sharedXmux;
+        if (xhttp.sharedDownload) extra.downloadSettings = xhttp.sharedDownload;
         if (Object.keys(extra).length > 0) {
             params.set("extra", JSON.stringify(extra));
         }
@@ -1658,6 +1667,7 @@ class Inbound extends XrayCommonClass {
         });
         Object.assign(obj, Inbound.xhttpSessionExtra(xhttp));
         if (xhttp.sharedXmux) obj.xmux = xhttp.sharedXmux;
+        if (xhttp.sharedDownload) obj.downloadSettings = xhttp.sharedDownload;
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
             obj.x_padding_bytes = xhttp.xPaddingBytes;
         }
