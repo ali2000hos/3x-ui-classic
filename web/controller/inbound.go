@@ -76,6 +76,8 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/onlines", a.onlines)
 	g.POST("/lastOnline", a.lastOnline)
 
+	initClientExtrasRoutes(g)
+
 	// the routes below change inbounds, some of them through the core's API
 	g.Use(func(c *gin.Context) {
 		c.Next()

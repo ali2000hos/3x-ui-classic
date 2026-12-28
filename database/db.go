@@ -39,6 +39,11 @@ func initModels() error {
 		&xray.ClientTraffic{},
 		&model.HistoryOfSeeders{},
 		&model.CustomGeoResource{},
+		&model.ClientExternalLink{},
+		&model.ClientDeviceLimit{},
+		&model.ClientDevice{},
+		&model.ClientUsagePeriod{},
+		&model.ClientChange{},
 	}
 	for _, model := range models {
 		if err := db.AutoMigrate(model); err != nil {

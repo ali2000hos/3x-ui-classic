@@ -58,6 +58,7 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 	var lastOnline int64
 	var hasEnabledClient bool
 	var clientTraffics []xray.ClientTraffic
+	var inService []string // emails of the clients that may use their external links
 	inbounds, err := s.getInboundsBySubId(subId)
 	if err != nil {
 		return nil, 0, traffic, err
@@ -98,12 +99,17 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 				}
 				ct := s.getClientTraffics(inbound.ClientStats, client.Email)
 				clientTraffics = append(clientTraffics, ct)
+				if stillInService(client, ct) {
+					inService = append(inService, client.Email)
+				}
 				if ct.LastOnline > lastOnline {
 					lastOnline = ct.LastOnline
 				}
 			}
 		}
 	}
+
+	result = append(result, s.externalLinks(inService)...)
 
 	// Prepare statistics
 	for index, clientTraffic := range clientTraffics {
@@ -129,6 +135,14 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 	}
 	traffic.Enable = hasEnabledClient
 	return result, lastOnline, traffic, nil
+}
+
+// stillInService reports a client that is enabled, not expired and not used up. The core
+// drops the others' own links; a link from elsewhere has to be withheld here.
+func stillInService(client model.Client, traffic xray.ClientTraffic) bool {
+	return client.Enable && (traffic.Email == "" || traffic.Enable) &&
+		(client.ExpiryTime <= 0 || client.ExpiryTime > time.Now().UnixMilli()) &&
+		(client.TotalGB <= 0 || traffic.Up+traffic.Down < client.TotalGB)
 }
 
 func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) {

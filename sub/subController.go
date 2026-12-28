@@ -260,6 +260,13 @@ func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
 	if !a.clashEnabled {
 		subClashURL = ""
 	}
+	// a browser is not one of the registered devices, so it gets no configs
+	if restricted, err := (&service.ClientExtrasService{}).DevicesRestricted(subId); err != nil {
+		c.String(500, "Error!")
+		return nil, false
+	} else if restricted {
+		subs = nil
+	}
 	// Get base_path from context (set by middleware)
 	basePath, exists := c.Get("base_path")
 	if !exists {
@@ -303,7 +310,7 @@ func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
 
 // subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
 func (a *SUBController) subs(c *gin.Context) {
-	if a.serveInfo(c) || a.servePage(c) || a.serveByUserAgent(c) {
+	if a.serveInfo(c) || a.servePage(c) || !a.admitDevice(c, deviceLinks) || a.serveByUserAgent(c) {
 		return
 	}
 	subId := c.Param("subid")
@@ -342,7 +349,7 @@ func (a *SUBController) subs(c *gin.Context) {
 
 // subJsons handles HTTP requests for JSON subscription configurations.
 func (a *SUBController) subJsons(c *gin.Context) {
-	if a.servePage(c) {
+	if a.servePage(c) || !a.admitDevice(c, deviceJSON) {
 		return
 	}
 	if !a.tryJson(c) {
@@ -376,7 +383,7 @@ func (a *SUBController) subClashLegacy(c *gin.Context) {
 type clashBuilder func(subId, host string) (string, string, error)
 
 func (a *SUBController) serveClash(c *gin.Context, build clashBuilder) {
-	if a.servePage(c) {
+	if a.servePage(c) || !a.admitDevice(c, deviceClash) {
 		return
 	}
 	if err := a.tryClash(c, build); errors.Is(err, errNoLegacyClashProxies) {

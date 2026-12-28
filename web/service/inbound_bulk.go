@@ -162,6 +162,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		wasActive bool
 		client    map[string]any // nil once deleted
 		revived   bool           // switched on again because it has time and traffic once more
+		before    model.Client
 	}
 	result := &BulkClientsResult{Skipped: []string{}}
 	var changes []change
@@ -176,6 +177,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		stat, hasStat := statByEmail[email]
 		wasActive := client["enable"] == true && (!hasStat || stat.Enable)
 		blocked := hasStat && !stat.Enable && usedUp(client, stat)
+		before := clientOfMap(client)
 		if client["reverse"] != nil || !editClient(client, req) {
 			result.Skipped = append(result.Skipped, email)
 			kept = append(kept, entry)
@@ -191,7 +193,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 			client["enable"] = true
 		}
 		kept = append(kept, entry)
-		changes = append(changes, change{email, wasActive, client, revived})
+		changes = append(changes, change{email, wasActive, client, revived, before})
 	}
 	if len(changes) == 0 {
 		return result, false, nil
@@ -216,6 +218,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 				}
 				continue
 			}
+			recordChanges(tx, clientChanges(c.before, clientOfMap(c.client)))
 			columns := map[string]any{}
 			switch {
 			case req.Action == "enable" || req.Action == "disable":

@@ -1186,3 +1186,22 @@
 
 [pages.apiDocs]
 "auth" = "Giriş sayfası ve giriş dışındaki tüm yollar POST login oturum çerezini ister. Çerez yoksa /panel/api 404 döner."
+
+[pages.clientExtras]
+"title" = "Links, devices, history"
+"links" = "External links"
+"linksDesc" = "Added to this client's subscription while the client is active. Only the plain (link list) subscription carries them, not JSON or Clash, and their traffic is not counted."
+"kindLink" = "Share link"
+"kindSubscription" = "Subscription URL"
+"name" = "Name (optional)"
+"addLink" = "Add link"
+"bulkDesc" = "The link is added to every selected client that does not have it yet."
+"devices" = "Devices"
+"devicesDesc" = "Limits how many devices may fetch this subscription, counted by the X-HWID header the app sends. Apps that send none get no configs. 0 means no limit."
+"deviceLimit" = "Device limit"
+"deviceLimited" = "This subscription has a device limit: add the subscription URL to your app."
+"blocked" = "Blocked"
+"clearDevices" = "Forget devices"
+"history" = "History"
+"historyDesc" = "The usage of earlier periods, kept when a client's traffic is reset or renewed, and the changes made to the client."
+"recordHistory" = "Record history (all clients)"

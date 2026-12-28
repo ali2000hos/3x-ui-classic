@@ -468,6 +468,9 @@ func (s *InboundService) DelInbound(id int) (bool, error) {
 				return false, err
 			}
 		}
+		if err := dropClientExtras(db, emails...); err != nil {
+			return false, err
+		}
 	}
 
 	return needRestart, db.Delete(model.Inbound{}, id).Error
@@ -1700,6 +1703,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	if err = tx.Save(oldInbound).Error; err != nil {
 		return false, err
 	}
+	if clients[0].Email != "" {
+		recordChanges(tx, clientChanges(oldClients[clientIndex], clients[0]))
+	}
 	if err = tx.Commit().Error; err != nil {
 		return false, err
 	}
@@ -2006,6 +2012,8 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 		}
 		inbounds = append(inbounds, page...)
 	}
+	var renewed []string
+	var expiryChanges []model.ClientChange
 	for inbound_index := range inbounds {
 		settings := map[string]any{}
 		json.Unmarshal([]byte(inbounds[inbound_index].Settings), &settings)
@@ -2022,6 +2030,10 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			}
 			newExpiryTime, renewals := catchUpRenewal(traffic, now, location)
 			traffic.ResetCount += renewals
+			renewed = append(renewed, email)
+			expiryChanges = append(expiryChanges, clientChanges(
+				model.Client{Email: email, ExpiryTime: traffic.ExpiryTime},
+				model.Client{Email: email, ExpiryTime: newExpiryTime})...)
 			c["expiryTime"] = newExpiryTime
 			traffic.ExpiryTime = newExpiryTime
 			if newExpiryTime < now { // the allowance ran out before catching up: stays expired
@@ -2055,6 +2067,11 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	if err != nil {
 		return false, 0, err
 	}
+	// the rows still hold what was used
+	for _, batch := range chunkStrings(renewed, sqliteMaxVars) {
+		recordUsage(tx, "renew", "email IN ?", batch)
+	}
+	recordChanges(tx, expiryChanges)
 	err = tx.Save(traffics).Error
 	if err != nil {
 		return false, 0, err
@@ -2320,10 +2337,16 @@ func (s *InboundService) UpdateClientStat(tx *gorm.DB, email string, client *mod
 }
 
 func (s *InboundService) UpdateClientIPs(tx *gorm.DB, oldEmail string, newEmail string) error {
+	if err := renameClientExtras(tx, oldEmail, newEmail); err != nil {
+		return err
+	}
 	return tx.Model(model.InboundClientIps{}).Where("client_email = ?", oldEmail).Update("client_email", newEmail).Error
 }
 
 func (s *InboundService) DelClientStat(tx *gorm.DB, email string) error {
+	if err := dropClientExtras(tx, email); err != nil {
+		return err
+	}
 	return tx.Where("email = ?", email).Delete(xray.ClientTraffic{}).Error
 }
 
@@ -2842,6 +2865,8 @@ func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
 		isNeedXrayRestart.Store(true)
 	}
 
+	recordUsage(db, "reset", "email = ?", clientEmail)
+
 	// Reset traffic stats in ClientTraffic table
 	result := db.Model(xray.ClientTraffic{}).
 		Where("email = ?", clientEmail).
@@ -2913,11 +2938,13 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 		}
 	}
 
+	db := database.GetDB()
+	recordUsage(db, "reset", "email = ?", clientEmail)
+
 	traffic.Up = 0
 	traffic.Down = 0
 	traffic.Enable = true
 
-	db := database.GetDB()
 	err = db.Save(traffic).Error
 	if err != nil {
 		return false, err
@@ -2947,6 +2974,8 @@ func (s *InboundService) ResetAllClientTraffics(id int) error {
 		if changed {
 			isNeedXrayRestart.Store(true) // applied by the 30s job, after this commits
 		}
+
+		recordUsage(tx, "reset", whereText, id)
 
 		// Reset client traffics
 		result := tx.Model(xray.ClientTraffic{}).
@@ -3114,6 +3143,9 @@ func (s *InboundService) DelDepletedClients(id int) error {
 					return err
 				}
 				// statistics go only for the clients removed here
+				if err := dropClientExtras(tx, emails...); err != nil {
+					return err
+				}
 				err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
 				if err != nil {
 					return err
