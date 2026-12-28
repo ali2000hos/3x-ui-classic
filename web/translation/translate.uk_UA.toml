@@ -571,6 +571,8 @@
 "outboundDownThresholdDesc" = "Кількість невдалих перевірок поспіль до сповіщення. 0 — вимкнено. Потрібен Observatory або Burst Observatory у конфігурації Xray."
 "tgBotInvite" = "Посилання-запрошення Telegram"
 "tgBotInviteDesc" = "Клієнт прив’язує Telegram, відкривши посилання. Воно будується з ID підписки, тож будь-хто з посиланням підписки може зайняти неприв’язаного клієнта."
+"panelOutbound" = "Вихідний для трафіку панелі"
+"panelOutboundDesc" = "Тег вихідного або балансувальника Xray для власних запитів панелі: версії та завантаження Xray, geo-файли, Telegram (без власного проксі) і Discord. Порожньо — напряму. Після зміни перезапустіть панель."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."

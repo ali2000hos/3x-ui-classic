@@ -571,6 +571,8 @@
 "outboundDownThresholdDesc" = "Failed probes in a row before an alert. 0 turns it off. Needs Observatory or Burst Observatory in the Xray config."
 "tgBotInvite" = "Telegram invite links"
 "tgBotInviteDesc" = "A client links their Telegram account by opening a link. The link is built from the subscription ID, so anyone who has the subscription link can claim an unlinked client."
+"panelOutbound" = "Panel Traffic Outbound"
+"panelOutboundDesc" = "Tag of an Xray outbound or balancer for the panel's own requests: Xray versions and downloads, geo files, Telegram (without its own proxy) and Discord. Empty connects directly. Restart the panel after a change."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."

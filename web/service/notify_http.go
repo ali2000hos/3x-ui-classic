@@ -24,7 +24,7 @@ var notifyTransport = ssrfSafeTransport
 
 // postJSON sends one message and returns the start of the answer. The error
 // never carries the URL, which holds the secret of a webhook.
-func postJSON(endpoint string, header map[string]string, body any) ([]byte, error) {
+func postJSON(transport http.RoundTripper, endpoint string, header map[string]string, body any) ([]byte, error) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
@@ -35,15 +35,15 @@ func postJSON(endpoint string, header map[string]string, body any) ([]byte, erro
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "3x-ui")
+	req.Close = true // a new transport per webhook call must not keep connections
 	for key, value := range header {
 		req.Header.Set(key, value)
 	}
 	client := &http.Client{
 		Timeout:       15 * time.Second,
-		Transport:     notifyTransport(),
+		Transport:     transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	defer client.CloseIdleConnections()
 	resp, err := client.Do(req)
 	if err != nil {
 		var urlErr *url.Error
@@ -84,12 +84,12 @@ func sendWebhook(s *SettingService, subject, text string) error {
 	}
 	if parsed.Hostname() != wecomHost {
 		host, _ := os.Hostname()
-		_, err = postJSON(endpoint, nil, map[string]string{
+		_, err = postJSON(notifyTransport(), endpoint, nil, map[string]string{
 			"title": subject, "text": text, "hostname": host, "time": time.Now().UTC().Format(time.RFC3339),
 		})
 		return err
 	}
-	answer, err := postJSON(endpoint, nil, map[string]any{
+	answer, err := postJSON(notifyTransport(), endpoint, nil, map[string]any{
 		"msgtype": "text",
 		"text":    map[string]string{"content": cutText(subject+"\n"+text, 2048)},
 	})
@@ -109,6 +109,10 @@ func sendWebhook(s *SettingService, subject, text string) error {
 // discordAPI is a variable for tests.
 var discordAPI = "https://discord.com/api/v10"
 
+// discordTransport follows the panel outbound: the host is fixed, so no address
+// guard is needed. A variable for tests.
+var discordTransport http.RoundTripper = egressTransport
+
 // sendDiscord posts to a channel as the configured bot. Only sending is needed,
 // so there is no gateway connection and no command handling.
 func sendDiscord(s *SettingService, subject, text string) error {
@@ -126,7 +130,7 @@ func sendDiscord(s *SettingService, subject, text string) error {
 	}
 	for _, part := range splitMessage(subject+"\n"+text, 2000) {
 		// splitMessage keeps an oversized single line whole, Discord refuses it
-		_, err := postJSON(discordAPI+"/channels/"+channel+"/messages",
+		_, err := postJSON(discordTransport, discordAPI+"/channels/"+channel+"/messages",
 			map[string]string{"Authorization": "Bot " + strings.TrimSpace(token)},
 			// a user name in an alert must not ping anyone
 			map[string]any{"content": cutText(part, 2000), "allowed_mentions": map[string]any{"parse": []string{}}})

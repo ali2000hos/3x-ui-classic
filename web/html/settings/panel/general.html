@@ -75,6 +75,13 @@
                 </a-select>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.panelOutbound" }}</template>
+            <template #description>{{ i18n "pages.settings.panelOutboundDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.panelOutbound"></a-input>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="2" header='{{ i18n "pages.settings.notifications" }}'>
         <a-setting-list-item paddings="small">

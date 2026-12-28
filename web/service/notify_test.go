@@ -152,9 +152,8 @@ func TestSendDiscord(t *testing.T) {
 		_ = json.NewDecoder(r.Body).Decode(&got)
 	}))
 	defer server.Close()
-	defer func(api string, old func() http.RoundTripper) { discordAPI, notifyTransport = api, old }(discordAPI, notifyTransport)
+	defer func(api string) { discordAPI = api }(discordAPI)
 	discordAPI = server.URL
-	notifyTransport = func() http.RoundTripper { return http.DefaultTransport }
 	s := notifyTestDB(t, map[string]string{"discordBotToken": "tok", "discordChannelId": "../x"})
 	if err := sendDiscord(s, "title", "@everyone"); err == nil {
 		t.Fatal("the channel ID goes into the path, it must be a number")

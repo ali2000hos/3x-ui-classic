@@ -571,6 +571,8 @@
 "outboundDownThresholdDesc" = "Verificações com falha seguidas antes do alerta. 0 desativa. Requer Observatory ou Burst Observatory na configuração do Xray."
 "tgBotInvite" = "Links de convite do Telegram"
 "tgBotInviteDesc" = "O cliente vincula o Telegram abrindo um link. O link vem do ID da assinatura, então quem tiver o link de assinatura pode reivindicar um cliente sem vínculo."
+"panelOutbound" = "Saída do tráfego do painel"
+"panelOutboundDesc" = "Tag de uma saída ou balanceador do Xray para as requisições do próprio painel: versões e downloads do Xray, arquivos geo, Telegram (sem proxy próprio) e Discord. Vazio conecta direto. Reinicie o painel após mudar."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."

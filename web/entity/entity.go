@@ -121,6 +121,8 @@ type AllSetting struct {
 
 	TgBotInvite bool `json:"tgBotInvite" form:"tgBotInvite"` // Let clients link their Telegram account by invite link
 
+	PanelOutbound string `json:"panelOutbound" form:"panelOutbound"` // Outbound or balancer tag for the panel's own requests, empty is direct
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

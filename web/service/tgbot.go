@@ -344,6 +344,8 @@ func (t *Tgbot) createRobustFastHTTPClient(proxyUrl string) *fasthttp.Client {
 	// Set proxy if provided
 	if proxyUrl != "" {
 		client.Dial = fasthttpproxy.FasthttpSocksDialer(proxyUrl)
+	} else if tag, _ := t.settingService.GetPanelOutbound(); tag != "" {
+		client.Dial = panelEgressDial
 	}
 
 	return client

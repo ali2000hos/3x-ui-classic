@@ -571,6 +571,8 @@
 "outboundDownThresholdDesc" = "连续探测失败多少次后告警。0 表示关闭。需要在 Xray 配置中启用 Observatory 或 Burst Observatory。"
 "tgBotInvite" = "Telegram 邀请链接"
 "tgBotInviteDesc" = "客户打开链接即可绑定 Telegram。链接由订阅 ID 生成，因此持有订阅链接的任何人都能认领未绑定的客户端。"
+"panelOutbound" = "面板流量出站"
+"panelOutboundDesc" = "面板自身请求使用的 Xray 出站或负载均衡器标签：Xray 版本与下载、geo 文件、Telegram（未单独设置代理时）和 Discord。留空为直连。修改后请重启面板。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"

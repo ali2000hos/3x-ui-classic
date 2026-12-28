@@ -571,6 +571,8 @@
 "outboundDownThresholdDesc" = "عدد الفحوصات الفاشلة المتتالية قبل التنبيه. 0 يعني الإيقاف. يتطلب Observatory أو Burst Observatory في إعدادات Xray."
 "tgBotInvite" = "رابط دعوة تيليجرام"
 "tgBotInviteDesc" = "يربط العميل حسابه في تيليجرام عبر رابط. الرابط يعتمد على معرّف الاشتراك، لذا يمكن لكل من يملك رابط الاشتراك ربط عميل غير مربوط."
+"panelOutbound" = "صادر ترافيك اللوحة"
+"panelOutboundDesc" = "وسم مخرج أو موازن Xray تمر عبره طلبات اللوحة نفسها: إصدارات Xray وتنزيلها وملفات geo وتيليجرام (دون وكيل) وDiscord. فارغ يعني اتصالًا مباشرًا. أعد تشغيل اللوحة بعد التغيير."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

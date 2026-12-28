@@ -1,0 +1,132 @@
+// The panel's own requests (Xray releases, geo files, Telegram, Discord) can
+// leave through one Xray outbound: the generated config gets a loopback SOCKS
+// inbound routed to it, and those clients dial through that.
+package service
+
+import (
+	"encoding/json"
+	"net"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/util/json_util"
+	"github.com/mhsanaei/3x-ui/v2/xray"
+
+	"github.com/valyala/fasthttp"
+	"github.com/valyala/fasthttp/fasthttpproxy"
+)
+
+const (
+	panelEgressTag  = "panel-egress"
+	panelEgressPort = 62790
+)
+
+// GetPanelOutbound returns the outbound or balancer tag for the panel's own requests, empty is direct.
+func (s *SettingService) GetPanelOutbound() (string, error) {
+	return s.getString("panelOutbound")
+}
+
+// injectPanelEgress adds the inbound and its rule when tag names an outbound or
+// a balancer of this config. The stored template is never changed.
+func injectPanelEgress(config *xray.Config, tag string) {
+	if tag == "" || slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Tag == panelEgressTag }) {
+		return
+	}
+	routing := map[string]any{}
+	if len(config.RouterConfig) > 0 {
+		if err := json.Unmarshal(config.RouterConfig, &routing); err != nil {
+			logger.Warning("panel outbound: unreadable routing section:", err)
+			return
+		}
+		if routing == nil { // "routing": null
+			routing = map[string]any{}
+		}
+	}
+	target := ""
+	var outbounds []struct{ Tag string }
+	_ = json.Unmarshal(config.OutboundConfigs, &outbounds)
+	for _, outbound := range outbounds {
+		if outbound.Tag == tag {
+			target = "outboundTag"
+		}
+	}
+	balancers, _ := routing["balancers"].([]any)
+	for _, b := range balancers {
+		if balancer, _ := b.(map[string]any); balancer["tag"] == tag {
+			target = "balancerTag"
+		}
+	}
+	if target == "" {
+		logger.Warningf("panel outbound [%s] does not exist, the panel connects directly", tag)
+		return
+	}
+	rules, _ := routing["rules"].([]any)
+	rule := map[string]any{"type": "field", "inboundTag": []any{panelEgressTag}, target: tag}
+	routing["rules"] = append([]any{rule}, rules...)
+	data, err := json.Marshal(routing)
+	if err != nil {
+		logger.Warning("panel outbound:", err)
+		return
+	}
+	config.RouterConfig = json_util.RawMessage(data)
+
+	port := panelEgressPort
+	for slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Port == port }) {
+		port++
+	}
+	config.InboundConfigs = append(config.InboundConfigs, xray.InboundConfig{
+		Listen:   json_util.RawMessage(`"127.0.0.1"`),
+		Port:     port,
+		Protocol: "socks",
+		Settings: json_util.RawMessage(`{"auth":"noauth","udp":false}`),
+		Tag:      panelEgressTag,
+	})
+}
+
+// panelEgressAddress is the address of the bridge in the running core, empty
+// when the setting is off or the core does not serve it.
+func panelEgressAddress() string {
+	var s SettingService
+	if tag, err := s.GetPanelOutbound(); err != nil || tag == "" {
+		return ""
+	}
+	process := p
+	if process == nil || !process.IsRunning() || process.GetConfig() == nil {
+		return ""
+	}
+	for _, inbound := range process.GetConfig().InboundConfigs {
+		if inbound.Tag == panelEgressTag {
+			return net.JoinHostPort("127.0.0.1", strconv.Itoa(inbound.Port))
+		}
+	}
+	return ""
+}
+
+// egressTransport looks the bridge up for every request, the core may start late.
+var egressTransport = func() *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = func(r *http.Request) (*url.URL, error) {
+		if address := panelEgressAddress(); address != "" {
+			return &url.URL{Scheme: "socks5", Host: address}, nil
+		}
+		return http.ProxyFromEnvironment(r)
+	}
+	return transport
+}()
+
+// panelHTTPClient is for the panel's own requests to the outside.
+func panelHTTPClient(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout, Transport: egressTransport}
+}
+
+// panelEgressDial is the same choice for the Telegram client.
+func panelEgressDial(address string) (net.Conn, error) {
+	if bridge := panelEgressAddress(); bridge != "" {
+		return fasthttpproxy.FasthttpSocksDialer(bridge)(address)
+	}
+	return fasthttp.Dial(address)
+}
