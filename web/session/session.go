@@ -5,7 +5,9 @@ package session
 import (
 	"encoding/gob"
 	"net/http"
+	"strconv"
 
+	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 
@@ -14,7 +16,10 @@ import (
 )
 
 const (
-	loginUserKey = "LOGIN_USER"
+	loginUserKey  = "LOGIN_USER"
+	loginEpochKey = "LOGIN_EPOCH"
+	// settings row, absent until the first revocation so that upgrades end no session
+	epochSetting = "sessionEpoch"
 )
 
 func init() {
@@ -29,7 +34,12 @@ func SetLoginUser(c *gin.Context, user *model.User) error {
 		return nil
 	}
 	s := sessions.Default(c)
+	epoch, err := currentEpoch()
+	if err != nil {
+		return err
+	}
 	s.Set(loginUserKey, *user)
+	s.Set(loginEpochKey, epoch)
 	return s.Save()
 }
 
@@ -51,7 +61,63 @@ func GetLoginUser(c *gin.Context) *model.User {
 		}
 		return nil
 	}
+	revoked, err := stale(s, user)
+	if err != nil {
+		logger.Warning("session: cannot verify the session:", err)
+		return nil
+	}
+	if revoked {
+		s.Delete(loginUserKey)
+		s.Delete(loginEpochKey)
+		if err := s.Save(); err != nil {
+			logger.Warning("session: failed to drop a revoked session:", err)
+		}
+		return nil
+	}
 	return &user
+}
+
+// stale reports a session opened under other credentials or before the last revocation.
+func stale(s sessions.Session, user model.User) (bool, error) {
+	stored := &model.User{}
+	err := database.GetDB().Where("id = ?", user.Id).First(stored).Error
+	if database.IsNotFound(err) {
+		return true, nil
+	} else if err != nil {
+		return false, err
+	}
+	epoch, err := currentEpoch()
+	if err != nil {
+		return false, err
+	}
+	seen, _ := s.Get(loginEpochKey).(int64)
+	return stored.Username != user.Username || stored.Password != user.Password || seen != epoch, nil
+}
+
+func currentEpoch() (int64, error) {
+	row := &model.Setting{}
+	err := database.GetDB().Where("key = ?", epochSetting).First(row).Error
+	if database.IsNotFound(err) {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
+	}
+	return strconv.ParseInt(row.Value, 10, 64)
+}
+
+// RevokeAll ends every session opened so far.
+func RevokeAll() error {
+	epoch, err := currentEpoch()
+	if err != nil {
+		return err
+	}
+	row := &model.Setting{}
+	err = database.GetDB().Where("key = ?", epochSetting).First(row).Error
+	if err != nil && !database.IsNotFound(err) {
+		return err
+	}
+	row.Key, row.Value = epochSetting, strconv.FormatInt(epoch+1, 10)
+	return database.GetDB().Save(row).Error
 }
 
 // IsLogin checks if a user is currently authenticated in the session.

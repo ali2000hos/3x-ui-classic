@@ -39,7 +39,11 @@ func NewIndexController(g *gin.RouterGroup) *IndexController {
 // initRouter sets up the routes for index, login, logout, and two-factor authentication.
 func (a *IndexController) initRouter(g *gin.RouterGroup) {
 	g.GET("/", a.index)
-	g.GET("/logout", a.logout)
+	// old links and bookmarks still open the panel; nothing is ended by them
+	g.GET("/logout", func(c *gin.Context) {
+		c.Redirect(http.StatusTemporaryRedirect, c.GetString("base_path"))
+	})
+	g.POST("/logout", a.logout)
 
 	g.POST("/login", a.login)
 	g.POST("/getTwoFactorEnable", a.getTwoFactorEnable)
@@ -102,7 +106,7 @@ func (a *IndexController) login(c *gin.Context) {
 	jsonMsg(c, I18nWeb(c, "pages.login.toasts.successLogin"), nil)
 }
 
-// logout handles user logout by clearing the session and redirecting to the login page.
+// logout handles user logout by clearing the session.
 func (a *IndexController) logout(c *gin.Context) {
 	user := session.GetLoginUser(c)
 	if user != nil {
@@ -111,7 +115,7 @@ func (a *IndexController) logout(c *gin.Context) {
 	if err := session.ClearSession(c); err != nil {
 		logger.Warning("Unable to clear session on logout:", err)
 	}
-	c.Redirect(http.StatusTemporaryRedirect, c.GetString("base_path"))
+	pureJsonMsg(c, http.StatusOK, true, "")
 }
 
 // getTwoFactorEnable retrieves the current status of two-factor authentication.

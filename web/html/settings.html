@@ -379,7 +379,8 @@
           this.loading(false);
           if (msg.success) {
             this.user = {};
-            window.location.replace(basePath + "logout");
+            await HttpUtil.post("/logout");
+            window.location.replace(basePath);
           }
         }
 

@@ -13,7 +13,8 @@ import (
 var apiDocs = map[string]string{
 	"GET /":                                   "Login page, or a redirect to the panel",
 	"POST /login":                             "Log in: username, password, twoFactorCode. Sets the session cookie",
-	"GET /logout":                             "End the session",
+	"GET /logout":                             "Redirect to the panel (old links); ends nothing",
+	"POST /logout":                            "End the session",
 	"POST /getTwoFactorEnable":                "Whether the login asks for a two-factor code",
 	"GET /panel/":                             "Page: overview",
 	"GET /panel/inbounds":                     "Page: inbounds",

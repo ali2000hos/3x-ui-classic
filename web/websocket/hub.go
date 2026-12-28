@@ -371,6 +371,22 @@ func (h *Hub) Unregister(c *Client) {
 	}
 }
 
+// DisconnectAll drops every client; those still signed in reconnect on their own.
+func (h *Hub) DisconnectAll() {
+	if h == nil {
+		return
+	}
+	h.mu.RLock()
+	clients := make([]*Client, 0, len(h.clients))
+	for c := range h.clients {
+		clients = append(clients, c)
+	}
+	h.mu.RUnlock()
+	for _, c := range clients {
+		h.Unregister(c)
+	}
+}
+
 // Stop signals the hub to shut down and close all client connections.
 func (h *Hub) Stop() {
 	if h != nil && h.cancel != nil {

@@ -8,6 +8,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/session"
+	"github.com/mhsanaei/3x-ui/v2/web/websocket"
 
 	"github.com/gin-gonic/gin"
 )
@@ -76,8 +77,22 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 		return
 	}
 	err = a.settingService.CheckTwoFactorChange(allSetting, c.PostForm("twoFactorCode"))
+	// sessions opened without a second factor, or under another key, end here
+	rearmed := false
+	if err == nil && allSetting.TwoFactorEnable {
+		enabled, _ := a.settingService.GetTwoFactorEnable()
+		token, _ := a.settingService.GetTwoFactorToken()
+		rearmed = !enabled || token != allSetting.TwoFactorToken
+	}
 	if err == nil {
 		err = a.settingService.UpdateAllSetting(allSetting)
+	}
+	if err == nil && rearmed {
+		user := session.GetLoginUser(c) // read before the revocation makes it stale
+		if err = session.RevokeAll(); err == nil {
+			err = session.SetLoginUser(c, user)
+			websocket.GetHub().DisconnectAll()
+		}
 	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 }
@@ -105,11 +120,11 @@ func (a *SettingController) updateUser(c *gin.Context) {
 	}
 	err = a.userService.UpdateUser(user.Id, form.NewUsername, form.NewPassword)
 	if err == nil {
-		user.Username = form.NewUsername
-		user.Password, _ = crypto.HashPasswordAsBcrypt(form.NewPassword)
-		if saveErr := session.SetLoginUser(c, user); saveErr != nil {
-			err = saveErr
+		// the stored row, not a second hash of the password: bcrypt salts differ
+		if user, err = a.userService.GetFirstUser(); err == nil {
+			err = session.SetLoginUser(c, user)
 		}
+		websocket.GetHub().DisconnectAll()
 	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUser"), err)
 }
