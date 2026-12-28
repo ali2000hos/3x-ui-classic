@@ -50,7 +50,7 @@ jobs:
           for f in install.sh update.sh x-ui.sh; do bash -n "$f"; done
           for f in DockerInit.sh DockerEntrypoint.sh scripts/package.sh testenv/local_ops_test.sh; do sh -n "$f"; done
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
 
