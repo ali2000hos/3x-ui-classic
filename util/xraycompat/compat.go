@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -215,6 +216,7 @@ func Stream(stream map[string]any) bool {
 	}
 	changed := replaceKcpMasks(stream)
 	changed = replaceQuicParams(stream) || changed
+	changed = wrapXDNSLists(stream) || changed
 	for _, key := range []string{"xhttpSettings", "splithttpSettings"} {
 		xhttp, _ := stream[key].(map[string]any)
 		extra, _ := xhttp["extra"].(map[string]any)
@@ -272,6 +274,54 @@ func replaceKcpMasks(stream map[string]any) bool {
 		changed = true
 	}
 	return changed
+}
+
+// wrapXDNSLists turns the plain string lists the forms save for "xdns" masks into the
+// objects the core reads now; strings make it refuse the whole config.
+func wrapXDNSLists(stream map[string]any) bool {
+	finalmask, _ := stream["finalmask"].(map[string]any)
+	masks, _ := finalmask["udp"].([]any)
+	changed := false
+	for _, entry := range masks {
+		mask, _ := entry.(map[string]any)
+		if mask["type"] != "xdns" {
+			continue
+		}
+		settings, _ := mask["settings"].(map[string]any)
+		domains, _ := settings["domains"].([]any)
+		resolvers, _ := settings["resolvers"].([]any)
+		names := plainStrings(domains)
+		var addrs []any
+		for _, value := range plainStrings(resolvers) {
+			// the old client form wrote "domain+udp://server:port"
+			if domain, addr, found := strings.Cut(value.(string), "+"); found {
+				if !slices.Contains(names, any(domain)) {
+					names = append(names, domain)
+				}
+				value = addr
+			}
+			addrs = append(addrs, value)
+		}
+		if len(names) > 0 {
+			settings["domains"] = []any{map[string]any{"names": names}}
+			changed = true
+		}
+		if len(addrs) > 0 {
+			settings["resolvers"] = []any{map[string]any{"addrs": addrs}}
+			changed = true
+		}
+	}
+	return changed
+}
+
+// plainStrings returns list when it holds strings (the old shape), and nil otherwise.
+func plainStrings(list []any) []any {
+	for _, value := range list {
+		if _, ok := value.(string); !ok {
+			return nil
+		}
+	}
+	return list
 }
 
 // replaceQuicParams fixes what stops the core: numeric bandwidths (it reads strings, so

@@ -76,3 +76,16 @@ func TestInboundSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestXDNSMasksLoad(t *testing.T) {
+	for _, settings := range []string{`{"domains":["t.example.com"]}`, `{"resolvers":["t.example.com+udp://8.8.8.8:53"]}`, `{"resolvers":["8.8.8.8"]}`} {
+		raw := `{"protocol":"freedom","streamSettings":{"network":"kcp","finalmask":{"udp":[{"type":"xdns","settings":` + settings + `}]}}}`
+		var list []conf.OutboundDetourConfig
+		if err := json.Unmarshal(Outbounds([]byte("["+raw+"]")), &list); err != nil {
+			t.Fatal(settings, err)
+		}
+		if _, err := list[0].Build(); err != nil {
+			t.Error(settings, err)
+		}
+	}
+}
