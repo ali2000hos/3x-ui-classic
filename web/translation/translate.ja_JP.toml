@@ -584,6 +584,8 @@
 "subJsonBlock" = "ブロック"
 "subJsonFinalMaskDesc" = "Xray の finalmask 形式（tcp、udp、quicParams）の JSON オブジェクト。JSON サブスクリプションの全サーバーに追加されます。サーバー側が使わないマスクは接続できなくなります。空欄は無効です。適用するにはパネルを再起動してください。"
 "subJsonFinalMask" = "サブスクリプションの finalmask"
+"subJsonLocalOnly" = "ローカルプロキシは端末内のみ"
+"subJsonLocalOnlyDesc" = "JSON サブスクリプションのローカルプロキシは 127.0.0.1 のみで待ち受けるため、ネットワーク上の他の端末は利用できません。適用するにはパネルを再起動してください。"
 "subClashRulesDesc" = "ルール（1行に1つ）、または rules、proxy-groups、rule-providers、dns、sniffer を含む Clash YAML。ルールは MATCH,PROXY の前に入ります。空欄は既定のままです。適用するにはパネルを再起動してください。"
 "subClashRules" = "Clash ルーティングルール"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正規表現"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "通知するまでの連続失敗回数。0 で無効。Xray 設定に Observatory か Burst Observatory が必要です。"
 "tgBotInvite" = "Telegram 招待リンク"
 "tgBotInviteDesc" = "クライアントはリンクを開いて Telegram を連携します。リンクはサブスクリプション ID から作られるため、サブスクリプションリンクを持つ人は未連携のクライアントを取得できます。"
+"tgBotRestrictUnknown" = "不明なユーザーを制限"
+"tgBotRestrictUnknownDesc" = "管理者でもクライアントでもないアカウントは /start と /id のみ使え、グループでは管理者にのみ応答します。適用するにはパネルを再起動してください。"
 "panelOutbound" = "パネルトラフィックのアウトバウンド"
 "panelOutboundDesc" = "パネル自身の通信に使う Xray のアウトバウンドまたはバランサーのタグ：Xray のバージョン確認と取得、geo ファイル、Telegram（専用プロキシがない場合）、Discord。空欄は直接接続。変更後はパネルを再起動してください。"
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "アドレスごとの上限。0 で無効。リバースプロキシの背後では先に信頼するプロキシを設定してください。パネルの再起動で反映されます。ループバックは制限されません。"
 "webStrictOrigin" = "ライブ更新のオリジンを厳密に確認"
 "webStrictOriginDesc" = "WebSocket はパネルと同じスキーム・ホスト・ポートが必要です。リバースプロキシは Host と X-Forwarded-Proto を渡してください。更新が止まる場合は無効に。パネルの再起動で反映されます。"
+"webSecurityHeaders" = "ブラウザーのセキュリティヘッダー"
+"webSecurityHeadersDesc" = "セキュリティヘッダー（他サイトによるフレーム表示の禁止、コンテンツ種別の推測の禁止、コンテンツセキュリティポリシー）を送り、他のサイトがブラウザー経由で送る変更を拒否します。適用するにはパネルを再起動してください。"
 
 [pages.settings.toasts]
 "modifySettings" = "パラメーターが変更されました。"

@@ -19,6 +19,13 @@
                     v-model="allSetting.subJsonURI"></a-input>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.subJsonEnable">
+            <template #title>{{ i18n "pages.settings.subJsonLocalOnly" }}</template>
+            <template #description>{{ i18n "pages.settings.subJsonLocalOnlyDesc" }}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subJsonLocalOnly"></a-switch>
+            </template>
+        </a-setting-list-item>
         <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
             <template #title>{{ i18n "pages.settings.subPath"}} (Clash)</template>
             <template #description>{{ i18n "pages.settings.subPathDesc"}}</template>

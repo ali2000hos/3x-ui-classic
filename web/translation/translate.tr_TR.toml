@@ -584,6 +584,8 @@
 "subJsonBlock" = "Engelle"
 "subJsonFinalMaskDesc" = "Xray finalmask biçiminde (tcp, udp, quicParams) JSON nesnesi; JSON aboneliğindeki her sunucuya eklenir. Sunucunun kullanmadığı maskeler bağlantıyı bozar. Boş ise kapalıdır. Uygulamak için paneli yeniden başlatın."
 "subJsonFinalMask" = "Abonelik finalmask"
+"subJsonLocalOnly" = "Yerel proxy yalnızca cihazda"
+"subJsonLocalOnlyDesc" = "JSON aboneliğindeki yerel proxy yalnızca 127.0.0.1 üzerinde dinler, böylece ağdaki diğer cihazlar kullanamaz. Uygulamak için paneli yeniden başlatın."
 "subClashRulesDesc" = "Kurallar (her satıra bir tane) veya rules, proxy-groups, rule-providers, dns ya da sniffer içeren Clash YAML. Kurallar MATCH,PROXY öncesine eklenir. Boş bırakılırsa varsayılan kalır. Uygulamak için paneli yeniden başlatın."
 "subClashRules" = "Clash yönlendirme kuralları"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent düzenli ifadesi"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Uyarıdan önceki ardışık başarısız denetim sayısı. 0 kapatır. Xray yapılandırmasında Observatory veya Burst Observatory gerekir."
 "tgBotInvite" = "Telegram davet bağlantıları"
 "tgBotInviteDesc" = "İstemci bir bağlantıyı açarak Telegram hesabını bağlar. Bağlantı abonelik kimliğinden oluşur; abonelik bağlantısına sahip herkes bağlanmamış istemciyi sahiplenebilir."
+"tgBotRestrictUnknown" = "Bilinmeyen kullanıcıları sınırla"
+"tgBotRestrictUnknownDesc" = "Yönetici veya istemci olmayan hesaplar yalnızca /start ve /id kullanabilir; gruplarda yalnızca yöneticilere yanıt verilir. Uygulamak için paneli yeniden başlatın."
 "panelOutbound" = "Panel Trafiği Gideni"
 "panelOutboundDesc" = "Panelin kendi istekleri için bir Xray giden bağlantısı veya dengeleyici etiketi: Xray sürümleri ve indirmeleri, geo dosyaları, Telegram (kendi proxy'si yoksa) ve Discord. Boşsa doğrudan bağlanır. Değişiklikten sonra paneli yeniden başlatın."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Adres başına, 0 kapalı. Ters vekil arkasında önce güvenilen vekilleri girin, yoksa herkes tek adresi paylaşır. Paneli yeniden başlatın. Loopback sınırlanmaz."
 "webStrictOrigin" = "Canlı güncellemelerde sıkı köken denetimi"
 "webStrictOriginDesc" = "WebSocket panelle aynı şema, ana makine ve porttan gelmeli. Ters vekil Host ve X-Forwarded-Proto iletmeli. Canlı güncelleme durursa kapatın. Paneli yeniden başlatın."
+"webSecurityHeaders" = "Tarayıcı güvenlik başlıkları"
+"webSecurityHeadersDesc" = "Güvenlik başlıklarını gönderir (başka sitelerin çerçeveye almasını ve içerik türü tahminini engeller, içerik güvenlik politikası) ve başka bir sitenin tarayıcınız üzerinden gönderdiği değişiklikleri reddeder. Uygulamak için paneli yeniden başlatın."
 
 [pages.settings.toasts]
 "modifySettings" = "Parametreler değiştirildi."

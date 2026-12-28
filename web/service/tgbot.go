@@ -257,7 +257,13 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		logger.Warning("Failed to parse admin ID from Telegram bot chat ID:", err)
 		return err
 	}
+	restrict, err := t.settingService.GetTgBotRestrictUnknown()
+	if err != nil {
+		logger.Warning("unknown Telegram users are not limited, the setting cannot be read:", err)
+	}
+
 	tgBotMutex.Lock()
+	restrictUnknown = restrict
 	adminIds = parsedAdminIds
 	adminTopics = parsedAdminTopics
 	tgBotMutex.Unlock()
@@ -775,14 +781,21 @@ func (t *Tgbot) OnReceive() {
 	}()
 }
 
-// answersIn reports whether the bot reacts at all: outside a private chat only
-// an admin is answered, so group members get no commands, buttons or data.
+// restrictUnknown is the opt-in limit on accounts that are neither admin nor client, read at Start.
+var restrictUnknown bool
+
+// answersIn reports whether the bot reacts at all: with restrictUnknown, only
+// an admin is answered outside a private chat, so group members get no commands,
+// buttons or data.
 func answersIn(chat telego.Chat, from *telego.User) bool {
-	return chat.Type == telego.ChatTypePrivate || (from != nil && checkAdmin(from.ID))
+	return !restrictUnknown || chat.Type == telego.ChatTypePrivate || (from != nil && checkAdmin(from.ID))
 }
 
-// isStranger reports whether no client is bound to this Telegram account.
+// isStranger reports, with restrictUnknown, whether no client is bound to this Telegram account.
 func (t *Tgbot) isStranger(tgUserID int64) bool {
+	if !restrictUnknown {
+		return false
+	}
 	traffics, err := t.inboundService.GetClientTrafficTgBot(tgUserID)
 	return err == nil && len(traffics) == 0
 }

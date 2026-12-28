@@ -584,6 +584,8 @@
 "subJsonBlock" = "Blokovať"
 "subJsonFinalMaskDesc" = "JSON objekt vo formáte Xray finalmask (tcp, udp, quicParams), pridaný ku každému serveru odberu JSON. Masky, ktoré server sám nepoužíva, prerušia spojenie. Prázdne pole = vypnuté. Po zmene reštartujte panel."
 "subJsonFinalMask" = "Finalmask odberu"
+"subJsonLocalOnly" = "Lokálny proxy iba v zariadení"
+"subJsonLocalOnlyDesc" = "Lokálny proxy v JSON odbere počúva iba na 127.0.0.1, takže ho iné zariadenia v sieti nemôžu použiť. Na uplatnenie reštartujte panel."
 "subClashRulesDesc" = "Pravidlá (jedno na riadok) alebo Clash YAML s rules, proxy-groups, rule-providers, dns či sniffer. Pravidlá sa vkladajú pred MATCH,PROXY. Prázdne pole ponechá predvolené. Po zmene reštartujte panel."
 "subClashRules" = "Pravidlá smerovania Clash"
 "subClashUserAgentRegex" = "Regulárny výraz User-Agent pre Clash/Mihomo"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Počet neúspešných testov po sebe, po ktorom príde upozornenie. 0 vypne. Vyžaduje Observatory alebo Burst Observatory v konfigurácii Xray."
 "tgBotInvite" = "Pozývacie odkazy Telegramu"
 "tgBotInviteDesc" = "Klient si prepojí účet Telegram otvorením odkazu. Odkaz sa tvorí z ID odberu, takže nepriradeného klienta si môže prisvojiť ktokoľvek, kto má odkaz na odber."
+"tgBotRestrictUnknown" = "Obmedziť neznámych používateľov"
+"tgBotRestrictUnknownDesc" = "Účty, ktoré nie sú správcom ani klientom, dostanú iba /start a /id a v skupinách sa odpovedá iba správcom. Na uplatnenie reštartujte panel."
 "panelOutbound" = "Výstup pre požiadavky panelu"
 "panelOutboundDesc" = "Tag výstupu alebo balancera Xray pre vlastné požiadavky panela: verzie a sťahovanie Xray, geo súbory, Telegram (bez vlastného proxy) a Discord. Prázdne pole = priame pripojenie. Po zmene reštartujte panel."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Na adresu, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel. Loopback sa neobmedzuje."
 "webStrictOrigin" = "Prísna kontrola pôvodu živých aktualizácií"
 "webStrictOriginDesc" = "WebSocket musí mať rovnakú schému, hostiteľa a port ako panel. Reverzné proxy musí posielať Host a X-Forwarded-Proto. Ak aktualizácie prestanú, vypnite to. Reštartujte panel."
+"webSecurityHeaders" = "Bezpečnostné hlavičky prehliadača"
+"webSecurityHeadersDesc" = "Posielať bezpečnostné hlavičky (zákaz rámovania inými stránkami, zákaz odhadu typu obsahu, politika bezpečnosti obsahu) a odmietať zmeny, ktoré cez váš prehliadač posiela iná stránka. Na uplatnenie reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

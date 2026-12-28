@@ -58,15 +58,16 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
-	WebStrictOrigin  bool   `json:"webStrictOrigin" form:"webStrictOrigin"`   // Require the live connection to come from the same scheme, host and port
-	SubRateLimit     int    `json:"subRateLimit" form:"subRateLimit"`         // Subscription requests of one address allowed per minute, 0 is off
-	WebMaxConnsPerIP int    `json:"webMaxConnsPerIP" form:"webMaxConnsPerIP"` // Open panel connections allowed per address, 0 is off
-	WebHstsDays      int    `json:"webHstsDays" form:"webHstsDays"`           // How long browsers are told to use only HTTPS for the panel, 0 is off
-	LoginMaxFailures int    `json:"loginMaxFailures" form:"loginMaxFailures"` // Failed logins of one address and username allowed per 15 minutes, 0 is off
-	TrustedProxies   string `json:"trustedProxies" form:"trustedProxies"`     // Proxies whose forwarded headers count, empty is anyone
-	TimeLocation     string `json:"timeLocation" form:"timeLocation"`         // Time zone location
-	TwoFactorEnable  bool   `json:"twoFactorEnable" form:"twoFactorEnable"`   // Enable two-factor authentication
-	TwoFactorToken   string `json:"twoFactorToken" form:"twoFactorToken"`     // Two-factor authentication token
+	WebSecurityHeaders bool   `json:"webSecurityHeaders" form:"webSecurityHeaders"` // Browser security headers, and refuse writes another site sends
+	WebStrictOrigin    bool   `json:"webStrictOrigin" form:"webStrictOrigin"`       // Require the live connection to come from the same scheme, host and port
+	SubRateLimit       int    `json:"subRateLimit" form:"subRateLimit"`             // Subscription requests of one address allowed per minute, 0 is off
+	WebMaxConnsPerIP   int    `json:"webMaxConnsPerIP" form:"webMaxConnsPerIP"`     // Open panel connections allowed per address, 0 is off
+	WebHstsDays        int    `json:"webHstsDays" form:"webHstsDays"`               // How long browsers are told to use only HTTPS for the panel, 0 is off
+	LoginMaxFailures   int    `json:"loginMaxFailures" form:"loginMaxFailures"`     // Failed logins of one address and username allowed per 15 minutes, 0 is off
+	TrustedProxies     string `json:"trustedProxies" form:"trustedProxies"`         // Proxies whose forwarded headers count, empty is anyone
+	TimeLocation       string `json:"timeLocation" form:"timeLocation"`             // Time zone location
+	TwoFactorEnable    bool   `json:"twoFactorEnable" form:"twoFactorEnable"`       // Enable two-factor authentication
+	TwoFactorToken     string `json:"twoFactorToken" form:"twoFactorToken"`         // Two-factor authentication token
 
 	// Subscription server settings
 	SubEnable                   bool   `json:"subEnable" form:"subEnable"`                                     // Enable subscription server
@@ -121,6 +122,7 @@ type AllSetting struct {
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
 	SubJsonRules                string `json:"subJsonRules" form:"subJsonRules"`
 	SubClashRules               string `json:"subClashRules" form:"subClashRules"`       // Custom Clash/Mihomo rules or YAML, empty keeps MATCH only
+	SubJsonLocalOnly            bool   `json:"subJsonLocalOnly" form:"subJsonLocalOnly"` // JSON subscription local proxy listens on 127.0.0.1 only
 	SubJsonFinalMask            string `json:"subJsonFinalMask" form:"subJsonFinalMask"` // finalmask added to every JSON subscription proxy, empty is off
 	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`             // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
 	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"`   // load balancing profile of the JSON subscription, empty is off
@@ -145,6 +147,8 @@ type AllSetting struct {
 	TrafficAlertMinutes int `json:"trafficAlertMinutes" form:"trafficAlertMinutes"` // Length of the traffic alert window
 
 	OutboundDownThreshold int `json:"outboundDownThreshold" form:"outboundDownThreshold"` // Failed probes in a row before an outbound down alert, 0 is off
+
+	TgBotRestrictUnknown bool `json:"tgBotRestrictUnknown" form:"tgBotRestrictUnknown"` // Limit unknown Telegram accounts, ignore non-admins in groups
 
 	TgBotInvite bool `json:"tgBotInvite" form:"tgBotInvite"` // Let clients link their Telegram account by invite link
 

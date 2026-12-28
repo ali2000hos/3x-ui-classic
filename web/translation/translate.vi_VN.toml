@@ -584,6 +584,8 @@
 "subJsonBlock" = "Chặn"
 "subJsonFinalMaskDesc" = "Đối tượng JSON theo định dạng finalmask của Xray (tcp, udp, quicParams), được thêm vào mọi máy chủ của gói đăng ký JSON. Mask mà máy chủ không dùng sẽ làm hỏng kết nối. Để trống là tắt. Khởi động lại bảng điều khiển để áp dụng."
 "subJsonFinalMask" = "finalmask của gói đăng ký"
+"subJsonLocalOnly" = "Proxy cục bộ chỉ trên thiết bị"
+"subJsonLocalOnlyDesc" = "Proxy cục bộ trong gói đăng ký JSON chỉ lắng nghe trên 127.0.0.1 nên thiết bị khác trong mạng không dùng được. Khởi động lại bảng điều khiển để áp dụng."
 "subClashRulesDesc" = "Quy tắc (mỗi dòng một quy tắc) hoặc YAML Clash gồm rules, proxy-groups, rule-providers, dns hoặc sniffer. Quy tắc đặt trước MATCH,PROXY. Để trống giữ mặc định. Khởi động lại bảng điều khiển để áp dụng."
 "subClashRules" = "Quy tắc định tuyến Clash"
 "subClashUserAgentRegex" = "Biểu thức User-Agent Clash/Mihomo"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Số lần kiểm tra lỗi liên tiếp trước khi cảnh báo. 0 là tắt. Cần Observatory hoặc Burst Observatory trong cấu hình Xray."
 "tgBotInvite" = "Liên kết mời Telegram"
 "tgBotInviteDesc" = "Khách hàng liên kết Telegram bằng cách mở một liên kết. Liên kết được tạo từ ID đăng ký, nên ai có liên kết đăng ký đều có thể nhận client chưa liên kết."
+"tgBotRestrictUnknown" = "Giới hạn người dùng lạ"
+"tgBotRestrictUnknownDesc" = "Tài khoản không phải quản trị viên hay khách hàng chỉ dùng được /start và /id, và trong nhóm chỉ trả lời quản trị viên. Khởi động lại bảng điều khiển để áp dụng."
 "panelOutbound" = "Outbound cho lưu lượng panel"
 "panelOutboundDesc" = "Thẻ của outbound hoặc bộ cân bằng Xray cho các yêu cầu của chính bảng điều khiển: phiên bản và tải Xray, tệp geo, Telegram (khi không có proxy riêng) và Discord. Để trống là kết nối trực tiếp. Khởi động lại bảng sau khi đổi."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Cho mỗi địa chỉ, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển. Loopback không bị giới hạn."
 "webStrictOrigin" = "Kiểm tra nguồn chặt chẽ cho cập nhật trực tiếp"
 "webStrictOriginDesc" = "WebSocket phải cùng giao thức, host và cổng với bảng điều khiển. Reverse proxy phải chuyển Host và X-Forwarded-Proto. Nếu mất cập nhật trực tiếp thì tắt đi. Khởi động lại bảng điều khiển."
+"webSecurityHeaders" = "Tiêu đề bảo mật trình duyệt"
+"webSecurityHeadersDesc" = "Gửi các tiêu đề bảo mật (không cho trang khác nhúng khung, không đoán loại nội dung, chính sách bảo mật nội dung) và từ chối thay đổi do trang web khác gửi qua trình duyệt của bạn. Khởi động lại bảng điều khiển để áp dụng."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

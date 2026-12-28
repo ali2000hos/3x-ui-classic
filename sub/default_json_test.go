@@ -1,26 +1,20 @@
 package sub
 
-import (
-	"encoding/json"
-	"testing"
-)
+import "testing"
 
-// The local proxy has no password, so only the device itself may reach it.
-func TestJsonProfileInboundsListenOnLoopback(t *testing.T) {
-	var profile struct {
-		Inbounds []struct {
-			Listen string `json:"listen"`
-		} `json:"inbounds"`
-	}
-	if err := json.Unmarshal([]byte(defaultJson), &profile); err != nil {
-		t.Fatal(err)
-	}
-	if len(profile.Inbounds) == 0 {
-		t.Fatal("no inbounds")
-	}
-	for _, inbound := range profile.Inbounds {
-		if inbound.Listen != "127.0.0.1" {
-			t.Errorf("listen = %q", inbound.Listen)
+// The local proxy has no password; the option keeps it to the device itself.
+func TestJsonProfileLocalOnly(t *testing.T) {
+	for on, want := range map[bool]any{false: nil, true: "127.0.0.1"} {
+		service := NewSubJsonService("", "", "", "", NewSubService(false, "-ieo"))
+		service.setOptions(SubOptions{JsonLocalOnly: on})
+		inbounds, _ := service.configJson["inbounds"].([]any)
+		if len(inbounds) == 0 {
+			t.Fatal("no inbounds")
+		}
+		for _, inbound := range inbounds {
+			if got := inbound.(map[string]any)["listen"]; got != want {
+				t.Errorf("on=%v: listen = %v", on, got)
+			}
 		}
 	}
 }

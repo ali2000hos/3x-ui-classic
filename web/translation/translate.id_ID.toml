@@ -584,6 +584,8 @@
 "subJsonBlock" = "Blokir"
 "subJsonFinalMaskDesc" = "Objek JSON dalam format finalmask Xray (tcp, udp, quicParams), ditambahkan ke setiap server pada langganan JSON. Mask yang tidak dipakai server juga akan memutus koneksi. Kosong berarti nonaktif. Mulai ulang panel untuk menerapkan."
 "subJsonFinalMask" = "finalmask langganan"
+"subJsonLocalOnly" = "Proxy lokal hanya di perangkat"
+"subJsonLocalOnlyDesc" = "Proxy lokal pada langganan JSON hanya mendengarkan di 127.0.0.1, sehingga perangkat lain di jaringan tidak bisa memakainya. Mulai ulang panel untuk menerapkan."
 "subClashRulesDesc" = "Aturan (satu per baris) atau YAML Clash berisi rules, proxy-groups, rule-providers, dns, atau sniffer. Aturan ditempatkan sebelum MATCH,PROXY. Kosong berarti bawaan. Mulai ulang panel untuk menerapkan."
 "subClashRules" = "Aturan routing Clash"
 "subClashUserAgentRegex" = "Regex User-Agent Clash/Mihomo"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Jumlah pemeriksaan gagal berturut-turut sebelum peringatan. 0 untuk nonaktif. Memerlukan Observatory atau Burst Observatory di konfigurasi Xray."
 "tgBotInvite" = "Tautan undangan Telegram"
 "tgBotInviteDesc" = "Klien menautkan akun Telegram dengan membuka tautan. Tautan dibuat dari ID langganan, jadi siapa pun yang punya tautan langganan dapat mengklaim klien yang belum tertaut."
+"tgBotRestrictUnknown" = "Batasi pengguna tak dikenal"
+"tgBotRestrictUnknownDesc" = "Akun yang bukan admin maupun klien hanya mendapat /start dan /id, dan di grup hanya admin yang dijawab. Mulai ulang panel untuk menerapkan."
 "panelOutbound" = "Outbound lalu lintas panel"
 "panelOutboundDesc" = "Tag outbound atau balancer Xray untuk permintaan panel sendiri: versi dan unduhan Xray, berkas geo, Telegram (tanpa proxy sendiri) dan Discord. Kosong berarti langsung. Mulai ulang panel setelah mengubah."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Per alamat, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua pengguna berbagi satu alamat. Mulai ulang panel. Loopback tidak dibatasi."
 "webStrictOrigin" = "Asal ketat untuk pembaruan langsung"
 "webStrictOriginDesc" = "WebSocket harus berasal dari skema, host, dan port yang sama dengan panel. Reverse proxy harus meneruskan Host dan X-Forwarded-Proto. Jika pembaruan berhenti, matikan. Mulai ulang panel."
+"webSecurityHeaders" = "Header keamanan peramban"
+"webSecurityHeadersDesc" = "Kirim header keamanan (tanpa bingkai dari situs lain, tanpa penebakan tipe konten, kebijakan keamanan konten) dan tolak perubahan yang dikirim situs lain melalui peramban Anda. Mulai ulang panel untuk menerapkan."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

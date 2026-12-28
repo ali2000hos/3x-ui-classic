@@ -584,6 +584,8 @@
 "subJsonBlock" = "Bloquear"
 "subJsonFinalMaskDesc" = "Objeto JSON no formato finalmask do Xray (tcp, udp, quicParams), adicionado a cada servidor da assinatura JSON. Máscaras que o servidor não usa quebram a conexão. Vazio desativa. Reinicie o painel para aplicar."
 "subJsonFinalMask" = "finalmask da assinatura"
+"subJsonLocalOnly" = "Proxy local somente no dispositivo"
+"subJsonLocalOnlyDesc" = "O proxy local da assinatura JSON escuta apenas em 127.0.0.1, assim outros dispositivos da rede não podem usá-lo. Reinicie o painel para aplicar."
 "subClashRulesDesc" = "Regras (uma por linha) ou YAML do Clash com rules, proxy-groups, rule-providers, dns ou sniffer. As regras vêm antes de MATCH,PROXY. Vazio mantém o padrão. Reinicie o painel para aplicar."
 "subClashRules" = "Regras de roteamento do Clash"
 "subClashUserAgentRegex" = "Expressão User-Agent do Clash/Mihomo"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Verificações com falha seguidas antes do alerta. 0 desativa. Requer Observatory ou Burst Observatory na configuração do Xray."
 "tgBotInvite" = "Links de convite do Telegram"
 "tgBotInviteDesc" = "O cliente vincula o Telegram abrindo um link. O link vem do ID da assinatura, então quem tiver o link de assinatura pode reivindicar um cliente sem vínculo."
+"tgBotRestrictUnknown" = "Limitar usuários desconhecidos"
+"tgBotRestrictUnknownDesc" = "Contas que não são de administrador nem de cliente recebem apenas /start e /id, e em grupos só administradores são respondidos. Reinicie o painel para aplicar."
 "panelOutbound" = "Saída do tráfego do painel"
 "panelOutboundDesc" = "Tag de uma saída ou balanceador do Xray para as requisições do próprio painel: versões e downloads do Xray, arquivos geo, Telegram (sem proxy próprio) e Discord. Vazio conecta direto. Reinicie o painel após mudar."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Por endereço, 0 desativa. Atrás de um proxy reverso, defina antes os proxies confiáveis, ou todos compartilham um endereço. Reinicie o painel. Loopback nunca é limitado."
 "webStrictOrigin" = "Origem estrita nas atualizações ao vivo"
 "webStrictOriginDesc" = "O WebSocket deve vir do mesmo esquema, host e porta do painel. O proxy reverso deve repassar Host e X-Forwarded-Proto. Se as atualizações pararem, desative. Reinicie o painel."
+"webSecurityHeaders" = "Cabeçalhos de segurança do navegador"
+"webSecurityHeadersDesc" = "Envia os cabeçalhos de segurança (sem enquadramento por outros sites, sem detecção de tipo de conteúdo, política de segurança de conteúdo) e recusa alterações que outro site envie pelo seu navegador. Reinicie o painel para aplicar."
 
 [pages.settings.toasts]
 "modifySettings" = "Os parâmetros foram alterados."

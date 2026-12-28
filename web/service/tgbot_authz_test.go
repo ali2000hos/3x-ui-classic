@@ -33,7 +33,8 @@ func TestClientMayCall(t *testing.T) {
 func TestAnswersInPrivateChatsAndToAdmins(t *testing.T) {
 	old := adminIds
 	adminIds = []int64{1}
-	defer func() { adminIds = old }()
+	restrictUnknown = true
+	defer func() { adminIds, restrictUnknown = old, false }()
 
 	admin, other := &telego.User{ID: 1}, &telego.User{ID: 2}
 	private := telego.Chat{Type: telego.ChatTypePrivate}
@@ -43,6 +44,10 @@ func TestAnswersInPrivateChatsAndToAdmins(t *testing.T) {
 	}
 	if answersIn(group, other) || answersIn(group, nil) {
 		t.Error("others in a group must get nothing")
+	}
+	restrictUnknown = false
+	if !answersIn(group, other) {
+		t.Error("without the restriction a group is answered as before")
 	}
 }
 
@@ -59,6 +64,11 @@ func TestIsStranger(t *testing.T) {
 		t.Fatal(err)
 	}
 	bot := &Tgbot{}
+	if bot.isStranger(78) {
+		t.Error("without the restriction nobody is a stranger")
+	}
+	restrictUnknown = true
+	defer func() { restrictUnknown = false }()
 	if bot.isStranger(77) || !bot.isStranger(78) {
 		t.Error("only the account bound to a client is not a stranger")
 	}

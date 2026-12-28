@@ -584,6 +584,8 @@
 "subJsonBlock" = "Bloquear"
 "subJsonFinalMaskDesc" = "Objeto JSON con el formato finalmask de Xray (tcp, udp, quicParams) que se añade a cada servidor de la suscripción JSON. Las máscaras que el servidor no use también romperán la conexión. Vacío lo desactiva. Reinicie el panel para aplicar."
 "subJsonFinalMask" = "finalmask de la suscripción"
+"subJsonLocalOnly" = "Proxy local solo en el dispositivo"
+"subJsonLocalOnlyDesc" = "El proxy local de la suscripción JSON escucha solo en 127.0.0.1, así otros equipos de la red no pueden usarlo. Reinicie el panel para aplicar."
 "subClashRulesDesc" = "Reglas (una por línea) o YAML de Clash con rules, proxy-groups, rule-providers, dns o sniffer. Las reglas van antes de MATCH,PROXY. Vacío mantiene el valor predeterminado. Reinicie el panel para aplicar."
 "subClashRules" = "Reglas de enrutamiento de Clash"
 "subClashUserAgentRegex" = "Expresión User-Agent de Clash/Mihomo"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Comprobaciones fallidas seguidas antes de avisar. 0 lo desactiva. Requiere Observatory o Burst Observatory en la configuración de Xray."
 "tgBotInvite" = "Enlaces de invitación de Telegram"
 "tgBotInviteDesc" = "El cliente vincula su cuenta de Telegram abriendo un enlace. Se basa en el ID de suscripción: quien tenga el enlace de suscripción puede reclamar un cliente sin vincular."
+"tgBotRestrictUnknown" = "Limitar usuarios desconocidos"
+"tgBotRestrictUnknownDesc" = "Las cuentas que no son de administrador ni de cliente solo reciben /start y /id, y en los grupos solo se responde a los administradores. Reinicie el panel para aplicar."
 "panelOutbound" = "Salida del tráfico del panel"
 "panelOutboundDesc" = "Etiqueta de una salida o balanceador de Xray para las peticiones del propio panel: versiones y descargas de Xray, archivos geo, Telegram (sin proxy propio) y Discord. Vacío conecta directo. Reinicia el panel tras cambiarlo."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Por dirección, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel. El loopback no se limita."
 "webStrictOrigin" = "Origen estricto en actualizaciones en vivo"
 "webStrictOriginDesc" = "El WebSocket debe venir del mismo esquema, host y puerto que el panel. El proxy inverso debe pasar Host y X-Forwarded-Proto. Si fallan las actualizaciones, desactívelo. Reinicie el panel."
+"webSecurityHeaders" = "Cabeceras de seguridad del navegador"
+"webSecurityHeadersDesc" = "Envía las cabeceras de seguridad (sin marcos de otros sitios, sin detección de tipo de contenido, política de seguridad de contenido) y rechaza los cambios que otro sitio envíe a través de su navegador. Reinicie el panel para aplicar."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

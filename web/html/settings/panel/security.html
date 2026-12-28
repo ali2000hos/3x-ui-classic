@@ -83,6 +83,13 @@
                 <a-switch v-model="allSetting.webStrictOrigin"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.security.webSecurityHeaders" }}</template>
+            <template #description>{{ i18n "pages.settings.security.webSecurityHeadersDesc" }}</template>
+            <template #control>
+                <a-switch v-model="allSetting.webSecurityHeaders"></a-switch>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

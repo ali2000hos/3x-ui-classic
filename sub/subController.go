@@ -57,6 +57,7 @@ type SubOptions struct {
 	ClashRules     string             // custom rules or YAML merged into Clash profiles
 	JsonFinalMask  string             // finalmask JSON added to every JSON proxy
 	JsonDns        string             // Xray dns object replacing the JSON default
+	JsonLocalOnly  bool               // the JSON profile's local proxy listens on the device only
 	JsonBalancer   string             // {"strategy","remarks","weights"}: an extra load balancing profile
 	HappHeaders    string             // "Name: value" lines sent to Happ
 	RateLimit      *ratelimit.Limiter // per address; nil is off

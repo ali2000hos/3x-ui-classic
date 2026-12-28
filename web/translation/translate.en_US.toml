@@ -584,6 +584,8 @@
 "subJsonBlock" = "Block"
 "subJsonFinalMaskDesc" = "JSON object in the Xray finalmask format (tcp, udp, quicParams), added to every server of the JSON subscription. Masks the server does not also use will break the connection. Empty is off. Restart the panel to apply."
 "subJsonFinalMask" = "Subscription finalmask"
+"subJsonLocalOnly" = "Local proxy on the device only"
+"subJsonLocalOnlyDesc" = "The local proxy in the JSON subscription listens on 127.0.0.1 only, so other devices on the network cannot use it. Restart the panel to apply."
 "subClashRulesDesc" = "Rules (one per line) or Clash YAML with rules, proxy-groups, rule-providers, dns or sniffer. Rules go before MATCH,PROXY. Empty keeps the default. Restart the panel to apply."
 "subClashRules" = "Clash routing rules"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent regex"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "Failed probes in a row before an alert. 0 turns it off. Needs Observatory or Burst Observatory in the Xray config."
 "tgBotInvite" = "Telegram invite links"
 "tgBotInviteDesc" = "A client links their Telegram account by opening a link. The link is built from the subscription ID, so anyone who has the subscription link can claim an unlinked client."
+"tgBotRestrictUnknown" = "Limit unknown users"
+"tgBotRestrictUnknownDesc" = "Accounts that are neither an admin nor a client get only /start and /id, and in groups only admins are answered. Restart the panel to apply."
 "panelOutbound" = "Panel Traffic Outbound"
 "panelOutboundDesc" = "Tag of an Xray outbound or balancer for the panel's own requests: Xray versions and downloads, geo files, Telegram (without its own proxy) and Discord. Empty connects directly. Restart the panel after a change."
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "Allowed per address, 0 is off. Behind a reverse proxy, set Trusted proxies first, or all users share one address. Restart the panel to apply. Loopback is never limited."
 "webStrictOrigin" = "Strict origin for live updates"
 "webStrictOriginDesc" = "The WebSocket must come from the same scheme, host and port as the panel. A reverse proxy must pass Host and X-Forwarded-Proto. If live updates stop, turn it off. Restart the panel to apply."
+"webSecurityHeaders" = "Browser security headers"
+"webSecurityHeadersDesc" = "Send the security headers (no framing by other sites, no content sniffing, content security policy) and refuse changes that another website sends through your browser. Restart the panel to apply."
 
 [pages.settings.toasts]
 "modifySettings" = "The parameters have been changed."

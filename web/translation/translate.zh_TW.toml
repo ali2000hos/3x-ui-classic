@@ -584,6 +584,8 @@
 "subJsonBlock" = "封鎖"
 "subJsonFinalMaskDesc" = "Xray finalmask 格式（tcp、udp、quicParams）的 JSON 物件，會加到 JSON 訂閱的每個伺服器。伺服器未同樣使用的偽裝會導致無法連線。留空關閉。重新啟動面板後生效。"
 "subJsonFinalMask" = "訂閱 finalmask"
+"subJsonLocalOnly" = "本機代理僅限本機"
+"subJsonLocalOnlyDesc" = "JSON 訂閱中的本機代理只監聽 127.0.0.1，區域網路內的其他裝置無法使用。重新啟動面板後生效。"
 "subClashRulesDesc" = "規則（每行一條），或包含 rules、proxy-groups、rule-providers、dns、sniffer 的 Clash YAML。規則位於 MATCH,PROXY 之前。留空保持預設。重新啟動面板後生效。"
 "subClashRules" = "Clash 路由規則"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正規表示式"
@@ -651,6 +653,8 @@
 "outboundDownThresholdDesc" = "連續探測失敗多少次後告警。0 表示關閉。需要在 Xray 設定中啟用 Observatory 或 Burst Observatory。"
 "tgBotInvite" = "Telegram 邀請連結"
 "tgBotInviteDesc" = "客戶打開連結即可綁定 Telegram。連結由訂閱 ID 產生，因此持有訂閱連結的任何人都能認領未綁定的客戶端。"
+"tgBotRestrictUnknown" = "限制陌生使用者"
+"tgBotRestrictUnknownDesc" = "既非管理員也非客戶端的帳號只能使用 /start 和 /id，群組中只回應管理員。重新啟動面板後生效。"
 "panelOutbound" = "面板流量出站"
 "panelOutboundDesc" = "面板自身請求使用的 Xray 出站或負載平衡器標籤：Xray 版本與下載、geo 檔案、Telegram（未單獨設定代理時）和 Discord。留空為直連。修改後請重新啟動面板。"
 
@@ -938,6 +942,8 @@
 "subRateLimitDesc" = "每個位址的上限，0 為關閉。使用反向代理時請先設定受信任的代理，否則所有使用者共用一個位址。重新啟動面板後生效。本機回送不受限制。"
 "webStrictOrigin" = "即時更新嚴格檢查來源"
 "webStrictOriginDesc" = "WebSocket 必須與面板的協定、主機和連接埠一致。反向代理需傳遞 Host 和 X-Forwarded-Proto。若即時更新停止，請關閉此項。重新啟動面板後生效。"
+"webSecurityHeaders" = "瀏覽器安全標頭"
+"webSecurityHeadersDesc" = "傳送安全標頭（禁止其他網站嵌入、禁止猜測內容類型、內容安全政策），並拒絕其他網站透過您的瀏覽器送出的變更。重新啟動面板後生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "參數已更改。"
