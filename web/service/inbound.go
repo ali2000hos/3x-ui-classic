@@ -579,6 +579,44 @@ func keepReverseTags(oldSettings, newSettings string) string {
 // UpdateInbound modifies an existing inbound configuration.
 // It validates changes, updates the database, and syncs with the running Xray instance.
 // Returns the updated inbound, whether Xray needs restart, and any error.
+// checkCredentialsKept refuses an edit that leaves a client without the value it
+// authenticates with. Clients already saved that way stay editable.
+func (s *InboundService) checkCredentialsKept(oldInbound, newInbound *model.Inbound) error {
+	credential := func(protocol model.Protocol, c model.Client) string {
+		switch protocol {
+		case "trojan":
+			return c.Password
+		case "shadowsocks":
+			return c.Email
+		case "hysteria", "hysteria2":
+			return c.Auth
+		case "vmess", "vless":
+			return c.ID
+		}
+		return "-"
+	}
+	newClients, err := s.GetClients(newInbound)
+	if err != nil {
+		return err
+	}
+	oldClients, err := s.GetClients(oldInbound)
+	if err != nil {
+		return err
+	}
+	alreadyEmpty := map[string]bool{}
+	for _, c := range oldClients {
+		if credential(oldInbound.Protocol, c) == "" {
+			alreadyEmpty[c.Email] = true
+		}
+	}
+	for _, c := range newClients {
+		if credential(newInbound.Protocol, c) == "" && !alreadyEmpty[c.Email] {
+			return common.NewError("empty client ID")
+		}
+	}
+	return nil
+}
+
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
 	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id)
 	if err != nil {
@@ -610,6 +648,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	}()
 
 	inbound.Settings = freeTunnelClients(keepReverseTags(oldInbound.Settings, inbound.Settings))
+	if err = s.checkCredentialsKept(oldInbound, inbound); err != nil {
+		return inbound, false, err
+	}
 
 	err = s.updateClientTraffics(tx, oldInbound, inbound)
 	if err != nil {
@@ -2769,7 +2810,7 @@ func (s *InboundService) GetClientTrafficTgBot(tgId int64) ([]*xray.ClientTraffi
 	var inbounds []*model.Inbound
 
 	// Retrieve inbounds where settings contain the given tgId
-	err := db.Model(model.Inbound{}).Where("settings LIKE ?", fmt.Sprintf(`%%"tgId": %d%%`, tgId)).Find(&inbounds).Error
+	err := db.Model(model.Inbound{}).Where("settings LIKE ?", fmt.Sprintf(`%%"tgId":%%%d%%`, tgId)). /* spaced or compact; matched exactly below */ Find(&inbounds).Error
 	if err != nil && err != gorm.ErrRecordNotFound {
 		logger.Errorf("Error retrieving inbounds with tgId %d: %v", tgId, err)
 		return nil, err

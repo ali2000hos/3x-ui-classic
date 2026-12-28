@@ -129,4 +129,20 @@ func TestInboundStorageSafety(t *testing.T) {
 	if strings.Join(left, ",") != "fresh,kept" {
 		t.Error("statistics left:", left)
 	}
+
+	// an edit may not blank a credential, and a compact settings string is still found by Telegram id
+	hysteria := func(clients string) *model.Inbound {
+		return &model.Inbound{Protocol: "hysteria", Settings: `{"clients":[` + clients + `]}`}
+	}
+	if s.checkCredentialsKept(hysteria(`{"email":"a","auth":"x"}`), hysteria(`{"email":"a","auth":""}`)) == nil {
+		t.Error("blanked auth accepted")
+	}
+	if err := s.checkCredentialsKept(hysteria(`{"email":"a","auth":""}`), hysteria(`{"email":"a","auth":""}`)); err != nil {
+		t.Error("unchanged client refused:", err)
+	}
+	db.Create(&model.Inbound{Tag: "compact", Port: 6000, UserId: 1, Settings: `{"clients":[{"email":"tg","tgId":77}]}`})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "tg"})
+	if found, err := s.GetClientTrafficTgBot(77); err != nil || len(found) != 1 {
+		t.Error("compact tgId not found", len(found), err)
+	}
 }
