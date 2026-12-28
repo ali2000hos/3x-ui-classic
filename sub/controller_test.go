@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -77,6 +78,42 @@ func TestHideSettingsHeader(t *testing.T) {
 		}
 		if got := get(testEngine(SubOptions{HideSettings: true}), path); got.Header().Get("Hide-Settings") != "1" {
 			t.Errorf("%s on: header missing", path)
+		}
+	}
+}
+
+func TestLegacyClashRoute(t *testing.T) {
+	testDB(t)
+	if got := get(testEngine(SubOptions{}), "/clash-legacy/s"); got.Code != 404 {
+		t.Fatalf("off by default, got %d", got.Code)
+	}
+	engine := testEngine(SubOptions{ClashLegacyPath: "/old/"})
+	body := get(engine, "/old/s").Body.String()
+	if !strings.Contains(body, "type: vmess") || strings.Contains(body, "type: vless") {
+		t.Fatalf("legacy profile must keep VMess and drop VLESS:\n%s", body)
+	}
+	if body := get(engine, "/clash/s").Body.String(); !strings.Contains(body, "type: vless") {
+		t.Fatalf("the normal profile must be unchanged:\n%s", body)
+	}
+	// overlapping paths must not panic the router
+	for _, path := range []string{"/", "/sub/", "/sub/old/", "/assets/", "/a:b/"} {
+		testEngine(SubOptions{ClashLegacyPath: path})
+	}
+}
+
+func TestLegacyClashProxy(t *testing.T) {
+	ss := legacyClashProxy(map[string]any{"type": "ss", "cipher": "chacha20-poly1305", "client-fingerprint": "chrome"})
+	if ss["cipher"] != "chacha20-ietf-poly1305" || ss["client-fingerprint"] != nil {
+		t.Errorf("ss: %v", ss)
+	}
+	for name, proxy := range map[string]map[string]any{
+		"reality":     {"type": "trojan", "tls": true, "reality-opts": map[string]any{}},
+		"xhttp":       {"type": "vmess", "cipher": "auto", "network": "xhttp"},
+		"httpupgrade": {"type": "vmess", "cipher": "auto", "network": "ws", "ws-opts": map[string]any{"v2ray-http-upgrade": true}},
+		"ss2022":      {"type": "ss", "cipher": "2022-blake3-aes-128-gcm"},
+	} {
+		if got := legacyClashProxy(proxy); got != nil {
+			t.Errorf("%s must be dropped: %v", name, got)
 		}
 	}
 }

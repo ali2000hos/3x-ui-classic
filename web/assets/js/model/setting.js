@@ -53,6 +53,7 @@ class AllSetting {
         this.subURI = "";
         this.subJsonURI = "";
         this.subClashURI = "";
+        this.subClashLegacyPath = "";
         this.subJsonFragment = "";
         this.subJsonNoises = "";
         this.subJsonMux = "";

@@ -2,11 +2,14 @@ package sub
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
+	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,7 +39,8 @@ type SUBController struct {
 
 // SubOptions are the opt-in subscription features; the zero value changes nothing.
 type SubOptions struct {
-	HideSettings bool // ask Happ to hide the server settings
+	HideSettings    bool   // ask Happ to hide the server settings
+	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 }
 
 // NewSUBController creates a new subscription controller with the given configuration.
@@ -105,7 +109,29 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 		gClash := g.Group(a.subClashPath)
 		gClash.GET(":subid", a.subClashs)
 		gClash.HEAD(":subid", a.subClashs) // some apps probe the link first
+		a.initLegacyClashRoute(g)
 	}
+}
+
+// initLegacyClashRoute adds the old-format Clash route, if one is set. A path that
+// overlaps another one would make the router panic, so it is skipped instead.
+func (a *SUBController) initLegacyClashRoute(g *gin.RouterGroup) {
+	path := a.options.ClashLegacyPath
+	if path == "" {
+		return
+	}
+	jsonPath := ""
+	if a.jsonEnabled {
+		jsonPath = a.subJsonPath
+	}
+	if !strings.HasPrefix(path, "/") || !strings.HasSuffix(path, "/") || strings.ContainsAny(path, ":*") ||
+		entity.PathsOverlap(path, "/assets/", a.subPath, jsonPath, a.subClashPath) {
+		logger.Warning("sub: legacy Clash path is invalid or overlaps another path, not served:", path)
+		return
+	}
+	gLegacy := g.Group(path)
+	gLegacy.GET(":subid", a.subClashLegacy)
+	gLegacy.HEAD(":subid", a.subClashLegacy)
 }
 
 // subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
@@ -208,9 +234,21 @@ func (a *SUBController) subJsons(c *gin.Context) {
 }
 
 func (a *SUBController) subClashs(c *gin.Context) {
+	a.serveClash(c, a.subClashService.GetClash)
+}
+
+func (a *SUBController) subClashLegacy(c *gin.Context) {
+	a.serveClash(c, a.subClashService.GetClashLegacy)
+}
+
+func (a *SUBController) serveClash(c *gin.Context, build func(subId, host string) (string, string, error)) {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
-	clashSub, header, err := a.subClashService.GetClash(subId, host)
+	clashSub, header, err := build(subId, host)
+	if errors.Is(err, errNoLegacyClashProxies) {
+		c.String(422, err.Error())
+		return
+	}
 	if err != nil || len(clashSub) == 0 {
 		c.String(400, "Error!")
 	} else {

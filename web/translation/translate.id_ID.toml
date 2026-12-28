@@ -501,6 +501,8 @@
 "telegramBotLanguage" = "Bahasa Bot Telegram"
 "subHideSettings" = "Sembunyikan pengaturan server"
 "subHideSettingsDesc" = "Menyembunyikan kemampuan untuk melihat dan mengedit konfigurasi server di klien VPN. (Hanya untuk Happ)"
+"subClashLegacyPath" = "Jalur Clash lama"
+"subClashLegacyPathDesc" = "Jalur tambahan berisi profil untuk aplikasi Clash lama (hanya VMess, Trojan, dan Shadowsocks). Kosongkan untuk menonaktifkan. Mulai ulang panel agar berlaku."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

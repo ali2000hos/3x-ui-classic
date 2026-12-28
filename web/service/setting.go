@@ -75,6 +75,7 @@ var defaultValueMap = map[string]string{
 	"subClashEnable":              "true",
 	"subClashPath":                "/clash/",
 	"subClashURI":                 "",
+	"subClashLegacyPath":          "",
 	"subJsonFragment":             "",
 	"subJsonNoises":               "",
 	"subJsonMux":                  "",
@@ -584,6 +585,10 @@ func (s *SettingService) GetSubClashEnable() (bool, error) {
 
 func (s *SettingService) GetSubClashPath() (string, error) {
 	return s.getString("subClashPath")
+}
+
+func (s *SettingService) GetSubClashLegacyPath() (string, error) {
+	return s.getString("subClashLegacyPath")
 }
 
 func (s *SettingService) GetSubClashURI() (string, error) {

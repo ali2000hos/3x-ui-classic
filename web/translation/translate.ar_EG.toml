@@ -501,6 +501,8 @@
 "telegramBotLanguage" = "لغة بوت Telegram"
 "subHideSettings" = "إخفاء إعدادات الخادم"
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
+"subClashLegacyPath" = "مسار Clash القديم"
+"subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

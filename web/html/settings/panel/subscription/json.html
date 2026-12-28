@@ -30,6 +30,14 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
+            <template #title>{{ i18n "pages.settings.subClashLegacyPath"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subClashLegacyPathDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subClashLegacyPath" placeholder="/clash-legacy/"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
             <template #title>{{ i18n "pages.settings.subURI"}} (Clash)</template>
             <template #description>{{ i18n "pages.settings.subURIDesc"}}</template>
             <template #control>

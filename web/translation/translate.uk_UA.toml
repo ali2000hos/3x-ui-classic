@@ -501,6 +501,8 @@
 "telegramBotLanguage" = "Мова Telegram-бота"
 "subHideSettings" = "Приховати налаштування сервера"
 "subHideSettingsDesc" = "Приховати можливість перегляду та редагування конфігурації сервера у VPN-клієнті. (Тільки для Happ)"
+"subClashLegacyPath" = "Шлях для старого Clash"
+"subClashLegacyPathDesc" = "Додатковий шлях із профілем для старих клієнтів Clash (лише VMess, Trojan і Shadowsocks). Порожньо — вимкнено. Потрібен перезапуск панелі."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."

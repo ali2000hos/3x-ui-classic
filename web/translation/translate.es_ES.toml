@@ -501,6 +501,8 @@
 "telegramBotLanguage" = "Idioma del Bot de Telegram"
 "subHideSettings" = "Ocultar configuración del servidor"
 "subHideSettingsDesc" = "Ocultar la posibilidad de ver y editar las configuraciones del servidor en el cliente VPN. (Solo para Happ)"
+"subClashLegacyPath" = "Ruta de Clash antiguo"
+"subClashLegacyPathDesc" = "Ruta adicional con un perfil para aplicaciones Clash antiguas (solo VMess, Trojan y Shadowsocks). Vacío para desactivar. Reinicia el panel para aplicar."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."

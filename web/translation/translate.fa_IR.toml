@@ -501,6 +501,8 @@
 "telegramBotLanguage" = "زبان ربات تلگرام"
 "subHideSettings" = "پنهان کردن تنظیمات سرور"
 "subHideSettingsDesc" = "پنهان کردن توانایی مشاهده و ویرایش پیکربندی سرور در کلاینت VPN. (فقط برای Happ)"
+"subClashLegacyPath" = "مسیر Clash قدیمی"
+"subClashLegacyPathDesc" = "مسیر جداگانه‌ای که برای برنامه‌های قدیمی Clash پیکربندی می‌دهد (فقط VMess، Trojan و Shadowsocks). خالی یعنی غیرفعال. بعد از تغییر، پنل را دوباره راه‌اندازی کنید."
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."

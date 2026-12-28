@@ -81,6 +81,7 @@ type AllSetting struct {
 	SubClashEnable              bool   `json:"subClashEnable" form:"subClashEnable"`                           // Enable Clash/Mihomo subscription endpoint
 	SubClashPath                string `json:"subClashPath" form:"subClashPath"`                               // Path for Clash/Mihomo subscription endpoint
 	SubClashURI                 string `json:"subClashURI" form:"subClashURI"`                                 // Clash/Mihomo subscription server URI
+	SubClashLegacyPath          string `json:"subClashLegacyPath" form:"subClashLegacyPath"`                   // Extra path for old Clash clients, empty is off
 	SubJsonFragment             string `json:"subJsonFragment" form:"subJsonFragment"`                         // JSON subscription fragment configuration
 	SubJsonNoises               string `json:"subJsonNoises" form:"subJsonNoises"`                             // JSON subscription noise configuration
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
@@ -180,10 +181,33 @@ func (s *AllSetting) CheckValid() error {
 		s.SubClashPath += "/"
 	}
 
+	if s.SubClashLegacyPath != "" {
+		if !strings.HasPrefix(s.SubClashLegacyPath, "/") {
+			s.SubClashLegacyPath = "/" + s.SubClashLegacyPath
+		}
+		if !strings.HasSuffix(s.SubClashLegacyPath, "/") {
+			s.SubClashLegacyPath += "/"
+		}
+		if strings.ContainsAny(s.SubClashLegacyPath, ":*") || PathsOverlap(s.SubClashLegacyPath, "/assets/", s.SubPath, s.SubJsonPath, s.SubClashPath) {
+			return common.NewError("legacy Clash path is invalid or overlaps another subscription path:", s.SubClashLegacyPath)
+		}
+	}
+
 	_, err := time.LoadLocation(s.TimeLocation)
 	if err != nil {
 		return common.NewError("time location not exist:", s.TimeLocation)
 	}
 
 	return nil
+}
+
+// PathsOverlap reports whether path equals, contains or lies under one of others.
+// Both sides must start and end with "/"; the router cannot hold two such routes.
+func PathsOverlap(path string, others ...string) bool {
+	for _, other := range others {
+		if other != "" && (strings.HasPrefix(path, other) || strings.HasPrefix(other, path)) {
+			return true
+		}
+	}
+	return false
 }
