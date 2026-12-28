@@ -119,8 +119,12 @@ func isTableEmpty(tableName string) (bool, error) {
 	return count == 0, err
 }
 
+// dbFile is where InitDB opened the database.
+var dbFile string
+
 // InitDB sets up the database connection, migrates models, and runs seeders.
 func InitDB(dbPath string) error {
+	dbFile = dbPath
 	dir := path.Dir(dbPath)
 	err := os.MkdirAll(dir, 0o750)
 	if err != nil {
@@ -196,7 +200,7 @@ func IsSQLiteDB(file io.ReaderAt) (bool, error) {
 
 // Snapshot returns a consistent copy of the database, also while it is being written to.
 func Snapshot() ([]byte, error) {
-	dir, err := os.MkdirTemp("", "xui-db-")
+	dir, err := os.MkdirTemp(path.Dir(dbFile), "xui-db-")
 	if err != nil {
 		return nil, err
 	}
