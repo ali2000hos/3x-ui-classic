@@ -317,11 +317,11 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	}
 
 	// Network stats
-	ioStats, err := net.IOCounters(false)
+	ioStats, err := net.IOCounters(true)
 	if err != nil {
 		logger.Warning("get io counters failed:", err)
 	} else if len(ioStats) > 0 {
-		ioStat := ioStats[0]
+		ioStat := sumPublicInterfaces(ioStats)
 		status.NetTraffic.Sent = ioStat.BytesSent
 		status.NetTraffic.Recv = ioStat.BytesRecv
 
@@ -1380,4 +1380,19 @@ func (s *ServerService) GetNewmlkem768() (any, error) {
 	}
 
 	return keyPair, nil
+}
+
+// sumPublicInterfaces leaves out loopback and container interfaces, whose bytes never
+// left the server or are counted again on the real card.
+func sumPublicInterfaces(stats []net.IOCountersStat) (total net.IOCountersStat) {
+	for _, nic := range stats {
+		name := strings.ToLower(nic.Name)
+		if strings.HasPrefix(name, "lo") || strings.HasPrefix(name, "veth") ||
+			strings.HasPrefix(name, "docker") || strings.HasPrefix(name, "br-") || strings.HasPrefix(name, "virbr") {
+			continue
+		}
+		total.BytesSent += nic.BytesSent
+		total.BytesRecv += nic.BytesRecv
+	}
+	return total
 }
