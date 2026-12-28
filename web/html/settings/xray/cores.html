@@ -1,0 +1,123 @@
+{{define "settings/xray/cores"}}
+<section class="cores-ui" :class="themeSwitcher.currentTheme">
+    <div class="cores-row">
+        <h3>[[ ct('Core Manager','مدیریت هسته‌ها') ]]</h3>
+        <a-tag v-if="coreData.OS" dir="ltr">[[coreData.OS]] / [[coreData.Arch]]</a-tag>
+        <a-button class="cores-end" icon="reload" :loading="coreFetching" @click="coreRefresh">[[ct('Refresh','به‌روزرسانی')]]</a-button>
+    </div>
+    <a-alert v-if="coreError" type="error" :message="coreError" show-icon></a-alert>
+    <a-alert v-if="coreResult" type="info" :message="coreResult" show-icon closable @close="coreResult=''"></a-alert>
+    <a-spin :spinning="coreBusy">
+        <div class="cores-row cores-xray">
+            <strong>Xray</strong>
+            <a-badge :status="coreXray.state === 'running' ? 'success':'default'" :text="coreXray.state || '—'"></a-badge>
+            <span>[[coreXray.version]]</span>
+            <a class="cores-end" href="{{ .base_path }}panel/" target="_blank" rel="noopener">
+                [[ct('Versions & controls','نسخه‌ها و کنترل هسته')]] <a-icon type="export"></a-icon>
+            </a>
+        </div>
+        <div class="cores-grid">
+            <article v-for="c in coreData.Cores" :key="c.Kind" class="cores-panel">
+                <div class="cores-row">
+                    <h3>[[c.Title]]</h3>
+                    <a-button class="cores-end" type="primary" icon="plus" :disabled="!c.Installed.length" @click="coreEdit(c)">
+                        [[ct('New instance','نمونهٔ جدید')]]
+                    </a-button>
+                </div>
+                <p v-if="coreFA && c.Kind==='aether'">لینوکس amd64 و arm64 با SOCKS5 محلی. وارپ از راه سایفون با MASQUE H2 متصل می‌شود. اجرای وارپ ممکن است یک دستگاه در Cloudflare ثبت کند.</p>
+                <p v-else-if="coreFA && c.Kind==='paqet'">آزمایشی روی لینوکس با NET_RAW و AF_PACKET. پورت کلاینت برای SOCKS5 محلی و پورت سرور برای تونل است. فایروال میزبان را جداگانه بررسی کنید.</p>
+                <p v-else-if="c.Notice" dir="auto">[[c.Notice]]</p>
+                <p v-if="!c.Versions.length">[[ct('No verified build for this host.','برای این میزبان نسخهٔ تأییدشده‌ای وجود ندارد.')]]</p>
+                <div class="cores-row cores-version" v-for="v in c.Versions" :key="v">
+                    <code dir="ltr">[[v]]</code>
+                    <template v-if="c.Installed.includes(v)">
+                        <a-tag color="green">[[ct('Installed','نصب شده')]]</a-tag>
+                        <a-button class="cores-end" size="small" :disabled="coreData.Instances.some(i => i.Kind === c.Kind && [i.Version,i.Previous].includes(v))"
+                            @click="coreConfirm('uninstall',{Kind:c.Kind,Version:v},ct('Uninstall','حذف نسخه'))">[[ct('Uninstall','حذف نسخه')]]</a-button>
+                    </template>
+                    <a-button v-else class="cores-end" size="small" icon="download" @click="coreConfirm('install',{Kind:c.Kind,Version:v},ct('Install','نصب'))">
+                        [[ct('Install','نصب')]]
+                    </a-button>
+                </div>
+            </article>
+        </div>
+        <div class="cores-row">
+            <h3>[[ct('Instances','نمونه‌ها')]]</h3>
+            <a-tag>[[coreData.Instances.length]]</a-tag>
+        </div>
+        <p>[[ct('Instance changes take effect immediately. Outbound changes need a separate Xray save and apply.','تغییرات نمونه‌ها بلافاصله اعمال می‌شوند. تغییر خروجی‌ها را جداگانه در Xray ذخیره و اعمال کنید.')]]</p>
+        <a-empty v-if="!coreData.Instances.length" :description="ct('Install a version above, then create an instance.','ابتدا یک نسخه نصب کنید و سپس نمونه بسازید.')"></a-empty>
+        <article class="cores-panel" v-for="i in coreData.Instances" :key="i.Name">
+            <div class="cores-row">
+                <h3 dir="ltr">[[i.Name]]</h3>
+                <a-tag dir="ltr">[[i.Kind]] · [[i.Version]]</a-tag>
+                <a-badge :status="!i.Enabled?'default': i.Running && (!i.Proxy || i.Ready)?'success':'warning'" :text="coreStatus(i)"></a-badge>
+                <div class="cores-row cores-end">
+                    <a-button v-if="!i.Enabled" type="primary" icon="play-circle" @click="coreSend('start',{Name:i.Name})">[[ct('Start','شروع')]]</a-button>
+                    <a-button v-else icon="pause-circle" @click="coreSend('stop',{Name:i.Name})">[[ct('Stop','توقف')]]</a-button>
+                    <a-button v-if="i.Enabled" icon="reload" @click="coreSend('restart',{Name:i.Name})">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
+                    <a-button icon="edit" :disabled="i.RulesApplied" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
+                    <a-button icon="file-text" @click="coreLog=i.Name">[[ct('Events','رویدادها')]]</a-button>
+                </div>
+            </div>
+            <div class="cores-row cores-metrics" dir="ltr">
+                <code v-if="i.Proxy">core-[[i.Name]] · 127.0.0.1:[[i.Port]]</code>
+                <code v-else>[[i.Port]]</code>
+                <template v-if="i.Running">
+                    <span>PID [[i.PID]]</span><span>CPU [[i.CPU.toFixed(1)]]%</span>
+                    <span>RSS [[(i.RSS/1048576).toFixed(1)]] MiB</span>
+                    <span>[[ct('Since','از')]] [[new Date(i.Started*1000).toLocaleString()]]</span>
+                </template>
+                <span v-else-if="i.Retry">[[ct('Retry','تلاش بعدی')]] [[new Date(i.Retry*1000).toLocaleTimeString()]]</span>
+            </div>
+            <div class="cores-row">
+                <template v-if="i.Proxy">
+                    <a-button :disabled="!i.Ready" @click="coreSend('test',{Name:i.Name})">[[ct('Test via Cloudflare','آزمون با Cloudflare')]]</a-button>
+                    <a-button :disabled="!['add','remove'].includes(coreLink(i))" @click="coreToggleLink(i)">[[ coreLinkLabel(i) ]]</a-button>
+                </template>
+                <a-tag v-if="i.RulesApplied" color="orange">[[ct('Remove rules before editing','پیش از ویرایش، قوانین را حذف کنید')]]</a-tag>
+                <a-button v-if="coreBy(i.Kind).Network" @click="coreSend('preview',{Name:i.Name})">[[ct('Firewall preview','پیش‌نمایش فایروال')]]</a-button>
+                <template v-for="v in coreBy(i.Kind).Installed">
+                    <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
+                </template>
+                <a-button v-if="i.Previous" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
+                <a-button class="cores-end" type="danger" :disabled="i.Enabled || i.RulesApplied || (i.Proxy && coreLink(i)!=='add')" @click="coreConfirm('delete',{Name:i.Name},ct('Delete','حذف'))">[[ct('Delete','حذف')]]</a-button>
+            </div>
+        </article>
+    </a-spin>
+    <a-modal v-if="coreForm" :visible="true" :class="themeSwitcher.currentTheme" :title="coreBy(coreForm.Kind).Title+' · '+(coreEditing?ct('Edit','ویرایش'):ct('New instance','نمونهٔ جدید'))"
+        :confirm-loading="coreBusy" @ok="coreSubmit" @cancel="coreForm=null" :ok-text="ct('Save','ذخیره')" :cancel-text="ct('Cancel','انصراف')">
+        <a-form layout="vertical">
+            <a-form-item :label="ct('Name','نام')"><a-input dir="ltr" :disabled="coreEditing" v-model.trim="coreForm.Name" :max-length="40"></a-input></a-form-item>
+            <a-form-item :label="ct('Version','نسخه')">
+                <a-select v-model="coreForm.Version" :disabled="coreEditing">
+                    <a-select-option v-for="v in coreBy(coreForm.Kind).Installed" :key="v" :value="v">[[v]]</a-select-option>
+                </a-select>
+            </a-form-item>
+            <a-form-item :label="ct('Port (0 = automatic for clients only)','پورت (صفر فقط برای انتخاب خودکار کلاینت)')">
+                <a-input-number :disabled="coreEditing" v-model="coreForm.Port" :min="0" :max="65535" :precision="0"></a-input-number>
+            </a-form-item>
+            <a-form-item v-for="f in coreFields" :key="f.Key" :label="f.Label" :help="f.Hint || undefined">
+                <a-select v-if="f.Options && f.Options.length" v-model="coreForm.Options[f.Key]" show-search>
+                    <a-select-option v-for="opt in f.Options" :key="opt" :value="opt">[[opt]]</a-select-option>
+                </a-select>
+                <a-input v-else dir="ltr" v-model="coreForm.Options[f.Key]" :type="f.Secret?'password':'text'"
+                    :autocomplete="f.Secret?'new-password':'off'" :placeholder="f.Secret && coreEditing ? ct('Leave blank to keep','خالی بگذارید تا حفظ شود'):''"></a-input>
+            </a-form-item>
+            <a-checkbox v-model="coreForm.AutoRestart">[[ct('Restart automatically after a crash','اجرای مجدد خودکار پس از توقف ناخواسته')]]</a-checkbox>
+            <p v-if="!coreEditing">[[ct('New instances start stopped.','نمونهٔ جدید به‌صورت خاموش ساخته می‌شود.')]]</p>
+        </a-form>
+    </a-modal>
+    <a-modal :visible="!!coreLog" :title="coreLog+' · '+ct('Events','رویدادها')" :class="themeSwitcher.currentTheme" @cancel="coreLog=''" :footer="null">
+        <pre class="cores-log" dir="ltr">[[coreLogRows.join('\n') || '—']]</pre>
+    </a-modal>
+    <a-modal v-if="corePreview" :visible="true" :title="corePreview.name+' · '+ct('Firewall','فایروال')" :class="themeSwitcher.currentTheme" @cancel="corePreview=null" :footer="null">
+        <p>[[ct('Applying rules requires XUI_PAQET_FIREWALL=true on the host.','اعمال قوانین به XUI_PAQET_FIREWALL=true روی میزبان نیاز دارد.')]]</p>
+        <pre class="cores-log" dir="ltr">[[corePreview.text]]</pre>
+        <div class="cores-row">
+            <a-button :disabled="coreBusy" @click="coreConfirm('apply',corePreview.instance,ct('Apply rules','اعمال قوانین'))">[[ct('Apply rules','اعمال قوانین')]]</a-button>
+            <a-button :disabled="coreBusy" @click="coreConfirm('removeRules',corePreview.instance,ct('Remove rules','حذف قوانین'))">[[ct('Remove rules','حذف قوانین')]]</a-button>
+        </div>
+    </a-modal>
+</section>
+{{end}}
