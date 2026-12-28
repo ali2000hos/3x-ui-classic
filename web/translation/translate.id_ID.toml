@@ -524,6 +524,7 @@
 "subHideSettingsDesc" = "Menyembunyikan kemampuan untuk melihat dan mengedit konfigurasi server di klien VPN. (Hanya untuk Happ)"
 "subClashLegacyPath" = "Jalur Clash lama"
 "subClashLegacyPathDesc" = "Jalur tambahan berisi profil untuk aplikasi Clash lama (hanya VMess, Trojan, dan Shadowsocks). Kosongkan untuk menonaktifkan. Mulai ulang panel agar berlaku."
+"subJsonDialerProxyDesc" = "Tag outbound yang ada di konfigurasi akhir aplikasi klien; panel tidak membuatnya, dan tag yang tidak ada memutus koneksi. Menggantikan fragment dan noises untuk baris ini."
 "subJsonWeightsDesc" = "Entri seperti InboundRemark=2. Server berbobot lebih tinggi lebih jarang dipakai; lainnya bernilai 1."
 "subJsonWeights" = "Bobot"
 "subJsonBalancerDesc" = "Menambahkan profil ke langganan JSON yang membagi trafik ke semua servernya (minimal dua). Mulai ulang panel untuk menerapkan."

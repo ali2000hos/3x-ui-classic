@@ -524,6 +524,7 @@
 "subHideSettingsDesc" = "Ocultar la posibilidad de ver y editar las configuraciones del servidor en el cliente VPN. (Solo para Happ)"
 "subClashLegacyPath" = "Ruta de Clash antiguo"
 "subClashLegacyPathDesc" = "Ruta adicional con un perfil para aplicaciones Clash antiguas (solo VMess, Trojan y Shadowsocks). Vacío para desactivar. Reinicia el panel para aplicar."
+"subJsonDialerProxyDesc" = "Etiqueta de un outbound existente en la configuración final de la app cliente; el panel no lo crea y una etiqueta inexistente rompe la conexión. Sustituye a fragment y noises en esta fila."
 "subJsonWeightsDesc" = "Entradas como InboundRemark=2. Un servidor con más peso se usa menos; el resto vale 1."
 "subJsonWeights" = "Pesos"
 "subJsonBalancerDesc" = "Añade a la suscripción JSON un perfil que reparte el tráfico entre todos sus servidores (mínimo dos). Reinicie el panel para aplicar."

@@ -524,6 +524,7 @@
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
 "subClashLegacyPath" = "مسار Clash القديم"
 "subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subJsonDialerProxyDesc" = "وسم مخرج موجود في الإعداد النهائي لتطبيق العميل؛ اللوحة لا تنشئه، والوسم المفقود يقطع الاتصال. يحل محل fragment وnoises لهذا السطر."
 "subJsonWeightsDesc" = "إدخالات مثل InboundRemark=2. الخادم ذو الوزن الأعلى يُستخدم أقل، والباقي يُحسب 1."
 "subJsonWeights" = "الأوزان"
 "subJsonBalancerDesc" = "يضيف إلى اشتراك JSON ملفًا يوزّع حركة البيانات على جميع خوادمه (يحتاج إلى خادمين على الأقل). أعد تشغيل اللوحة للتطبيق."

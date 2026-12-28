@@ -524,6 +524,7 @@
 "subHideSettingsDesc" = "在 VPN 客户端中隐藏查看和编辑服务器配置的功能。（仅限 Happ）"
 "subClashLegacyPath" = "旧版 Clash 路径"
 "subClashLegacyPathDesc" = "为旧版 Clash 客户端提供配置的附加路径（仅 VMess、Trojan 和 Shadowsocks）。留空则禁用。需重启面板生效。"
+"subJsonDialerProxyDesc" = "客户端应用最终配置中存在的出站标签；面板不会创建它，标签不存在会导致无法连接。此行将替代 fragment 和 noises。"
 "subJsonWeightsDesc" = "格式如 入站备注=2。权重越高的服务器使用越少；其余按 1 计。"
 "subJsonWeights" = "权重"
 "subJsonBalancerDesc" = "在 JSON 订阅中增加一个将流量分散到所有服务器的配置（至少需要两个）。重启面板后生效。"
