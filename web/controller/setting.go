@@ -19,6 +19,8 @@ type updateUserForm struct {
 	OldPassword string `json:"oldPassword" form:"oldPassword"`
 	NewUsername string `json:"newUsername" form:"newUsername"`
 	NewPassword string `json:"newPassword" form:"newPassword"`
+
+	TwoFactorCode string `json:"twoFactorCode" form:"twoFactorCode"`
 }
 
 // SettingController handles settings and user management operations.
@@ -70,13 +72,17 @@ func (a *SettingController) getDefaultSettings(c *gin.Context) {
 
 // updateSetting updates all settings with the provided data.
 func (a *SettingController) updateSetting(c *gin.Context) {
-	allSetting := &entity.AllSetting{}
-	err := c.ShouldBind(allSetting)
+	form := &struct {
+		entity.AllSetting
+		TwoFactorCode string `json:"twoFactorCode" form:"twoFactorCode"`
+	}{}
+	err := c.ShouldBind(form)
+	allSetting := &form.AllSetting
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
 	}
-	err = a.settingService.CheckTwoFactorChange(allSetting, c.PostForm("twoFactorCode"))
+	err = a.settingService.CheckTwoFactorChange(allSetting, form.TwoFactorCode)
 	// sessions opened without a second factor, or under another key, end here
 	rearmed := false
 	if err == nil && allSetting.TwoFactorEnable {
@@ -114,7 +120,7 @@ func (a *SettingController) updateUser(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUserError"), errors.New(I18nWeb(c, "pages.settings.toasts.userPassMustBeNotEmpty")))
 		return
 	}
-	if err := a.settingService.VerifyTwoFactor(c.PostForm("twoFactorCode")); err != nil {
+	if err := a.settingService.VerifyTwoFactor(form.TwoFactorCode); err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUserError"), err)
 		return
 	}

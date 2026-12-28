@@ -133,7 +133,7 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	// a cached subscription hides quota, expiry and config changes from the client app
 	g = g.Group("", func(c *gin.Context) {
 		// before any database read, so guessing subscription ids costs little
-		if !a.options.RateLimit.Allow(c.GetString(middleware.ClientIPKey)) {
+		if !c.GetBool(middleware.UnlimitedKey) && !a.options.RateLimit.Allow(c.GetString(middleware.ClientIPKey)) {
 			c.Header("Retry-After", "60")
 			c.AbortWithStatus(http.StatusTooManyRequests)
 			return

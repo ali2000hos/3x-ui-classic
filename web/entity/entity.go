@@ -208,8 +208,9 @@ func (s *AllSetting) CheckValid() error {
 		return common.NewError("HSTS days must be 0 to 730:", s.WebHstsDays)
 	}
 
-	if s.WebMaxConnsPerIP < 0 || s.WebMaxConnsPerIP > 10000 {
-		return common.NewError("connections per address must be 0 to 10000:", s.WebMaxConnsPerIP)
+	// below 16 a remote browser cannot load the panel next to its live connection
+	if s.WebMaxConnsPerIP != 0 && (s.WebMaxConnsPerIP < 16 || s.WebMaxConnsPerIP > 10000) {
+		return common.NewError("connections per address must be 0 or 16 to 10000:", s.WebMaxConnsPerIP)
 	}
 
 	if s.SubRateLimit < 0 || s.SubRateLimit > 100000 {

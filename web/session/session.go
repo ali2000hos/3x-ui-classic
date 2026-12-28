@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	loginUserKey  = "LOGIN_USER"
-	apiUserKey    = "API_USER"
-	loginEpochKey = "LOGIN_EPOCH"
+	loginUserKey = "LOGIN_USER"
+	// gin context: who this request acts as, looked up once
+	requestUserKey = "REQUEST_USER"
+	loginEpochKey  = "LOGIN_EPOCH"
 	// settings row, absent until the first revocation so that upgrades end no session
 	epochSetting = "sessionEpoch"
 )
@@ -41,18 +42,19 @@ func SetLoginUser(c *gin.Context, user *model.User) error {
 	}
 	s.Set(loginUserKey, *user)
 	s.Set(loginEpochKey, epoch)
+	c.Set(requestUserKey, user)
 	return s.Save()
 }
 
 // SetAPIUser lets a request that carries an API token act as user, for this request only.
 func SetAPIUser(c *gin.Context, user *model.User) {
-	c.Set(apiUserKey, user)
+	c.Set(requestUserKey, user)
 }
 
 // GetLoginUser retrieves the authenticated user from the session.
 // Returns nil if no user is logged in or if the session data is invalid.
 func GetLoginUser(c *gin.Context) *model.User {
-	if user, ok := c.Get(apiUserKey); ok {
+	if user, ok := c.Get(requestUserKey); ok {
 		u, _ := user.(*model.User)
 		return u
 	}
@@ -77,13 +79,9 @@ func GetLoginUser(c *gin.Context) *model.User {
 		return nil
 	}
 	if revoked {
-		s.Delete(loginUserKey)
-		s.Delete(loginEpochKey)
-		if err := s.Save(); err != nil {
-			logger.Warning("session: failed to drop a revoked session:", err)
-		}
 		return nil
 	}
+	c.Set(requestUserKey, &user)
 	return &user
 }
 
@@ -139,6 +137,7 @@ func IsLogin(c *gin.Context) bool {
 // The cookie attributes (Path/HttpOnly/SameSite) must mirror those used when
 // the cookie was created or browsers will keep it.
 func ClearSession(c *gin.Context) error {
+	c.Set(requestUserKey, (*model.User)(nil))
 	s := sessions.Default(c)
 	s.Clear()
 	cookiePath := c.GetString("base_path")

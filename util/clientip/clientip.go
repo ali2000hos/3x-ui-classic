@@ -19,6 +19,8 @@ func Resolve(remoteAddr, xRealIP, xForwardedFor, trustedCIDRs string) string {
 	}
 
 	realIP, hasRealIP := Parse(xRealIP)
+	// a proxy naming the proxy before it (nginx behind a CDN) says nothing about the visitor
+	hasRealIP = hasRealIP && !Trusted(realIP, trustedCIDRs)
 	forwardedIP, hasForwarded := forwardedClient(xForwardedFor, trustedCIDRs)
 	switch {
 	case hasRealIP && hasForwarded && realIP != forwardedIP:

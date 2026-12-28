@@ -358,18 +358,19 @@
           await this.getAllSetting();
         }
       },
-      // two-factor is saved at once: the code would be stale by the time Save is pressed
+      // two-factor is saved at once, the code would be stale by the time Save is pressed, and on
+      // top of the saved settings, so that half-typed edits elsewhere stay unsaved
       async saveTwoFactor(enable, token, code, done) {
-        const { twoFactorEnable, twoFactorToken } = this.allSetting;
-        Object.assign(this.allSetting, { twoFactorEnable: enable, twoFactorToken: token });
+        const change = { twoFactorEnable: enable, twoFactorToken: token };
         this.loading(true);
-        const msg = await HttpUtil.post("/panel/setting/update", { ...this.allSetting, twoFactorCode: code });
+        const msg = await HttpUtil.post("/panel/setting/update",
+          { ...this.oldAllSetting, ...change, twoFactorCode: code });
         this.loading(false);
         if (msg.success) {
           Vue.prototype.$message['success'](done);
-          await this.getAllSetting();
-        } else {
-          Object.assign(this.allSetting, { twoFactorEnable, twoFactorToken });
+          change.twoFactorToken = ""; // the server keeps it
+          Object.assign(this.oldAllSetting, change);
+          Object.assign(this.allSetting, change);
         }
       },
       async updateUser() {

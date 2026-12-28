@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -44,6 +45,12 @@ var htmlFS embed.FS
 var i18nFS embed.FS
 
 var startTime = time.Now()
+
+// Some Windows registries call .js text/plain, which nosniff would make the browser refuse.
+func init() {
+	_ = mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
+	_ = mime.AddExtensionType(".css", "text/css; charset=utf-8")
+}
 
 type wrapAssetsFS struct {
 	embed.FS
