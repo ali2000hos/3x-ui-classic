@@ -48,6 +48,7 @@ class AllSetting {
         this.subDomain = "";
         this.externalTrafficInformEnable = false;
         this.externalTrafficInformURI = "";
+        this.externalTrafficInformEvery = 0;
         this.restartXrayOnClientDisable = true;
         this.restartXrayOnClientRemove = false;
         this.periodicResetKeepUsage = false;

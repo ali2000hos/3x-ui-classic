@@ -78,6 +78,7 @@ type AllSetting struct {
 	SubUpdates                  int    `json:"subUpdates" form:"subUpdates"`                                   // Subscription update interval in minutes
 	ExternalTrafficInformEnable bool   `json:"externalTrafficInformEnable" form:"externalTrafficInformEnable"` // Enable external traffic reporting
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
+	ExternalTrafficInformEvery  int    `json:"externalTrafficInformEvery" form:"externalTrafficInformEvery"`   // Seconds between reports, 0 is every traffic tick
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
 	RestartXrayOnClientRemove   bool   `json:"restartXrayOnClientRemove" form:"restartXrayOnClientRemove"`     // Restart Xray when a client is disabled or deleted by hand
 	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
@@ -138,6 +139,10 @@ func (s *AllSetting) CheckValid() error {
 		if ip == nil {
 			return common.NewError("Sub listen is not valid ip:", s.SubListen)
 		}
+	}
+
+	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {
+		return common.NewError("external traffic report interval must be 0 to 3600 seconds:", s.ExternalTrafficInformEvery)
 	}
 
 	if s.WebPort <= 0 || s.WebPort > math.MaxUint16 {

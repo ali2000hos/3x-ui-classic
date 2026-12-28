@@ -498,6 +498,8 @@
 "externalTrafficInformEnableDesc" = "Informar a la API externa sobre cada actualización de tráfico."
 "externalTrafficInformURI" = "URI de información de tráfico externo"
 "externalTrafficInformURIDesc" = "Las actualizaciones de tráfico se envían a este URI."
+"externalTrafficInformEvery" = "Intervalo de envío (segundos)"
+"externalTrafficInformEveryDesc" = "Tiempo mínimo entre informes de tráfico; el consumo intermedio se suma. Con 0 se informa en cada actualización."
 "restartXrayOnClientDisable" = "Reiniciar Xray tras desactivación automática"
 "restartXrayOnClientDisableDesc" = "Cuando un cliente se desactive automáticamente por vencimiento o límite de tráfico, reiniciar Xray."
 "restartXrayOnClientRemove" = "Reiniciar Xray tras desactivar o eliminar manualmente"

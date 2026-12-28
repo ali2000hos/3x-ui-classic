@@ -94,6 +94,7 @@ var defaultValueMap = map[string]string{
 	"nord":                        "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
+	"externalTrafficInformEvery":  "0",
 	"restartXrayOnClientDisable":  "true",
 	"restartXrayOnClientRemove":   "false",
 	"periodicResetKeepUsage":      "false",
@@ -698,6 +699,11 @@ func (s *SettingService) GetRestartXrayOnClientRemove() (bool, error) {
 // GetPeriodicResetKeepUsage reports whether scheduled inbound resets keep client usage.
 func (s *SettingService) GetPeriodicResetKeepUsage() (bool, error) {
 	return s.getBool("periodicResetKeepUsage")
+}
+
+// GetExternalTrafficInformEvery is the least number of seconds between traffic reports.
+func (s *SettingService) GetExternalTrafficInformEvery() (int, error) {
+	return s.getInt("externalTrafficInformEvery")
 }
 
 func (s *SettingService) GetRestartXrayOnClientDisable() (bool, error) {

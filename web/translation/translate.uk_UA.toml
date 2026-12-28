@@ -499,6 +499,8 @@
 "externalTrafficInformEnableDesc" = "Інформувати зовнішній API про кожне оновлення трафіку."
 "externalTrafficInformURI" = "Інформаційний URI зовнішнього трафіку"
 "externalTrafficInformURIDesc" = "Оновлення трафіку надсилаються на цей URI."
+"externalTrafficInformEvery" = "Інтервал надсилання (секунди)"
+"externalTrafficInformEveryDesc" = "Найменший час між звітами про трафік; витрати за цей час підсумовуються. 0 — звіт за кожного оновлення."
 "restartXrayOnClientDisable" = "Перезапускати Xray після авто-вимкнення"
 "restartXrayOnClientDisableDesc" = "Коли клієнт автоматично вимикається через закінчення терміну дії або ліміт трафіку, перезапускати Xray."
 "restartXrayOnClientRemove" = "Перезапускати Xray після ручного вимкнення або видалення"

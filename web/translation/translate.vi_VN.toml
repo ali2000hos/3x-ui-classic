@@ -499,6 +499,8 @@
 "externalTrafficInformEnableDesc" = "Thông báo cho API bên ngoài về mọi cập nhật lưu lượng truy cập."
 "externalTrafficInformURI" = "URI thông báo lưu lượng truy cập bên ngoài"
 "externalTrafficInformURIDesc" = "Cập nhật lưu lượng truy cập được gửi tới URI này."
+"externalTrafficInformEvery" = "Khoảng thời gian gửi (giây)"
+"externalTrafficInformEveryDesc" = "Thời gian tối thiểu giữa hai lần báo cáo lưu lượng; mức dùng ở giữa được cộng dồn. 0 là gửi mỗi lần cập nhật."
 "restartXrayOnClientDisable" = "Khởi Động Lại Xray Sau Khi Tự Động Vô Hiệu Hóa"
 "restartXrayOnClientDisableDesc" = "Khi người dùng bị vô hiệu hóa tự động do hết hạn hoặc chạm giới hạn lưu lượng, hãy khởi động lại Xray."
 "restartXrayOnClientRemove" = "Khởi động lại Xray sau khi tắt hoặc xóa thủ công"

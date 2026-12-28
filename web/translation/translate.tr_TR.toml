@@ -499,6 +499,8 @@
 "externalTrafficInformEnableDesc" = "Her trafik güncellemesinde harici API'yi bilgilendirin."
 "externalTrafficInformURI" = "Harici Trafik Bilgisi URI'si"
 "externalTrafficInformURIDesc" = "Trafik güncellemeleri bu URI'ye gönderildi."
+"externalTrafficInformEvery" = "Gönderim aralığı (saniye)"
+"externalTrafficInformEveryDesc" = "Trafik bildirimleri arasındaki en kısa süre; aradaki kullanım toplanır. 0 her güncellemede bildirir."
 "restartXrayOnClientDisable" = "Otomatik Devre Dışı Sonrası Xray'i Yeniden Başlat"
 "restartXrayOnClientDisableDesc" = "Bir istemci süre dolumu veya trafik limiti nedeniyle otomatik devre dışı bırakıldığında Xray'i yeniden başlat."
 "restartXrayOnClientRemove" = "Elle devre dışı bırakma veya silme sonrası Xray'i yeniden başlat"

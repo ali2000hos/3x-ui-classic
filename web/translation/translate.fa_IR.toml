@@ -499,6 +499,8 @@
 "externalTrafficInformEnableDesc" = "مصرف ترافیک به سرویس خارجی ارسال می شود"
 "externalTrafficInformURI" = "لینک اطلاع رسانی خارجی مصرف ترافیک"
 "externalTrafficInformURIDesc" = "ترافیک های مصرفی به این لینک هم ارسال می شود"
+"externalTrafficInformEvery" = "فاصله‌ی ارسال (ثانیه)"
+"externalTrafficInformEveryDesc" = "حداقل فاصله‌ی بین دو گزارش ترافیک؛ مصرف این بین جمع می‌شود. با 0 در هر به‌روزرسانی ترافیک ارسال می‌شود."
 "restartXrayOnClientDisable" = "ری‌استارت Xray بعد از غیرفعال‌سازی خودکار"
 "restartXrayOnClientDisableDesc" = "وقتی کاربر به‌صورت خودکار به‌دلیل اتمام زمان یا ترافیک غیرفعال می‌شود، Xray ری‌استارت شود."
 "restartXrayOnClientRemove" = "ری‌استارت Xray بعد از غیرفعال‌سازی یا حذف دستی"

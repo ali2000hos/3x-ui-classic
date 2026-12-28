@@ -499,6 +499,8 @@
 "externalTrafficInformEnableDesc" = "每次流量更新時通知外部 API"
 "externalTrafficInformURI" = "外部流量通知 URI"
 "externalTrafficInformURIDesc" = "流量更新將會傳送到此 URI"
+"externalTrafficInformEvery" = "回報間隔（秒）"
+"externalTrafficInformEveryDesc" = "兩次流量回報之間的最短時間，期間的用量會累加。0 表示每次流量更新都回報。"
 "restartXrayOnClientDisable" = "用戶自動停用後重新啟動 Xray"
 "restartXrayOnClientDisableDesc" = "當用戶因到期或流量上限而被自動停用時，重新啟動 Xray。"
 "restartXrayOnClientRemove" = "手動停用或刪除後重新啟動 Xray"

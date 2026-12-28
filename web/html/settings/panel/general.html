@@ -125,6 +125,14 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.externalTrafficInformEvery"}}</template>
+            <template #description>{{ i18n "pages.settings.externalTrafficInformEveryDesc"}}</template>
+            <template #control>
+                <a-input-number :min="0" :max="3600" v-model="allSetting.externalTrafficInformEvery"
+                    :style="{ width: '100%' }"></a-input-number>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.restartXrayOnClientDisable"}}</template>
             <template #description>{{ i18n "pages.settings.restartXrayOnClientDisableDesc"}}</template>
             <template #control>
