@@ -177,6 +177,7 @@ func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client
 
 		proxy := s.buildProxy(&workingInbound, client, workingStream, extPrxy["remark"].(string))
 		if len(proxy) > 0 {
+			applyClashEndpointTLS(proxy, extPrxy)
 			proxies = append(proxies, proxy)
 		}
 	}

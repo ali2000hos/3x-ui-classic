@@ -499,8 +499,10 @@ class xHTTPStreamSettings extends XrayCommonClass {
         h2Params = {},
         sessionIDTable = '',
         sessionIDLength = '',
+        serverMaxHeaderBytes = 0,
     ) {
         super();
+        this.serverMaxHeaderBytes = serverMaxHeaderBytes;
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
         this.h2Params = h2Params;
@@ -574,6 +576,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.h2Params,
             json.sessionIDTable,
             json.sessionIDLength,
+            json.serverMaxHeaderBytes,
         );
     }
 
@@ -602,6 +605,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             uplinkDataKey: this.uplinkDataKey,
             uplinkChunkSize: this.uplinkChunkSize,
             h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
+            serverMaxHeaderBytes: this.serverMaxHeaderBytes > 0 ? this.serverMaxHeaderBytes : undefined,
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
@@ -2367,11 +2371,27 @@ class Inbound extends XrayCommonClass {
                 let r = orderChars.split('').map(char => orders[char]).filter(x => x.length > 0).join(separationChar);
                 result.push({
                     remark: r,
-                    link: this.genLink(ep.dest, ep.port, ep.forceTls, r, client)
+                    link: this.withEndpointTls(ep, () => this.genLink(ep.dest, ep.port, ep.forceTls, r, client))
                 });
             });
         }
         return result;
+    }
+
+    // an external proxy entry's own SNI, fingerprint and ALPN stand in while its link is built
+    withEndpointTls(ep, build) {
+        const tls = this.stream.tls;
+        const security = ep.forceTls === 'same' ? this.stream.security : ep.forceTls;
+        if (security !== 'tls' && this.protocol !== Protocols.HYSTERIA) return build();
+        const saved = [tls.sni, tls.settings.fingerprint, tls.alpn];
+        if (ep.sni) tls.sni = ep.sni;
+        if (ep.fingerprint) tls.settings.fingerprint = ep.fingerprint;
+        if (ep.alpn?.length > 0) tls.alpn = ep.alpn;
+        try {
+            return build();
+        } finally {
+            [tls.sni, tls.settings.fingerprint, tls.alpn] = saved;
+        }
     }
 
     genInboundLinks(remark = '', remarkModel = '-ieo') {

@@ -219,6 +219,11 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 				delete(newStream, "tlsSettings")
 			}
 		}
+		// newStream is shared by all entries: put the inbound's TLS back afterwards
+		baseTLS, hasTLS := newStream["tlsSettings"]
+		if newStream["security"] == "tls" || inbound.Protocol == "hysteria" || inbound.Protocol == "hysteria2" {
+			newStream["tlsSettings"] = endpointTLSSettings(baseTLS, extPrxy)
+		}
 		streamSettings, _ := json.MarshalIndent(newStream, "", "  ")
 
 		var newOutbounds []json_util.RawMessage
@@ -232,6 +237,12 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 			newOutbounds = append(newOutbounds, s.genServer(inbound, streamSettings, client))
 		case "hysteria", "hysteria2":
 			newOutbounds = append(newOutbounds, s.genHy(inbound, newStream, client))
+		}
+
+		if hasTLS {
+			newStream["tlsSettings"] = baseTLS
+		} else {
+			delete(newStream, "tlsSettings")
 		}
 
 		if len(newOutbounds) > 0 {

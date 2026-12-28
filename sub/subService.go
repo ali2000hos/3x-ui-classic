@@ -536,7 +536,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(dest, int(portF)))
 			u, _ := url.Parse(link)
 			q := u.Query()
-			for k, v := range params {
+			epParams := cloneStringMap(params)
+			applyEndpointParams(epParams, ep, func(v string) string { return v })
+			for k, v := range epParams {
 				q.Add(k, v)
 			}
 			u.RawQuery = q.Encode()
@@ -815,6 +817,9 @@ func (s *SubService) buildVmessExternalProxyLinks(externalProxies []any, baseObj
 		if newSecurity != "same" {
 			newObj["tls"] = newSecurity
 		}
+		if newObj["tls"] == "tls" {
+			applyEndpointParams(newObj, ep, func(v string) any { return v })
+		}
 		if index > 0 {
 			links.WriteString("\n")
 		}
@@ -870,11 +875,17 @@ func (s *SubService) buildExternalProxyURLLinks(
 			securityToApply = newSecurity
 		}
 
+		epParams := params
+		if securityToApply == "tls" {
+			epParams = cloneStringMap(params)
+			applyEndpointParams(epParams, ep, func(v string) string { return v })
+		}
+
 		links = append(
 			links,
 			buildLinkWithParamsAndSecurity(
 				makeLink(dest, port),
-				params,
+				epParams,
 				makeRemark(ep),
 				securityToApply,
 				newSecurity == "none",
