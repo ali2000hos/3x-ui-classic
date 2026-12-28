@@ -1152,6 +1152,8 @@ class UdpMask extends XrayCommonClass {
                 return { password: settings.password || '' };
             case 'header-dns':
                 return { domain: settings.domain || '' };
+            case 'mkcp-legacy':
+                return { header: settings.header || '', value: settings.value || '' };
             case 'xdns':
                 return { domains: Array.isArray(settings.domains) ? settings.domains : [] };
             case 'xicmp':

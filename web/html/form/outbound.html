@@ -200,6 +200,9 @@
               <a-select-option v-for="action in DNSRuleActions" :value="action">[[ action ]]</a-select-option>
             </a-select>
           </a-form-item>
+          <a-form-item label="rCode" v-if="rule.action === 'return'">
+            <a-input-number v-model.number="rule.rCode" :min="0" :max="65535" placeholder="0"></a-input-number>
+          </a-form-item>
 
           <a-form-item>
             <template slot="label">
@@ -848,6 +851,7 @@
                   <a-select-option value="header-wechat">Header WeChat Video</a-select-option>
                   <a-select-option value="header-wireguard">Header WireGuard</a-select-option>
                   <a-select-option value="mkcp-original">mKCP Original</a-select-option>
+                  <a-select-option value="mkcp-legacy">mKCP Legacy</a-select-option>
                   <a-select-option value="xdns">xDNS</a-select-option>
                   <a-select-option value="xicmp">xICMP</a-select-option>
                   <a-select-option value="header-custom">Header Custom</a-select-option>
@@ -858,7 +862,17 @@
             <a-form-item label="Password" v-if="['salamander', 'mkcp-aes128gcm'].includes(mask.type)">
               <a-input v-model.trim="mask.settings.password" placeholder="Obfuscation password"></a-input>
             </a-form-item>
-            <a-form-item label="Domain" v-if="mask.type === 'header-dns'">
+            <template v-if="mask.type === 'mkcp-legacy'">
+          <a-form-item label="Header">
+            <a-select v-model="mask.settings.header" :dropdown-class-name="themeSwitcher.currentTheme">
+              <a-select-option v-for="h in ['', 'dns', 'dtls', 'srtp', 'utp', 'wechat', 'wireguard']" :key="h" :value="h">[[ h || 'none' ]]</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item label="Value">
+            <a-input v-model.trim="mask.settings.value" :placeholder="mask.settings.header === 'dns' ? 'example.com' : 'password'"></a-input>
+          </a-form-item>
+        </template>
+        <a-form-item label="Domain" v-if="mask.type === 'header-dns'">
               <a-input v-model.trim="mask.settings.domain" placeholder="e.g., www.example.com"></a-input>
             </a-form-item>
             <template v-if="mask.type === 'xdns'">

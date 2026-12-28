@@ -105,7 +105,7 @@ const Address_Port_Strategy = {
     TxtPortAndAddress: "txtportandaddress"
 };
 
-const DNSRuleActions = ['direct', 'drop', 'reject', 'hijack'];
+const DNSRuleActions = ['direct', 'drop', 'return', 'hijack'];
 
 function normalizeDNSRuleField(value) {
     if (value === null || value === undefined) {
@@ -119,6 +119,7 @@ function normalizeDNSRuleField(value) {
 
 function normalizeDNSRuleAction(action) {
     action = ObjectUtil.isEmpty(action) ? 'direct' : action.toString().toLowerCase().trim();
+    if (action === 'reject') return 'return'; // the core's former name
     return DNSRuleActions.includes(action) ? action : 'direct';
 }
 
@@ -718,6 +719,8 @@ class UdpMask extends CommonClass {
                 return { password: settings.password || '' };
             case 'header-dns':
                 return { domain: settings.domain || '' };
+            case 'mkcp-legacy':
+                return { header: settings.header || '', value: settings.value || '' };
             case 'xdns':
                 return { resolvers: Array.isArray(settings.resolvers) ? settings.resolvers : [] };
             case 'xicmp':
@@ -1747,8 +1750,9 @@ Outbound.BlackholeSettings = class extends CommonClass {
 };
 
 Outbound.DNSRule = class extends CommonClass {
-    constructor(action = 'direct', qtype = '', domain = '') {
+    constructor(action = 'direct', qtype = '', domain = '', rCode = 0) {
         super();
+        this.rCode = rCode;
         this.action = action;
         this.qtype = qtype;
         this.domain = domain;
@@ -1756,9 +1760,10 @@ Outbound.DNSRule = class extends CommonClass {
 
     static fromJson(json = {}) {
         return new Outbound.DNSRule(
-            json.action,
-            normalizeDNSRuleField(json.qtype),
+            normalizeDNSRuleAction(json.action),
+            normalizeDNSRuleField(json.qType ?? json.qtype),
             normalizeDNSRuleField(json.domain),
+            json.rCode,
         );
     }
 
@@ -1771,9 +1776,9 @@ Outbound.DNSRule = class extends CommonClass {
         if (!ObjectUtil.isEmpty(qtype)) {
             // the core reads a numeric 0 as "no qtype", which matches every query
             if (/^\d+$/.test(qtype) && Number(qtype) > 0) {
-                rule.qtype = Number(qtype);
+                rule.qType = Number(qtype);
             } else {
-                rule.qtype = qtype;
+                rule.qType = qtype;
             }
         }
 
@@ -1783,6 +1788,10 @@ Outbound.DNSRule = class extends CommonClass {
             .filter(d => d.length > 0);
         if (domains.length > 0) {
             rule.domain = domains;
+        }
+        // the DNS response code a "return" answers with
+        if (rule.action === 'return' && this.rCode > 0) {
+            rule.rCode = this.rCode;
         }
 
         return rule;

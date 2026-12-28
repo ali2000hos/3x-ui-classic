@@ -206,9 +206,11 @@ func renameDNSReject(protocol string, settings map[string]any) bool {
 			changed = true
 		}
 		// the core reads a numeric 0 as "no qtype", which matches every query
-		if rule["qtype"] == json.Number("0") {
-			rule["qtype"] = "0"
-			changed = true
+		for _, key := range []string{"qtype", "qType"} {
+			if rule[key] == json.Number("0") {
+				rule[key] = "0"
+				changed = true
+			}
 		}
 	}
 	return changed
