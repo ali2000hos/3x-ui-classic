@@ -557,7 +557,10 @@ class xHTTPStreamSettings extends XrayCommonClass {
     // the keys that are filled in, or undefined
     get sharedXmux() {
         const entries = Object.entries(this.xmux ?? {}).filter(([, v]) => v !== '' && v !== null && v !== undefined);
-        return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+        const xmux = Object.fromEntries(entries);
+        // the core refuses the two together
+        if (/[1-9]/.test(xmux.maxConcurrency ?? '')) delete xmux.maxConnections;
+        return entries.length > 0 ? xmux : undefined;
     }
 
     get sharedDownload() {

@@ -212,11 +212,12 @@ func usesReverse(c *Config) bool {
 	return err != nil || json.Unmarshal(data, &value) != nil || hasKey(value, "reverse")
 }
 
-// ApplyLive makes the running core match the change. Everything is built before the
-// first call; after an error the core may be half changed and needs a restart.
-func (x *XrayAPI) ApplyLive(change *LiveChange) error {
+// PrepareLive builds everything the change needs and returns the call that sends it.
+// An error from PrepareLive leaves the core untouched; after an error from send the
+// core may be half changed and needs a restart.
+func (x *XrayAPI) PrepareLive(change *LiveChange) (send func() error, err error) {
 	if x.HandlerServiceClient == nil {
-		return errNotConnected
+		return nil, errNotConnected
 	}
 	// geoip:/geosite: rules are read from the folder the core uses
 	if os.Getenv("XRAY_LOCATION_ASSET") == "" {
@@ -226,11 +227,11 @@ func (x *XrayAPI) ApplyLive(change *LiveChange) error {
 	for _, raw := range change.Add {
 		var list []conf.OutboundDetourConfig
 		if err := json.Unmarshal(xraycompat.Outbounds([]byte("["+string(raw)+"]")), &list); err != nil {
-			return err
+			return nil, err
 		}
 		built, err := list[0].Build()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		outbounds = append(outbounds, &command.AddOutboundRequest{Outbound: built})
 	}
@@ -238,32 +239,34 @@ func (x *XrayAPI) ApplyLive(change *LiveChange) error {
 	if change.Routing != nil {
 		var routing conf.RouterConfig
 		if err := json.Unmarshal(change.Routing, &routing); err != nil {
-			return err
+			return nil, err
 		}
 		built, err := routing.Build()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rules = &routerService.AddRuleRequest{Config: serial.ToTypedMessage(built)}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	handlers := *x.HandlerServiceClient
-	for _, tag := range change.Remove {
-		if _, err := handlers.RemoveOutbound(ctx, &command.RemoveOutboundRequest{Tag: tag}); err != nil {
-			return err
+	return func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		handlers := *x.HandlerServiceClient
+		for _, tag := range change.Remove {
+			if _, err := handlers.RemoveOutbound(ctx, &command.RemoveOutboundRequest{Tag: tag}); err != nil {
+				return err
+			}
 		}
-	}
-	for _, request := range outbounds {
-		if _, err := handlers.AddOutbound(ctx, request); err != nil {
-			return err
+		for _, request := range outbounds {
+			if _, err := handlers.AddOutbound(ctx, request); err != nil {
+				return err
+			}
 		}
-	}
-	if rules != nil {
-		if _, err := routerService.NewRoutingServiceClient(x.grpcClient).AddRule(ctx, rules); err != nil {
-			return err
+		if rules != nil {
+			if _, err := routerService.NewRoutingServiceClient(x.grpcClient).AddRule(ctx, rules); err != nil {
+				return err
+			}
 		}
-	}
-	return nil
+		return nil
+	}, nil
 }

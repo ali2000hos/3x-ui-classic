@@ -4,7 +4,7 @@ const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(`${__dirname}/../web/assets/js/util/index.js`, 'utf8'), context);
 const run = (fn, arg) => JSON.parse(JSON.stringify(context[fn](arg)) ?? 'null');
 
-const stored = { service: 's3', remoteFolder: 'f', secrets: ['a', 'b'], s3: { bucket: 'x', pathStyle: false }, xmux: { maxConnections: 2 } };
+const stored = { service: 's3', remoteFolder: 'f', secrets: ['a', 'b'], s3: { endpoint: 'https://s3.example', bucket: 'x', pathStyle: false }, xmux: { maxConnections: 2 } };
 assert.deepStrictEqual(run('xdriveJson', context.xdriveForm(stored)), stored);
 assert.deepStrictEqual(run('xdriveJson', context.xdriveForm({ service: 'Google Drive', secrets: ['1', '2', '3'] })),
     { service: 'google-drive', secrets: ['1', '2', '3'], remoteFolder: '' });

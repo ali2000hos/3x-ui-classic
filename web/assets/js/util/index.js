@@ -1057,7 +1057,8 @@ function xdriveError(form, protocol, auth) {
         case 'template':
             return xdriveTemplate(form) ? '' : 'XDRIVE template must be a JSON object';
         case 's3':
-            if (!form.s3.bucket) return 'XDRIVE S3 needs a bucket';
+            if (!/^https?:\/\/[^@?#\s]+$/.test(form.s3.endpoint)) return 'XDRIVE S3 needs an http(s) endpoint URL';
+            if (!form.s3.bucket || form.s3.bucket.includes('/')) return 'XDRIVE S3 needs a bucket name';
             return form.secrets.length === 2 || form.secrets.length === 3 ? '' : 'XDRIVE S3 needs 2 or 3 secrets: Access Key ID, Secret Access Key, Session Token';
         case 'local':
             return form.remoteFolder ? '' : 'XDRIVE local needs a folder';

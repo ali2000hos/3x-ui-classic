@@ -82,7 +82,11 @@ func TestApplyLiveE2E(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := api.ApplyLive(change); err != nil {
+		send, err := api.PrepareLive(change)
+		if err == nil {
+			err = send()
+		}
+		if err != nil {
 			t.Fatal(err)
 		}
 		running = wanted
@@ -96,6 +100,6 @@ func TestApplyLiveE2E(t *testing.T) {
 	}
 	rule := `,{"type":"field","inboundTag":["in"],"outboundTag":"x"}`
 	apply(load(`,{"tag":"x","protocol":"blackhole"}`, rule), false) // added outbound and rule
-	apply(load(`,`+direct[:7]+`"x"`+direct[15:], rule), true)          // replaced outbound
-	apply(load("", ""), true)                                          // removed both
+	apply(load(`,`+direct[:7]+`"x"`+direct[15:], rule), true)       // replaced outbound
+	apply(load("", ""), true)                                       // removed both
 }

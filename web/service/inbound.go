@@ -281,6 +281,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
 		return inbound, false, err
 	}
+	if err := checkInboundLoads(nil, inbound); err != nil {
+		return inbound, false, err
+	}
 
 	if inbound.Tag, err = s.freeTag(inbound.Tag, 0); err != nil {
 		return inbound, false, err
@@ -664,6 +667,11 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {
+		return inbound, false, err
+	}
+	candidate := *inbound
+	candidate.Tag = oldInbound.Tag
+	if err := checkInboundLoads(oldInbound, &candidate); err != nil {
 		return inbound, false, err
 	}
 
