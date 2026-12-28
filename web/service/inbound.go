@@ -808,6 +808,15 @@ func (s *InboundService) updateClientTraffics(tx *gorm.DB, oldInbound *model.Inb
 	return nil
 }
 
+// checkClientName refuses characters that break subscription links and API paths.
+func checkClientName(what, value string) error {
+	bad := func(r rune) bool { return r == ' ' || r == '/' || r == '\\' || r < 0x20 || r == 0x7f }
+	if strings.ContainsFunc(value, bad) {
+		return common.NewError("Client "+what+" may not contain spaces, slashes or control characters:", value)
+	}
+	return nil
+}
+
 func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	data.Settings = freeTunnelClients(data.Settings)
 	clients, err := s.GetClients(data)
@@ -831,6 +840,14 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 			}
 			cm["updated_at"] = nowTs
 			interfaceClients[i] = cm
+		}
+	}
+	for _, client := range clients {
+		if err := checkClientName("email", client.Email); err != nil {
+			return false, err
+		}
+		if err := checkClientName("subscription id", client.SubID); err != nil {
+			return false, err
 		}
 	}
 	existEmail, err := s.checkEmailsExistForClients(clients)
@@ -1279,6 +1296,18 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	// Validate new client ID
 	if newClientId == "" || clientIndex == -1 {
 		return false, common.NewError("empty client ID")
+	}
+
+	// only changed values are checked, so clients saved before this rule stay editable
+	if clients[0].Email != oldEmail {
+		if err := checkClientName("email", clients[0].Email); err != nil {
+			return false, err
+		}
+	}
+	if clients[0].SubID != oldClients[clientIndex].SubID {
+		if err := checkClientName("subscription id", clients[0].SubID); err != nil {
+			return false, err
+		}
 	}
 
 	if len(clients[0].Email) > 0 && clients[0].Email != oldEmail {
