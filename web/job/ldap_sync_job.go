@@ -238,6 +238,10 @@ func (j *LdapSyncJob) batchSetEnable(ib *model.Inbound, emails []string, enable 
 
 // deleteClientsNotInLDAP deletes clients not in LDAP using batches and a single restart
 func (j *LdapSyncJob) deleteClientsNotInLDAP(inboundTag string, ldapEmails map[string]struct{}) {
+	if len(ldapEmails) == 0 { // a wrong filter or an empty answer must not wipe the inbound
+		logger.Warning("LDAP returned no users; not deleting any client of", inboundTag)
+		return
+	}
 	inbounds, err := j.inboundService.GetAllInbounds()
 	if err != nil {
 		logger.Warning("Failed to get inbounds for deletion:", err)
