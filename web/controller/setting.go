@@ -53,6 +53,7 @@ func (a *SettingController) getAllSetting(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.getSettings"), err)
 		return
 	}
+	allSetting.TwoFactorToken = "" // checked here, never sent back
 	jsonObj(c, allSetting, nil)
 }
 
@@ -74,7 +75,10 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
 	}
-	err = a.settingService.UpdateAllSetting(allSetting)
+	err = a.settingService.CheckTwoFactorChange(allSetting, c.PostForm("twoFactorCode"))
+	if err == nil {
+		err = a.settingService.UpdateAllSetting(allSetting)
+	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 }
 
@@ -93,6 +97,10 @@ func (a *SettingController) updateUser(c *gin.Context) {
 	}
 	if form.NewUsername == "" || form.NewPassword == "" {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUserError"), errors.New(I18nWeb(c, "pages.settings.toasts.userPassMustBeNotEmpty")))
+		return
+	}
+	if err := a.settingService.VerifyTwoFactor(c.PostForm("twoFactorCode")); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUserError"), err)
 		return
 	}
 	err = a.userService.UpdateUser(user.Id, form.NewUsername, form.NewPassword)

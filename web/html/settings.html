@@ -358,10 +358,24 @@
           await this.getAllSetting();
         }
       },
+      // two-factor is saved at once: the code would be stale by the time Save is pressed
+      async saveTwoFactor(enable, token, code, done) {
+        const { twoFactorEnable, twoFactorToken } = this.allSetting;
+        Object.assign(this.allSetting, { twoFactorEnable: enable, twoFactorToken: token });
+        this.loading(true);
+        const msg = await HttpUtil.post("/panel/setting/update", { ...this.allSetting, twoFactorCode: code });
+        this.loading(false);
+        if (msg.success) {
+          Vue.prototype.$message['success'](done);
+          await this.getAllSetting();
+        } else {
+          Object.assign(this.allSetting, { twoFactorEnable, twoFactorToken });
+        }
+      },
       async updateUser() {
-        const sendUpdateUserRequest = async () => {
+        const sendUpdateUserRequest = async (twoFactorCode) => {
           this.loading(true);
-          const msg = await HttpUtil.post("/panel/setting/updateUser", this.user);
+          const msg = await HttpUtil.post("/panel/setting/updateUser", { ...this.user, twoFactorCode });
           this.loading(false);
           if (msg.success) {
             this.user = {};
@@ -373,11 +387,10 @@
           twoFactorModal.show({
             title: '{{ i18n "pages.settings.security.twoFactorModalChangeCredentialsTitle" }}',
             description: '{{ i18n "pages.settings.security.twoFactorModalChangeCredentialsStep" }}',
-            token: this.allSetting.twoFactorToken,
             type: 'confirm',
-            confirm: (success) => {
+            confirm: (success, code) => {
               if (success) {
-                sendUpdateUserRequest();
+                sendUpdateUserRequest(code);
               }
             }
           })
@@ -449,30 +462,22 @@
             title: '{{ i18n "pages.settings.security.twoFactorModalSetTitle" }}',
             token: newTwoFactorToken,
             type: 'set',
-            confirm: (success) => {
+            confirm: (success, code) => {
               if (success) {
-                Vue.prototype.$message['success'](
+                this.saveTwoFactor(true, newTwoFactorToken, code,
                   '{{ i18n "pages.settings.security.twoFactorModalSetSuccess" }}')
-
-                this.allSetting.twoFactorToken = newTwoFactorToken
               }
-
-              this.allSetting.twoFactorEnable = success
             }
           })
         } else {
           twoFactorModal.show({
             title: '{{ i18n "pages.settings.security.twoFactorModalDeleteTitle" }}',
             description: '{{ i18n "pages.settings.security.twoFactorModalRemoveStep" }}',
-            token: this.allSetting.twoFactorToken,
             type: 'confirm',
-            confirm: (success) => {
+            confirm: (success, code) => {
               if (success) {
-                Vue.prototype.$message['success'](
+                this.saveTwoFactor(false, "", code,
                   '{{ i18n "pages.settings.security.twoFactorModalDeleteSuccess" }}')
-
-                this.allSetting.twoFactorEnable = false
-                this.allSetting.twoFactorToken = ""
               }
             }
           })
