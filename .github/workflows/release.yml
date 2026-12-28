@@ -259,8 +259,10 @@ jobs:
           Check "geoip.dat"
           Check "geosite.dat"
           Rename-Item xray.exe xray-windows-amd64.exe
+          # Upstream launchers point at xray.exe, which we rename for the panel.
+          Remove-Item xray_no_window.vbs, xray_no_window.cmd, xray_no_window.ps1 -ErrorAction SilentlyContinue
           cd ..
-          Copy-Item -Path ..\windows_files\* -Destination . -Recurse
+          Copy-Item -Path ..\windows_files\readme.txt -Destination .
           cd ..
 
       - name: Package to Zip
