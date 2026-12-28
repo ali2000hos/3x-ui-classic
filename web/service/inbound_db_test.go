@@ -145,4 +145,21 @@ func TestInboundStorageSafety(t *testing.T) {
 	if found, err := s.GetClientTrafficTgBot(77); err != nil || len(found) != 1 {
 		t.Error("compact tgId not found", len(found), err)
 	}
+
+	// a partial API update keeps quota, expiry and subscription id
+	p = xray.NewProcess(&xray.Config{}) // never started: live API calls just fail
+	partial := model.Inbound{Tag: "partial", Port: 7000, UserId: 1, Protocol: "vless",
+		Settings: `{"clients":[{"id":"uuid-p","email":"p","totalGB":5368709120,"expiryTime":1999999999000,"subId":"sub-p","enable":false}]}`}
+	db.Create(&partial)
+	db.Create(&xray.ClientTraffic{InboundId: partial.Id, Email: "p"})
+	if _, err := s.UpdateInboundClient(&model.Inbound{Id: partial.Id, Settings: `{"clients":[{"email":"p","comment":"note"}]}`}, "uuid-p"); err != nil {
+		t.Fatal(err)
+	}
+	var kept model.Inbound
+	db.First(&kept, partial.Id)
+	for _, want := range []string{`"uuid-p"`, "5368709120", "1999999999000", `"sub-p"`, `"note"`} {
+		if !strings.Contains(kept.Settings, want) {
+			t.Errorf("partial update lost %s: %s", want, kept.Settings)
+		}
+	}
 }

@@ -4,6 +4,7 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -1200,6 +1201,15 @@ func (s *InboundService) CopyInboundClients(targetInboundID int, sourceInboundID
 			continue
 		}
 		newClients = append(newClients, targetClient)
+		// an old name the add would refuse must not sink the whole batch
+		if nameErr := checkClientName("email", targetClient.Email); nameErr != nil {
+			result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", originalEmail, nameErr))
+			continue
+		}
+		if nameErr := checkClientName("subscription id", targetClient.SubID); nameErr != nil {
+			result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", originalEmail, nameErr))
+			continue
+		}
 		result.Added = append(result.Added, targetEmail)
 	}
 
@@ -1324,6 +1334,35 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 	return needRestart, db.Save(oldInbound).Error
 }
 
+// mergeStoredClient fills the keys update does not have (or blanks a credential
+// with) from the stored client, and returns the result.
+func mergeStoredClient(settings string, index int, update map[string]any) (model.Client, error) {
+	var client model.Client
+	var stored struct {
+		Clients []map[string]any `json:"clients"`
+	}
+	decoder := json.NewDecoder(strings.NewReader(settings))
+	decoder.UseNumber()
+	if err := decoder.Decode(&stored); err != nil {
+		return client, err
+	}
+	if index >= len(stored.Clients) {
+		return client, common.NewError("client not found")
+	}
+	for key, value := range stored.Clients[index] {
+		sent, ok := update[key]
+		if !ok || (sent == "" && (key == "id" || key == "password" || key == "auth" || key == "email")) {
+			update[key] = value
+		}
+	}
+	data, err := json.Marshal(update)
+	if err != nil {
+		return client, err
+	}
+	err = json.Unmarshal(data, &client)
+	return client, err
+}
+
 func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId string) (bool, error) {
 	// TODO: check if TrafficReset field is updating
 	clients, err := s.GetClients(data)
@@ -1378,18 +1417,35 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 	}
 
-	// an API update that leaves the credentials out keeps them
+	// an API update that leaves the credential out is partial: everything it does not send stays
 	if clientIndex >= 0 && len(interfaceClients) > 0 {
-		if updated, ok := interfaceClients[0].(map[string]any); ok {
-			old := oldClients[clientIndex]
-			for _, credential := range []struct {
-				key, previous string
-				current       *string
-			}{{"id", old.ID, &clients[0].ID}, {"password", old.Password, &clients[0].Password}, {"auth", old.Auth, &clients[0].Auth}} {
-				if *credential.current == "" && credential.previous != "" {
-					*credential.current, updated[credential.key] = credential.previous, credential.previous
-					newClientId = clientId
-				}
+		old := oldClients[clientIndex]
+		partial := false
+		switch oldInbound.Protocol {
+		case "trojan":
+			partial = clients[0].Password == "" && old.Password != ""
+		case "shadowsocks":
+			partial = (clients[0].Password == "" && old.Password != "") || (clients[0].Email == "" && old.Email != "")
+		case "hysteria", "hysteria2":
+			partial = clients[0].Auth == "" && old.Auth != ""
+		case "vmess", "vless":
+			partial = clients[0].ID == "" && old.ID != ""
+		}
+		if updated, ok := interfaceClients[0].(map[string]any); ok && partial {
+			merged, err := mergeStoredClient(oldInbound.Settings, clientIndex, updated)
+			if err != nil {
+				return false, err
+			}
+			clients[0] = merged
+			switch oldInbound.Protocol {
+			case "trojan":
+				newClientId = merged.Password
+			case "shadowsocks":
+				newClientId = merged.Email
+			case "hysteria", "hysteria2":
+				newClientId = merged.Auth
+			default:
+				newClientId = merged.ID
 			}
 		}
 	}
@@ -2507,7 +2563,9 @@ func (s *InboundService) reenableUsedUp(tx *gorm.DB, where string, args ...any) 
 	changed := false
 	for inboundId, wanted := range emails {
 		var inbound model.Inbound
-		if err := tx.First(&inbound, inboundId).Error; err != nil {
+		if err := tx.First(&inbound, inboundId).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+			continue // statistics left over from a deleted inbound
+		} else if err != nil {
 			return false, err
 		}
 		settings, ok := enableClients(inbound.Settings, wanted)

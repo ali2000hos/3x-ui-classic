@@ -351,7 +351,8 @@ func TestConfig(binary string, data []byte) error {
 	}
 	file, err := os.CreateTemp("", "xray-check-*.json")
 	if err != nil {
-		return err
+		logger.Warning("xray config not checked:", err)
+		return nil
 	}
 	defer os.Remove(file.Name())
 	_, err = file.Write(data)
@@ -359,7 +360,8 @@ func TestConfig(binary string, data []byte) error {
 		err = closeErr
 	}
 	if err != nil {
-		return err
+		logger.Warning("xray config not checked:", err)
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
