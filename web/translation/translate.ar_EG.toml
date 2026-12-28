@@ -232,6 +232,7 @@
 "logFrom" = "من"
 "logTo" = "إلى"
 "logEvent" = "الحدث"
+"keepHostSettings" = "الإبقاء على عناوين هذا الخادم ومنافذه ومساراته وشهاداته"
 
 [pages.inbounds]
 "allTimeTraffic" = "إجمالي حركة المرور"

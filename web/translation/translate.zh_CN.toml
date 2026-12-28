@@ -232,6 +232,7 @@
 "logFrom" = "来源"
 "logTo" = "目标"
 "logEvent" = "事件"
+"keepHostSettings" = "保留本服务器的地址、端口、路径和证书"
 
 [pages.inbounds]
 "allTimeTraffic" = "累计总流量"

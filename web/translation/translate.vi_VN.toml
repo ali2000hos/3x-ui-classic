@@ -232,6 +232,7 @@
 "logFrom" = "Từ"
 "logTo" = "Đến"
 "logEvent" = "Sự kiện"
+"keepHostSettings" = "Giữ địa chỉ, cổng, đường dẫn và chứng chỉ của máy chủ này"
 
 [pages.inbounds]
 "allTimeTraffic" = "Tổng Lưu Lượng"

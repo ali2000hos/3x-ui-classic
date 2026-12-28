@@ -947,7 +947,9 @@ func (s *ServerService) GetDb() ([]byte, error) {
 	return database.Snapshot()
 }
 
-func (s *ServerService) ImportDB(file multipart.File) error {
+// ImportDB replaces the database with the uploaded one. keepHostSettings leaves this
+// server's addresses, ports, paths and certificates as they are.
+func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) error {
 	// Check if the file is a SQLite database
 	isValidDb, err := database.IsSQLiteDB(file)
 	if err != nil {
@@ -1009,6 +1011,13 @@ func (s *ServerService) ImportDB(file multipart.File) error {
 		return common.NewErrorf("Invalid or corrupt db file: %v", err)
 	}
 
+	var hostSettings map[string]string
+	if keepHostSettings {
+		if hostSettings, err = readHostSettings(); err != nil {
+			return common.NewErrorf("Error reading this server's settings: %v", err)
+		}
+	}
+
 	// Stop Xray (ignore error but log)
 	if errStop := s.StopXrayService(); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB import: %v", errStop)
@@ -1061,6 +1070,9 @@ func (s *ServerService) ImportDB(file multipart.File) error {
 	}
 
 	s.inboundService.MigrateDB()
+	if keepHostSettings {
+		writeHostSettings(hostSettings)
+	}
 
 	// Start Xray
 	if err = s.RestartXrayService(); err != nil {

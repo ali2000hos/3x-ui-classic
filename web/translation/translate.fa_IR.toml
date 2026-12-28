@@ -232,6 +232,7 @@
 "logFrom" = "از"
 "logTo" = "به"
 "logEvent" = "رویداد"
+"keepHostSettings" = "آدرس‌ها، پورت‌ها، مسیرها و گواهی‌های همین سرور حفظ شوند"
 
 [pages.inbounds]
 "allTimeTraffic" = "کل ترافیک"

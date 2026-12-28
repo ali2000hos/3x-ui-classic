@@ -232,6 +232,7 @@
 "logFrom" = "送信元"
 "logTo" = "宛先"
 "logEvent" = "イベント"
+"keepHostSettings" = "このサーバーのアドレス、ポート、パス、証明書を保持する"
 
 [pages.inbounds]
 "allTimeTraffic" = "総トラフィック"

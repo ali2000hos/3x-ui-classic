@@ -232,6 +232,7 @@
 "logFrom" = "Origem"
 "logTo" = "Destino"
 "logEvent" = "Evento"
+"keepHostSettings" = "Manter os endereços, portas, caminhos e certificados deste servidor"
 
 [pages.inbounds]
 "allTimeTraffic" = "Tráfego Total"

@@ -232,6 +232,7 @@
 "logFrom" = "來源"
 "logTo" = "目標"
 "logEvent" = "事件"
+"keepHostSettings" = "保留本伺服器的位址、連接埠、路徑與憑證"
 
 [pages.inbounds]
 "allTimeTraffic" = "累計總流量"

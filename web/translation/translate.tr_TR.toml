@@ -232,6 +232,7 @@
 "logFrom" = "Kaynak"
 "logTo" = "Hedef"
 "logEvent" = "Olay"
+"keepHostSettings" = "Bu sunucunun adreslerini, portlarını, yollarını ve sertifikalarını koru"
 
 [pages.inbounds]
 "allTimeTraffic" = "Toplam Trafik"

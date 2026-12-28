@@ -232,6 +232,7 @@
 "logFrom" = "Откуда"
 "logTo" = "Куда"
 "logEvent" = "Событие"
+"keepHostSettings" = "Сохранить адреса, порты, пути и сертификаты этого сервера"
 
 [pages.inbounds]
 "allTimeTraffic" = "Общий трафик"

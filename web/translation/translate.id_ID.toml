@@ -232,6 +232,7 @@
 "logFrom" = "Dari"
 "logTo" = "Ke"
 "logEvent" = "Peristiwa"
+"keepHostSettings" = "Pertahankan alamat, port, path, dan sertifikat server ini"
 
 [pages.inbounds]
 "allTimeTraffic" = "Total Lalu Lintas"

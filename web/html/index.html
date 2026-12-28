@@ -513,6 +513,9 @@
         </a-list-item-meta>
         <a-button @click="importDatabase()" type="primary" icon="upload" />
       </a-list-item>
+      <a-list-item class="ant-backup-list-item">
+        <a-checkbox v-model="backupModal.keepHostSettings">{{ i18n "pages.index.keepHostSettings" }}</a-checkbox>
+      </a-list-item>
     </a-list>
   </a-modal>
   <!-- CPU History Modal -->
@@ -1069,6 +1072,7 @@
   };
   const backupModal = {
     visible: false,
+    keepHostSettings: false,
     show() {
       this.visible = true;
     },
@@ -1479,6 +1483,7 @@
           if (dbFile) {
             const formData = new FormData();
             formData.append('db', dbFile);
+            formData.append('keepHostSettings', backupModal.keepHostSettings);
             backupModal.hide();
             this.loading(true);
             const uploadMsg = await HttpUtil.post('/panel/api/server/importDB', formData, {

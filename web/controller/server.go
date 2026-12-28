@@ -308,7 +308,7 @@ func (a *ServerController) importDB(c *gin.Context) {
 	defer a.serverService.RestartXrayService()
 	// lastGetStatusTime removed; no longer needed
 	// Import it
-	err = a.serverService.ImportDB(file)
+	err = a.serverService.ImportDB(file, c.PostForm("keepHostSettings") == "true")
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.index.importDatabaseError"), err)
 		return
