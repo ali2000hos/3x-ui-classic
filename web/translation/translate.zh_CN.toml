@@ -736,6 +736,8 @@
 "userLevelDesc" = "通过此入站的所有连接都将使用此用户级别。默认值为 0"
 
 [pages.xray.dns]
+"script" = "Lua 脚本"
+"scriptDesc" = "面板 bin 文件夹中用于应答 DNS 查询的 .lua 文件名，需自行放置。不能与 fallback、并行查询开关或服务器域名同时使用。"
 "hostValues" = "IP 地址或域名"
 "addHost" = "添加 hosts 记录"
 "hostTaken" = "该域名已有记录。"

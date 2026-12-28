@@ -2119,6 +2119,20 @@
           this.templateSettings = newTemplateSettings;
         }
       },
+      dnsScript: {
+        get: function() {
+          return this.enableDNS ? (this.templateSettings.dns.script || '') : '';
+        },
+        set: function(newValue) {
+          const template = JSON.parse(this.xraySetting);
+          if (newValue) {
+            template.dns.script = newValue;
+          } else {
+            delete template.dns.script;
+          }
+          this.templateSettings = template;
+        }
+      },
       dnsUseSystemHosts: {
         get: function() {
           return this.enableDNS ? this.templateSettings.dns.useSystemHosts : false;

@@ -42,7 +42,23 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err := checkObservatories(xrayConfig); err != nil {
 		return err
 	}
+	if err := testDNSScript(xray.GetBinaryPath(), xrayConfig.DNSConfig); err != nil {
+		return err
+	}
 	return testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs)
+}
+
+// testDNSScript has the core load a DNS script before it is saved: a missing file or
+// a setting that does not go with a script would keep it from starting.
+func testDNSScript(binary string, dnsConfig []byte) error {
+	confined, found := confineDNSScript(dnsConfig)
+	if !found {
+		return nil
+	}
+	if err := xray.TestConfig(binary, fmt.Appendf(nil, `{"dns":%s}`, confined)); err != nil {
+		return common.NewError("xray refuses the DNS script:", err)
+	}
+	return nil
 }
 
 // checkObservatories refuses a duration the core cannot read, which would keep it from starting.

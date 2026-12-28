@@ -66,6 +66,14 @@
             </a-setting-list-item>
 
             <a-setting-list-item paddings="small">
+                <template #title>{{ i18n "pages.xray.dns.script" }}</template>
+                <template #description>{{ i18n "pages.xray.dns.scriptDesc" }}</template>
+                <template #control>
+                    <a-input v-model.lazy.trim="dnsScript" placeholder="dns.lua"></a-input>
+                </template>
+            </a-setting-list-item>
+
+            <a-setting-list-item paddings="small">
                 <template #title>{{ i18n "pages.xray.dns.useSystemHosts" }}</template>
                 <template #description>{{ i18n "pages.xray.dns.useSystemHostsDesc" }}</template>
                 <template #control>

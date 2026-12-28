@@ -736,6 +736,8 @@
 "userLevelDesc" = "Bu giriş yoluyla yapılan tüm bağlantılar bu kullanıcı seviyesini kullanacaktır. Varsayılan değer 0'dır"
 
 [pages.xray.dns]
+"script" = "Lua betiği"
+"scriptDesc" = "Panelin bin klasöründe DNS sorgularını yanıtlayan bir .lua dosyasının adı. Dosyayı oraya kendiniz koyun. Fallback veya paralel sorgu seçenekleri ve sunucu alan adlarıyla birlikte kullanılamaz."
 "hostValues" = "IP adresleri veya alan adı"
 "addHost" = "hosts kaydı ekle"
 "hostTaken" = "Bu alan adının zaten bir kaydı var."

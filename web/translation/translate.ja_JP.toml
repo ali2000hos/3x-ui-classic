@@ -736,6 +736,8 @@
 "userLevelDesc" = "このインバウンドを通じて確立されたすべての接続は、このユーザーレベルを使用します。デフォルトは 0 です"
 
 [pages.xray.dns]
+"script" = "Lua スクリプト"
+"scriptDesc" = "DNS クエリに応答する、パネルの bin フォルダー内の .lua ファイル名。ファイルは自分で配置します。fallback や並列クエリの設定、サーバーのドメインとは併用できません。"
 "hostValues" = "IP アドレスまたはドメイン"
 "addHost" = "hosts レコードを追加"
 "hostTaken" = "このドメインのレコードは既にあります。"
