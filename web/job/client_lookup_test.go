@@ -14,6 +14,7 @@ func TestInboundByEmailIsExact(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.CloseDB()
+	database.GetDB().Create(&model.Inbound{Tag: "empty", Port: 3}) // must not break the query
 	database.GetDB().Create(&model.Inbound{Tag: "a", Port: 1, Settings: `{"clients":[{"email":"bobby"}]}`})
 	database.GetDB().Create(&model.Inbound{Tag: "b", Port: 2, Settings: `{"clients":[{"email":"bob"}]}`})
 	inbound, err := (&CheckClientIpJob{}).getInboundByEmail("bob")
