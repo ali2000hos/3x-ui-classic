@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -344,5 +345,16 @@ func TestProbeCustomGeoURL_HEAD405GETRange(t *testing.T) {
 	defer ts.Close()
 	if err := probeCustomGeoURL(ts.URL); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTransitionAddressesAreInternal(t *testing.T) {
+	for address, blocked := range map[string]bool{
+		"100.64.1.1": true, "2002:a00:1::1": true, "2001::1": true, "fec0::1": true,
+		"64:ff9b::a00:1": true, "64:ff9b::808:808": false, "8.8.8.8": false, "2606:4700::1111": false,
+	} {
+		if isBlockedIP(net.ParseIP(address)) != blocked {
+			t.Error(address, "blocked:", !blocked)
+		}
 	}
 }
