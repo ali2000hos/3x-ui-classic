@@ -1,8 +1,11 @@
 #!/bin/bash
+# Installs and updates this fork of 3x-ui (the 2.9 structure) from a release package.
+# Nothing is ever fetched from upstream MHSanaei/3x-ui: its releases are 3.x.
 
-# shortcut: disabled, this would install upstream 3.x over this build. Replace with a local-package installer before the first real server.
-echo "Disabled in this build: install from a locally built package." >&2
-exit 1
+repo="ali2000hos/3x-ui-classic"
+# kept in a shell variable: no program this script starts inherits the token
+gh_token="${GITHUB_TOKEN:-}"
+unset GITHUB_TOKEN
 
 red='\033[0;31m'
 green='\033[0;32m'
@@ -10,13 +13,47 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-cur_dir=$(pwd)
-
 xui_folder="${XUI_MAIN_FOLDER:=/usr/local/x-ui}"
 xui_service="${XUI_SERVICE:=/etc/systemd/system}"
 
+fail() {
+    echo -e "${red}$*${plain}" >&2
+    exit 1
+}
+
+usage() {
+    cat << USAGE
+Usage: install.sh [PACKAGE.tar.gz | TAG]
+
+  PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
+  TAG             a release of github.com/${repo}
+  (nothing)       its latest full release
+
+The repository is private: set GITHUB_TOKEN in the environment to download from it.
+An installed panel is updated in place; its login, port, path and certificate are kept.
+USAGE
+}
+
+source_arg=""
+update_only=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        --update) update_only=1 ;;
+        -*) fail "Unknown option: $1" ;;
+        *)
+            [[ -z "${source_arg}" ]] || fail "Only one package or tag may be given."
+            source_arg="$1"
+            ;;
+    esac
+    shift
+done
+
 # check root
-[[ $EUID -ne 0 ]] && echo -e "${red}Fatal error: ${plain} Please run this script with root privilege \n " && exit 1
+[[ $EUID -ne 0 ]] && fail "Fatal error: please run this script with root privilege"
 
 # Check OS and set release variable
 if [[ -f /etc/os-release ]]; then
@@ -26,8 +63,7 @@ elif [[ -f /usr/lib/os-release ]]; then
     source /usr/lib/os-release
     release=$ID
 else
-    echo "Failed to check the system OS, please contact the author!" >&2
-    exit 1
+    fail "Failed to check the system OS, please contact the author!"
 fi
 echo "The OS release is: $release"
 
@@ -40,10 +76,11 @@ arch() {
         armv6* | armv6) echo 'armv6' ;;
         armv5* | armv5) echo 'armv5' ;;
         s390x) echo 's390x' ;;
-        *) echo -e "${green}Unsupported CPU architecture! ${plain}" && rm -f install.sh && exit 1 ;;
+        *) echo 'unsupported' ;;
     esac
 }
 
+[[ "$(arch)" != "unsupported" ]] || fail "Unsupported CPU architecture!"
 echo "Arch: $(arch)"
 
 # Simple helpers
@@ -75,6 +112,18 @@ is_port_in_use() {
         lsof -nP -iTCP:${port} -sTCP:LISTEN > /dev/null 2>&1 && return 0
     fi
     return 1
+}
+
+install_packages() {
+    case "${release}" in
+        fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol | centos)
+            if command -v dnf > /dev/null 2>&1; then dnf install -y -q "$@"; else yum install -y "$@"; fi
+            ;;
+        arch | manjaro | parch) pacman -Sy --noconfirm --needed "$@" ;;
+        opensuse-tumbleweed | opensuse-leap) zypper -q install -y "$@" ;;
+        alpine) apk add -q "$@" ;;
+        *) apt-get update -qq && apt-get install -y -q "$@" ;;
+    esac
 }
 
 install_base() {
@@ -664,327 +713,359 @@ prompt_and_setup_ssl() {
     esac
 }
 
-config_after_install() {
-    local existing_hasDefaultCredential=$(${xui_folder}/x-ui setting -show true | grep -Eo 'hasDefaultCredential: .+' | awk '{print $2}')
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}' | sed 's#^/##')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
-    # Properly detect empty cert by checking if cert: line exists and has content after it
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
-    local URL_lists=(
-        "https://api4.ipify.org"
-        "https://ipv4.icanhazip.com"
-        "https://v4.api.ipinfo.io/ip"
-        "https://ipv4.myexternalip.com/raw"
-        "https://4.ident.me"
-        "https://check-host.net/ip"
-    )
-    local server_ip=""
-    for ip_address in "${URL_lists[@]}"; do
-        local response=$(curl -s -w "\n%{http_code}" --max-time 3 "${ip_address}" 2> /dev/null)
-        local http_code=$(echo "$response" | tail -n1)
-        local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]')
-        if [[ "${http_code}" == "200" && -n "${ip_result}" ]]; then
-            server_ip="${ip_result}"
-            break
+# systemd reads these from the unit's EnvironmentFile; the database commands below must see the same
+load_env_file() {
+    local file line value
+    case "${release}" in
+        ubuntu | debian | armbian) file=/etc/default/x-ui ;;
+        arch | manjaro | parch | alpine) file=/etc/conf.d/x-ui ;;
+        *) file=/etc/sysconfig/x-ui ;;
+    esac
+    [[ -r "${file}" ]] || return 0
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ "${line}" =~ ^[[:space:]]*(export[[:space:]]+)?(XUI_[A-Z_]+)=(.*)$ ]] || continue
+        value=${BASH_REMATCH[3]}
+        value=${value#[\"\']}
+        value=${value%[\"\']}
+        export "${BASH_REMATCH[2]}=${value}"
+    done < "${file}"
+}
+
+# The token goes to curl on standard input: not in the process list, not on disk.
+gh_curl() {
+    { [[ -z "${gh_token}" ]] || printf 'header = "Authorization: Bearer %s"\n' "${gh_token}"; } \
+        | curl --proto '=https' -fsSL -K - "$@"
+}
+
+# download_release TAG DIR puts this fork's package and its checksum in DIR
+download_release() {
+    local tag="$1" dir="$2" api="https://api.github.com/repos/${repo}" release_json name asset_url
+    command -v curl > /dev/null 2>&1 && command -v jq > /dev/null 2>&1 || install_packages curl jq ca-certificates
+    command -v curl > /dev/null 2>&1 && command -v jq > /dev/null 2>&1 || fail "curl and jq are needed to download a release."
+    [[ "${gh_token}" =~ ^[A-Za-z0-9_]*$ ]] || fail "GITHUB_TOKEN does not look like a GitHub token."
+
+    if [[ -n "${tag}" ]]; then
+        [[ "${tag}" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || fail "Not a release tag or a package file: ${tag}"
+        release_json=$(gh_curl -H 'Accept: application/vnd.github+json' "${api}/releases/tags/${tag}")
+    else
+        release_json=$(gh_curl -H 'Accept: application/vnd.github+json' "${api}/releases/latest")
+    fi || fail "Could not read the release from github.com/${repo}.
+The repository is private: set GITHUB_TOKEN to a token that can read it.
+\"Latest\" does not include prereleases: name the tag to install one."
+
+    echo -e "${green}Downloading release $(jq -r '.tag_name' <<< "${release_json}") of ${repo}...${plain}"
+    name="x-ui-linux-$(arch).tar.gz"
+    for name in "${name}" "${name}.sha256"; do
+        # the API address of the asset: the browser address does not take a token
+        asset_url=$(jq -r --arg name "${name}" '.assets[] | select(.name == $name) | .url' <<< "${release_json}")
+        [[ "${asset_url}" == "${api}/releases/assets/"* ]] || fail "The release has no ${name}."
+        gh_curl -H 'Accept: application/octet-stream' -o "${dir}/${name}" "${asset_url}" || fail "Downloading ${name} failed."
+    done
+}
+
+# Unpack into the staging folder and make sure it is a panel this script may install.
+stage_package() {
+    local package="$1" staged="${work}/x-ui" version
+    tar -xzf "${package}" -C "${work}" || fail "Could not unpack ${package}."
+    [[ -f "${staged}/x-ui" && -f "${staged}/x-ui.sh" && -f "${staged}/bin/xray-linux-$(arch)" ]] \
+        || fail "${package} is not an x-ui package for $(arch)."
+    chown -R root:root "${staged}"
+    chmod +x "${staged}/x-ui" "${staged}/x-ui.sh" "${staged}/bin/xray-linux-$(arch)"
+    [[ -f "${staged}/install.sh" ]] && chmod +x "${staged}/install.sh" "${staged}/update.sh"
+    version=$("${staged}/x-ui" -v) || fail "The panel in ${package} does not run on this machine."
+    [[ "${version}" == 2.* ]] || fail "Refusing version ${version}: this script installs only the 2.9 line."
+    new_version="${version}"
+    case "$(arch)" in
+        armv5 | armv6 | armv7) mv "${staged}/bin/xray-linux-$(arch)" "${staged}/bin/xray-linux-arm" ;;
+    esac
+}
+
+# replace a file by rename, so that a script that is running keeps its old content
+put_file() {
+    cp -f "$1" "$2.new" && chmod "$3" "$2.new" && mv -f "$2.new" "$2"
+}
+
+unit_path() {
+    if [[ "${release}" == "alpine" ]]; then
+        echo /etc/init.d/x-ui
+    else
+        echo "${xui_service}/x-ui.service"
+    fi
+}
+
+install_service() {
+    local file
+    case "${release}" in
+        alpine) file=x-ui.rc ;;
+        ubuntu | debian | armbian) file=x-ui.service.debian ;;
+        arch | manjaro | parch) file=x-ui.service.arch ;;
+        *) file=x-ui.service.rhel ;;
+    esac
+    [[ -f "${xui_folder}/${file}" ]] || return 1
+    sed "s#/usr/local/x-ui#${xui_folder}#g" "${xui_folder}/${file}" > "${work}/unit" || return 1
+    if [[ "${release}" == "alpine" ]]; then
+        put_file "${work}/unit" "$(unit_path)" 755 && rc-update add x-ui > /dev/null 2>&1
+    else
+        put_file "${work}/unit" "$(unit_path)" 644 && systemctl daemon-reload && systemctl enable x-ui > /dev/null 2>&1
+    fi
+}
+
+panel_service() {
+    if [[ "${release}" == "alpine" ]]; then
+        rc-service x-ui "$1"
+    else
+        systemctl "$1" x-ui
+    fi
+}
+
+panel_port() {
+    if [[ "${XUI_PORT}" =~ ^[0-9]+$ ]]; then
+        echo "${XUI_PORT}"
+    else
+        "${xui_folder}/x-ui" setting -show true | awk -F': ' '/^port:/ {print $2}'
+    fi
+}
+
+xui_pid() {
+    local exe
+    for exe in /proc/[0-9]*/exe; do
+        if [[ "$(readlink "${exe}" 2> /dev/null)" == "${xui_folder}/x-ui" ]]; then
+            basename "${exe%/exe}"
+            return 0
         fi
     done
+    return 1
+}
 
-    if [[ -z "$existing_webBasePath" ]]; then
-        if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local config_webBasePath=$(gen_random_string 18)
-            local config_username=$(gen_random_string 10)
-            local config_password=$(gen_random_string 10)
+port_is_listening() {
+    grep -qsE "^ *[0-9]+: [0-9A-F]+:$(printf '%04X' "$1") [0-9A-F]+:0000 0A " /proc/net/tcp /proc/net/tcp6
+}
 
-            read -rp "Would you like to customize the Panel Port settings? (If not, a random port will be applied) [y/n]: " config_confirm
-            if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
-                read -rp "Please set up the panel port: " config_port
-                echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
-            else
-                local config_port=$(shuf -i 1024-62000 -n 1)
-                echo -e "${yellow}Generated random port: ${config_port}${plain}"
-            fi
-
-            ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}"
-
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     SSL Certificate Setup (MANDATORY)     ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}For security, SSL certificate is required for all panels.${plain}"
-            echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
-            echo ""
-
-            prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
-
-            # Display final credentials and access information
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     Panel Installation Complete!         ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}Username:    ${config_username}${plain}"
-            echo -e "${green}Password:    ${config_password}${plain}"
-            echo -e "${green}Port:        ${config_port}${plain}"
-            echo -e "${green}WebBasePath: ${config_webBasePath}${plain}"
-            echo -e "${green}Access URL:  https://${SSL_HOST}:${config_port}/${config_webBasePath}${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}⚠ IMPORTANT: Save these credentials securely!${plain}"
-            echo -e "${yellow}⚠ SSL Certificate: Enabled and configured${plain}"
-        else
-            local config_webBasePath=$(gen_random_string 18)
-            echo -e "${yellow}WebBasePath is missing or too short. Generating a new one...${plain}"
-            ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
-            echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
-
-            # If the panel is already installed but no certificate is configured, prompt for SSL now
-            if [[ -z "${existing_cert}" ]]; then
-                echo ""
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
-                echo ""
-                prompt_and_setup_ssl "${existing_port}" "${config_webBasePath}" "${server_ip}"
-                echo -e "${green}Access URL:  https://${SSL_HOST}:${existing_port}/${config_webBasePath}${plain}"
-            else
-                # If a cert already exists, just show the access URL
-                echo -e "${green}Access URL: https://${server_ip}:${existing_port}/${config_webBasePath}${plain}"
-            fi
+# the service manager says "started" for a panel that exits a moment later, so look for
+# the listening panel and check it is still the same process some seconds on
+healthy() {
+    local port pid _
+    port=$(panel_port)
+    [[ "${port}" =~ ^[0-9]+$ ]] || return 1
+    for _ in $(seq 1 30); do
+        if pid=$(xui_pid) && port_is_listening "${port}"; then
+            sleep 6
+            [[ "$(xui_pid)" == "${pid}" ]]
+            return
         fi
+        sleep 1
+    done
+    return 1
+}
+
+# ---- state of the change in progress, undone by on_exit ----
+work=""
+armed="" # "update" or "fresh" while the system is half changed
+had_folder=""
+new_db=""
+db_backup=""
+
+restore_database() {
+    local suffix
+    [[ -n "${db_backup}" ]] || return 0
+    rm -f "${db}" "${db}-wal" "${db}-shm"
+    for suffix in "" -wal -shm; do
+        [[ ! -f "${db_backup}/x-ui.db${suffix}" ]] || cp -p "${db_backup}/x-ui.db${suffix}" "${db}${suffix}" || return 1
+    done
+}
+
+rollback() {
+    echo -e "${yellow}Putting the previous installation back...${plain}"
+    panel_service stop > /dev/null 2>&1
+    if [[ -z "${had_folder}" ]]; then
+        rm -rf "${xui_folder}"
+    elif [[ -d "${work}/old" ]]; then
+        rm -rf "${xui_folder}"
+        mv "${work}/old" "${xui_folder}" || return 1
+    fi
+    [[ -z "${new_db}" ]] || rm -f "${db}" "${db}-wal" "${db}-shm"
+    [[ ! -f "${work}/unit.bak" ]] || cp -pf "${work}/unit.bak" "$(unit_path)" || return 1
+    [[ ! -f "${work}/x-ui.sh.bak" ]] || put_file "${work}/x-ui.sh.bak" /usr/bin/x-ui 755 || return 1
+    restore_database || return 1
+    [[ "${release}" == "alpine" ]] || systemctl daemon-reload
+    panel_service start > /dev/null 2>&1
+    echo -e "${yellow}The previous version is back.${plain}"
+}
+
+# a failed first install leaves nothing behind, so running it again is a first install again
+remove_fresh_install() {
+    panel_service stop > /dev/null 2>&1
+    if [[ "${release}" == "alpine" ]]; then
+        rc-update del x-ui > /dev/null 2>&1
     else
-        if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local config_username=$(gen_random_string 10)
-            local config_password=$(gen_random_string 10)
+        systemctl disable x-ui > /dev/null 2>&1
+    fi
+    rm -f "$(unit_path)" /usr/bin/x-ui "${db}" "${db}-wal" "${db}-shm"
+    rm -rf "${xui_folder}"
+    [[ "${release}" == "alpine" ]] || systemctl daemon-reload
+}
 
-            echo -e "${yellow}Default credentials detected. Security update required...${plain}"
-            ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}"
-            echo -e "Generated new random login credentials:"
-            echo -e "###############################################"
-            echo -e "${green}Username: ${config_username}${plain}"
-            echo -e "${green}Password: ${config_password}${plain}"
-            echo -e "###############################################"
-        else
-            echo -e "${green}Username, Password, and WebBasePath are properly set.${plain}"
-        fi
+on_exit() {
+    local status=$?
+    trap - EXIT INT TERM HUP
+    case "${armed}" in
+        update)
+            if ! rollback; then
+                echo -e "${red}Rollback failed. The previous files are in ${work} and ${db_backup}.${plain}" >&2
+                exit 1
+            fi
+            ;;
+        fresh) remove_fresh_install ;;
+    esac
+    [[ -z "${work}" ]] || rm -rf "${work}"
+    exit "${status}"
+}
 
-        # Existing install: if no cert configured, prompt user for SSL setup
-        # Properly detect empty cert by checking if cert: line exists and has content after it
-        existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
-        if [[ -z "$existing_cert" ]]; then
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
-            echo ""
-            prompt_and_setup_ssl "${existing_port}" "${existing_webBasePath}" "${server_ip}"
-            echo -e "${green}Access URL:  https://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
-        else
-            echo -e "${green}SSL certificate already configured. No action needed.${plain}"
+backup_database() {
+    local suffix stamp
+    [[ -f "${db}" ]] || return 0
+    stamp=$(date +%Y%m%d-%H%M%S)
+    (umask 077 && mkdir -p "${db_dir}/backup/pre-update-${stamp}") || return 1
+    for suffix in "" -wal -shm; do
+        [[ ! -f "${db}${suffix}" ]] || cp -p "${db}${suffix}" "${db_dir}/backup/pre-update-${stamp}/x-ui.db${suffix}" || return 1
+    done
+    db_backup="${db_dir}/backup/pre-update-${stamp}"
+    echo -e "${green}Database backed up to ${db_backup}${plain}"
+}
+
+# Only for a database this run created: an existing login is never touched.
+configure_new_panel() {
+    local config_username config_password config_webBasePath config_port config_confirm settings
+    config_username=$(gen_random_string 10)
+    config_password=$(gen_random_string 10)
+    config_webBasePath=$(gen_random_string 18)
+    [[ ${#config_username} -ge 8 && ${#config_password} -ge 8 && ${#config_webBasePath} -ge 8 ]] \
+        || fail "Could not generate random credentials (is openssl installed?)."
+
+    config_port=$(shuf -i 1024-62000 -n 1)
+    if [[ -t 0 ]]; then
+        read -rp "Would you like to customize the Panel Port settings? (If not, a random port will be applied) [y/n]: " config_confirm
+        if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
+            read -rp "Please set up the panel port: " config_port
         fi
     fi
+    echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
 
-    ${xui_folder}/x-ui migrate
+    "${xui_folder}/x-ui" setting -username "${config_username}" -password "${config_password}" \
+        -port "${config_port}" -webBasePath "${config_webBasePath}" > /dev/null || fail "Could not save the settings."
+    # the command reports a failure only in its text
+    settings=$("${xui_folder}/x-ui" setting -show true)
+    grep -qx "hasDefaultCredential: false" <<< "${settings}" && grep -qx "port: ${config_port}" <<< "${settings}" \
+        || fail "The new login and port were not saved."
+
+    new_username="${config_username}"
+    new_password="${config_password}"
+    new_port="${config_port}"
+    new_path="${config_webBasePath}"
+}
+
+server_address() {
+    local url ip
+    for url in https://api4.ipify.org https://ipv4.icanhazip.com https://v4.api.ipinfo.io/ip https://4.ident.me; do
+        ip=$(curl -fs --max-time 3 "${url}" 2> /dev/null | tr -d '[:space:]')
+        is_ipv4 "${ip}" && echo "${ip}" && return 0
+    done
+    return 1
+}
+
+show_login() {
+    local scheme=http cert
+    cert=$("${xui_folder}/x-ui" setting -getCert true | awk -F': ' '/^cert:/ {print $2}')
+    [[ -z "${cert}" ]] || scheme=https
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}Username:    ${new_username}${plain}"
+    echo -e "${green}Password:    ${new_password}${plain}"
+    echo -e "${green}Port:        ${new_port}${plain}"
+    echo -e "${green}WebBasePath: ${new_path}${plain}"
+    echo -e "${green}Access URL:  ${scheme}://${SSL_HOST:-SERVER-ADDRESS}:${new_port}/${new_path}${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${yellow}Save these credentials now; they are not shown again.${plain}"
+    [[ -n "${cert}" ]] || echo -e "${yellow}No certificate is set: the panel speaks plain HTTP.${plain}"
 }
 
 install_x-ui() {
-    cd ${xui_folder%/x-ui}/
+    local package server_ip
 
-    # Download resources
-    if [ $# == 0 ]; then
-        tag_version=$(curl -Ls "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-        if [[ ! -n "$tag_version" ]]; then
-            echo -e "${yellow}Trying to fetch version with IPv4...${plain}"
-            tag_version=$(curl -4 -Ls "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-            if [[ ! -n "$tag_version" ]]; then
-                echo -e "${red}Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later${plain}"
-                exit 1
-            fi
-        fi
-        echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-        curl -4fLRo ${xui_folder}-linux-$(arch).tar.gz https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Downloading x-ui failed, please be sure that your server can access GitHub ${plain}"
-            exit 1
-        fi
+    load_env_file
+    # not local: the exit handler needs them
+    db_dir="${XUI_DB_FOLDER:-/etc/x-ui}"
+    db="${db_dir}/x-ui.db"
+    [[ -f "${db}" ]] || new_db=1
+    [[ ! -d "${xui_folder}" ]] || had_folder=1
+    if [[ -n "${update_only}" && ! -x "${xui_folder}/x-ui" ]]; then
+        fail "x-ui is not installed, there is nothing to update."
+    fi
+
+    mkdir -p "${xui_folder%/*}"
+    # beside the target, so that the swap below is a rename
+    work=$(mktemp -d "${xui_folder%/*}/.x-ui-install.XXXXXX") || fail "Could not create a staging folder."
+    trap on_exit EXIT
+    trap 'exit 130' INT TERM HUP
+
+    if [[ -f "${source_arg}" ]]; then
+        package="${source_arg}"
     else
-        tag_version=$1
-        tag_version_numeric=${tag_version#v}
-        min_version="2.3.5"
-
-        if [[ "$(printf '%s\n' "$min_version" "$tag_version_numeric" | sort -V | head -n1)" != "$min_version" ]]; then
-            echo -e "${red}Please use a newer version (at least v2.3.5). Exiting installation.${plain}"
-            exit 1
-        fi
-
-        url="https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
-        echo -e "Beginning to install x-ui $1"
-        curl -4fLRo ${xui_folder}-linux-$(arch).tar.gz ${url}
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Download x-ui $1 failed, please check if the version exists ${plain}"
-            exit 1
-        fi
-    fi
-    curl -4fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.sh
-    if [[ $? -ne 0 ]]; then
-        echo -e "${red}Failed to download x-ui.sh${plain}"
-        exit 1
+        [[ "${source_arg}" != *.tar.gz ]] || fail "No such file: ${source_arg}"
+        download_release "${source_arg}" "${work}"
+        package="${work}/x-ui-linux-$(arch).tar.gz"
     fi
 
-    # Stop x-ui service and remove old resources
-    if [[ -e ${xui_folder}/ ]]; then
-        if [[ $release == "alpine" ]]; then
-            rc-service x-ui stop
-        else
-            systemctl stop x-ui
-        fi
-        rm ${xui_folder}/ -rf
+    [[ -n "${had_folder}" ]] || install_base
+    stage_package "${package}"
+
+    echo -e "${green}Installing x-ui ${new_version}...${plain}"
+    if [[ -z "${had_folder}" && -n "${new_db}" ]]; then
+        armed=fresh
+    else
+        panel_service stop > /dev/null 2>&1
+        armed=update
+        backup_database || fail "Could not back up the database."
+        [[ ! -f "$(unit_path)" ]] || cp -p "$(unit_path)" "${work}/unit.bak" || fail "Could not save the service file."
+        [[ ! -f /usr/bin/x-ui ]] || cp -p /usr/bin/x-ui "${work}/x-ui.sh.bak" || fail "Could not save /usr/bin/x-ui."
     fi
 
-    # Extract resources and set permissions
-    tar zxvf x-ui-linux-$(arch).tar.gz
-    rm x-ui-linux-$(arch).tar.gz -f
-
-    cd x-ui
-    chmod +x x-ui
-    chmod +x x-ui.sh
-
-    # Check the system's architecture and rename the file accordingly
-    if [[ $(arch) == "armv5" || $(arch) == "armv6" || $(arch) == "armv7" ]]; then
-        mv bin/xray-linux-$(arch) bin/xray-linux-arm
-        chmod +x bin/xray-linux-arm
+    if [[ -d "${xui_folder}" ]]; then
+        mv "${xui_folder}" "${work}/old" || fail "Could not move the old installation aside."
     fi
-    chmod +x x-ui bin/xray-linux-$(arch)
-
-    # Update x-ui cli and se set permission
-    mv -f /usr/bin/x-ui-temp /usr/bin/x-ui
-    chmod +x /usr/bin/x-ui
+    mv "${work}/x-ui" "${xui_folder}" || fail "Could not put the new files in place."
+    put_file "${xui_folder}/x-ui.sh" /usr/bin/x-ui 755 || fail "Could not install /usr/bin/x-ui."
     mkdir -p /var/log/x-ui
-    config_after_install
+    install_service || fail "Could not install the service."
+    cd "${xui_folder}" || fail "Could not enter ${xui_folder}."
+
+    if [[ -n "${new_db}" ]]; then
+        configure_new_panel
+        server_ip=$(server_address)
+        SSL_HOST="${server_ip}"
+        if [[ -t 0 && -n "${server_ip}" ]]; then
+            prompt_and_setup_ssl "${new_port}" "${new_path}" "${server_ip}"
+        fi
+    fi
+    ./x-ui migrate || fail "Database migration failed."
+
+    panel_service restart > /dev/null 2>&1
+    healthy || fail "The panel did not start. See: journalctl -u x-ui, or /var/log/x-ui."
+    armed=""
 
     # Etckeeper compatibility
-    if [ -d "/etc/.git" ]; then
-        if [ -f "/etc/.gitignore" ]; then
-            if ! grep -q "x-ui/x-ui.db" "/etc/.gitignore"; then
-                echo "" >> "/etc/.gitignore"
-                echo "x-ui/x-ui.db" >> "/etc/.gitignore"
-                echo -e "${green}Added x-ui.db to /etc/.gitignore for etckeeper${plain}"
-            fi
-        else
-            echo "x-ui/x-ui.db" > "/etc/.gitignore"
-            echo -e "${green}Created /etc/.gitignore and added x-ui.db for etckeeper${plain}"
-        fi
+    if [ -d "/etc/.git" ] && ! grep -qs "x-ui/x-ui.db" /etc/.gitignore; then
+        printf '\nx-ui/x-ui.db\nx-ui/backup/\n' >> /etc/.gitignore
     fi
 
-    if [[ $release == "alpine" ]]; then
-        curl -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.rc
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Failed to download x-ui.rc${plain}"
-            exit 1
-        fi
-        chmod +x /etc/init.d/x-ui
-        rc-update add x-ui
-        rc-service x-ui start
+    echo -e "${green}x-ui ${new_version} is installed and running.${plain}"
+    if [[ -n "${new_db}" ]]; then
+        show_login
     else
-        # Install systemd service file
-        service_installed=false
-
-        if [ -f "x-ui.service" ]; then
-            echo -e "${green}Found x-ui.service in extracted files, installing...${plain}"
-            cp -f x-ui.service ${xui_service}/ > /dev/null 2>&1
-            if [[ $? -eq 0 ]]; then
-                service_installed=true
-            fi
-        fi
-
-        if [ "$service_installed" = false ]; then
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    if [ -f "x-ui.service.debian" ]; then
-                        echo -e "${green}Found x-ui.service.debian in extracted files, installing...${plain}"
-                        cp -f x-ui.service.debian ${xui_service}/x-ui.service > /dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-                arch | manjaro | parch)
-                    if [ -f "x-ui.service.arch" ]; then
-                        echo -e "${green}Found x-ui.service.arch in extracted files, installing...${plain}"
-                        cp -f x-ui.service.arch ${xui_service}/x-ui.service > /dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-                *)
-                    if [ -f "x-ui.service.rhel" ]; then
-                        echo -e "${green}Found x-ui.service.rhel in extracted files, installing...${plain}"
-                        cp -f x-ui.service.rhel ${xui_service}/x-ui.service > /dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-            esac
-        fi
-
-        # If service file not found in tar.gz, download from GitHub
-        if [ "$service_installed" = false ]; then
-            echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.debian > /dev/null 2>&1
-                    ;;
-                arch | manjaro | parch)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.arch > /dev/null 2>&1
-                    ;;
-                *)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.rhel > /dev/null 2>&1
-                    ;;
-            esac
-
-            if [[ $? -ne 0 ]]; then
-                echo -e "${red}Failed to install x-ui.service from GitHub${plain}"
-                exit 1
-            fi
-            service_installed=true
-        fi
-
-        if [ "$service_installed" = true ]; then
-            echo -e "${green}Setting up systemd unit...${plain}"
-            chown root:root ${xui_service}/x-ui.service > /dev/null 2>&1
-            chmod 644 ${xui_service}/x-ui.service > /dev/null 2>&1
-            systemctl daemon-reload
-            systemctl enable x-ui
-            systemctl start x-ui
-        else
-            echo -e "${red}Failed to install x-ui.service file${plain}"
-            exit 1
-        fi
+        "${xui_folder}/x-ui" setting -show true
+        echo -e "${green}The login, port, path and certificate were not changed.${plain}"
     fi
-
-    echo -e "${green}x-ui ${tag_version}${plain} installation finished, it is running now..."
-    echo -e ""
-    echo -e "┌───────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}              │
-│                                                       │
-│  ${blue}x-ui${plain}              - Admin Management Script          │
-│  ${blue}x-ui start${plain}        - Start                            │
-│  ${blue}x-ui stop${plain}         - Stop                             │
-│  ${blue}x-ui restart${plain}      - Restart                          │
-│  ${blue}x-ui status${plain}       - Current Status                   │
-│  ${blue}x-ui settings${plain}     - Current Settings                 │
-│  ${blue}x-ui enable${plain}       - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}      - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}          - Check logs                       │
-│  ${blue}x-ui banlog${plain}       - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}       - Update                           │
-│  ${blue}x-ui legacy${plain}       - Legacy version                   │
-│  ${blue}x-ui install${plain}      - Install                          │
-│  ${blue}x-ui uninstall${plain}    - Uninstall                        │
-└───────────────────────────────────────────────────────┘"
+    echo -e "Run ${blue}x-ui${plain} for the management menu."
 }
 
-echo -e "${green}Running...${plain}"
-install_base
-install_x-ui $1
+install_x-ui

@@ -108,29 +108,45 @@ before_show_menu() {
     show_menu
 }
 
-# Upstream installers and updaters would replace this build with 3x-ui 3.x.
-upstream_disabled() {
-    LOGE "Disabled in this build: install from a locally built package."
+# Install and update go through the scripts of the installed release, which take a local
+# package or a release of this fork. Nothing here fetches upstream 3x-ui (3.x).
+run_installer() {
+    local script="${xui_folder}/$1" source_arg="${2:-}"
+    if [[ ! -f "${script}" ]]; then
+        LOGE "${script} is missing: run install.sh from a release package."
+        return 1
+    fi
+    if [[ -z "${source_arg}" && -t 0 ]]; then
+        read -rp "Package file or release tag (empty: the latest release): " source_arg
+    fi
+    bash "${script}" ${source_arg:+"${source_arg}"}
 }
 
 install() {
-    upstream_disabled
+    run_installer install.sh "$1"
+}
+
+# the installer replaces this script, so leave afterwards instead of returning to the menu
+update() {
+    run_installer update.sh "$1"
+    exit $?
+}
+
+# put back the management script of the installed release
+update_menu() {
+    if cp -f "${xui_folder}/x-ui.sh" /usr/bin/x-ui.new && chmod +x /usr/bin/x-ui.new && mv -f /usr/bin/x-ui.new /usr/bin/x-ui; then
+        LOGI "The menu script was restored from the installed release."
+        exit 0
+    fi
+    LOGE "Could not restore the menu script."
     return 1
 }
 
-update() {
-    upstream_disabled
-    before_show_menu
-}
-
-update_menu() {
-    upstream_disabled
-    before_show_menu
-}
-
 legacy_version() {
-    upstream_disabled
-    before_show_menu
+    local tag
+    read -rp "Release tag of this fork to install (for example v2.9.4): " tag
+    [[ -n "${tag}" ]] || return 0
+    update "${tag}"
 }
 
 # Function to handle the deletion of the script file
@@ -575,11 +591,6 @@ enable_bbr() {
     else
         echo -e "${red}Failed to enable BBR. Please check your system configuration.${plain}"
     fi
-}
-
-update_shell() {
-    upstream_disabled
-    before_show_menu
 }
 
 # 0: running, 1: not running, 2: not installed
@@ -2580,13 +2591,13 @@ if [[ $# > 0 ]]; then
             check_install 0 && show_banlog 0
             ;;
         "update")
-            check_install 0 && update 0
+            check_install 0 && update "$2"
             ;;
         "legacy")
             check_install 0 && legacy_version 0
             ;;
         "install")
-            check_uninstall 0 && install 0
+            check_uninstall 0 && install "$2"
             ;;
         "uninstall")
             check_install 0 && uninstall 0
