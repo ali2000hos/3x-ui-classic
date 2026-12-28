@@ -2,9 +2,11 @@ package controller
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/web/global"
@@ -260,7 +262,11 @@ func (a *ServerController) getDb(c *gin.Context) {
 		return
 	}
 
-	filename := "x-ui.db"
+	host, _, err := net.SplitHostPort(c.Request.Host)
+	if err != nil {
+		host = c.Request.Host
+	}
+	filename := backupFilename(host, time.Now())
 
 	if !isValidFilename(filename) {
 		c.AbortWithError(http.StatusBadRequest, fmt.Errorf("invalid filename"))
@@ -273,6 +279,15 @@ func (a *ServerController) getDb(c *gin.Context) {
 
 	// Write the file contents to the response
 	c.Writer.Write(db)
+}
+
+// backupFilename keeps only characters that are safe in a header and a file name.
+func backupFilename(host string, at time.Time) string {
+	host = strings.Trim(regexp.MustCompile(`[^a-zA-Z0-9\-.]+`).ReplaceAllString(host, "-"), "-.")
+	if host != "" {
+		host += "_"
+	}
+	return "x-ui_" + host + at.Format("2006-01-02_150405") + ".db"
 }
 
 func isValidFilename(filename string) bool {
