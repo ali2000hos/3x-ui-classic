@@ -569,7 +569,22 @@ func freeTunnelClient(client map[string]any) bool {
 	return changed
 }
 
-// freeTunnelClients applies freeTunnelClient to a whole settings object.
+// numericTgID turns a Telegram ID sent as text into the number the panel searches for.
+func numericTgID(client map[string]any) bool {
+	text, ok := client["tgId"].(string)
+	if !ok {
+		return false
+	}
+	text = strings.ReplaceAll(text, " ", "")
+	id, err := strconv.ParseInt(text, 10, 64)
+	if err != nil && text != "" {
+		return false
+	}
+	client["tgId"] = id
+	return true
+}
+
+// freeTunnelClients applies freeTunnelClient and numericTgID to a whole settings object.
 func freeTunnelClients(settings string) string {
 	var parsed map[string]any
 	if json.Unmarshal([]byte(settings), &parsed) != nil {
@@ -580,6 +595,7 @@ func freeTunnelClients(settings string) string {
 	for _, entry := range clients {
 		if client, ok := entry.(map[string]any); ok {
 			changed = freeTunnelClient(client) || changed
+			changed = numericTgID(client) || changed
 		}
 	}
 	if !changed {
@@ -1568,7 +1584,8 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 	}
 
-	if len(clients[0].Email) > 0 && clients[0].Email != oldEmail {
+	// a change of letter case alone is not a clash with itself
+	if len(clients[0].Email) > 0 && !strings.EqualFold(clients[0].Email, oldEmail) {
 		existEmail, err := s.checkEmailsExistForClients(clients)
 		if err != nil {
 			return false, err
@@ -1591,6 +1608,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && freeTunnelClient(newMap) {
 			clients[0].TotalGB, clients[0].ExpiryTime, clients[0].LimitIP, clients[0].Reset = 0, 0, 0, 0
+		}
+		if newMap, ok := interfaceClients[0].(map[string]any); ok {
+			numericTgID(newMap)
 		}
 	}
 	// Preserve created_at and set updated_at for the replacing client
