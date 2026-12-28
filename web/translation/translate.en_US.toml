@@ -436,6 +436,8 @@
 "trafficDiffDesc" = "Get notified about traffic cap when reaching this threshold. (unit: GB)"
 "tgNotifyCpu" = "CPU Load Notification"
 "tgNotifyCpuDesc" = "Get notified if CPU load exceeds this threshold. (unit: %)"
+"tgNotifyMemory" = "Memory Usage Notification"
+"tgNotifyMemoryDesc" = "Get notified if memory usage exceeds this threshold. 0 turns it off. (unit: %)"
 "timeZone" = "Time Zone"
 "timeZoneDesc" = "Scheduled tasks will run based on this time zone."
 "subSettings" = "Subscription"
@@ -756,6 +758,7 @@
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU Load {{ .Percent }}% exceeds the threshold of {{ .Threshold }}%"
+"memoryThreshold" = "🔴 Memory Load {{ .Percent }}% exceeds the threshold of {{ .Threshold }}%"
 "selectUserFailed" = "❌ Error in user selection!"
 "userSaved" = "✅ Telegram User saved."
 "loginSuccess" = "✅ Logged in to the panel successfully.\r\n"

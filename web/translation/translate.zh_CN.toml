@@ -436,6 +436,8 @@
 "trafficDiffDesc" = "达到此阈值时，将收到有关流量耗尽的通知（单位：GB）"
 "tgNotifyCpu" = "CPU 负载通知阈值"
 "tgNotifyCpuDesc" = "CPU 负载超过此阈值时，将收到通知（单位：%）"
+"tgNotifyMemory" = "内存使用通知阈值"
+"tgNotifyMemoryDesc" = "内存使用率超过此阈值时将收到通知。0 表示关闭。（单位：%）"
 "timeZone" = "时区"
 "timeZoneDesc" = "定时任务将按照该时区的时间运行"
 "subSettings" = "订阅设置"
@@ -756,6 +758,7 @@
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU 使用率为 {{ .Percent }}%，超过阈值 {{ .Threshold }}%"
+"memoryThreshold" = "🔴 内存使用率 {{ .Percent }}% 超过阈值 {{ .Threshold }}%"
 "selectUserFailed" = "❌ 用户选择错误！"
 "userSaved" = "✅ 电报用户已保存。"
 "loginSuccess" = "✅ 成功登录到面板。\r\n"

@@ -436,6 +436,8 @@
 "trafficDiffDesc" = "Dapatkan notifikasi tentang batas traffic saat mencapai ambang batas ini. (unit: GB)"
 "tgNotifyCpu" = "Notifikasi Beban CPU"
 "tgNotifyCpuDesc" = "Dapatkan notifikasi jika beban CPU melebihi ambang batas ini. (unit: %)"
+"tgNotifyMemory" = "Notifikasi Penggunaan Memori"
+"tgNotifyMemoryDesc" = "Dapatkan notifikasi jika penggunaan memori melebihi ambang batas ini. 0 untuk mematikan. (unit: %)"
 "timeZone" = "Zone Waktu"
 "timeZoneDesc" = "Tugas terjadwal akan berjalan berdasarkan zona waktu ini."
 "subSettings" = "Langganan"
@@ -756,6 +758,7 @@
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Beban CPU {{ .Percent }}% melebihi batas {{ .Threshold }}%"
+"memoryThreshold" = "🔴 Penggunaan memori {{ .Percent }}% melebihi ambang batas {{ .Threshold }}%"
 "selectUserFailed" = "❌ Kesalahan dalam pemilihan pengguna!"
 "userSaved" = "✅ Pengguna Telegram tersimpan."
 "loginSuccess" = "✅ Berhasil masuk ke panel.\r\n"

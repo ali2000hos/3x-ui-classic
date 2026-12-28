@@ -436,6 +436,8 @@
 "trafficDiffDesc" = "Nhận thông báo về việc cạn kiệt lưu lượng trước khi đạt đến ngưỡng này (đơn vị: GB)"
 "tgNotifyCpu" = "Ngưỡng cảnh báo tỷ lệ CPU"
 "tgNotifyCpuDesc" = "Nhận thông báo nếu tỷ lệ sử dụng CPU vượt quá ngưỡng này (đơn vị: %)"
+"tgNotifyMemory" = "Ngưỡng cảnh báo bộ nhớ"
+"tgNotifyMemoryDesc" = "Nhận thông báo nếu mức sử dụng bộ nhớ vượt quá ngưỡng này. 0 để tắt. (đơn vị: %)"
 "timeZone" = "Múi giờ"
 "timeZoneDesc" = "Các tác vụ được lên lịch chạy theo thời gian trong múi giờ này."
 "subSettings" = "Gói đăng ký"
@@ -756,6 +758,7 @@
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Sử dụng CPU {{ .Percent }}% vượt quá ngưỡng {{ .Threshold }}%"
+"memoryThreshold" = "🔴 Sử dụng bộ nhớ {{ .Percent }}% vượt quá ngưỡng {{ .Threshold }}%"
 "selectUserFailed" = "❌ Lỗi khi chọn người dùng!"
 "userSaved" = "✅ Người dùng Telegram đã được lưu."
 "loginSuccess" = "✅ Đăng nhập thành công vào bảng điều khiển.\r\n"

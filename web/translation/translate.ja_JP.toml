@@ -436,6 +436,8 @@
 "trafficDiffDesc" = "このしきい値に達した場合、トラフィック消耗に関する通知を受け取る（単位：GB）"
 "tgNotifyCpu" = "CPU負荷通知しきい値"
 "tgNotifyCpuDesc" = "CPU負荷がこのしきい値を超えた場合、通知を受け取る（単位：%）"
+"tgNotifyMemory" = "メモリ使用率の通知しきい値"
+"tgNotifyMemoryDesc" = "メモリ使用率がこのしきい値を超えた場合に通知します。0 で無効。（単位：%）"
 "timeZone" = "タイムゾーン"
 "timeZoneDesc" = "定時タスクはこのタイムゾーンの時間に従って実行される"
 "subSettings" = "サブスクリプション設定"
@@ -756,6 +758,7 @@
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU使用率は{{ .Percent }}%、しきい値{{ .Threshold }}%を超えました"
+"memoryThreshold" = "🔴 メモリ使用率 {{ .Percent }}% がしきい値 {{ .Threshold }}% を超えました"
 "selectUserFailed" = "❌ ユーザーの選択に失敗しました！"
 "userSaved" = "✅ Telegramユーザーが保存されました。"
 "loginSuccess" = "✅ パネルに正常にログインしました。\r\n"
