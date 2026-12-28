@@ -303,6 +303,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkCertificates("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
+	if err := checkObfsPassword("", inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
 		return inbound, false, err
 	}
@@ -711,6 +714,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 
 	tag := oldInbound.Tag
 	if err := checkCertificates(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
+	if err := checkObfsPassword(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {

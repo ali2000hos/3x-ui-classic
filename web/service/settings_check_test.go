@@ -30,3 +30,13 @@ func TestCheckInboundSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestShortObfsPasswordIsRefused(t *testing.T) {
+	stream := func(password string) string {
+		return `{"finalmask":{"udp":[{"type":"salamander","settings":{"password":"` + password + `"}}]}}`
+	}
+	if checkObfsPassword("", stream("abc")) == nil || checkObfsPassword("", stream("abcd")) != nil ||
+		checkObfsPassword(stream(""), stream("")) != nil {
+		t.Fatal("salamander password check")
+	}
+}
