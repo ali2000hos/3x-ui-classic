@@ -28,7 +28,16 @@ func NewSubClashService(subService *SubService) *SubClashService {
 	return &SubClashService{SubService: subService}
 }
 
+// GetClashLegacy is GetClash limited to what Clash apps that predate Mihomo understand.
+func (s *SubClashService) GetClashLegacy(subId string, host string) (string, string, error) {
+	return s.getClash(subId, host, true)
+}
+
 func (s *SubClashService) GetClash(subId string, host string) (string, string, error) {
+	return s.getClash(subId, host, false)
+}
+
+func (s *SubClashService) getClash(subId string, host string, legacy bool) (string, string, error) {
 	inbounds, err := s.SubService.getInboundsBySubId(subId)
 	if err != nil || len(inbounds) == 0 {
 		return "", "", err
@@ -65,6 +74,11 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 	if len(proxies) == 0 {
 		return "", "", nil
 	}
+	if legacy {
+		if proxies = legacyClashProxies(proxies); len(proxies) == 0 {
+			return "", "", errNoLegacyClashProxies
+		}
+	}
 
 	for index, clientTraffic := range clientTraffics {
 		if index == 0 {
@@ -88,6 +102,11 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 		}
 	}
 
+	info := s.SubService.infoRemark(subId)
+	if info != "" {
+		proxies = append([]map[string]any{{"name": info, "type": "socks5", "server": "127.0.0.1", "port": 1080}}, proxies...)
+	}
+
 	uniqueNames(proxies)
 	proxyNames := make([]string, 0, len(proxies)+1)
 	for _, proxy := range proxies {
@@ -96,6 +115,10 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 		}
 	}
 	proxyNames = append(proxyNames, "DIRECT")
+	// the first entry of a select group is its default, which must be a real server
+	if info != "" && len(proxyNames) > 1 {
+		proxyNames[0], proxyNames[1] = proxyNames[1], proxyNames[0]
+	}
 
 	config := ClashConfig{
 		Proxies: proxies,

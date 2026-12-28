@@ -30,6 +30,7 @@ import (
 type SubService struct {
 	address        string
 	showInfo       bool
+	infoNode       bool // usage and expiry go into a config of their own
 	remarkModel    string
 	datepicker     string
 	inboundService service.InboundService
@@ -140,6 +141,50 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 		return nil, err
 	}
 	return inbounds, nil
+}
+
+// subClients returns the traffic row of every client that shares subId.
+func (s *SubService) subClients(subId string) []xray.ClientTraffic {
+	inbounds, err := s.getInboundsBySubId(subId)
+	if err != nil {
+		logger.Warning("sub: unable to list the subscription's clients:", err)
+		return nil
+	}
+	var rows []xray.ClientTraffic
+	for _, inbound := range inbounds {
+		clients, err := s.inboundService.GetClients(inbound)
+		if err != nil {
+			continue
+		}
+		for _, client := range clients {
+			if client.SubID == subId && client.Reverse == nil {
+				row := s.getClientTraffics(inbound.ClientStats, client.Email)
+				row.Email = client.Email
+				rows = append(rows, row)
+			}
+		}
+	}
+	return rows
+}
+
+// onlineClients is replaced in tests.
+var onlineClients = func() []string {
+	// the list is not cleared when Xray stops
+	if !(&service.XrayService{}).IsXrayRunning() {
+		return nil
+	}
+	return (&service.InboundService{}).GetOnlineClients()
+}
+
+// isOnline reports whether any client of the subscription is connected now.
+func (s *SubService) isOnline(subId string) bool {
+	online := onlineClients()
+	if len(online) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(s.subClients(subId), func(row xray.ClientTraffic) bool {
+		return slices.Contains(online, row.Email)
+	})
 }
 
 func (s *SubService) getClientTraffics(traffics []xray.ClientTraffic, email string) xray.ClientTraffic {
@@ -888,46 +933,92 @@ func (s *SubService) genRemark(inbound *model.Inbound, email string, extra strin
 			if !stats.Enable {
 				return fmt.Sprintf("⛔️N/A%s%s", separationChar, strings.Join(remark, separationChar))
 			}
+			if s.infoNode {
+				return strings.Join(remark, separationChar)
+			}
 			if vol := stats.Total - (stats.Up + stats.Down); vol > 0 {
 				remark = append(remark, fmt.Sprintf("%s%s", common.FormatTraffic(vol), "📊"))
 			}
-			now := time.Now().Unix()
-			switch exp := stats.ExpiryTime / 1000; {
-			case exp > 0:
-				remainingSeconds := exp - now
-				days := remainingSeconds / 86400
-				hours := (remainingSeconds % 86400) / 3600
-				minutes := (remainingSeconds % 3600) / 60
-				if days > 0 {
-					if hours > 0 {
-						remark = append(remark, fmt.Sprintf("%dD,%dH⏳", days, hours))
-					} else {
-						remark = append(remark, fmt.Sprintf("%dD⏳", days))
-					}
-				} else if hours > 0 {
-					remark = append(remark, fmt.Sprintf("%dH⏳", hours))
-				} else {
-					remark = append(remark, fmt.Sprintf("%dM⏳", minutes))
-				}
-			case exp < 0:
-				days := exp / -86400
-				hours := (exp % -86400) / 3600
-				minutes := (exp % -3600) / 60
-				if days > 0 {
-					if hours > 0 {
-						remark = append(remark, fmt.Sprintf("%dD,%dH⏳", days, hours))
-					} else {
-						remark = append(remark, fmt.Sprintf("%dD⏳", days))
-					}
-				} else if hours > 0 {
-					remark = append(remark, fmt.Sprintf("%dH⏳", hours))
-				} else {
-					remark = append(remark, fmt.Sprintf("%dM⏳", minutes))
-				}
+			if left := timeLeft(stats.ExpiryTime, time.Now().Unix()); left != "" {
+				remark = append(remark, left)
 			}
 		}
 	}
 	return strings.Join(remark, separationChar)
+}
+
+// timeLeft formats a client's expiry (ms; negative is a duration that starts on
+// first use) as the remaining days, hours or minutes. Zero means no expiry.
+func timeLeft(expiry int64, now int64) string {
+	var days, hours, minutes int64
+	switch exp := expiry / 1000; {
+	case exp > 0:
+		remaining := exp - now
+		days, hours, minutes = remaining/86400, (remaining%86400)/3600, (remaining%3600)/60
+	case exp < 0:
+		days, hours, minutes = exp/-86400, (exp%-86400)/3600, (exp%-3600)/60
+	default:
+		return ""
+	}
+	switch {
+	case days > 0 && hours > 0:
+		return fmt.Sprintf("%dD,%dH⏳", days, hours)
+	case days > 0:
+		return fmt.Sprintf("%dD⏳", days)
+	case hours > 0:
+		return fmt.Sprintf("%dH⏳", hours)
+	}
+	return fmt.Sprintf("%dM⏳", minutes)
+}
+
+// infoRemark is the name of the display-only config that carries the remaining
+// traffic and time; empty when the option is off or there is nothing to report.
+func (s *SubService) infoRemark(subId string) string {
+	if !s.infoNode {
+		return ""
+	}
+	rows := s.subClients(subId)
+	if len(rows) == 0 {
+		return ""
+	}
+	var used, total, expiry int64
+	enabled, unlimited := false, false
+	expiry = rows[0].ExpiryTime
+	for _, row := range rows {
+		used += row.Up + row.Down
+		total += row.Total
+		unlimited = unlimited || row.Total <= 0
+		enabled = enabled || row.Enable
+		if row.ExpiryTime != expiry {
+			expiry = 0
+		}
+	}
+
+	var parts []string
+	if !enabled {
+		parts = append(parts, "⛔️N/A")
+	}
+	if !unlimited {
+		parts = append(parts, common.FormatTraffic(max(total-used, 0))+"📊")
+	}
+	now := time.Now().Unix()
+	if expiry > 0 && expiry/1000 <= now {
+		parts = append(parts, "0D⏳")
+	} else {
+		// a duration that has not started yet counts as running from now
+		if expiry < 0 {
+			expiry = now*1000 - expiry
+		}
+		if left := timeLeft(expiry, now); left != "" {
+			parts = append(parts, left)
+		}
+	}
+	return strings.Join(parts, s.remarkModel[:1])
+}
+
+// infoLink is a placeholder server; apps only show its name.
+func infoLink(remark string) string {
+	return "socks://127.0.0.1:1080#" + url.PathEscape(remark)
 }
 
 func searchKey(data any, key string) (any, bool) {

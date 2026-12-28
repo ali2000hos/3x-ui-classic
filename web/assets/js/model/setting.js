@@ -33,8 +33,12 @@ class AllSetting {
         this.subSupportUrl = "";
         this.subProfileUrl = "";
         this.subAnnounce = "";
+        this.subThemeDir = "";
         this.subEnableRouting = true;
         this.subRoutingRules = "";
+        this.subIncyEnableRouting = false;
+        this.subIncyRoutingRules = "";
+        this.subIncyHeaders = "";
         this.subListen = "";
         this.subPort = 2096;
         this.subPath = "/sub/";
@@ -50,9 +54,14 @@ class AllSetting {
         this.subUpdates = 12;
         this.subEncrypt = true;
         this.subShowInfo = true;
+        this.subInfoNode = false;
+        this.subHideSettings = false;
         this.subURI = "";
         this.subJsonURI = "";
         this.subClashURI = "";
+        this.subClashLegacyPath = "";
+        this.subClashUserAgentRegex = "";
+        this.subJsonUserAgentRegex = "";
         this.subJsonFragment = "";
         this.subJsonNoises = "";
         this.subJsonMux = "";

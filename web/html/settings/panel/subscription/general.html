@@ -88,6 +88,14 @@
                 <a-switch v-model="allSetting.subShowInfo"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subInfoNode"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subInfoNodeDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subInfoNode"></a-switch>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.basicTemplate"}}</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subTitle"}}</template>
@@ -121,6 +129,14 @@
                 <a-textarea v-model="allSetting.subAnnounce"></a-textarea>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subThemeDir"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subThemeDirDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subThemeDir" placeholder="/etc/x-ui/sub_theme/"></a-input>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.advancedTemplate"}} (Happ)</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n
@@ -138,6 +154,39 @@
                 "pages.settings.subRoutingRulesDesc"}}</template>
             <template #control>
                 <a-textarea v-model="allSetting.subRoutingRules" placeholder="happ://routing/add/..."></a-textarea>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subHideSettings"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subHideSettingsDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subHideSettings"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-divider>Incy</a-divider>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyEnableRouting"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyEnableRoutingDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subIncyEnableRouting"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyRoutingRules"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyRoutingRulesDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subIncyRoutingRules" placeholder="incy://routing/onadd/..."></a-textarea>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyHeaders"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyHeadersDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subIncyHeaders" placeholder="Sort-Order: ping" :auto-size="{ minRows: 2, maxRows: 8 }"></a-textarea>
             </template>
         </a-setting-list-item>
     </a-collapse-panel>

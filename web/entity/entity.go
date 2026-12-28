@@ -5,6 +5,8 @@ import (
 	"crypto/tls"
 	"math"
 	"net"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -61,8 +63,12 @@ type AllSetting struct {
 	SubSupportUrl               string `json:"subSupportUrl" form:"subSupportUrl"`                             // Subscription support URL
 	SubProfileUrl               string `json:"subProfileUrl" form:"subProfileUrl"`                             // Subscription profile URL
 	SubAnnounce                 string `json:"subAnnounce" form:"subAnnounce"`                                 // Subscription announce
+	SubThemeDir                 string `json:"subThemeDir" form:"subThemeDir"`                                 // Folder of the admin's own info page template
 	SubEnableRouting            bool   `json:"subEnableRouting" form:"subEnableRouting"`                       // Enable routing for subscription
 	SubRoutingRules             string `json:"subRoutingRules" form:"subRoutingRules"`                         // Subscription global routing rules (Only for Happ)
+	SubIncyEnableRouting        bool   `json:"subIncyEnableRouting" form:"subIncyEnableRouting"`               // Add the routing line below to Incy's links
+	SubIncyRoutingRules         string `json:"subIncyRoutingRules" form:"subIncyRoutingRules"`                 // incy:// routing deeplink
+	SubIncyHeaders              string `json:"subIncyHeaders" form:"subIncyHeaders"`                           // "Name: value" lines sent to Incy
 	SubListen                   string `json:"subListen" form:"subListen"`                                     // Subscription server listen IP
 	SubPort                     int    `json:"subPort" form:"subPort"`                                         // Subscription server port
 	SubPath                     string `json:"subPath" form:"subPath"`                                         // Base path for subscription URLs
@@ -75,12 +81,17 @@ type AllSetting struct {
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
 	SubEncrypt                  bool   `json:"subEncrypt" form:"subEncrypt"`                                   // Encrypt subscription responses
 	SubShowInfo                 bool   `json:"subShowInfo" form:"subShowInfo"`                                 // Show client information in subscriptions
+	SubInfoNode                 bool   `json:"subInfoNode" form:"subInfoNode"`                                 // Usage and expiry as a separate display-only config
+	SubHideSettings             bool   `json:"subHideSettings" form:"subHideSettings"`                         // Ask Happ to hide the server settings
 	SubURI                      string `json:"subURI" form:"subURI"`                                           // Subscription server URI
 	SubJsonPath                 string `json:"subJsonPath" form:"subJsonPath"`                                 // Path for JSON subscription endpoint
 	SubJsonURI                  string `json:"subJsonURI" form:"subJsonURI"`                                   // JSON subscription server URI
 	SubClashEnable              bool   `json:"subClashEnable" form:"subClashEnable"`                           // Enable Clash/Mihomo subscription endpoint
 	SubClashPath                string `json:"subClashPath" form:"subClashPath"`                               // Path for Clash/Mihomo subscription endpoint
 	SubClashURI                 string `json:"subClashURI" form:"subClashURI"`                                 // Clash/Mihomo subscription server URI
+	SubClashLegacyPath          string `json:"subClashLegacyPath" form:"subClashLegacyPath"`                   // Extra path for old Clash clients, empty is off
+	SubClashUserAgentRegex      string `json:"subClashUserAgentRegex" form:"subClashUserAgentRegex"`           // Apps matching this get Clash YAML on the sub URL, empty is off
+	SubJsonUserAgentRegex       string `json:"subJsonUserAgentRegex" form:"subJsonUserAgentRegex"`             // Apps matching this get JSON on the sub URL, empty is off
 	SubJsonFragment             string `json:"subJsonFragment" form:"subJsonFragment"`                         // JSON subscription fragment configuration
 	SubJsonNoises               string `json:"subJsonNoises" form:"subJsonNoises"`                             // JSON subscription noise configuration
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
@@ -180,10 +191,43 @@ func (s *AllSetting) CheckValid() error {
 		s.SubClashPath += "/"
 	}
 
+	for _, pattern := range []string{s.SubClashUserAgentRegex, s.SubJsonUserAgentRegex} {
+		if _, err := regexp.Compile(pattern); err != nil {
+			return common.NewError("invalid User-Agent pattern:", err)
+		}
+	}
+
+	if s.SubThemeDir != "" && !filepath.IsAbs(s.SubThemeDir) {
+		return common.NewError("subscription theme directory must be an absolute path:", s.SubThemeDir)
+	}
+
+	if s.SubClashLegacyPath != "" {
+		if !strings.HasPrefix(s.SubClashLegacyPath, "/") {
+			s.SubClashLegacyPath = "/" + s.SubClashLegacyPath
+		}
+		if !strings.HasSuffix(s.SubClashLegacyPath, "/") {
+			s.SubClashLegacyPath += "/"
+		}
+		if strings.ContainsAny(s.SubClashLegacyPath, ":*") || PathsOverlap(s.SubClashLegacyPath, "/assets/", s.SubPath, s.SubJsonPath, s.SubClashPath) {
+			return common.NewError("legacy Clash path is invalid or overlaps another subscription path:", s.SubClashLegacyPath)
+		}
+	}
+
 	_, err := time.LoadLocation(s.TimeLocation)
 	if err != nil {
 		return common.NewError("time location not exist:", s.TimeLocation)
 	}
 
 	return nil
+}
+
+// PathsOverlap reports whether path equals, contains or lies under one of others.
+// Both sides must start and end with "/"; the router cannot hold two such routes.
+func PathsOverlap(path string, others ...string) bool {
+	for _, other := range others {
+		if other != "" && (strings.HasPrefix(path, other) || strings.HasPrefix(other, path)) {
+			return true
+		}
+	}
+	return false
 }

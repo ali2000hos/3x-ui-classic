@@ -60,6 +60,10 @@ var defaultValueMap = map[string]string{
 	"subAnnounce":                 "",
 	"subEnableRouting":            "true",
 	"subRoutingRules":             "",
+	"subIncyEnableRouting":        "false",
+	"subIncyRoutingRules":         "",
+	"subIncyHeaders":              "",
+	"subThemeDir":                 "",
 	"subListen":                   "",
 	"subPort":                     "2096",
 	"subPath":                     "/sub/",
@@ -69,12 +73,17 @@ var defaultValueMap = map[string]string{
 	"subUpdates":                  "12",
 	"subEncrypt":                  "true",
 	"subShowInfo":                 "true",
+	"subInfoNode":                 "false",
+	"subHideSettings":             "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
 	"subJsonURI":                  "",
 	"subClashEnable":              "true",
 	"subClashPath":                "/clash/",
 	"subClashURI":                 "",
+	"subClashLegacyPath":          "",
+	"subClashUserAgentRegex":      "",
+	"subJsonUserAgentRegex":       "",
 	"subJsonFragment":             "",
 	"subJsonNoises":               "",
 	"subJsonMux":                  "",
@@ -562,6 +571,10 @@ func (s *SettingService) GetSubEncrypt() (bool, error) {
 	return s.getBool("subEncrypt")
 }
 
+func (s *SettingService) GetSubHideSettings() (bool, error) {
+	return s.getBool("subHideSettings")
+}
+
 func (s *SettingService) GetSubShowInfo() (bool, error) {
 	return s.getBool("subShowInfo")
 }
@@ -584,6 +597,38 @@ func (s *SettingService) GetSubClashEnable() (bool, error) {
 
 func (s *SettingService) GetSubClashPath() (string, error) {
 	return s.getString("subClashPath")
+}
+
+func (s *SettingService) GetSubClashLegacyPath() (string, error) {
+	return s.getString("subClashLegacyPath")
+}
+
+func (s *SettingService) GetSubClashUserAgentRegex() (string, error) {
+	return s.getString("subClashUserAgentRegex")
+}
+
+func (s *SettingService) GetSubJsonUserAgentRegex() (string, error) {
+	return s.getString("subJsonUserAgentRegex")
+}
+
+func (s *SettingService) GetSubInfoNode() (bool, error) {
+	return s.getBool("subInfoNode")
+}
+
+func (s *SettingService) GetSubIncyEnableRouting() (bool, error) {
+	return s.getBool("subIncyEnableRouting")
+}
+
+func (s *SettingService) GetSubIncyRoutingRules() (string, error) {
+	return s.getString("subIncyRoutingRules")
+}
+
+func (s *SettingService) GetSubIncyHeaders() (string, error) {
+	return s.getString("subIncyHeaders")
+}
+
+func (s *SettingService) GetSubThemeDir() (string, error) {
+	return s.getString("subThemeDir")
 }
 
 func (s *SettingService) GetSubClashURI() (string, error) {

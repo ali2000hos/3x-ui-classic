@@ -2,17 +2,24 @@ package sub
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"html/template"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
+	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 
 	"github.com/gin-gonic/gin"
 )
 
 // SUBController handles HTTP requests for subscription links and JSON configurations.
 type SUBController struct {
+	options SubOptions
+
 	subTitle         string
 	subSupportUrl    string
 	subProfileUrl    string
@@ -30,6 +37,20 @@ type SUBController struct {
 	subService      *SubService
 	subJsonService  *SubJsonService
 	subClashService *SubClashService
+}
+
+// SubOptions are the opt-in subscription features; the zero value changes nothing.
+type SubOptions struct {
+	HideSettings    bool   // ask Happ to hide the server settings
+	InfoNode        bool   // usage and expiry as a separate display-only config
+	IncyRouting     string // incy:// line added to Incy's links
+	IncyHeaders     string // "Name: value" lines sent to Incy
+	ThemeDir        string // folder of the admin's own info page template
+	ThemeFuncs      template.FuncMap
+	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
+	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
+	ClashUserAgent *regexp.Regexp
+	JsonUserAgent  *regexp.Regexp
 }
 
 // NewSUBController creates a new subscription controller with the given configuration.
@@ -54,9 +75,12 @@ func NewSUBController(
 	subAnnounce string,
 	subEnableRouting bool,
 	subRoutingRules string,
+	options SubOptions,
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
+	sub.infoNode = options.InfoNode
 	a := &SUBController{
+		options:          options,
 		subTitle:         subTitle,
 		subSupportUrl:    subSupportUrl,
 		subProfileUrl:    subProfileUrl,
@@ -96,72 +120,152 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 		gClash := g.Group(a.subClashPath)
 		gClash.GET(":subid", a.subClashs)
 		gClash.HEAD(":subid", a.subClashs) // some apps probe the link first
+		a.initLegacyClashRoute(g)
 	}
 }
 
-// subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
-func (a *SUBController) subs(c *gin.Context) {
+// initLegacyClashRoute adds the old-format Clash route, if one is set. A path that
+// overlaps another one would make the router panic, so it is skipped instead.
+func (a *SUBController) initLegacyClashRoute(g *gin.RouterGroup) {
+	path := a.options.ClashLegacyPath
+	if path == "" {
+		return
+	}
+	jsonPath := ""
+	if a.jsonEnabled {
+		jsonPath = a.subJsonPath
+	}
+	if !strings.HasPrefix(path, "/") || !strings.HasSuffix(path, "/") || strings.ContainsAny(path, ":*") ||
+		entity.PathsOverlap(path, "/assets/", a.subPath, jsonPath, a.subClashPath) {
+		logger.Warning("sub: legacy Clash path is invalid or overlaps another path, not served:", path)
+		return
+	}
+	gLegacy := g.Group(path)
+	gLegacy.GET(":subid", a.subClashLegacy)
+	gLegacy.HEAD(":subid", a.subClashLegacy)
+}
+
+// servePage renders the info page for a browser (Accept: text/html) or on ?html=1
+// and ?view=html, and reports whether it answered. Client apps get the raw body.
+func (a *SUBController) servePage(c *gin.Context) bool {
+	// ?view=raw is how a browser downloads the body itself
+	if strings.EqualFold(c.Query("view"), "raw") {
+		return false
+	}
+	accept := c.GetHeader("Accept")
+	if !strings.Contains(strings.ToLower(accept), "text/html") && c.Query("html") != "1" && !strings.EqualFold(c.Query("view"), "html") {
+		return false
+	}
+	if data, ok := a.pageData(c); ok {
+		a.writePage(c, data)
+	}
+	return true
+}
+
+// writePage renders the admin's template if there is a working one, else the built-in page.
+func (a *SUBController) writePage(c *gin.Context, data gin.H) {
+	if a.options.ThemeDir != "" {
+		data["links"] = data["result"] // the name upstream templates use
+		page, err := renderTheme(a.options.ThemeDir, a.options.ThemeFuncs, data)
+		if err == nil {
+			c.Data(200, "text/html; charset=utf-8", page)
+			return
+		}
+		logger.Warning("sub: custom page template failed, using the built-in page:", err)
+	}
+	c.HTML(200, "subpage.html", data)
+}
+
+// serveInfo answers ?format=info with what the info page shows, without the links.
+func (a *SUBController) serveInfo(c *gin.Context) bool {
+	if !strings.EqualFold(c.Query("format"), "info") {
+		return false
+	}
+	if data, ok := a.pageData(c); ok {
+		for _, key := range []string{"result", "title", "cur_ver", "host", "base_path"} {
+			delete(data, key)
+		}
+		c.JSON(200, data)
+	}
+	return true
+}
+
+// pageData builds what the info page shows. It answers the request itself and
+// reports false when there is no such subscription.
+func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, hostHeader := a.subService.ResolveRequest(c)
 	subs, lastOnline, traffic, err := a.subService.GetSubs(subId, host)
 	if err != nil || len(subs) == 0 {
 		c.String(400, "Error!")
+		return nil, false
+	}
+	// Build page data in service
+	subURL, subJsonURL, subClashURL := a.subService.BuildURLs(scheme, hostWithPort, a.subPath, a.subJsonPath, a.subClashPath, subId)
+	if !a.jsonEnabled {
+		subJsonURL = ""
+	}
+	if !a.clashEnabled {
+		subClashURL = ""
+	}
+	// Get base_path from context (set by middleware)
+	basePath, exists := c.Get("base_path")
+	if !exists {
+		basePath = "/"
+	}
+	// Add subId to base_path for asset URLs
+	basePathStr := basePath.(string)
+	if basePathStr == "/" {
+		basePathStr = "/" + subId + "/"
+	} else {
+		// Remove trailing slash if exists, add subId, then add trailing slash
+		basePathStr = strings.TrimRight(basePathStr, "/") + "/" + subId + "/"
+	}
+	page := a.subService.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, subURL, subJsonURL, subClashURL, basePathStr)
+	return gin.H{
+		"title":        "subscription.title",
+		"cur_ver":      config.GetVersion(),
+		"host":         page.Host,
+		"base_path":    page.BasePath,
+		"sId":          page.SId,
+		"enabled":      page.Enabled,
+		"download":     page.Download,
+		"upload":       page.Upload,
+		"total":        page.Total,
+		"used":         page.Used,
+		"remained":     page.Remained,
+		"expire":       page.Expire,
+		"lastOnline":   page.LastOnline,
+		"datepicker":   page.Datepicker,
+		"downloadByte": page.DownloadByte,
+		"uploadByte":   page.UploadByte,
+		"totalByte":    page.TotalByte,
+		"subUrl":       page.SubUrl,
+		"subJsonUrl":   page.SubJsonUrl,
+		"subClashUrl":  page.SubClashUrl,
+		"announce":     a.subAnnounce,
+		"isOnline":     a.subService.isOnline(subId),
+		"result":       page.Result,
+	}, true
+}
+
+// subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
+func (a *SUBController) subs(c *gin.Context) {
+	if a.serveInfo(c) || a.servePage(c) || a.serveByUserAgent(c) {
+		return
+	}
+	subId := c.Param("subid")
+	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
+	subs, _, traffic, err := a.subService.GetSubs(subId, host)
+	if err != nil || len(subs) == 0 {
+		c.String(400, "Error!")
 	} else {
 		result := ""
+		if remark := a.subService.infoRemark(subId); remark != "" {
+			result = infoLink(remark) + "\n"
+		}
 		for _, sub := range subs {
 			result += sub + "\n"
-		}
-
-		// If the request expects HTML (e.g., browser) or explicitly asked (?html=1 or ?view=html), render the info page here
-		accept := c.GetHeader("Accept")
-		if strings.Contains(strings.ToLower(accept), "text/html") || c.Query("html") == "1" || strings.EqualFold(c.Query("view"), "html") {
-			// Build page data in service
-			subURL, subJsonURL, subClashURL := a.subService.BuildURLs(scheme, hostWithPort, a.subPath, a.subJsonPath, a.subClashPath, subId)
-			if !a.jsonEnabled {
-				subJsonURL = ""
-			}
-			if !a.clashEnabled {
-				subClashURL = ""
-			}
-			// Get base_path from context (set by middleware)
-			basePath, exists := c.Get("base_path")
-			if !exists {
-				basePath = "/"
-			}
-			// Add subId to base_path for asset URLs
-			basePathStr := basePath.(string)
-			if basePathStr == "/" {
-				basePathStr = "/" + subId + "/"
-			} else {
-				// Remove trailing slash if exists, add subId, then add trailing slash
-				basePathStr = strings.TrimRight(basePathStr, "/") + "/" + subId + "/"
-			}
-			page := a.subService.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, subURL, subJsonURL, subClashURL, basePathStr)
-			c.HTML(200, "subpage.html", gin.H{
-				"title":        "subscription.title",
-				"cur_ver":      config.GetVersion(),
-				"host":         page.Host,
-				"base_path":    page.BasePath,
-				"sId":          page.SId,
-				"enabled":      page.Enabled,
-				"download":     page.Download,
-				"upload":       page.Upload,
-				"total":        page.Total,
-				"used":         page.Used,
-				"remained":     page.Remained,
-				"expire":       page.Expire,
-				"lastOnline":   page.LastOnline,
-				"datepicker":   page.Datepicker,
-				"downloadByte": page.DownloadByte,
-				"uploadByte":   page.UploadByte,
-				"totalByte":    page.TotalByte,
-				"subUrl":       page.SubUrl,
-				"subJsonUrl":   page.SubJsonUrl,
-				"subClashUrl":  page.SubClashUrl,
-				"announce":     a.subAnnounce,
-				"result":       page.Result,
-			})
-			return
 		}
 
 		// Add headers
@@ -171,6 +275,13 @@ func (a *SUBController) subs(c *gin.Context) {
 			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
 		}
 		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+
+		// Incy takes its routing profile from the body, and would rank a Routing header above it
+		if a.options.IncyRouting != "" && incyAgent.MatchString(c.GetHeader("User-Agent")) {
+			result += a.options.IncyRouting + "\n"
+			c.Writer.Header().Del("Routing")
+			c.Writer.Header().Del("Routing-Enable")
+		}
 
 		if a.subEncrypt {
 			c.String(200, base64.StdEncoding.EncodeToString([]byte(result)))
@@ -182,37 +293,90 @@ func (a *SUBController) subs(c *gin.Context) {
 
 // subJsons handles HTTP requests for JSON subscription configurations.
 func (a *SUBController) subJsons(c *gin.Context) {
+	if a.servePage(c) {
+		return
+	}
+	if !a.tryJson(c) {
+		c.String(400, "Error!")
+	}
+}
+
+// tryJson writes the JSON subscription and reports false, writing nothing, if there is none.
+func (a *SUBController) tryJson(c *gin.Context) bool {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	jsonSub, header, err := a.subJsonService.GetJson(subId, host)
 	if err != nil || len(jsonSub) == 0 {
-		c.String(400, "Error!")
-	} else {
-		profileUrl := a.subProfileUrl
-		if profileUrl == "" {
-			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-		}
-		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
-
-		c.String(200, jsonSub)
+		return false
 	}
+	profileUrl := a.subProfileUrl
+	if profileUrl == "" {
+		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
+	}
+	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+
+	c.String(200, jsonSub)
+	return true
 }
 
 func (a *SUBController) subClashs(c *gin.Context) {
+	a.serveClash(c, a.subClashService.GetClash)
+}
+
+func (a *SUBController) subClashLegacy(c *gin.Context) {
+	a.serveClash(c, a.subClashService.GetClashLegacy)
+}
+
+type clashBuilder func(subId, host string) (string, string, error)
+
+func (a *SUBController) serveClash(c *gin.Context, build clashBuilder) {
+	if a.servePage(c) {
+		return
+	}
+	if err := a.tryClash(c, build); errors.Is(err, errNoLegacyClashProxies) {
+		c.String(422, err.Error())
+	} else if err != nil {
+		c.String(400, "Error!")
+	}
+}
+
+var errNoSubscription = errors.New("no subscription")
+
+// tryClash writes the Clash profile; on error it writes nothing.
+func (a *SUBController) tryClash(c *gin.Context, build clashBuilder) error {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
-	clashSub, header, err := a.subClashService.GetClash(subId, host)
-	if err != nil || len(clashSub) == 0 {
-		c.String(400, "Error!")
-	} else {
-		profileUrl := a.subProfileUrl
-		if profileUrl == "" {
-			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-		}
-		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
-		c.Header("Content-Disposition", "inline; filename=clash.yaml")
-		c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
+	clashSub, header, err := build(subId, host)
+	if err == nil && len(clashSub) == 0 {
+		err = errNoSubscription
 	}
+	if err != nil {
+		return err
+	}
+	profileUrl := a.subProfileUrl
+	if profileUrl == "" {
+		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
+	}
+	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+	c.Header("Content-Disposition", "inline; filename=clash.yaml")
+	c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
+	return nil
+}
+
+// serveByUserAgent answers the plain sub URL with the format the admin mapped to
+// this app. It reports false to leave the usual links answer in place.
+func (a *SUBController) serveByUserAgent(c *gin.Context) bool {
+	clash := a.clashEnabled && a.options.ClashUserAgent != nil
+	json := a.jsonEnabled && a.options.JsonUserAgent != nil
+	if !clash && !json {
+		return false
+	}
+	c.Header("Vary", "User-Agent")
+	userAgent := c.GetHeader("User-Agent")
+	if clash && a.options.ClashUserAgent.MatchString(userAgent) && a.tryClash(c, a.subClashService.GetClash) == nil {
+		return true
+	}
+	return json && a.options.JsonUserAgent.MatchString(userAgent) && a.tryJson(c)
 }
 
 // ApplyCommonHeaders sets common HTTP headers for subscription responses including user info, update interval, and profile title.
@@ -245,6 +409,12 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 
 	//Advanced (Happ)
+	if a.options.HideSettings {
+		c.Writer.Header().Set("Hide-Settings", "1")
+	}
+	if incyAgent.MatchString(c.GetHeader("User-Agent")) {
+		setIncyHeaders(c.Writer.Header(), a.options.IncyHeaders)
+	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {
 		c.Writer.Header().Set("Routing", profileRoutingRules)

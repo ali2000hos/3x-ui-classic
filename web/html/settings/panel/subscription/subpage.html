@@ -184,6 +184,7 @@
                                 <a-descriptions-item v-if="app.totalByte > 0" label='{{ i18n "remained" }}'>[[
                                     app.remained ]]</a-descriptions-item>
                                 <a-descriptions-item label='{{ i18n "lastOnline" }}'>
+                                    <a-tag v-if="app.isOnline" color="green">{{ i18n "online" }}</a-tag>
                                     <template v-if="app.lastOnlineMs > 0">
                                         [[ IntlUtil.formatDate(app.lastOnlineMs) ]]
                                     </template>
@@ -243,6 +244,8 @@
                                                 @click="copy(app.subUrl)">V2RayTun</a-menu-item>
                                             <a-menu-item key="android-npvtunnel" @click="copy(app.subUrl)">NPV
                                                 Tunnel</a-menu-item>
+                                            <a-menu-item key="android-incy"
+                                                @click="open('incy://add/' + app.subUrl)">Incy</a-menu-item>
                                             <a-menu-item key="android-happ"
                                                 @click="open('happ://add/' + app.subUrl)">Happ</a-menu-item>
                                         </a-menu>
@@ -266,6 +269,8 @@
                                             <a-menu-item key="ios-npvtunnel" @click="copy(npvtunUrl)">NPV
                                                 Tunnel
                                             </a-menu-item>
+                                            <a-menu-item key="ios-incy"
+                                                @click="open('incy://add/' + app.subUrl)">Incy</a-menu-item>
                                             <a-menu-item key="ios-happ" @click="open(happUrl)">Happ</a-menu-item>
                                         </a-menu>
                                     </a-dropdown>
@@ -285,7 +290,7 @@
     data-used="{{ .used }}" data-total="{{ .total }}" data-remained="{{ .remained }}" data-expire="{{ .expire }}"
     data-lastonline="{{ .lastOnline }}" data-downloadbyte="{{ .downloadByte }}" data-uploadbyte="{{ .uploadByte }}"
     data-totalbyte="{{ .totalByte }}" data-datepicker="{{ .datepicker }}" data-enabled="{{ .enabled }}"
-    data-announce="{{ .announce }}"></template>
+    data-announce="{{ .announce }}" data-isonline="{{ .isOnline }}"></template>
 <textarea id="subscription-links" style="display:none">{{ range .result }}{{ . }}
 {{ end }}</textarea>
 
