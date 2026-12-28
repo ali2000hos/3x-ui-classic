@@ -138,12 +138,22 @@ func isTableEmpty(tableName string) (bool, error) {
 	return count == 0, err
 }
 
-// dsn adds the connection options that keep concurrent jobs from failing with
-// "database is locked": a writer waits for its turn, and a transaction takes the
-// write lock when it starts (one that reads first and writes later fails at once
-// instead of waiting).
+// walWanted is the opt-in to a write-ahead log, where readers and the writer do
+// not block each other. It is an environment variable because the transaction
+// lock is chosen before the database is open.
+func walWanted() bool {
+	return strings.EqualFold(strings.TrimSpace(os.Getenv("XUI_DB_JOURNAL_MODE")), "WAL")
+}
+
+// dsn adds the connection options: a writer waits for its turn and, with WAL, a
+// transaction takes the write lock when it starts (one that reads first and
+// writes later fails at once instead of waiting).
 func dsn(dbPath string) string {
-	return dbPath + "?_busy_timeout=10000&_txlock=immediate"
+	options := "?_busy_timeout=10000"
+	if walWanted() {
+		options += "&_txlock=immediate"
+	}
+	return dbPath + options
 }
 
 // SetJournalMode makes InitDB choose the journal mode. Only the panel service sets
@@ -151,13 +161,13 @@ func dsn(dbPath string) string {
 // the service's environment, must leave it as it is.
 var SetJournalMode bool
 
-// applyJournalMode switches to WAL, where readers and the writer do not block each
-// other. XUI_DB_JOURNAL_MODE=DELETE goes back to a single file. A filesystem that
-// cannot do WAL keeps the mode it has, so the panel still starts.
+// applyJournalMode switches to WAL when XUI_DB_JOURNAL_MODE=WAL, and back to a
+// single file otherwise. A filesystem that cannot switch keeps the mode it has,
+// so the panel still starts.
 func applyJournalMode() {
-	journal := "WAL"
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("XUI_DB_JOURNAL_MODE")), "DELETE") {
-		journal = "DELETE"
+	journal := "DELETE"
+	if walWanted() {
+		journal = "WAL"
 	}
 	var mode string
 	if err := db.Raw("PRAGMA journal_mode=" + journal).Scan(&mode).Error; err != nil || !strings.EqualFold(mode, journal) {
