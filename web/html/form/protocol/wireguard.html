@@ -77,6 +77,12 @@
     <a-form-item label='Keep Alive'>
       <a-input-number v-model.number="peer.keepAlive" :min="0"></a-input-number>
     </a-form-item>
+    <a-form-item label='Client AllowedIPs'>
+      <a-input v-model.trim="peer.clientAllowedIPs" placeholder="0.0.0.0/0, ::/0"></a-input>
+    </a-form-item>
+    <a-form-item label='{{ i18n "comment" }}'>
+      <a-input v-model.trim="peer.comment"></a-input>
+    </a-form-item>
   </a-form>
 </a-form>
 {{end}}

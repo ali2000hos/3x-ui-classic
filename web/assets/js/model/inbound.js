@@ -2212,7 +2212,7 @@ class Inbound extends XrayCommonClass {
         txt += `\n# ${line(remark)}\n`
         txt += `[Peer]\n`
         txt += `PublicKey = ${line(this.settings.pubKey)}\n`
-        txt += `AllowedIPs = 0.0.0.0/0, ::/0\n`
+        txt += `AllowedIPs = ${line(this.settings.peers[peerId].clientAllowedIPs || '0.0.0.0/0, ::/0')}\n`
         txt += `Endpoint = ${line(address)}:${port}`
         if (this.settings.peers[peerId].psk) {
             txt += `\nPresharedKey = ${line(this.settings.peers[peerId].psk)}`
@@ -3107,7 +3107,7 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
 };
 
 Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
-    constructor(privateKey, publicKey, psk = '', allowedIPs = ['10.0.0.2/32'], keepAlive = 0) {
+    constructor(privateKey, publicKey, psk = '', allowedIPs = ['10.0.0.2/32'], keepAlive = 0, comment = '', clientAllowedIPs = '') {
         super();
         this.privateKey = privateKey
         this.publicKey = publicKey;
@@ -3120,6 +3120,8 @@ Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
         })
         this.allowedIPs = allowedIPs;
         this.keepAlive = keepAlive;
+        this.comment = comment;
+        this.clientAllowedIPs = clientAllowedIPs;
     }
 
     static fromJson(json = {}) {
@@ -3128,7 +3130,9 @@ Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
             json.publicKey,
             json.preSharedKey,
             json.allowedIPs,
-            json.keepAlive
+            json.keepAlive,
+            json.comment,
+            json.clientAllowedIPs
         );
     }
 
@@ -3142,6 +3146,9 @@ Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
             preSharedKey: this.psk.length > 0 ? this.psk : undefined,
             allowedIPs: this.allowedIPs,
             keepAlive: this.keepAlive ?? undefined,
+            // the panel's own notes; the core ignores keys it does not know
+            comment: this.comment || undefined,
+            clientAllowedIPs: this.clientAllowedIPs || undefined,
         };
     }
 };
