@@ -29,4 +29,11 @@ const text = inbound.genWireguardClientConfig(inbound.clients[0], 'wg');
 for (const line of ['PrivateKey = cHJpdmF0ZQ==', 'Address = 10.0.0.2/32', 'PresharedKey = cHNr', 'Endpoint = vpn.example:51820']) {
     assert.ok(text.includes(line), line + '\n' + text);
 }
+
+const awg = I.Settings.getSettings('amneziawg');
+assert.ok(awg.clients[0].publicKey);
+awg.server.h1 = '123-234';
+const awgSaved = plain(awg.toJson());
+const awgRestored = I.Settings.fromJson('amneziawg', awgSaved);
+assert.deepStrictEqual(plain(awgRestored.toJson()), awgSaved);
 console.log('OK');

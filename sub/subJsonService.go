@@ -129,7 +129,7 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 
 	// Prepare Inbounds
 	for _, inbound := range inbounds {
-		if inbound.Protocol == model.MTProto { // a Telegram proxy, nothing an Xray client can use
+		if inbound.Protocol == model.MTProto || inbound.Protocol == model.AmneziaWG { // no native Xray client profile
 			continue
 		}
 		clients, err := s.inboundService.GetClients(inbound)

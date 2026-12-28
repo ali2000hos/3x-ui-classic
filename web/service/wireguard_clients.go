@@ -111,6 +111,13 @@ func keepWireguardKeys(old, updated map[string]any) {
 func fillWireguardClients(settings map[string]any) error {
 	keys := map[string]bool{} // public keys in hex, the form that does not depend on the spelling
 	used := newAddressPool()
+	if server, ok := settings["server"].(map[string]any); ok {
+		ip, _ := server["subnetIp"].(string)
+		cidr, _ := server["subnetCidr"].(float64)
+		if addr, err := netip.ParseAddr(ip); err == nil && addr.Is4() && cidr > 0 && cidr <= 30 {
+			used.base = netip.PrefixFrom(addr, int(cidr)).Masked()
+		}
+	}
 	peers, _ := settings["peers"].([]any)
 	for _, entry := range peers {
 		peer, _ := entry.(map[string]any)

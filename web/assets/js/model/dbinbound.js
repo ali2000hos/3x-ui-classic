@@ -152,6 +152,7 @@ class DBInbound {
             case Protocols.VLESS:
             case Protocols.TROJAN:
             case Protocols.HYSTERIA:
+            case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
             case Protocols.MTPROTO:
                 return true;
@@ -169,6 +170,7 @@ class DBInbound {
             case Protocols.TROJAN:
             case Protocols.SHADOWSOCKS:
             case Protocols.HYSTERIA:
+            case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
             case Protocols.MTPROTO:
                 return true;

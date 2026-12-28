@@ -45,7 +45,7 @@ func inboundTransports(inbound *model.Inbound) transportBits {
 	}
 
 	switch string(inbound.Protocol) {
-	case "hysteria", "hysteria2", "wireguard":
+	case "hysteria", "hysteria2", "wireguard", "amneziawg":
 		return transportUDP
 	case "shadowsocks", "tunnel", "dokodemo-door":
 		list := settings.Network
