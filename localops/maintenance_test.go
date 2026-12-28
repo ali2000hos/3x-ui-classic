@@ -123,7 +123,7 @@ func TestMaintenanceIndependentJobsAndDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, err := h.Read()
-	if err != nil || st.Problem != acmeErr.Error() || !strings.Contains(st.Active.Text, "203.0.113.0/24") || st.Previous.Text != rendered {
+	if err != nil || st.Problem != acmeErr.Error() || !strings.Contains(st.Active.Text, "203.0.113.0/24") || st.Previous.Text != "" { // the admin's rollback point survives a range refresh
 		t.Fatal("renewal failure suppressed or refresh skipped", err)
 	}
 	if err = h.Maintenance(t.Context(), targets, client, now); err != nil || fixture.calls != 2 {

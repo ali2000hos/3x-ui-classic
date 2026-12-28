@@ -112,6 +112,7 @@ func (host Host) probe(g *Generation, h string) error {
 	tr := &http.Transport{DisableKeepAlives: true, TLSClientConfig: &tls.Config{RootCAs: roots, ServerName: h, MinVersion: tls.VersionTLS12}}
 	defer tr.CloseIdleConnections()
 	c := &http.Client{Transport: tr, Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	var last error
 	for n := 0; n < 6; n++ {
 		time.Sleep(250 * time.Millisecond)
 		req, _ := http.NewRequest("GET", "https://127.0.0.1/__xui_check", nil)
@@ -122,13 +123,20 @@ func (host Host) probe(g *Generation, h string) error {
 		}
 		resp.Body.Close()
 		if resp.StatusCode == 200 && resp.Header.Get("X-XUI-Site") == h && resp.Header.Get("X-XUI-Generation") == generation && resp.TLS.PeerCertificates[0].Equal(leaf) {
+			http3 := false
 			for _, site := range g.Policy.Sites {
-				if site.Domain == h && site.HTTP3 {
-					return probeHTTP3(h, generation, roots, leaf)
-				}
+				http3 = http3 || site.Domain == h && site.HTTP3
 			}
-			return nil
+			if !http3 {
+				return nil
+			}
+			if last = probeHTTP3(h, generation, roots, leaf); last == nil {
+				return nil
+			}
 		}
+	}
+	if last != nil {
+		return last
 	}
 	return fmt.Errorf("local HTTPS check failed for %s; verify conf.d inclusion and certificate", h)
 }
@@ -199,13 +207,13 @@ func (h Host) activate(ctx context.Context, st State, g *Generation) error {
 	if e := checkSiteAssets(g.Policy); e != nil {
 		return e
 	}
-	old := ""
-	if st.Active != nil {
-		old = st.Active.Text
-	}
-	e := h.unchanged(old)
+	// a missing file (restored backup, removed by hand) is rebuilt; a changed one is refused
+	old, e := h.loadFile()
 	if e != nil {
 		return e
+	}
+	if old != "" && (st.Active == nil || old != st.Active.Text) {
+		return errors.New("Nginx file changed outside the panel")
 	}
 	if e = h.Run(ctx, "/usr/sbin/nginx", "-t"); e != nil {
 		return e
@@ -234,7 +242,7 @@ func (h Host) activate(ctx context.Context, st State, g *Generation) error {
 		if restore == nil {
 			restore = h.reload(context.Background())
 		}
-		if restore == nil && previous != nil {
+		if restore == nil && previous != nil && old != "" {
 			restore = h.check(previous)
 		}
 		if restore != nil {
@@ -340,11 +348,11 @@ func (h Host) Issue(ctx context.Context, st State, domain, email string, dual bo
 	if e != nil {
 		return e
 	}
-	if st.Active != nil && old != st.Active.Text || st.Active == nil && old != "" {
+	if old != "" && (st.Active == nil || old != st.Active.Text) {
 		return errors.New("Nginx state changed")
 	}
 	active := false
-	if st.Active != nil {
+	if st.Active != nil && old != "" {
 		for _, site := range st.Active.Policy.Sites {
 			if site.Domain == domain {
 				active = true
@@ -412,12 +420,24 @@ func Refresh(ctx context.Context, client *http.Client) ([]string, error) {
 	return all, nil
 }
 func revision(st State) string { b, _ := json.Marshal(st); return Fingerprint(string(b)) }
-func verifyTarget(t Target) error {
+
+// verifyTarget checks that the service listens and, for TLS, that Nginx will accept its
+// certificate for the site's name; otherwise every request on the route would be a 502.
+func verifyTarget(t Target, domain string) error {
 	conn, e := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", fmt.Sprint(t.Port)), time.Second)
 	if e != nil {
 		return fmt.Errorf("local service unavailable: %s", t.Label)
 	}
-	return conn.Close()
+	if !t.TLS {
+		return conn.Close()
+	}
+	secure := tls.Client(conn, &tls.Config{ServerName: domain, MinVersion: tls.VersionTLS12})
+	defer secure.Close()
+	_ = secure.SetDeadline(time.Now().Add(3 * time.Second))
+	if e = secure.Handshake(); e != nil {
+		return fmt.Errorf("%s needs a publicly trusted certificate for %s: %w", t.Label, domain, e)
+	}
+	return nil
 }
 
 // Check the UDP listener independently of TCP fallback and public DNS.

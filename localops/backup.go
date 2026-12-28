@@ -167,6 +167,10 @@ func archive(dest io.Writer, root string, p BackupPlan, db []byte, now time.Time
 			return e
 		}
 		e = fs.WalkDir(base.FS(), path, func(name string, d fs.DirEntry, err error) error {
+			live := strings.HasPrefix(name, "cores/data/")
+			if live && errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
 			if err != nil {
 				return err
 			}
@@ -174,6 +178,9 @@ func archive(dest io.Writer, root string, p BackupPlan, db []byte, now time.Time
 				return nil
 			}
 			f, e := base.Open(name)
+			if live && errors.Is(e, fs.ErrNotExist) {
+				return nil
+			}
 			if e != nil {
 				return e
 			}

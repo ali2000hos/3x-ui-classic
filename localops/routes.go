@@ -227,7 +227,7 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 				}
 				if t.TLS {
 					scheme += "s"
-					fmt.Fprintf(&b, "  %s_ssl_verify on;\n  %s_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n  %s_ssl_server_name on;\n  %s_ssl_name %s;\n", method, method, method, method, h)
+					fmt.Fprintf(&b, "  %s_ssl_verify on;\n  %s_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n  %s_ssl_server_name on;\n  %s_ssl_name %s;\n  %s_ssl_verify_depth 5;\n", method, method, method, method, h, method)
 				}
 				for _, kv := range []string{"Host $host", "X-Real-IP $remote_addr", "X-Forwarded-For $remote_addr", "X-Forwarded-Proto https", "X-Forwarded-Host $host", "CF-Connecting-IP \"\"", "CF-IPCountry \"\"", "Forwarded \"\""} {
 					fmt.Fprintf(&b, "  %s_set_header %s;\n", method, kv)

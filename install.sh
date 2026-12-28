@@ -37,7 +37,7 @@ Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [--fail2ban] [PACKAGE.ta
   TAG             a release of github.com/${repo}
   (nothing)       its latest full release
 
-The repository is private: set GITHUB_TOKEN in the environment to download from it.
+Set GITHUB_TOKEN only if the repository is private to you.
 An installed panel is updated in place; its login, port, path and certificate are kept.
 USAGE
 }
@@ -769,7 +769,7 @@ download_release() {
     else
         release_json=$(gh_curl -H 'Accept: application/vnd.github+json' "${api}/releases/latest")
     fi || fail "Could not read the release from github.com/${repo}.
-The repository is private: set GITHUB_TOKEN to a token that can read it.
+Check the tag and the network; a private repository needs GITHUB_TOKEN.
 \"Latest\" does not include prereleases: name the tag to install one."
 
     echo -e "${green}Downloading release $(jq -r '.tag_name' <<< "${release_json}") of ${repo}...${plain}"

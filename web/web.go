@@ -239,6 +239,12 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	// a compressed 206 would not match its Content-Range
+	engine.Use(func(c *gin.Context) {
+		if c.GetHeader("Range") != "" {
+			c.Request.Header.Del("Accept-Encoding")
+		}
+	})
 	engine.Use(gzip.Gzip(gzip.DefaultCompression))
 	assetsBasePath := basePath + "assets/"
 

@@ -205,6 +205,12 @@ uninstall() {
             nft list table inet "$t" 2> /dev/null | grep -q '3x-ui-classic paqet ' && nft delete table inet "$t"
         done
     fi
+    # the Nginx site the panel wrote must not keep serving once its record is gone
+    for f in /etc/nginx/conf.d/3x-ui-classic.conf /etc/nginx/http.d/3x-ui-classic.conf; do
+        if [[ -f $f && ! -L $f && $(head -n1 "$f") == '# Managed by 3X-UI Classic / local sites v1' ]]; then
+            rm -f "$f" && nginx -t > /dev/null 2>&1 && nginx -s reload
+        fi
+    done
     rm /etc/x-ui/ -rf
     rm ${xui_folder}/ -rf
 

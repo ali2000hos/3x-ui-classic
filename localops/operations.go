@@ -206,7 +206,7 @@ func (h Host) Sites(ctx context.Context, cmd Command, targets []Target, c *http.
 			for _, r := range s.Routes {
 				for _, t := range targets {
 					if t.ID == r.Target {
-						if e := verifyTarget(t); e != nil {
+						if e := verifyTarget(t, s.Domain); e != nil {
 							return nil, e
 						}
 					}
@@ -281,7 +281,12 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 					if err == nil {
 						err = h.activate(ctx, st, &Generation{Policy: p, Ranges: ranges, Text: text, Applied: now.Unix()})
 						if err == nil {
-							return problem
+							saved, readErr := h.Read()
+							if readErr == nil {
+								saved.Previous = st.Previous
+								readErr = saveJSON(h.path(), saved)
+							}
+							return errors.Join(problem, readErr)
 						}
 					}
 				}
