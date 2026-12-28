@@ -881,6 +881,7 @@ update_all_geofiles() {
 }
 
 update_geofiles() {
+    local failed=
     case "${1}" in
         "main")
             dat_files=(geoip geosite)
@@ -899,8 +900,9 @@ update_geofiles() {
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
         curl -fLRo ${xui_folder}/bin/${dat}.dat -z ${xui_folder}/bin/${dat}.dat \
-            https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat
+            https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat || failed=1
     done
+    [[ -z "${failed}" ]]
 }
 
 update_geo() {
@@ -916,18 +918,21 @@ update_geo() {
             show_menu
             ;;
         1)
-            update_geofiles "main"
-            echo -e "${green}Loyalsoldier datasets have been updated successfully!${plain}"
+            update_geofiles "main" \
+                && echo -e "${green}Loyalsoldier datasets have been updated successfully!${plain}" \
+                || echo -e "${red}Loyalsoldier datasets could not be downloaded.${plain}"
             restart
             ;;
         2)
-            update_geofiles "IR"
-            echo -e "${green}chocolate4u datasets have been updated successfully!${plain}"
+            update_geofiles "IR" \
+                && echo -e "${green}chocolate4u datasets have been updated successfully!${plain}" \
+                || echo -e "${red}chocolate4u datasets could not be downloaded.${plain}"
             restart
             ;;
         3)
-            update_geofiles "RU"
-            echo -e "${green}runetfreedom datasets have been updated successfully!${plain}"
+            update_geofiles "RU" \
+                && echo -e "${green}runetfreedom datasets have been updated successfully!${plain}" \
+                || echo -e "${red}runetfreedom datasets could not be downloaded.${plain}"
             restart
             ;;
         4)
