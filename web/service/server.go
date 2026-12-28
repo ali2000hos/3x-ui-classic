@@ -36,6 +36,7 @@ import (
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
 	"github.com/shirou/gopsutil/v4/net"
+	"github.com/shirou/gopsutil/v4/process"
 )
 
 // ProcessState represents the current state of a system process.
@@ -115,6 +116,7 @@ type ServerService struct {
 	hasNativeCPUSample bool
 	emaCPU             float64
 	cpuHistory         []CPUSample
+	cpuMinutes         minuteAverage
 	cachedCpuSpeedMhz  float64
 	lastCpuInfoAttempt time.Time
 }
@@ -126,25 +128,15 @@ func (s *ServerService) AggregateCpuHistory(bucketSeconds int, maxPoints int) []
 	}
 	cutoff := time.Now().Add(-time.Duration(bucketSeconds*maxPoints) * time.Second).Unix()
 	s.mu.Lock()
-	// find start index (history sorted ascending)
-	hist := s.cpuHistory
-	// binary-ish scan (simple linear from end since size capped ~10800 is fine)
-	startIdx := 0
-	for i := len(hist) - 1; i >= 0; i-- {
-		if hist[i].T < cutoff {
-			startIdx = i + 1
+	tmp := s.historyFor(time.Duration(bucketSeconds*maxPoints) * time.Second)
+	s.mu.Unlock()
+	// sorted ascending: drop what is older than the range
+	for i := len(tmp) - 1; i >= 0; i-- {
+		if tmp[i].T < cutoff {
+			tmp = tmp[i+1:]
 			break
 		}
 	}
-	if startIdx >= len(hist) {
-		s.mu.Unlock()
-		return []map[string]any{}
-	}
-	slice := hist[startIdx:]
-	// copy for unlock
-	tmp := make([]CPUSample, len(slice))
-	copy(tmp, slice)
-	s.mu.Unlock()
 	if len(tmp) == 0 {
 		return []map[string]any{}
 	}
@@ -409,6 +401,12 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	var rtm runtime.MemStats
 	runtime.ReadMemStats(&rtm)
 	status.AppStats.Mem = rtm.Sys
+	// what the OS counts for the panel; Sys also includes memory already given back
+	if self, err := process.NewProcess(int32(os.Getpid())); err == nil {
+		if info, err := self.MemoryInfo(); err == nil && info.RSS > 0 {
+			status.AppStats.Mem = info.RSS
+		}
+	}
 	status.AppStats.Threads = uint32(runtime.NumGoroutine())
 	if p != nil && p.IsRunning() {
 		status.AppStats.Uptime = p.GetUptime()
@@ -420,17 +418,17 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 }
 
 func (s *ServerService) AppendCpuSample(t time.Time, v float64) {
-	const capacity = 9000 // ~5 hours @ 2s interval
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p := CPUSample{T: t.Unix(), Cpu: v}
+	s.cpuMinutes.add(p.T, v)
 	if n := len(s.cpuHistory); n > 0 && s.cpuHistory[n-1].T == p.T {
 		s.cpuHistory[n-1] = p
 	} else {
 		s.cpuHistory = append(s.cpuHistory, p)
 	}
-	if len(s.cpuHistory) > capacity {
-		s.cpuHistory = s.cpuHistory[len(s.cpuHistory)-capacity:]
+	if len(s.cpuHistory) > cpuRawSamples {
+		s.cpuHistory = s.cpuHistory[len(s.cpuHistory)-cpuRawSamples:]
 	}
 }
 

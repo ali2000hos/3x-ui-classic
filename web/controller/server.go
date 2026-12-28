@@ -99,12 +99,16 @@ func (a *ServerController) getCpuHistoryBucket(c *gin.Context) {
 		return
 	}
 	allowed := map[int]bool{
-		2:   true, // Real-time view
-		30:  true, // 30s intervals
-		60:  true, // 1m intervals
-		120: true, // 2m intervals
-		180: true, // 3m intervals
-		300: true, // 5m intervals
+		2:     true, // Real-time view
+		30:    true, // 30s intervals
+		60:    true, // 1m intervals
+		120:   true, // 2m intervals
+		180:   true, // 3m intervals
+		300:   true, // 5m intervals
+		720:   true, // 12 hours
+		1440:  true, // 24 hours
+		2880:  true, // 2 days
+		10080: true, // 7 days
 	}
 	if !allowed[bucket] {
 		jsonMsg(c, "invalid bucket", fmt.Errorf("unsupported bucket"))
