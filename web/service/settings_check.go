@@ -50,12 +50,16 @@ func checkPeerAddresses(oldSettings, newSettings string) error {
 		}
 		return lists
 	}
-	after := peers(newSettings)
-	if reflect.DeepEqual(after, peers(oldSettings)) {
+	before, after := peers(oldSettings), peers(newSettings)
+	if reflect.DeepEqual(after, before) || overlappingPeers(before) != nil {
 		return nil
 	}
+	return overlappingPeers(after)
+}
+
+func overlappingPeers(lists [][]string) error {
 	var seen []netip.Prefix
-	for _, list := range after {
+	for _, list := range lists {
 		var own []netip.Prefix
 		for _, value := range list {
 			prefix, err := netip.ParsePrefix(value)
