@@ -28,6 +28,10 @@ func legacyClashProxy(proxy map[string]any) map[string]any {
 		return nil
 	}
 
+	if proxy["plugin"] == "obfs" { // old apps' endpoint never carried these
+		return nil
+	}
+
 	var fields []string
 	var cipher string
 	switch proxyType {

@@ -39,3 +39,21 @@ func TestXhttpClashOpts(t *testing.T) {
 		t.Error(opts)
 	}
 }
+
+func TestClashMihomoExtras(t *testing.T) {
+	stream := map[string]any{"tcpSettings": map[string]any{"header": map[string]any{
+		"type": "http", "request": map[string]any{"path": []any{"/"}, "headers": map[string]any{"Host": []any{"h"}}},
+	}}}
+	opts, ok := obfsPlugin(stream)
+	if !ok || opts["host"] != "h" || opts["mode"] != "http" {
+		t.Error("obfs:", opts, ok)
+	}
+	if legacyClashProxy(map[string]any{"type": "ss", "cipher": "aes-128-gcm", "plugin": "obfs"}) != nil {
+		t.Error("obfs node reached the legacy list")
+	}
+	reuse := xhttpClashOpts(map[string]any{"xmux": map[string]any{"maxConcurrency": "16-32", "maxConnections": 0.0, "hMaxReusableSecs": 1000000.0}})["reuse-settings"]
+	want := map[string]any{"max-concurrency": "16-32", "h-max-reusable-secs": "1000000"}
+	if !reflect.DeepEqual(reuse, want) {
+		t.Error("xmux:", reuse)
+	}
+}

@@ -2,6 +2,8 @@ package sub
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/goccy/go-json"
@@ -245,7 +247,16 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		return nil
 	}
 
-	if !s.applyTransport(proxy, network, stream) {
+	// Shadowsocks over xray's HTTP header is what mihomo calls the obfs plugin. It
+	// only ever asks for "/", so the header must accept that path.
+	transport := stream
+	if inbound.Protocol == model.Shadowsocks && (network == "" || network == "tcp") {
+		if plugin, ok := obfsPlugin(stream); ok {
+			proxy["plugin"], proxy["plugin-opts"] = "obfs", plugin
+			transport = map[string]any{}
+		}
+	}
+	if !s.applyTransport(proxy, network, transport) {
 		return nil
 	}
 
@@ -467,7 +478,55 @@ func xhttpClashOpts(xhttp map[string]any) map[string]any {
 	if v, ok := xhttp["uplinkChunkSize"].(float64); ok && v > 0 {
 		opts["uplink-chunk-size"] = int(v)
 	}
+	xmux, _ := xhttp["xmux"].(map[string]any)
+	reuse := map[string]any{}
+	for src, dst := range map[string]string{
+		"maxConcurrency": "max-concurrency", "maxConnections": "max-connections",
+		"cMaxReuseTimes": "c-max-reuse-times", "hMaxRequestTimes": "h-max-request-times",
+		"hMaxReusableSecs": "h-max-reusable-secs",
+	} {
+		switch v := xmux[src].(type) { // mihomo takes these as strings
+		case string:
+			if v != "" && v != "0" {
+				reuse[dst] = v
+			}
+		case float64:
+			if v != 0 {
+				reuse[dst] = strconv.FormatFloat(v, 'f', -1, 64)
+			}
+		}
+	}
+	if v, ok := xmux["hKeepAlivePeriod"].(float64); ok && v != 0 {
+		reuse["h-keep-alive-period"] = int(v)
+	}
+	if len(reuse) > 0 {
+		opts["reuse-settings"] = reuse
+	}
 	return opts
+}
+
+// obfsPlugin returns mihomo's obfs options for a TCP HTTP header it can speak to.
+func obfsPlugin(stream map[string]any) (map[string]any, bool) {
+	tcp, _ := stream["tcpSettings"].(map[string]any)
+	header, _ := tcp["header"].(map[string]any)
+	if header["type"] != "http" {
+		return nil, false
+	}
+	request, _ := header["request"].(map[string]any)
+	if paths, ok := request["path"].([]any); ok && len(paths) > 0 && !slices.Contains(paths, any("/")) {
+		return nil, false
+	}
+	opts := map[string]any{"mode": "http"}
+	headers, _ := request["headers"].(map[string]any)
+	for name, value := range headers {
+		if list, ok := value.([]any); ok && len(list) > 0 {
+			value = list[0]
+		}
+		if host, ok := value.(string); ok && strings.EqualFold(name, "host") && host != "" {
+			opts["host"] = host
+		}
+	}
+	return opts, true
 }
 
 // uniqueNames numbers repeated names: a Clash client rejects the whole file otherwise.
@@ -525,8 +584,11 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 			realityOpts["short-id"] = shortID
 		}
 		if len(realityOpts) > 0 {
+			// Xray 26.9.8+ rejects REALITY handshakes without an ML-KEM key share.
+			realityOpts["support-x25519mlkem768"] = true
 			proxy["reality-opts"] = realityOpts
 		}
+		proxy["client-fingerprint"] = "chrome" // mihomo needs one for REALITY
 		if fingerprint, ok := realitySettings["fingerprint"].(string); ok && fingerprint != "" {
 			proxy["client-fingerprint"] = fingerprint
 		}
