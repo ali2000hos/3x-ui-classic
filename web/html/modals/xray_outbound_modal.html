@@ -147,8 +147,15 @@
             canEnableTls() {
                 return this.outModal.outbound.canEnableTls();
             },
-            convertLink() {
-                newOutbound = Outbound.fromLink(outModal.link);
+            async convertLink() {
+                const {link, outbound} = outModal;
+                const newOutbound = link.startsWith('vpn://')
+                    ? await Outbound.fromAmneziaVPN(link)
+                    : Outbound.fromLink(link);
+                if (!outModal.visible || outModal.link !== link || outModal.outbound !== outbound) return;
+                if (newOutbound && outbound.protocol === Protocols.AmneziaWG && outbound.tag) {
+                    newOutbound.tag = outbound.tag;
+                }
                 if (newOutbound) {
                     this.outModal.outbound = newOutbound;
                     this.outModal.toggleJson(true);

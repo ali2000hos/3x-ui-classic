@@ -14,6 +14,12 @@
         <a-input v-model.trim="outbound.tag" @change="outModal.check()"
           placeholder='{{ i18n "pages.xray.outbound.tagDesc" }}'></a-input>
       </a-form-item>
+      <a-form-item v-if="outbound.protocol === Protocols.AmneziaWG" label="AmneziaWG">
+        <a-input v-model.trim="outModal.link" placeholder="vpn://" @pressEnter="convertLink">
+          <a-icon slot="addonAfter" type="form" @click="convertLink"></a-icon>
+        </a-input>
+        <a-button type="link" @click="outModal.toggleJson(true)">JSON</a-button>
+      </a-form-item>
       <template v-if="outbound.protocol === Protocols.OpenVPN">
         <a-form-item label="OpenVPN (.ovpn)">
           <a-textarea v-model="outbound.settings.profile" dir="ltr" :rows="9" :maxlength="131072" spellcheck="false" placeholder="client"></a-textarea>
@@ -32,10 +38,10 @@
           <a-switch :checked="!outbound.settings.disabled" @change="value => outbound.settings.disabled = !value"></a-switch>
         </a-form-item>
       </template>
-      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label='{{ i18n "pages.xray.outbound.sendThrough" }}'>
+      <a-form-item v-if="![Protocols.OpenVPN, Protocols.AmneziaWG].includes(outbound.protocol)" label='{{ i18n "pages.xray.outbound.sendThrough" }}'>
         <a-input v-model="outbound.sendThrough"></a-input>
       </a-form-item>
-      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label="Target Strategy">
+      <a-form-item v-if="![Protocols.OpenVPN, Protocols.AmneziaWG].includes(outbound.protocol)" label="Target Strategy">
         <a-select v-model="outbound.targetStrategy" allow-clear :dropdown-class-name="themeSwitcher.currentTheme">
           <a-select-option v-for="s in OutboundDomainStrategies" :value="s">[[ s ]]</a-select-option>
         </a-select>
@@ -1214,7 +1220,7 @@
       </template>
 
       <!-- sockopt settings -->
-      <a-form-item v-if="outbound.protocol !== Protocols.OpenVPN" label="Sockopts">
+      <a-form-item v-if="![Protocols.OpenVPN, Protocols.AmneziaWG].includes(outbound.protocol)" label="Sockopts">
         <a-switch v-model="outbound.stream.sockoptSwitch"></a-switch>
       </a-form-item>
       <template v-if="outbound.stream.sockoptSwitch">
@@ -1283,7 +1289,7 @@
   <a-tab-pane key="2" tab="JSON" force-render="true">
     <a-space direction="vertical" :size="10" :style="{ marginTop: '10px' }">
       <a-input addon-before='{{ i18n "pages.xray.outbound.link" }}' v-model.trim="outModal.link"
-        placeholder="vmess:// vless:// trojan:// ss:// hysteria2://">
+        placeholder="vmess:// vless:// trojan:// ss:// hysteria2:// vpn://">
         <a-icon slot="addonAfter" type="form" @click="convertLink"></a-icon>
       </a-input>
       <textarea :style="{ position: 'absolute', left: '-800px' }" id="outboundJson"></textarea>
