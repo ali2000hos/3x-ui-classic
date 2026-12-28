@@ -82,6 +82,7 @@ var readRoutes = map[string]bool{
 
 // initRouter sets up the API routes for inbounds, server, and other endpoints.
 func (a *APIController) initRouter(g *gin.RouterGroup, customGeo *service.CustomGeoService) {
+	a.mountMCP(g)
 	// Main API group
 	api := g.Group("/panel/api")
 	api.Use(a.checkAPIAuth)

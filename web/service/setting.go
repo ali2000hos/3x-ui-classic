@@ -80,6 +80,7 @@ var defaultValueMap = map[string]string{
 	"webStrictOrigin":             "false",
 	"tgBotRestrictUnknown":        "false",
 	"subJsonLocalOnly":            "false",
+	"mcpEnabled":                  "false",
 	"webSecurityHeaders":          "false",
 	"apiToken":                    "",
 	"apiTokens":                   "",
@@ -467,6 +468,8 @@ func (s *SettingService) GetSubRateLimit() (int, error) {
 func (s *SettingService) GetWebStrictOrigin() (bool, error) {
 	return s.getBool("webStrictOrigin")
 }
+
+func (s *SettingService) GetMCPEnabled() (bool, error) { return s.getBool("mcpEnabled") }
 
 // GetWebSecurityHeaders is send the browser security headers and refuse writes another site sends.
 func (s *SettingService) GetWebSecurityHeaders() (bool, error) {

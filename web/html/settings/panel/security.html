@@ -30,6 +30,11 @@
                 <a-button type="primary" @click="updateUser">{{ i18n "confirm" }}</a-button>
             </a-space>
         </a-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>MCP · /panel/api/mcp</template>
+            <template #description>Bearer API token · read / full</template>
+            <template #control><a-switch v-model="allSetting.mcpEnabled"></a-switch></template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="2" header='{{ i18n "pages.settings.security.twoFactor" }}'>
         <a-setting-list-item paddings="small">

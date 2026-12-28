@@ -90,6 +90,7 @@ class AllSetting {
         this.webStrictOrigin = false;
         this.tgBotRestrictUnknown = false;
         this.subJsonLocalOnly = false;
+        this.mcpEnabled = false;
         this.webSecurityHeaders = false;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";

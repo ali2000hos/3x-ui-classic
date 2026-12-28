@@ -57,6 +57,7 @@ type AllSetting struct {
 	TgMemory         int    `json:"tgMemory" form:"tgMemory"`                 // Memory usage threshold for alerts, 0 is off
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
+	MCPEnabled bool `json:"mcpEnabled" form:"mcpEnabled"`
 	// Security settings
 	WebSecurityHeaders bool   `json:"webSecurityHeaders" form:"webSecurityHeaders"` // Browser security headers, and refuse writes another site sends
 	WebStrictOrigin    bool   `json:"webStrictOrigin" form:"webStrictOrigin"`       // Require the live connection to come from the same scheme, host and port
