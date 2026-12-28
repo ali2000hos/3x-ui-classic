@@ -1168,3 +1168,12 @@
 
 [pages.apiDocs]
 "auth" = "Giriş sayfası ve giriş dışındaki tüm yollar POST login oturum çerezini ister. Çerez yoksa /panel/api 404 döner."
+
+[pages.clientExtras]
+"title" = "Links, devices, history"
+"links" = "External links"
+"linksDesc" = "Added to this client's subscription while the client is active. Only the plain (link list) subscription carries them, not JSON or Clash, and their traffic is not counted."
+"kindLink" = "Share link"
+"kindSubscription" = "Subscription URL"
+"name" = "Name (optional)"
+"addLink" = "Add link"

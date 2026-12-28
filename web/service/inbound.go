@@ -468,6 +468,9 @@ func (s *InboundService) DelInbound(id int) (bool, error) {
 				return false, err
 			}
 		}
+		if err := dropClientExtras(db, emails...); err != nil {
+			return false, err
+		}
 	}
 
 	return needRestart, db.Delete(model.Inbound{}, id).Error
@@ -2297,10 +2300,16 @@ func (s *InboundService) UpdateClientStat(tx *gorm.DB, email string, client *mod
 }
 
 func (s *InboundService) UpdateClientIPs(tx *gorm.DB, oldEmail string, newEmail string) error {
+	if err := renameClientExtras(tx, oldEmail, newEmail); err != nil {
+		return err
+	}
 	return tx.Model(model.InboundClientIps{}).Where("client_email = ?", oldEmail).Update("client_email", newEmail).Error
 }
 
 func (s *InboundService) DelClientStat(tx *gorm.DB, email string) error {
+	if err := dropClientExtras(tx, email); err != nil {
+		return err
+	}
 	return tx.Where("email = ?", email).Delete(xray.ClientTraffic{}).Error
 }
 
@@ -3081,6 +3090,9 @@ func (s *InboundService) DelDepletedClients(id int) error {
 					return err
 				}
 				// statistics go only for the clients removed here
+				if err := dropClientExtras(tx, emails...); err != nil {
+					return err
+				}
 				err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
 				if err != nil {
 					return err

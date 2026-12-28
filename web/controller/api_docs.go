@@ -74,6 +74,8 @@ var apiDocs = map[string]string{
 	"GET /panel/api/inbounds/links/:email":                    "Share links of a client by email",
 	"GET /panel/api/inbounds/shareLinks":                      "Share links as the panel shows them",
 	"POST /panel/api/inbounds/happLink":                       "Encrypted Happ link",
+	"GET /panel/api/inbounds/externalLinks/:email":            "External links of a client",
+	"POST /panel/api/inbounds/externalLinks/:email":           "Replace the external links of a client",
 	"POST /panel/api/inbounds/:id/bulkClients":                "Enable, disable, delete or set the flow of several clients",
 	"POST /panel/api/inbounds/:id/importClients":              "Import an exported client list",
 

@@ -1168,3 +1168,12 @@
 
 [pages.apiDocs]
 "auth" = "除登入頁和登入請求外，所有路由都需要 POST login 回傳的工作階段 Cookie。沒有時 /panel/api 回傳 404。"
+
+[pages.clientExtras]
+"title" = "Links, devices, history"
+"links" = "External links"
+"linksDesc" = "Added to this client's subscription while the client is active. Only the plain (link list) subscription carries them, not JSON or Clash, and their traffic is not counted."
+"kindLink" = "Share link"
+"kindSubscription" = "Subscription URL"
+"name" = "Name (optional)"
+"addLink" = "Add link"

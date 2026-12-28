@@ -1168,3 +1168,12 @@
 
 [pages.apiDocs]
 "auth" = "Todas as rotas exigem o cookie de sessão do POST login, exceto a página e o próprio login. Sem ele, /panel/api responde 404."
+
+[pages.clientExtras]
+"title" = "Links, devices, history"
+"links" = "External links"
+"linksDesc" = "Added to this client's subscription while the client is active. Only the plain (link list) subscription carries them, not JSON or Clash, and their traffic is not counted."
+"kindLink" = "Share link"
+"kindSubscription" = "Subscription URL"
+"name" = "Name (optional)"
+"addLink" = "Add link"

@@ -8,6 +8,8 @@
             is (Expired|Traffic Ended) And Disabled</a-tag>
     </template>
     {{template "form/client" .}}
+    <a-button v-if="clientModal.isEdit && clientModal.clientStats" icon="ellipsis" block
+        @click="clientExtrasModal.open(clientModal.clientStats.email)">{{ i18n "pages.clientExtras.title" }}</a-button>
 </a-modal>
 <script data-cfasync="false">
     const clientModal = {

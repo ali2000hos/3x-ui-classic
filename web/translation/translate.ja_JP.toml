@@ -1168,3 +1168,12 @@
 
 [pages.apiDocs]
 "auth" = "ログインページとログイン以外のすべてのルートは POST login のセッション Cookie が必要です。ない場合 /panel/api は 404 を返します。"
+
+[pages.clientExtras]
+"title" = "Links, devices, history"
+"links" = "External links"
+"linksDesc" = "Added to this client's subscription while the client is active. Only the plain (link list) subscription carries them, not JSON or Clash, and their traffic is not counted."
+"kindLink" = "Share link"
+"kindSubscription" = "Subscription URL"
+"name" = "Name (optional)"
+"addLink" = "Add link"

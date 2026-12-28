@@ -1,0 +1,68 @@
+{{define "modals/clientExtrasModal"}}
+<a-modal id="client-extras-modal" v-model="clientExtrasModal.visible" :title="clientExtrasModal.email"
+    :footer="null" :width="720" :class="themeSwitcher.currentTheme">
+    <a-tabs v-model="clientExtrasModal.tab">
+        <a-tab-pane key="links" tab='{{ i18n "pages.clientExtras.links" }}'>
+            <p>{{ i18n "pages.clientExtras.linksDesc" }}</p>
+            <a-space v-for="(link, index) in clientExtrasModal.links" :key="index" direction="vertical"
+                :style="{ width: '100%', marginBottom: '12px' }">
+                <a-input-group compact>
+                    <a-select v-model="link.kind" :style="{ width: '30%' }" :dropdown-class-name="themeSwitcher.currentTheme">
+                        <a-select-option value="link">{{ i18n "pages.clientExtras.kindLink" }}</a-select-option>
+                        <a-select-option value="subscription">{{ i18n "pages.clientExtras.kindSubscription" }}</a-select-option>
+                    </a-select>
+                    <a-input v-model.trim="link.value" :style="{ width: '60%' }"
+                        :placeholder="link.kind === 'link' ? 'vless://' : 'https://'"></a-input>
+                    <a-button icon="delete" :style="{ width: '10%' }" @click="clientExtrasModal.links.splice(index, 1)"></a-button>
+                </a-input-group>
+                <a-input v-if="link.kind === 'link'" v-model.trim="link.remark"
+                    placeholder='{{ i18n "pages.clientExtras.name" }}'></a-input>
+                <a-input v-else v-model.trim="link.userAgent" placeholder="User-Agent"></a-input>
+            </a-space>
+            <a-space>
+                <a-button icon="plus" @click="clientExtrasModal.addLink()">{{ i18n "pages.clientExtras.addLink" }}</a-button>
+                <a-button type="primary" :loading="clientExtrasModal.busy"
+                    @click="clientExtrasModal.saveLinks()">{{ i18n "pages.settings.save" }}</a-button>
+            </a-space>
+        </a-tab-pane>
+    </a-tabs>
+</a-modal>
+
+<script data-cfasync="false">
+    const clientExtrasModal = {
+        visible: false,
+        busy: false,
+        tab: 'links',
+        email: '',
+        links: [],
+        url(path) {
+            return `/panel/api/inbounds/${path}/${encodeURIComponent(this.email)}`;
+        },
+        async open(email) {
+            Object.assign(this, { email, tab: 'links', links: [], visible: true });
+            await this.loadLinks();
+        },
+        async loadLinks() {
+            const msg = await HttpUtil.get(this.url('externalLinks'));
+            if (msg.success) this.links = msg.obj || [];
+        },
+        addLink() {
+            this.links.push({ kind: 'link', value: '', remark: '', userAgent: '' });
+        },
+        async saveLinks() {
+            this.busy = true;
+            const msg = await HttpUtil.post(this.url('externalLinks'), {
+                links: JSON.stringify(this.links.filter(l => l.value)),
+            });
+            if (msg.success) await this.loadLinks();
+            this.busy = false;
+        },
+    };
+
+    const clientExtrasModalApp = new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#client-extras-modal',
+        data: { clientExtrasModal },
+    });
+</script>
+{{end}}
