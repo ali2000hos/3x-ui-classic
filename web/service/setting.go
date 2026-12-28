@@ -69,6 +69,7 @@ var defaultValueMap = map[string]string{
 	"tgBotInvite":                 "false",
 	"panelOutbound":               "",
 	"tgLang":                      "en-US",
+	"trustedProxies":              "",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -419,6 +420,11 @@ func (s *SettingService) GetTgMemory() (int, error) {
 
 func (s *SettingService) GetTgLang() (string, error) {
 	return s.getString("tgLang")
+}
+
+// GetTrustedProxies is the list of reverse proxies whose forwarded headers are believed.
+func (s *SettingService) GetTrustedProxies() (string, error) {
+	return s.getString("trustedProxies")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

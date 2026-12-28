@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "La autenticación de dos factores se ha establecido con éxito"
 "twoFactorModalDeleteSuccess" = "La autenticación de dos factores se ha eliminado con éxito"
 "twoFactorModalError" = "Código incorrecto"
+"protection" = "Protección"
+"trustedProxies" = "Proxies de confianza"
+"trustedProxiesDesc" = "IP o CIDR de sus proxies inversos, separados por comas. La IP del cliente y las cabeceras X-Forwarded solo se aceptan de ellos. Vacío: de cualquiera. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

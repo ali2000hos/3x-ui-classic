@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "双因素认证已成功建立"
 "twoFactorModalDeleteSuccess" = "双因素认证已成功删除"
 "twoFactorModalError" = "验证码错误"
+"protection" = "防护"
+"trustedProxies" = "受信任的代理"
+"trustedProxiesDesc" = "反向代理的 IP 或 CIDR，以逗号分隔。之后仅接受来自它们的客户端 IP 和 X-Forwarded 请求头。留空则接受任何来源。重启面板后生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "参数已更改。"

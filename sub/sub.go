@@ -74,6 +74,12 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 
 	engine := gin.Default()
 
+	trustedProxies, err := s.settingService.GetTrustedProxies()
+	if err != nil {
+		return nil, err
+	}
+	engine.Use(middleware.TrustedProxies(trustedProxies))
+
 	subDomain, err := s.settingService.GetSubDomain()
 	if err != nil {
 		return nil, err

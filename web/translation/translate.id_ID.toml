@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "Autentikasi dua faktor telah berhasil dibuat"
 "twoFactorModalDeleteSuccess" = "Autentikasi dua faktor telah berhasil dihapus"
 "twoFactorModalError" = "Kode salah"
+"protection" = "Perlindungan"
+"trustedProxies" = "Proksi tepercaya"
+"trustedProxiesDesc" = "IP atau CIDR reverse proxy Anda, dipisah koma. Header IP klien dan X-Forwarded lalu hanya diterima dari mereka. Kosong berarti dari siapa pun. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

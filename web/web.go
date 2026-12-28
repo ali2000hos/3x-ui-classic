@@ -188,6 +188,12 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	engine := gin.Default()
 	engine.Use(middleware.BodyLimit(32 << 20)) // far above a bulk add of thousands of clients
 
+	trustedProxies, err := s.settingService.GetTrustedProxies()
+	if err != nil {
+		return nil, err
+	}
+	engine.Use(middleware.TrustedProxies(trustedProxies))
+
 	webDomain, err := s.settingService.GetWebDomain()
 	if err != nil {
 		return nil, err

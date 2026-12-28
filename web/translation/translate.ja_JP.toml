@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "二要素認証が正常に設定されました"
 "twoFactorModalDeleteSuccess" = "二要素認証が正常に削除されました"
 "twoFactorModalError" = "コードが間違っています"
+"protection" = "保護"
+"trustedProxies" = "信頼するプロキシ"
+"trustedProxiesDesc" = "リバースプロキシの IP または CIDR（カンマ区切り）。指定すると、クライアント IP と X-Forwarded ヘッダーはそこからのみ受け付けます。空欄はすべて許可。パネルの再起動で反映されます。"
 
 [pages.settings.toasts]
 "modifySettings" = "パラメーターが変更されました。"

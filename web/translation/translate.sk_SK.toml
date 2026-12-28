@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "Dvojfaktorové overenie bolo zapnuté"
 "twoFactorModalDeleteSuccess" = "Dvojfaktorové overenie bolo vypnuté"
 "twoFactorModalError" = "Nesprávny kód"
+"protection" = "Ochrana"
+"trustedProxies" = "Dôveryhodné proxy"
+"trustedProxiesDesc" = "IP alebo CIDR vašich reverzných proxy oddelené čiarkou. IP klienta a hlavičky X-Forwarded sa potom prijímajú len od nich. Prázdne znamená od kohokoľvek. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

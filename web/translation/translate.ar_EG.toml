@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "تم إنشاء المصادقة الثنائية بنجاح"
 "twoFactorModalDeleteSuccess" = "تم حذف المصادقة الثنائية بنجاح"
 "twoFactorModalError" = "رمز خاطئ"
+"protection" = "الحماية"
+"trustedProxies" = "البروكسيات الموثوقة"
+"trustedProxiesDesc" = "عناوين IP أو CIDR للبروكسيات العكسية مفصولة بفواصل. عندها تُقبل ترويسات عنوان العميل وX-Forwarded منها فقط. الفارغ يقبلها من الجميع. أعد تشغيل اللوحة."
 
 [pages.settings.toasts]
 "modifySettings" = "تم تغيير المعلمات."

@@ -56,6 +56,7 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
+	TrustedProxies  string `json:"trustedProxies" form:"trustedProxies"`   // Proxies whose forwarded headers count, empty is anyone
 	TimeLocation    string `json:"timeLocation" form:"timeLocation"`       // Time zone location
 	TwoFactorEnable bool   `json:"twoFactorEnable" form:"twoFactorEnable"` // Enable two-factor authentication
 	TwoFactorToken  string `json:"twoFactorToken" form:"twoFactorToken"`   // Two-factor authentication token
@@ -179,6 +180,18 @@ func (s *AllSetting) CheckValid() error {
 		ip := net.ParseIP(s.SubListen)
 		if ip == nil {
 			return common.NewError("Sub listen is not valid ip:", s.SubListen)
+		}
+	}
+
+	for _, proxy := range strings.Split(s.TrustedProxies, ",") {
+		if proxy = strings.TrimSpace(proxy); proxy == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(proxy); err == nil {
+			continue
+		}
+		if _, err := netip.ParseAddr(proxy); err != nil {
+			return common.NewError("trusted proxy is not an IP or CIDR:", proxy)
 		}
 	}
 

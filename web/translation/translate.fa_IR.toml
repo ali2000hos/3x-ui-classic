@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "احراز هویت دو مرحله‌ای با موفقیت برقرار شد"
 "twoFactorModalDeleteSuccess" = "احراز هویت دو مرحله‌ای با موفقیت حذف شد"
 "twoFactorModalError" = "کد نادرست"
+"protection" = "محافظت"
+"trustedProxies" = "پروکسی‌های معتبر"
+"trustedProxiesDesc" = "آی‌پی یا CIDR پروکسی‌های معکوس شما، با ویرگول. پس از آن سرآیندهای آی‌پی کاربر و X-Forwarded فقط از همین‌ها پذیرفته می‌شود. خالی یعنی از همه. برای اعمال، پنل را راه‌اندازی مجدد کنید."
 
 [pages.settings.toasts]
 "modifySettings" = "پارامترها تغییر کرده‌اند."

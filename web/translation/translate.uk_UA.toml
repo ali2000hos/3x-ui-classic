@@ -914,6 +914,9 @@
 "twoFactorModalSetSuccess" = "Двофакторна аутентифікація була успішно встановлена"
 "twoFactorModalDeleteSuccess" = "Двофакторна аутентифікація була успішно видалена"
 "twoFactorModalError" = "Невірний код"
+"protection" = "Захист"
+"trustedProxies" = "Довірені проксі"
+"trustedProxiesDesc" = "IP-адреси або CIDR ваших зворотних проксі через кому. Тоді IP клієнта та заголовки X-Forwarded приймаються лише від них. Порожньо - від усіх. Перезапустіть панель."
 
 [pages.settings.toasts]
 "modifySettings" = "Параметри було змінено."

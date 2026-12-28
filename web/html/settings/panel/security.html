@@ -40,5 +40,14 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.protection" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.security.trustedProxies" }}</template>
+            <template #description>{{ i18n "pages.settings.security.trustedProxiesDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.trustedProxies" placeholder="127.0.0.1, 10.0.0.0/8"></a-input>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
 </a-collapse>
 {{end}}
