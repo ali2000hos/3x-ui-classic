@@ -6,7 +6,8 @@
     <a-button icon="plus" v-if="externalProxy" type="primary" :style="{ marginLeft: '10px' }" size="small"
       @click="inbound.stream.externalProxy.push({forceTls: 'same', dest: '', port: 443, remark: ''})"></a-button>
   </a-form-item>
-  <a-input-group :style="{ margin: '8px 0' }" compact v-for="(row, index) in inbound.stream.externalProxy">
+  <template v-for="(row, index) in inbound.stream.externalProxy">
+  <a-input-group :style="{ margin: '8px 0' }" compact>
     <template>
       <a-tooltip title="Force TLS">
         <a-select v-model="row.forceTls" :style="{ width: '20%', margin: '0px' }"
@@ -35,5 +36,20 @@
     <a-input v-if="row.forceTls !== 'none' && (row.forceTls === 'tls' || inbound.stream.isTls)"
       :style="{ width: '95%', marginTop: '4px' }" v-model.trim="row.echConfigList" addon-before="ECH"></a-input>
   </a-input-group>
+  <a-input-group :style="{ margin: '-4px 0 8px' }" compact
+    v-if="row.forceTls === 'tls' || (row.forceTls === 'same' && (inbound.stream.isTls || inbound.protocol === Protocols.HYSTERIA))">
+    <a-input :style="{ width: '35%' }" :value="row.sni" placeholder="SNI"
+      @input="(e) => $set(row, 'sni', e.target.value.trim())"></a-input>
+    <a-select :style="{ width: '25%' }" :value="row.fingerprint || ''" @change="(v) => $set(row, 'fingerprint', v)"
+      :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option value="">uTLS</a-select-option>
+      <a-select-option v-for="key in UTLS_FINGERPRINT" :key="key" :value="key">[[ key ]]</a-select-option>
+    </a-select>
+    <a-select mode="multiple" :style="{ width: '40%' }" :value="row.alpn || []" placeholder="ALPN"
+      @change="(v) => $set(row, 'alpn', v)" :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option v-for="alpn in ALPN_OPTION" :key="alpn" :value="alpn">[[ alpn ]]</a-select-option>
+    </a-select>
+  </a-input-group>
+  </template>
 </a-form>
 {{end}}

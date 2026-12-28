@@ -92,7 +92,9 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 					hasEnabledClient = true
 				}
 				link := s.getLink(inbound, client.Email)
-				result = append(result, link)
+				if link != "" {
+					result = append(result, link)
+				}
 				ct := s.getClientTraffics(inbound.ClientStats, client.Email)
 				clientTraffics = append(clientTraffics, ct)
 				if ct.LastOnline > lastOnline {
@@ -224,6 +226,10 @@ func (s *SubService) getFallbackMaster(dest string, streamSettings string) (stri
 }
 
 func (s *SubService) getLink(inbound *model.Inbound, email string) string {
+	// no share link describes XDRIVE; the JSON subscription carries it
+	if network, _ := unmarshalStreamSettings(inbound.StreamSettings)["network"].(string); network == "xdrive" {
+		return ""
+	}
 	switch inbound.Protocol {
 	case "vmess":
 		return s.genVmessLink(inbound, email)
@@ -397,6 +403,9 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	}
 	address := s.resolveInboundAddress(inbound)
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
+	if isRealityStream(stream) { // no ss:// client reads REALITY; the JSON subscription carries it
+		return ""
+	}
 	clients, _ := s.inboundService.GetClients(inbound)
 
 	var settings map[string]any
@@ -502,6 +511,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	if pins := certPins(tlsSetting); pins != "" {
 		params["pinSHA256"] = pins
 	}
+	if name := verifyCertName(tlsSetting); name != "" {
+		params["vcn"] = name
+	}
 	if ech := echConfig(tlsSetting); ech != "" {
 		params["ech"] = ech
 	}
@@ -521,6 +533,10 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 				if pw, ok := settings["password"].(string); ok && pw != "" {
 					params["obfs"] = "salamander"
 					params["obfs-password"] = pw
+					if lo, hi, ok := geckoSizes(settings); ok {
+						params["obfs"] = "gecko"
+						params["minPacketSize"], params["maxPacketSize"] = strconv.Itoa(lo), strconv.Itoa(hi)
+					}
 					break
 				}
 			}
@@ -563,7 +579,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(dest, int(portF)))
 			u, _ := url.Parse(link)
 			q := u.Query()
-			for k, v := range params {
+			epParams := cloneStringMap(params)
+			applyEndpointParams(epParams, ep, func(v string) string { return v })
+			for k, v := range epParams {
 				q.Add(k, v)
 			}
 			if ech := proxyECH(ep); ech != "" {
@@ -719,6 +737,7 @@ func applyXhttpPaddingObj(xhttp map[string]any, obj map[string]any) {
 			}
 		}
 	}
+	applyXhttpClientFields(xhttp, obj)
 }
 
 func applyVmessNetworkParams(stream map[string]any, network string, obj map[string]any) {
@@ -888,8 +907,11 @@ func (s *SubService) buildVmessExternalProxyLinks(externalProxies []any, baseObj
 		if newSecurity != "same" {
 			newObj["tls"] = newSecurity
 		}
-		if ech := proxyECH(ep); ech != "" && newObj["tls"] == "tls" {
-			newObj["ech"] = ech
+		if newObj["tls"] == "tls" {
+			applyEndpointParams(newObj, ep, func(v string) any { return v })
+			if ech := proxyECH(ep); ech != "" {
+				newObj["ech"] = ech
+			}
 		}
 		if index > 0 {
 			links.WriteString("\n")
@@ -946,17 +968,20 @@ func (s *SubService) buildExternalProxyURLLinks(
 			securityToApply = newSecurity
 		}
 
-		proxyParams := params
-		if ech := proxyECH(ep); ech != "" && securityToApply == "tls" {
-			proxyParams = cloneStringMap(params)
-			proxyParams["ech"] = ech
+		epParams := params
+		if securityToApply == "tls" {
+			epParams = cloneStringMap(params)
+			applyEndpointParams(epParams, ep, func(v string) string { return v })
+			if ech := proxyECH(ep); ech != "" {
+				epParams["ech"] = ech
+			}
 		}
 
 		links = append(
 			links,
 			buildLinkWithParamsAndSecurity(
 				makeLink(dest, port),
-				proxyParams,
+				epParams,
 				makeRemark(ep),
 				securityToApply,
 				newSecurity == "none",
@@ -1237,6 +1262,7 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 			extra[field] = v
 		}
 	}
+	applyXhttpClientFields(xhttp, extra)
 
 	for key, value := range xhttpSessionExtra(xhttp) {
 		extra[key] = value

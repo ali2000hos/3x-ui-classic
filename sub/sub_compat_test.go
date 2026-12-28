@@ -40,6 +40,8 @@ func TestSubscriptionLoadsInCore(t *testing.T) {
 		{"ss2022", "shadowsocks", `{"method":"2022-blake3-aes-128-gcm","password":"MTIzNDU2Nzg5MDEyMzQ1Ng==","clients":[` + client(`"password":"MTIzNDU2Nzg5MDEyMzQ1Ng=="`) + `]}`, `{"network":"tcp","tcpSettings":{}}`},
 		{"ss", "shadowsocks", `{"method":"chacha20-ietf-poly1305","password":"","clients":[` + client(`"password":"p"`) + `]}`, `{"network":"tcp","tcpSettings":{}}`},
 		{"hysteria", "hysteria", `{"version":2,"clients":[` + client(`"auth":"p"`) + `]}`, `{"network":"hysteria","hysteriaSettings":{"version":2},` + tls + `}`},
+		{"ssreality", "shadowsocks", `{"method":"chacha20-ietf-poly1305","password":"","network":"tcp","clients":[` + client(`"password":"p"`) + `]}`, `{"network":"tcp","tcpSettings":{},"security":"reality","realitySettings":{"serverNames":["a.example.com"],"shortIds":["ab"],"settings":{"publicKey":"9tvlUUoXmM9ohe92pTQr6Kai7IhJUdFRbk_J_h99rEs","fingerprint":"chrome"}}}`},
+		{"xdrive", "vless", `{"clients":[` + client(`"id":"`+testUUID+`"`) + `],"decryption":"mlkem768x25519plus.native.600s.kKJ-NXFlBkbRCQ-P1ZJPCHSsL2D2d2g_q0Hf1ecdRU0","encryption":"mlkem768x25519plus.native.0rtt.NTp8vzcRmrOLRiDCYnecdV8Q3qFv-uUnPOZti6gAcWo"}`, `{"network":"xdrive","security":"none","xdriveSettings":{"service":"local","remoteFolder":"/tmp/xd"}}`},
 	}
 	for i, c := range cases {
 		err := database.GetDB().Create(&model.Inbound{

@@ -229,9 +229,13 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 	}
 
 	delete(stream, "externalProxy")
+	ssReality := inbound.Protocol == model.Shadowsocks && isRealityStream(stream)
 
 	for _, ep := range externalProxies {
 		extPrxy := ep.(map[string]any)
+		if force, _ := extPrxy["forceTls"].(string); ssReality && (force == "tls" || force == "none") {
+			continue // would downgrade the protection
+		}
 		inbound.Listen = extPrxy["dest"].(string)
 		inbound.Port = int(extPrxy["port"].(float64))
 		newStream := maps.Clone(stream) // one entry's changes must not reach the next
@@ -250,6 +254,9 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 				newStream["security"] = "none"
 				delete(newStream, "tlsSettings")
 			}
+		}
+		if newStream["security"] == "tls" || inbound.Protocol == "hysteria" || inbound.Protocol == "hysteria2" {
+			newStream["tlsSettings"] = endpointTLSSettings(newStream["tlsSettings"], extPrxy)
 		}
 		newStream = withProxyECH(newStream, extPrxy)
 		streamSettings, _ := json.MarshalIndent(newStream, "", "  ")
@@ -543,7 +550,7 @@ func clientShape(outbound json_util.RawMessage) json_util.RawMessage {
 				mux = raw
 			}
 		}
-		after[0]["mux"] = mux
+		after[0]["mux"] = xdriveMux(after[0]["streamSettings"], mux)
 	}
 	result, err := json.MarshalIndent(after[0], "", "  ")
 	if err != nil {

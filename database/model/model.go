@@ -2,7 +2,9 @@
 package model
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -104,10 +106,40 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 		Port:           i.Port,
 		Protocol:       string(i.Protocol),
 		Settings:       json_util.RawMessage(i.Settings),
-		StreamSettings: json_util.RawMessage(i.StreamSettings),
+		StreamSettings: json_util.RawMessage(listenerStream(i.StreamSettings)),
 		Tag:            i.Tag,
 		Sniffing:       json_util.RawMessage(i.Sniffing),
 	}
+}
+
+// listenerStream drops the XHTTP settings that are only for clients. The panel keeps
+// them on the inbound for links and subscriptions; the core would still check them.
+func listenerStream(stream string) string {
+	if !strings.Contains(stream, `"xhttpSettings"`) {
+		return stream
+	}
+	var value map[string]any
+	decoder := json.NewDecoder(strings.NewReader(stream))
+	decoder.UseNumber()
+	if decoder.Decode(&value) != nil {
+		return stream
+	}
+	xhttp, _ := value["xhttpSettings"].(map[string]any)
+	changed := false
+	for _, key := range []string{"xmux", "downloadSettings"} {
+		if _, found := xhttp[key]; found {
+			delete(xhttp, key)
+			changed = true
+		}
+	}
+	if !changed {
+		return stream
+	}
+	out, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return stream
+	}
+	return string(out)
 }
 
 // Setting stores key-value configuration settings for the 3x-ui panel.

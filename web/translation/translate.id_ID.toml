@@ -648,6 +648,9 @@
 "title" = "Konfigurasi Xray"
 "save" = "Simpan"
 "restart" = "Restart Xray"
+"applyLive" = "Terapkan tanpa restart"
+"applyLiveDesc" = "Menerapkan perubahan outbound dan aturan routing yang tersimpan ke inti yang berjalan. Perubahan lain memerlukan restart."
+"applyLiveDone" = "Diterapkan tanpa restart."
 "restartSuccess" = "Xray berhasil diluncurkan ulang"
 "stopSuccess" = "Xray telah berhasil dihentikan"
 "restartError" = "Terjadi kesalahan saat memulai ulang Xray."
@@ -843,6 +846,10 @@
 "mtuDesc" = "Unit Transmisi Maksimum. Ukuran maksimum paket data. Standar adalah 1500"
 "userLevel" = "Level Pengguna"
 "userLevelDesc" = "Semua koneksi yang dibuat melalui inbound ini akan menggunakan level pengguna ini. Standar adalah 0"
+"descDesc" = "Khusus Windows: jenis tunnel adapter Wintun baru. Default Wintun"
+"guidDesc" = "Khusus Windows: GUID adapter Wintun baru. Jika kosong diturunkan dari nama"
+"autoDnsDesc" = "Khusus Linux: arahkan DNS sistem ke gateway TUN. Memerlukan gateway"
+"wfpDesc" = "Khusus Windows: cegah trafik bocor di luar TUN. Memerlukan tabel routing otomatis; filter DNS juga memerlukan server DNS"
 
 [pages.xray.dns]
 "script" = "Skrip Lua"

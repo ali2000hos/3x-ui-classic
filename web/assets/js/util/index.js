@@ -958,8 +958,124 @@ function xhttpSessionId(table, length) {
     return room >= 2 ** 31 ? { sessionIDTable: table, sessionIDLength: String(length).trim() } : {};
 }
 
+// XHTTP downloadSettings: a second endpoint for the download half. The form edits
+// every nested key, so they all exist once it is switched on.
+function xhttpDownloadForm(ds) {
+    if (!ds || typeof ds !== 'object') return undefined;
+    return {
+        ...ds,
+        address: ds.address ?? '',
+        port: ds.port ?? 443,
+        security: ds.security ?? 'tls',
+        xhttpSettings: { path: '', host: '', ...ds.xhttpSettings },
+        tlsSettings: { serverName: '', fingerprint: '', alpn: [], ...ds.tlsSettings },
+        realitySettings: {
+            serverName: '', fingerprint: 'chrome', publicKey: ds.realitySettings?.password ?? '', shortId: '',
+            ...ds.realitySettings,
+        },
+    };
+}
+
+// What is saved: nothing until the core can dial it. The server checks download requests
+// against its own session, sequence and padding rules, so those are copied from the upload
+// side; on an inbound (isServer) they replace whatever the download side had.
+function xhttpDownloadJson(ds, upload, isServer) {
+    if (!ds || !ds.address || !ds.port || upload.mode === 'stream-one') return undefined;
+    const filled = o => Object.fromEntries(Object.entries(o)
+        .filter(([, v]) => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)));
+    const xhttp = { ...ds.xhttpSettings };
+    const rules = {
+        xPaddingBytes: upload.xPaddingBytes,
+        xPaddingObfsMode: upload.xPaddingObfsMode || undefined,
+        xPaddingKey: upload.xPaddingKey,
+        xPaddingHeader: upload.xPaddingHeader,
+        xPaddingPlacement: upload.xPaddingPlacement,
+        xPaddingMethod: upload.xPaddingMethod,
+        sessionIDPlacement: upload.sessionPlacement,
+        sessionIDKey: upload.sessionKey,
+        seqPlacement: upload.seqPlacement,
+        seqKey: upload.seqKey,
+        ...xhttpSessionId(upload.sessionIDTable, upload.sessionIDLength),
+    };
+    for (const key of [...Object.keys(rules), 'sessionIDTable', 'sessionIDLength']) {
+        if (rules[key]) xhttp[key] = rules[key];
+        else if (isServer) delete xhttp[key];
+    }
+    xhttp.path = xhttp.path || upload.path;
+    xhttp.host = xhttp.host || upload.host;
+    const security = ds.security || 'none';
+    return {
+        ...ds,
+        network: 'xhttp',
+        security: security,
+        xhttpSettings: filled(xhttp),
+        tlsSettings: security === 'tls' ? filled(ds.tlsSettings ?? {}) : undefined,
+        realitySettings: security === 'reality' ? filled(ds.realitySettings ?? {}) : undefined,
+    };
+}
+
 // echConfigList may also be "domain+resolver": the client then fetches the key over DNS
 const ECH_DOH_PRESETS = [
     'https://1.1.1.1/dns-query', 'https://dns.google/dns-query',
     'https://dns.alidns.com/dns-query', 'udp://1.1.1.1',
 ].map(resolver => `cloudflare-ech.com+${resolver}`);
+
+// XDRIVE moves the traffic through shared storage (Google Drive, S3, a folder) instead of a
+// connection. Both ends carry the same service, folder and secrets.
+const XDRIVE_TUNING = ['segmentBytes', 'flushIntervalMs', 'pollIntervalMs', 'maxPollIntervalMs',
+    'sessionTtlSeconds', 'concurrency', 'eagerWindowMs', 'holeTimeoutMs'];
+
+// keys the form has no field for (xmux) are kept as they are
+function xdriveForm(json = {}) {
+    return {
+        ...json,
+        service: json.service === 'Google Drive' ? 'google-drive' : (json.service || 'google-drive'),
+        remoteFolder: json.remoteFolder ?? '',
+        secrets: Array.isArray(json.secrets) ? [...json.secrets] : [],
+        s3: { endpoint: '', region: '', bucket: '', pathStyle: true, ...json.s3 },
+        template: typeof json.template === 'object' ? JSON.stringify(json.template, null, 2) : (json.template ?? ''),
+    };
+}
+
+function xdriveTemplate(form) {
+    try {
+        const value = JSON.parse(form.template);
+        return value && typeof value === 'object' ? value : undefined;
+    } catch (e) {
+        return undefined;
+    }
+}
+
+function xdriveJson(form) {
+    const json = { ...form };
+    for (const key of XDRIVE_TUNING) {
+        if (!(json[key] > 0)) delete json[key];
+    }
+    if (json.secrets.length === 0) delete json.secrets;
+    json.template = form.service === 'template' ? xdriveTemplate(form) : undefined;
+    json.s3 = form.service === 's3'
+        ? Object.fromEntries(Object.entries(form.s3).filter(([, v]) => v !== ''))
+        : undefined;
+    return json;
+}
+
+// what the core would refuse to start with: one bad stream keeps the whole config from loading.
+// auth is VLESS "decryption" on an inbound, "encryption" on an outbound.
+function xdriveError(form, protocol, auth) {
+    if (protocol !== 'vless') return 'The core runs XDRIVE with VLESS only';
+    if (!auth || auth === 'none') return 'XDRIVE needs VLESS Encryption: generate keys in the VLESS settings';
+    switch (form.service) {
+        case 'google-drive':
+            return form.secrets.length === 3 ? '' : 'XDRIVE Google Drive needs 3 secrets: Client ID, Client Secret, Refresh Token';
+        case 'template':
+            return xdriveTemplate(form) ? '' : 'XDRIVE template must be a JSON object';
+        case 's3':
+            if (!/^https?:\/\/[^@?#\s]+$/.test(form.s3.endpoint)) return 'XDRIVE S3 needs an http(s) endpoint URL';
+            if (!form.s3.bucket || form.s3.bucket.includes('/')) return 'XDRIVE S3 needs a bucket name';
+            return form.secrets.length === 2 || form.secrets.length === 3 ? '' : 'XDRIVE S3 needs 2 or 3 secrets: Access Key ID, Secret Access Key, Session Token';
+        case 'local':
+            return form.remoteFolder ? '' : 'XDRIVE local needs a folder';
+        default:
+            return 'XDRIVE: unknown service';
+    }
+}

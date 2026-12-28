@@ -16,13 +16,13 @@ func TestPortTakenNamesTheOwner(t *testing.T) {
 	t.Cleanup(func() { database.CloseDB() })
 	database.GetDB().Create(&model.Inbound{Port: 443, Remark: "main", Protocol: model.VLESS, Tag: "inbound-443"})
 
-	msg := portTakenError("", 443, 0).Error()
+	msg := portTakenError("", 443, 0, transportTCP).Error()
 	for _, want := range []string{"443", `"main"`, "vless", "inbound-443"} {
 		if !strings.Contains(msg, want) {
 			t.Error("missing", want, "in", msg)
 		}
 	}
-	if msg := portTakenError("", 62789, 0).Error(); !strings.Contains(msg, "Xray API") {
+	if msg := portTakenError("", 62789, 0, transportTCP).Error(); !strings.Contains(msg, "Xray API") {
 		t.Error(msg)
 	}
 }

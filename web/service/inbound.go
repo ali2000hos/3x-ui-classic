@@ -124,25 +124,23 @@ func apiPortOf(template string) int {
 	return 0
 }
 
-func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (bool, error) {
+// checkPortExist reports whether another listener already holds one of these transports on the port.
+func (s *InboundService) checkPortExist(listen string, port int, ignoreId int, bits transportBits) (bool, error) {
 	// the core's own API listens on loopback; a second listener there stops the core
 	switch listen {
 	case "", "0.0.0.0", "::", "::0", "127.0.0.1":
 		template, err := (&SettingService{}).GetXrayConfigTemplate()
-		if err == nil && port == apiPortOf(template) {
+		if err == nil && bits&transportTCP != 0 && port == apiPortOf(template) {
 			return true, nil
 		}
 	}
-	var count int64
-	err := portOwners(listen, port, ignoreId).Count(&count).Error
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
+	owner, err := portOwner(listen, port, ignoreId, bits)
+	return owner != nil, err
 }
 
-// portOwners selects the inbounds whose listener clashes with listen:port.
-func portOwners(listen string, port int, ignoreId int) *gorm.DB {
+// portOwner returns an inbound whose listener already holds one of these transports on
+// listen:port, or nil.
+func portOwner(listen string, port int, ignoreId int, bits transportBits) (*model.Inbound, error) {
 	db := database.GetDB()
 	if listen == "" || listen == "0.0.0.0" || listen == "::" || listen == "::0" {
 		db = db.Model(model.Inbound{}).Where("port = ?", port)
@@ -164,13 +162,22 @@ func portOwners(listen string, port int, ignoreId int) *gorm.DB {
 	if ignoreId > 0 {
 		db = db.Where("id != ?", ignoreId)
 	}
-	return db
+	var others []model.Inbound
+	if err := db.Find(&others).Error; err != nil {
+		return nil, err
+	}
+	for i := range others {
+		if inboundTransports(&others[i])&bits != 0 {
+			return &others[i], nil
+		}
+	}
+	return nil, nil
 }
 
 // portTakenError names what holds the port, so the admin need not search for it.
-func portTakenError(listen string, port int, ignoreId int) error {
-	var owner model.Inbound
-	if portOwners(listen, port, ignoreId).First(&owner).Error != nil {
+func portTakenError(listen string, port int, ignoreId int, bits transportBits) error {
+	owner, err := portOwner(listen, port, ignoreId, bits)
+	if err != nil || owner == nil {
 		return common.NewError(fmt.Sprintf("Port already exists: %d (used by the Xray API)", port))
 	}
 	return common.NewError(fmt.Sprintf("Port already exists: %d, used by inbound %q (#%d, %s, tag %s)",
@@ -278,22 +285,24 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0)
+	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, portTakenError(inbound.Listen, inbound.Port, 0)
-	}
-	var tagOwner model.Inbound
-	if database.GetDB().Where("tag = ?", inbound.Tag).Limit(1).Find(&tagOwner).RowsAffected > 0 {
-		return inbound, false, common.NewError(fmt.Sprintf("Tag %q is already used by inbound %q (#%d)",
-			inbound.Tag, tagOwner.Remark, tagOwner.Id))
+		return inbound, false, portTakenError(inbound.Listen, inbound.Port, 0, inboundTransports(inbound))
 	}
 	if err := checkCertificates("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
+		return inbound, false, err
+	}
+	if err := checkInboundLoads(nil, inbound); err != nil {
+		return inbound, false, err
+	}
+
+	if inbound.Tag, err = s.freeTag(inbound.Tag, 0); err != nil {
 		return inbound, false, err
 	}
 
@@ -657,12 +666,12 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id)
+	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, portTakenError(inbound.Listen, inbound.Port, inbound.Id)
+		return inbound, false, portTakenError(inbound.Listen, inbound.Port, inbound.Id, inboundTransports(inbound))
 	}
 
 	oldInbound, err := s.GetInbound(inbound.Id)
@@ -675,6 +684,11 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {
+		return inbound, false, err
+	}
+	candidate := *inbound
+	candidate.Tag = oldInbound.Tag
+	if err := checkInboundLoads(oldInbound, &candidate); err != nil {
 		return inbound, false, err
 	}
 
@@ -770,10 +784,15 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldInbound.Settings = inbound.Settings
 	oldInbound.StreamSettings = inbound.StreamSettings
 	oldInbound.Sniffing = inbound.Sniffing
-	if inbound.Listen == "" || inbound.Listen == "0.0.0.0" || inbound.Listen == "::" || inbound.Listen == "::0" {
-		oldInbound.Tag = fmt.Sprintf("inbound-%v", inbound.Port)
-	} else {
-		oldInbound.Tag = fmt.Sprintf("inbound-%v:%v", inbound.Listen, inbound.Port)
+	wantedTag := fmt.Sprintf("inbound-%v", inbound.Port)
+	if inbound.Listen != "" && inbound.Listen != "0.0.0.0" && inbound.Listen != "::" && inbound.Listen != "::0" {
+		wantedTag = fmt.Sprintf("inbound-%v:%v", inbound.Listen, inbound.Port)
+	}
+	// an inbound sharing its port keeps the suffixed tag it was given: routing rules name it
+	if oldInbound.Tag != wantedTag && !strings.HasPrefix(oldInbound.Tag, wantedTag+"-") {
+		if oldInbound.Tag, err = s.freeTag(wantedTag, oldInbound.Id); err != nil {
+			return inbound, false, err
+		}
 	}
 
 	needRestart := false

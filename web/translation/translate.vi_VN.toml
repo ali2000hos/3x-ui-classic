@@ -648,6 +648,9 @@
 "title" = "Cài đặt Xray"
 "save" = "Lưu cài đặt"
 "restart" = "Khởi động lại Xray"
+"applyLive" = "Áp dụng không cần khởi động lại"
+"applyLiveDesc" = "Áp dụng thay đổi đã lưu của outbound và quy tắc định tuyến vào lõi đang chạy. Thay đổi khác cần khởi động lại."
+"applyLiveDone" = "Đã áp dụng mà không cần khởi động lại."
 "restartSuccess" = "Đã khởi động lại Xray thành công"
 "stopSuccess" = "Xray đã được dừng thành công"
 "restartError" = "Đã xảy ra lỗi khi khởi động lại Xray."
@@ -843,6 +846,10 @@
 "mtuDesc" = "Đơn vị Truyền Tối đa. Kích thước tối đa của các gói dữ liệu. Giá trị mặc định là 1500"
 "userLevel" = "Mức Người Dùng"
 "userLevelDesc" = "Tất cả các kết nối được thực hiện thông qua inbound này sẽ sử dụng mức người dùng này. Giá trị mặc định là 0"
+"descDesc" = "Chỉ Windows: loại tunnel của adapter Wintun mới. Mặc định Wintun"
+"guidDesc" = "Chỉ Windows: GUID của adapter Wintun mới. Để trống sẽ tạo từ tên"
+"autoDnsDesc" = "Chỉ Linux: trỏ DNS hệ thống tới gateway TUN. Cần gateway"
+"wfpDesc" = "Chỉ Windows: chặn rò rỉ lưu lượng ngoài TUN. Cần bảng định tuyến tự động; bộ lọc DNS cần thêm máy chủ DNS"
 
 [pages.xray.dns]
 "script" = "Tập lệnh Lua"

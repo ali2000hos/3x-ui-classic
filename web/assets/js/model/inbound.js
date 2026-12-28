@@ -499,8 +499,15 @@ class xHTTPStreamSettings extends XrayCommonClass {
         h2Params = {},
         sessionIDTable = '',
         sessionIDLength = '',
+        serverMaxHeaderBytes = 0,
+        xmux = undefined,
+        downloadSettings = undefined,
     ) {
         super();
+        this.downloadSettings = xhttpDownloadForm(downloadSettings);
+        // client-side only: it goes into links and subscriptions, never into the listener
+        this.xmux = xmux;
+        this.serverMaxHeaderBytes = serverMaxHeaderBytes;
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
         this.h2Params = h2Params || {}; // the core also takes null
@@ -534,6 +541,30 @@ class xHTTPStreamSettings extends XrayCommonClass {
 
     removeHeader(index) {
         this.headers.splice(index, 1);
+    }
+
+    get xmuxSwitch() {
+        return this.xmux != undefined;
+    }
+
+    set xmuxSwitch(value) {
+        this.xmux = value ? {
+            maxConcurrency: '', maxConnections: 3, cMaxReuseTimes: 0,
+            hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 0,
+        } : undefined;
+    }
+
+    // the keys that are filled in, or undefined
+    get sharedXmux() {
+        const entries = Object.entries(this.xmux ?? {}).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+        const xmux = Object.fromEntries(entries);
+        // the core refuses the two together
+        if (/[1-9]/.test(xmux.maxConcurrency ?? '')) delete xmux.maxConnections;
+        return entries.length > 0 ? xmux : undefined;
+    }
+
+    get sharedDownload() {
+        return xhttpDownloadJson(this.downloadSettings, this, true);
     }
 
     // the server advertises this HTTP/2 frame size; the core wants a whole number
@@ -574,6 +605,9 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.h2Params,
             json.sessionIDTable,
             json.sessionIDLength,
+            json.serverMaxHeaderBytes,
+            json.xmux,
+            json.downloadSettings,
         );
     }
 
@@ -602,6 +636,9 @@ class xHTTPStreamSettings extends XrayCommonClass {
             uplinkDataKey: this.uplinkDataKey,
             uplinkChunkSize: this.uplinkChunkSize,
             h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
+            serverMaxHeaderBytes: this.serverMaxHeaderBytes > 0 ? this.serverMaxHeaderBytes : undefined,
+            xmux: this.sharedXmux,
+            downloadSettings: this.sharedDownload,
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
@@ -719,9 +756,11 @@ class TlsStreamSettings extends XrayCommonClass {
         certificates = [new TlsStreamSettings.Cert()],
         alpn = [ALPN_OPTION.H2, ALPN_OPTION.HTTP1],
         echServerKeys = '',
-        settings = new TlsStreamSettings.Settings()
+        settings = new TlsStreamSettings.Settings(),
+        curvePreferences = [],
     ) {
         super();
+        this.curvePreferences = Array.isArray(curvePreferences) ? curvePreferences : [];
         this.sni = serverName;
         this.minVersion = minVersion;
         this.maxVersion = maxVersion;
@@ -765,6 +804,7 @@ class TlsStreamSettings extends XrayCommonClass {
             json.alpn,
             json.echServerKeys,
             settings,
+            json.curvePreferences,
         );
     }
 
@@ -780,6 +820,7 @@ class TlsStreamSettings extends XrayCommonClass {
             certificates: TlsStreamSettings.toJsonArray(this.certs),
             alpn: this.alpn,
             echServerKeys: this.echServerKeys,
+            curvePreferences: this.curvePreferences.length > 0 ? this.curvePreferences : undefined,
             settings: this.settings,
         };
     }
@@ -795,8 +836,10 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
         oneTimeLoading = false,
         usage = USAGE_OPTION.ENCIPHERMENT,
         buildChain = false,
+        ocspStapling = 0,
     ) {
         super();
+        this.ocspStapling = ocspStapling;
         this.useFile = useFile;
         this.certFile = certificateFile;
         this.keyFile = keyFile;
@@ -816,6 +859,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 json.oneTimeLoading,
                 json.usage,
                 json.buildChain,
+                json.ocspStapling,
             );
         } else {
             return new TlsStreamSettings.Cert(
@@ -825,6 +869,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 json.oneTimeLoading,
                 json.usage,
                 json.buildChain,
+                json.ocspStapling,
             );
         }
     }
@@ -837,6 +882,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 oneTimeLoading: this.oneTimeLoading,
                 usage: this.usage,
                 buildChain: this.buildChain,
+                ocspStapling: this.ocspStapling > 0 ? this.ocspStapling : undefined,
             };
         } else {
             return {
@@ -845,6 +891,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 oneTimeLoading: this.oneTimeLoading,
                 usage: this.usage,
                 buildChain: this.buildChain,
+                ocspStapling: this.ocspStapling > 0 ? this.ocspStapling : undefined,
             };
         }
     }
@@ -855,25 +902,29 @@ TlsStreamSettings.Settings = class extends XrayCommonClass {
         fingerprint = UTLS_FINGERPRINT.UTLS_CHROME,
         echConfigList = '',
         pinnedPeerCertSha256 = '',
+        verifyPeerCertByName = '',
     ) {
         super();
         this.fingerprint = fingerprint;
         this.echConfigList = echConfigList;
         // for clients only; an upstream 3.x database holds a list
         this.pinnedPeerCertSha256 = Array.isArray(pinnedPeerCertSha256) ? pinnedPeerCertSha256.join(',') : pinnedPeerCertSha256;
+        this.verifyPeerCertByName = verifyPeerCertByName;
     }
     static fromJson(json = {}) {
         return new TlsStreamSettings.Settings(
             json.fingerprint,
             json.echConfigList,
             json.pinnedPeerCertSha256,
+            json.verifyPeerCertByName,
         );
     }
     toJson() {
         return {
             fingerprint: this.fingerprint,
             echConfigList: this.echConfigList,
-            pinnedPeerCertSha256: this.pinnedPeerCertSha256 || undefined
+            pinnedPeerCertSha256: this.pinnedPeerCertSha256 || undefined,
+            verifyPeerCertByName: this.verifyPeerCertByName || undefined,
         };
     }
 };
@@ -891,9 +942,14 @@ class RealityStreamSettings extends XrayCommonClass {
         maxTimediff = 0,
         shortIds = RandomUtil.randomShortIds(),
         mldsa65Seed = '',
-        settings = new RealityStreamSettings.Settings()
+        settings = new RealityStreamSettings.Settings(),
+        limitFallbackUpload = undefined,
+        limitFallbackDownload = undefined,
     ) {
         super();
+        // throttle for connections that fail REALITY and are passed on to the target; 0 = no limit
+        this.limitFallbackUpload = { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0, ...limitFallbackUpload };
+        this.limitFallbackDownload = { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0, ...limitFallbackDownload };
         // If target/serverNames are not provided, use random values
         if (!target && !serverNames) {
             const randomTarget = typeof getRandomRealityTarget !== 'undefined'
@@ -924,6 +980,7 @@ class RealityStreamSettings extends XrayCommonClass {
                 json.settings.serverName,
                 json.settings.spiderX,
                 json.settings.mldsa65Verify,
+                json.settings.fallbackTargets,
             );
         }
         return new RealityStreamSettings(
@@ -938,6 +995,8 @@ class RealityStreamSettings extends XrayCommonClass {
             json.shortIds,
             json.mldsa65Seed,
             settings,
+            json.limitFallbackUpload,
+            json.limitFallbackDownload,
         );
     }
 
@@ -953,6 +1012,8 @@ class RealityStreamSettings extends XrayCommonClass {
             maxTimediff: this.maxTimediff,
             shortIds: this.shortIds.split(","),
             mldsa65Seed: this.mldsa65Seed,
+            limitFallbackUpload: this.limitFallbackUpload.bytesPerSec > 0 ? this.limitFallbackUpload : undefined,
+            limitFallbackDownload: this.limitFallbackDownload.bytesPerSec > 0 ? this.limitFallbackDownload : undefined,
             settings: this.settings,
         };
     }
@@ -964,9 +1025,11 @@ RealityStreamSettings.Settings = class extends XrayCommonClass {
         fingerprint = UTLS_FINGERPRINT.UTLS_CHROME,
         serverName = '',
         spiderX = '/',
-        mldsa65Verify = ''
+        mldsa65Verify = '',
+        fallbackTargets = undefined,
     ) {
         super();
+        this.fallbackTargets = fallbackTargets; // the form's list; unset until used
         this.publicKey = publicKey;
         this.fingerprint = fingerprint;
         this.serverName = serverName;
@@ -979,11 +1042,13 @@ RealityStreamSettings.Settings = class extends XrayCommonClass {
             json.fingerprint,
             json.serverName,
             json.spiderX,
-            json.mldsa65Verify
+            json.mldsa65Verify,
+            json.fallbackTargets,
         );
     }
     toJson() {
         return {
+            fallbackTargets: this.fallbackTargets,
             publicKey: this.publicKey,
             fingerprint: this.fingerprint,
             serverName: this.serverName,
@@ -1092,10 +1157,20 @@ class UdpMask extends XrayCommonClass {
     _getDefaultSettings(type, settings = {}) {
         switch (type) {
             case 'salamander':
+                return { password: settings.password || '', packetSize: settings.packetSize || '' };
             case 'mkcp-aes128gcm':
                 return { password: settings.password || '' };
+            case 'realm':
+                return {
+                    ...settings,
+                    url: settings.url || '',
+                    stunServers: Array.isArray(settings.stunServers) ? settings.stunServers : [],
+                    tlsConfig: { serverName: '', ...settings.tlsConfig },
+                };
             case 'header-dns':
                 return { domain: settings.domain || '' };
+            case 'mkcp-legacy':
+                return { header: settings.header || '', value: settings.value || '' };
             case 'xdns':
                 return { domains: Array.isArray(settings.domains) ? settings.domains : [] };
             case 'xicmp':
@@ -1152,6 +1227,12 @@ class UdpMask extends XrayCommonClass {
             };
         }
 
+        if (this.type === 'salamander' && !settings.packetSize) {
+            settings = { password: settings.password };
+        } else if (this.type === 'realm' && !settings.tlsConfig?.serverName) {
+            settings = { ...settings, tlsConfig: undefined };
+        }
+
         return {
             type: this.type,
             settings: (settings && Object.keys(settings).length > 0) ? settings : undefined
@@ -1174,6 +1255,8 @@ class TcpMask extends XrayCommonClass {
                     length: settings.length ?? '',
                     delay: settings.delay ?? '',
                     maxSplit: settings.maxSplit ?? '',
+                    lengths: Array.isArray(settings.lengths) ? settings.lengths : [],
+                    delays: Array.isArray(settings.delays) ? settings.delays : [],
                 };
             case 'sudoku':
                 return {
@@ -1221,6 +1304,13 @@ class TcpMask extends XrayCommonClass {
                 clients: Array.isArray(settings.clients) ? settings.clients.map(cleanGroup) : settings.clients,
                 servers: Array.isArray(settings.servers) ? settings.servers.map(cleanGroup) : settings.servers,
             };
+        }
+
+        if (this.type === 'fragment') {
+            settings = { ...settings };
+            for (const key of ['lengths', 'delays']) {
+                if (!(settings[key]?.length > 0)) delete settings[key];
+            }
         }
 
         return {
@@ -1363,8 +1453,10 @@ class StreamSettings extends XrayCommonClass {
         hysteriaSettings = new HysteriaStreamSettings(),
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
+        xdriveSettings = xdriveForm(),
     ) {
         super();
+        this.xdrive = xdriveSettings;
         this.network = network;
         this.security = security;
         this.externalProxy = externalProxy;
@@ -1477,6 +1569,7 @@ class StreamSettings extends XrayCommonClass {
             HysteriaStreamSettings.fromJson(json.hysteriaSettings),
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
+            xdriveForm(json.xdriveSettings),
         );
     }
 
@@ -1496,6 +1589,7 @@ class StreamSettings extends XrayCommonClass {
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
+            xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
             sockopt: this.sockopt != undefined ? this.sockopt.toJson() : undefined,
         };
     }
@@ -1725,6 +1819,8 @@ class Inbound extends XrayCommonClass {
     }
 
     canEnableReality() {
+        // Shadowsocks: raw TCP only, REALITY would leave its separate UDP port unprotected
+        if (this.protocol === Protocols.SHADOWSOCKS) return this.network === "tcp" && this.settings.network === "tcp";
         if (![Protocols.VLESS, Protocols.TROJAN].includes(this.protocol)) return false;
         return ["tcp", "http", "grpc", "xhttp"].includes(this.network);
     }
@@ -2643,7 +2739,11 @@ Inbound.TunSettings = class extends Inbound.Settings {
         dns = [],
         userLevel = 0,
         autoSystemRoutingTable = [],
-        autoOutboundsInterface = 'auto'
+        autoOutboundsInterface = 'auto',
+        desc = '',
+        guid = '',
+        autoSystemDnsToGateway = false,
+        autoSystemWfpBlockLeak = []
     ) {
         super(protocol);
         this.name = name;
@@ -2653,6 +2753,10 @@ Inbound.TunSettings = class extends Inbound.Settings {
         this.userLevel = userLevel;
         this.autoSystemRoutingTable = Array.isArray(autoSystemRoutingTable) ? autoSystemRoutingTable : [];
         this.autoOutboundsInterface = autoOutboundsInterface;
+        this.desc = desc;
+        this.guid = guid;
+        this.autoSystemDnsToGateway = autoSystemDnsToGateway;
+        this.autoSystemWfpBlockLeak = Array.isArray(autoSystemWfpBlockLeak) ? autoSystemWfpBlockLeak : [];
     }
 
     static fromJson(json = {}) {
@@ -2664,7 +2768,11 @@ Inbound.TunSettings = class extends Inbound.Settings {
             json.dns ?? json.DNS ?? [],
             json.userLevel ?? 0,
             json.autoSystemRoutingTable ?? [],
-            Object.prototype.hasOwnProperty.call(json, 'autoOutboundsInterface') ? json.autoOutboundsInterface : 'auto'
+            Object.prototype.hasOwnProperty.call(json, 'autoOutboundsInterface') ? json.autoOutboundsInterface : 'auto',
+            json.desc,
+            json.guid,
+            json.autoSystemDnsToGateway,
+            json.autoSystemWfpBlockLeak
         );
     }
 
@@ -2677,6 +2785,10 @@ Inbound.TunSettings = class extends Inbound.Settings {
             userLevel: this.userLevel || 0,
             autoSystemRoutingTable: this.autoSystemRoutingTable,
             autoOutboundsInterface: this.autoOutboundsInterface,
+            desc: this.desc || undefined,
+            guid: this.guid || undefined,
+            autoSystemDnsToGateway: this.autoSystemDnsToGateway || undefined,
+            autoSystemWfpBlockLeak: this.autoSystemWfpBlockLeak.length > 0 ? this.autoSystemWfpBlockLeak : undefined,
         };
     }
 };

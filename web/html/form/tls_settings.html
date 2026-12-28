@@ -106,6 +106,12 @@
           <a-textarea v-model="cert.key"></a-textarea>
         </a-form-item>
       </template>
+      <a-form-item label=" ">
+        <a-button icon="safety-certificate" @click="addCertHash(cert)">SHA-256</a-button>
+      </a-form-item>
+      <a-form-item label="OCSP Stapling (s)">
+        <a-input-number v-model.number="cert.ocspStapling" :min="0"></a-input-number>
+      </a-form-item>
       <a-form-item label="One Time Loading">
         <a-switch v-model="cert.oneTimeLoading"></a-switch>
       </a-form-item>
@@ -119,6 +125,15 @@
         <a-switch v-model="cert.buildChain"></a-switch>
       </a-form-item>
     </template>
+    <a-form-item label="Verify Peer Cert By Name">
+      <a-input v-model.trim="inbound.stream.tls.settings.verifyPeerCertByName"></a-input>
+    </a-form-item>
+    <a-form-item label="Curve Preferences">
+      <a-select mode="tags" v-model="inbound.stream.tls.curvePreferences" :token-separators="[',']"
+        :style="{ width: '100%' }" :dropdown-class-name="themeSwitcher.currentTheme">
+        <a-select-option v-for="c in ['X25519MLKEM768', 'X25519', 'CurveP256', 'CurveP384', 'CurveP521']" :key="c" :value="c">[[ c ]]</a-select-option>
+      </a-select>
+    </a-form-item>
     <a-form-item label='ECH key'>
       <a-input v-model="inbound.stream.tls.echServerKeys"></a-input>
     </a-form-item>

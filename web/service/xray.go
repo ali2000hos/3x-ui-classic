@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
@@ -335,95 +337,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		if !inbound.Enable {
 			continue
 		}
-		// get settings clients
-		settings := map[string]any{}
-		json.Unmarshal([]byte(inbound.Settings), &settings)
-		clients, ok := settings["clients"].([]any)
-		if ok {
-			// Fast O(N) lookup map for client traffic enablement
-			clientStats := inbound.ClientStats
-			enableMap := make(map[string]bool, len(clientStats))
-			for _, clientTraffic := range clientStats {
-				enableMap[clientTraffic.Email] = clientTraffic.Enable
-			}
-
-			// filter and clean clients
-			final_clients := []any{} // null would be refused by the core
-			for _, client := range clients {
-				c, ok := client.(map[string]any)
-				if !ok {
-					continue
-				}
-
-				email, _ := c["email"].(string)
-
-				// check users active or not via stats
-				if enable, exists := enableMap[email]; exists && !enable {
-					logger.Debugf("Remove Inbound User %s due to expiration or traffic limit", email)
-					continue
-				}
-
-				// check manual disabled flag
-				if manualEnable, ok := c["enable"].(bool); ok && !manualEnable {
-					continue
-				}
-
-				// clear client config for additional parameters
-				for key := range c {
-					if key != "email" && key != "id" && key != "password" && key != "flow" && key != "method" && key != "auth" && key != "reverse" {
-						delete(c, key)
-					}
-					if flow, ok := c["flow"].(string); ok && flow == "xtls-rprx-vision-udp443" {
-						c["flow"] = "xtls-rprx-vision"
-					}
-				}
-				final_clients = append(final_clients, any(c))
-			}
-
-			if inbound.Protocol == "shadowsocks" {
-				setShadowsocksClientMethods(settings, final_clients)
-				if len(clients) > 0 && len(final_clients) == 0 {
-					final_clients = lockShadowsocks2022(settings)
-				}
-			}
-
-			settings["clients"] = final_clients
-			modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
-			if err != nil {
-				return nil, err
-			}
-
-			inbound.Settings = string(modifiedSettings)
+		inboundConfig, err := generatedInbound(*inbound)
+		if err != nil {
+			return nil, err
 		}
-
-		if len(inbound.StreamSettings) > 0 {
-			// Unmarshal stream JSON
-			var stream map[string]any
-			json.Unmarshal([]byte(inbound.StreamSettings), &stream)
-
-			// Remove the "settings" field under "tlsSettings" and "realitySettings"
-			tlsSettings, ok1 := stream["tlsSettings"].(map[string]any)
-			realitySettings, ok2 := stream["realitySettings"].(map[string]any)
-			if ok1 || ok2 {
-				if ok1 {
-					delete(tlsSettings, "settings")
-				} else if ok2 {
-					delete(realitySettings, "settings")
-				}
-			}
-
-			delete(stream, "externalProxy")
-
-			newStream, err := json.MarshalIndent(stream, "", "  ")
-			if err != nil {
-				return nil, err
-			}
-			inbound.StreamSettings = string(xraycompat.StreamJSON(newStream))
-		}
-
-		inbound.Settings = string(xraycompat.InboundSettingsJSON(string(inbound.Protocol), []byte(inbound.Settings)))
-
-		inboundConfig := inbound.GenXrayInboundConfig()
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
 	closeDeadBalancers(xrayConfig, portals)
@@ -436,6 +353,100 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 	injectPanelEgress(xrayConfig, panelOutbound, egressPortFree)
 	return xrayConfig, nil
+}
+
+// generatedInbound is the inbound as the core gets it: only the clients in service,
+// without what the panel keeps for itself.
+func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
+	// get settings clients
+	settings := map[string]any{}
+	json.Unmarshal([]byte(inbound.Settings), &settings)
+	clients, ok := settings["clients"].([]any)
+	if ok {
+		// Fast O(N) lookup map for client traffic enablement
+		clientStats := inbound.ClientStats
+		enableMap := make(map[string]bool, len(clientStats))
+		for _, clientTraffic := range clientStats {
+			enableMap[clientTraffic.Email] = clientTraffic.Enable
+		}
+
+		// filter and clean clients
+		final_clients := []any{} // null would be refused by the core
+		for _, client := range clients {
+			c, ok := client.(map[string]any)
+			if !ok {
+				continue
+			}
+
+			email, _ := c["email"].(string)
+
+			// check users active or not via stats
+			if enable, exists := enableMap[email]; exists && !enable {
+				logger.Debugf("Remove Inbound User %s due to expiration or traffic limit", email)
+				continue
+			}
+
+			// check manual disabled flag
+			if manualEnable, ok := c["enable"].(bool); ok && !manualEnable {
+				continue
+			}
+
+			// clear client config for additional parameters
+			for key := range c {
+				if key != "email" && key != "id" && key != "password" && key != "flow" && key != "method" && key != "auth" && key != "reverse" {
+					delete(c, key)
+				}
+				if flow, ok := c["flow"].(string); ok && flow == "xtls-rprx-vision-udp443" {
+					c["flow"] = "xtls-rprx-vision"
+				}
+			}
+			final_clients = append(final_clients, any(c))
+		}
+
+		if inbound.Protocol == "shadowsocks" {
+			setShadowsocksClientMethods(settings, final_clients)
+			if len(clients) > 0 && len(final_clients) == 0 {
+				final_clients = lockShadowsocks2022(settings)
+			}
+		}
+
+		settings["clients"] = final_clients
+		modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
+		if err != nil {
+			return nil, err
+		}
+
+		inbound.Settings = string(modifiedSettings)
+	}
+
+	if len(inbound.StreamSettings) > 0 {
+		// Unmarshal stream JSON
+		var stream map[string]any
+		json.Unmarshal([]byte(inbound.StreamSettings), &stream)
+
+		// Remove the "settings" field under "tlsSettings" and "realitySettings"
+		tlsSettings, ok1 := stream["tlsSettings"].(map[string]any)
+		realitySettings, ok2 := stream["realitySettings"].(map[string]any)
+		if ok1 || ok2 {
+			if ok1 {
+				delete(tlsSettings, "settings")
+			} else if ok2 {
+				delete(realitySettings, "settings")
+			}
+		}
+
+		delete(stream, "externalProxy")
+
+		newStream, err := json.MarshalIndent(stream, "", "  ")
+		if err != nil {
+			return nil, err
+		}
+		inbound.StreamSettings = string(xraycompat.StreamJSON(newStream))
+	}
+
+	inbound.Settings = string(xraycompat.InboundSettingsJSON(string(inbound.Protocol), []byte(inbound.Settings)))
+
+	return inbound.GenXrayInboundConfig(), nil
 }
 
 // GetXrayTraffic fetches the current traffic statistics from the running Xray process.
@@ -511,6 +522,52 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 
 	return nil
+}
+
+// ApplyLive pushes outbound and routing rule changes into the running core. It refuses,
+// changing nothing, when the change needs a restart, and restarts if the core's API
+// fails halfway.
+func (s *XrayService) ApplyLive() error {
+	lock.Lock()
+	defer lock.Unlock()
+	if !s.IsXrayRunning() {
+		return errors.New("xray is not running")
+	}
+	wanted, err := s.GetXrayConfig()
+	if err != nil {
+		return err
+	}
+	running := p.GetConfig()
+	change, err := xray.PlanLiveChange(running, wanted)
+	if err != nil {
+		return fmt.Errorf("restart Xray to apply: %w", err)
+	}
+	if change.Empty() {
+		return nil
+	}
+	if err := xray.Validate(wanted); err != nil {
+		return err
+	}
+	api := xray.XrayAPI{}
+	if err = api.Init(p.GetAPIPort()); err != nil {
+		return err
+	}
+	defer api.Close()
+	send, err := api.PrepareLive(change)
+	if err != nil {
+		return err // nothing was touched
+	}
+	if err = send(); err != nil {
+		logger.Warning("applying through the Xray API failed, restarting:", err)
+		s.saveTrafficBeforeStop()
+		p.Stop()
+		p = xray.NewProcess(wanted)
+		result = ""
+		return p.Start()
+	}
+	applied := *wanted
+	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
+	return p.Applied(&applied)
 }
 
 // StopXray stops the running Xray process.

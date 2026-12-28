@@ -648,6 +648,9 @@
 "title" = "Xray 設定"
 "save" = "保存"
 "restart" = "Xray 再起動"
+"applyLive" = "再起動せずに適用"
+"applyLiveDesc" = "保存したアウトバウンドとルーティングルールの変更を実行中のコアに適用します。その他の変更には再起動が必要です。"
+"applyLiveDone" = "再起動せずに適用しました。"
 "restartSuccess" = "Xrayの再起動に成功しました"
 "stopSuccess" = "Xrayが正常に停止しました"
 "restartError" = "Xrayの再起動中にエラーが発生しました。"
@@ -843,6 +846,10 @@
 "mtuDesc" = "最大伝送単位。データパケットの最大サイズ。デフォルトは 1500 です"
 "userLevel" = "ユーザーレベル"
 "userLevelDesc" = "このインバウンドを通じて確立されたすべての接続は、このユーザーレベルを使用します。デフォルトは 0 です"
+"descDesc" = "Windows のみ: 新規 Wintun アダプターのトンネル種別。既定は Wintun"
+"guidDesc" = "Windows のみ: 新規 Wintun アダプターの GUID。空の場合は名前から生成"
+"autoDnsDesc" = "Linux のみ: システム DNS を TUN ゲートウェイに向ける。gateway が必要"
+"wfpDesc" = "Windows のみ: TUN を迂回する通信漏れを遮断。自動ルーティングテーブルが必要。DNS フィルターは DNS サーバーも必要"
 
 [pages.xray.dns]
 "script" = "Lua スクリプト"

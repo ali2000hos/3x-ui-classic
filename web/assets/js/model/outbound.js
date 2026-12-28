@@ -105,7 +105,7 @@ const Address_Port_Strategy = {
     TxtPortAndAddress: "txtportandaddress"
 };
 
-const DNSRuleActions = ['direct', 'drop', 'reject', 'hijack'];
+const DNSRuleActions = ['direct', 'drop', 'return', 'hijack'];
 
 function normalizeDNSRuleField(value) {
     if (value === null || value === undefined) {
@@ -119,6 +119,7 @@ function normalizeDNSRuleField(value) {
 
 function normalizeDNSRuleAction(action) {
     action = ObjectUtil.isEmpty(action) ? 'direct' : action.toString().toLowerCase().trim();
+    if (action === 'reject') return 'return'; // the core's former name
     return DNSRuleActions.includes(action) ? action : 'direct';
 }
 
@@ -419,8 +420,10 @@ class xHTTPStreamSettings extends CommonClass {
         },
         sessionIDTable = '',
         sessionIDLength = '',
+        downloadSettings = undefined,
     ) {
         super();
+        this.downloadSettings = xhttpDownloadForm(downloadSettings);
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
         this.path = path;
@@ -441,6 +444,7 @@ class xHTTPStreamSettings extends CommonClass {
             json.xmux,
             json.sessionIDTable,
             json.sessionIDLength,
+            json.downloadSettings,
         );
     }
 
@@ -460,6 +464,7 @@ class xHTTPStreamSettings extends CommonClass {
                 hKeepAlivePeriod: this.xmux.hKeepAlivePeriod,
             },
             ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
+            downloadSettings: xhttpDownloadJson(this.downloadSettings, this, false),
         };
     }
 }
@@ -710,10 +715,20 @@ class UdpMask extends CommonClass {
     _getDefaultSettings(type, settings = {}) {
         switch (type) {
             case 'salamander':
+                return { password: settings.password || '', packetSize: settings.packetSize || '' };
             case 'mkcp-aes128gcm':
                 return { password: settings.password || '' };
+            case 'realm':
+                return {
+                    ...settings,
+                    url: settings.url || '',
+                    stunServers: Array.isArray(settings.stunServers) ? settings.stunServers : [],
+                    tlsConfig: { serverName: '', ...settings.tlsConfig },
+                };
             case 'header-dns':
                 return { domain: settings.domain || '' };
+            case 'mkcp-legacy':
+                return { header: settings.header || '', value: settings.value || '' };
             case 'xdns':
                 return { resolvers: Array.isArray(settings.resolvers) ? settings.resolvers : [] };
             case 'xicmp':
@@ -778,6 +793,12 @@ class UdpMask extends CommonClass {
             };
         }
 
+        if (this.type === 'salamander' && !settings.packetSize) {
+            settings = { password: settings.password };
+        } else if (this.type === 'realm' && !settings.tlsConfig?.serverName) {
+            settings = { ...settings, tlsConfig: undefined };
+        }
+
         return {
             type: this.type,
             settings: (settings && Object.keys(settings).length > 0) ? settings : undefined
@@ -800,6 +821,8 @@ class TcpMask extends CommonClass {
                     length: settings.length ?? '',
                     delay: settings.delay ?? '',
                     maxSplit: settings.maxSplit ?? '',
+                    lengths: Array.isArray(settings.lengths) ? settings.lengths : [],
+                    delays: Array.isArray(settings.delays) ? settings.delays : [],
                 };
             case 'sudoku':
                 return {
@@ -847,6 +870,13 @@ class TcpMask extends CommonClass {
                 clients: Array.isArray(settings.clients) ? settings.clients.map(cleanGroup) : settings.clients,
                 servers: Array.isArray(settings.servers) ? settings.servers.map(cleanGroup) : settings.servers,
             };
+        }
+
+        if (this.type === 'fragment') {
+            settings = { ...settings };
+            for (const key of ['lengths', 'delays']) {
+                if (!(settings[key]?.length > 0)) delete settings[key];
+            }
         }
 
         return {
@@ -989,8 +1019,10 @@ class StreamSettings extends CommonClass {
         hysteriaSettings = new HysteriaStreamSettings(),
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
+        xdriveSettings = xdriveForm(),
     ) {
         super();
+        this.xdrive = xdriveSettings;
         this.network = network;
         this.security = security;
         this.tls = tlsSettings;
@@ -1064,6 +1096,7 @@ class StreamSettings extends CommonClass {
             HysteriaStreamSettings.fromJson(json.hysteriaSettings),
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
+            xdriveForm(json.xdriveSettings),
         );
     }
 
@@ -1082,6 +1115,7 @@ class StreamSettings extends CommonClass {
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
+            xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
             sockopt: this.sockopt != undefined ? this.sockopt.toJson() : undefined,
         };
     }
@@ -1149,7 +1183,8 @@ class Outbound extends CommonClass {
     canEnableTls() {
         if (this.protocol === Protocols.Hysteria) return true;
         if (![Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(this.protocol)) return false;
-        return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp"].includes(this.stream.network);
+        // on XDRIVE, TLS shapes the calls to the storage API
+        return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp", "xdrive"].includes(this.stream.network);
     }
 
     //this is used for xtls-rprx-vision
@@ -1168,6 +1203,7 @@ class Outbound extends CommonClass {
     }
 
     canEnableReality() {
+        if (this.protocol === Protocols.Shadowsocks) return this.stream.network === "tcp";
         if (![Protocols.VLESS, Protocols.Trojan].includes(this.protocol)) return false;
         return ["tcp", "http", "grpc", "xhttp"].includes(this.stream.network);
     }
@@ -1322,6 +1358,8 @@ class Outbound extends CommonClass {
             // explicitly to avoid that.
             const xh = new xHTTPStreamSettings(json.path, json.host);
             if (json.mode) xh.mode = json.mode;
+            if (json.xmux && typeof json.xmux === 'object') xh.xmux = json.xmux;
+            xh.downloadSettings = xhttpDownloadForm(json.downloadSettings);
             stream.xhttp = xh;
         }
 
@@ -1329,7 +1367,7 @@ class Outbound extends CommonClass {
             stream.tls = new TlsStreamSettings(
                 json.sni,
                 json.alpn ? json.alpn.split(',') : [],
-                json.fp);
+                json.fp, '', json.vcn ?? '', json.pcs ?? '');
         }
 
         const port = json.port * 1;
@@ -1382,6 +1420,8 @@ class Outbound extends CommonClass {
                     const extra = JSON.parse(extraRaw);
                     if (typeof extra.xPaddingBytes === 'string' && extra.xPaddingBytes) xh.xPaddingBytes = extra.xPaddingBytes;
                     if (extra.xPaddingObfsMode === true) xh.xPaddingObfsMode = true;
+                    if (extra.xmux && typeof extra.xmux === 'object') xh.xmux = extra.xmux;
+                    xh.downloadSettings = xhttpDownloadForm(extra.downloadSettings);
                     Object.assign(xh, xhttpSessionId(extra.sessionIDTable, extra.sessionIDLength));
                     ["xPaddingKey", "xPaddingHeader", "xPaddingPlacement", "xPaddingMethod"].forEach(k => {
                         if (typeof extra[k] === 'string' && extra[k]) xh[k] = extra[k];
@@ -1396,7 +1436,8 @@ class Outbound extends CommonClass {
             let alpn = url.searchParams.get('alpn');
             let sni = url.searchParams.get('sni') ?? '';
             let ech = url.searchParams.get('ech') ?? '';
-            stream.tls = new TlsStreamSettings(sni, alpn ? alpn.split(',') : [], fp, ech);
+            stream.tls = new TlsStreamSettings(sni, alpn ? alpn.split(',') : [], fp, ech,
+                url.searchParams.get('vcn') ?? '', url.searchParams.get('pcs') ?? '');
         }
 
         if (security == 'reality') {
@@ -1704,17 +1745,21 @@ Outbound.FreedomSettings.FinalRule = class extends CommonClass {
 };
 
 Outbound.LoopbackSettings = class extends CommonClass {
-    constructor(inboundTag = '') {
+    constructor(inboundTag = '', sniffing = ReverseSniffing.fromJson()) {
         super();
         this.inboundTag = inboundTag;
+        this.sniffing = sniffing;
     }
 
     static fromJson(json = {}) {
-        return new Outbound.LoopbackSettings(json.inboundTag);
+        return new Outbound.LoopbackSettings(json.inboundTag, ReverseSniffing.fromJson(json.sniffing));
     }
 
     toJson() {
-        return { inboundTag: this.inboundTag };
+        return {
+            inboundTag: this.inboundTag,
+            sniffing: this.sniffing.enabled ? this.sniffing.toJson() : undefined,
+        };
     }
 };
 
@@ -1738,8 +1783,9 @@ Outbound.BlackholeSettings = class extends CommonClass {
 };
 
 Outbound.DNSRule = class extends CommonClass {
-    constructor(action = 'direct', qtype = '', domain = '') {
+    constructor(action = 'direct', qtype = '', domain = '', rCode = 0) {
         super();
+        this.rCode = rCode;
         this.action = action;
         this.qtype = qtype;
         this.domain = domain;
@@ -1747,9 +1793,10 @@ Outbound.DNSRule = class extends CommonClass {
 
     static fromJson(json = {}) {
         return new Outbound.DNSRule(
-            json.action,
-            normalizeDNSRuleField(json.qtype),
+            normalizeDNSRuleAction(json.action),
+            normalizeDNSRuleField(json.qType ?? json.qtype),
             normalizeDNSRuleField(json.domain),
+            json.rCode,
         );
     }
 
@@ -1762,9 +1809,9 @@ Outbound.DNSRule = class extends CommonClass {
         if (!ObjectUtil.isEmpty(qtype)) {
             // the core reads a numeric 0 as "no qtype", which matches every query
             if (/^\d+$/.test(qtype) && Number(qtype) > 0) {
-                rule.qtype = Number(qtype);
+                rule.qType = Number(qtype);
             } else {
-                rule.qtype = qtype;
+                rule.qType = qtype;
             }
         }
 
@@ -1774,6 +1821,10 @@ Outbound.DNSRule = class extends CommonClass {
             .filter(d => d.length > 0);
         if (domains.length > 0) {
             rule.domain = domains;
+        }
+        // the DNS response code a "return" answers with
+        if (rule.action === 'return' && this.rCode > 0) {
+            rule.rCode = this.rCode;
         }
 
         return rule;

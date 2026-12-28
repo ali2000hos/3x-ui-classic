@@ -648,6 +648,9 @@
 "title" = "Xray Configuración"
 "save" = "Guardar configuración"
 "restart" = "Reiniciar Xray"
+"applyLive" = "Aplicar sin reiniciar"
+"applyLiveDesc" = "Aplica al núcleo en marcha los cambios guardados de salidas y reglas de enrutamiento. Los demás cambios requieren reiniciar."
+"applyLiveDone" = "Aplicado sin reiniciar."
 "restartSuccess" = "Xray se ha reiniciado correctamente"
 "stopSuccess" = "Xray se ha detenido correctamente"
 "restartError" = "Ocurrió un error al reiniciar Xray."
@@ -843,6 +846,10 @@
 "mtuDesc" = "Unidad Máxima de Transmisión. El tamaño máximo de los paquetes de datos. El valor predeterminado es 1500"
 "userLevel" = "Nivel de Usuario"
 "userLevelDesc" = "Todas las conexiones realizadas a través de este entrada utilizarán este nivel de usuario. El valor predeterminado es 0"
+"descDesc" = "Solo Windows: tipo de túnel de un adaptador Wintun nuevo. Por defecto Wintun"
+"guidDesc" = "Solo Windows: GUID de un adaptador Wintun nuevo. Si está vacío se deriva del nombre"
+"autoDnsDesc" = "Solo Linux: apunta el DNS del sistema a la puerta de enlace TUN. Requiere gateway"
+"wfpDesc" = "Solo Windows: bloquea fugas de tráfico fuera del TUN. Requiere la tabla de rutas automática; los filtros DNS también requieren servidores DNS"
 
 [pages.xray.dns]
 "script" = "Script Lua"

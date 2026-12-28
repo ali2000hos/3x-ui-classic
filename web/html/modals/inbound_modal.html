@@ -15,7 +15,11 @@
         confirm: null,
         inbound: new Inbound(),
         dbInbound: new DBInbound(),
+        scan: { targets: '', busy: false, results: [] },
         ok() {
+            const stream = inModal.inbound.stream;
+            const problem = stream.network === 'xdrive' ? xdriveError(stream.xdrive, inModal.inbound.protocol, inModal.inbound.settings.decryption) : '';
+            if (problem) return Vue.prototype.$message.error(problem);
             ObjectUtil.execute(inModal.confirm, inModal.inbound, inModal.dbInbound);
         },
         show({
@@ -201,8 +205,8 @@
                 if (!inModal.inbound.canEnableTls()) {
                     this.inModal.inbound.stream.security = "none";
                 }
-                if (!inModal.inbound.canEnableReality()) {
-                    this.inModal.inbound.reality = false;
+                if (inModal.inbound.stream.isReality && !inModal.inbound.canEnableReality()) {
+                    this.inModal.inbound.stream.security = "none";
                 }
                 if (
                     this.inModal.inbound.protocol == Protocols.VLESS &&
@@ -300,6 +304,26 @@
                 inModal.inbound.stream.tls.settings.echConfigList =
                     msg.obj.echConfigList;
             },
+            async scanReality() {
+                const scan = inModal.scan;
+                if (scan.busy) return;
+                scan.busy = true;
+                const msg = await HttpUtil.post("/panel/api/server/scanReality", { targets: scan.targets });
+                scan.busy = false;
+                if (msg.success) scan.results = msg.obj || [];
+            },
+            useRealityTarget(result) {
+                inModal.inbound.stream.reality.target = result.target;
+                inModal.inbound.stream.reality.serverNames = result.serverNames[0];
+            },
+            async addCertHash(cert) {
+                const msg = await HttpUtil.post("/panel/api/server/certHash",
+                    cert.useFile ? { certFile: cert.certFile } : { cert: cert.cert });
+                if (!msg.success) return;
+                const settings = inModal.inbound.stream.tls.settings;
+                const pins = settings.pinnedPeerCertSha256.split(',').map(p => p.trim()).filter(p => p);
+                if (!pins.includes(msg.obj)) settings.pinnedPeerCertSha256 = [...pins, msg.obj].join(',');
+            },
             clearEchCert() {
                 this.inbound.stream.tls.echServerKeys = "";
                 this.inbound.stream.tls.settings.echConfigList = "";
@@ -320,15 +344,17 @@
                 }
 
                 const auths = msg.obj.auths || [];
-                const block = auths.find((a) => a.label === selected);
+                // "<label> (xorpub|random)" is the core's native key pair in another mode
+                const [, label, mode = "native"] = selected.match(/^(.*?)(?: \((xorpub|random)\))?$/);
+                const block = auths.find((a) => a.label === label);
 
                 if (!block) {
                     console.error("No auth block for", selected);
                     return;
                 }
 
-                inModal.inbound.settings.decryption = block.decryption;
-                inModal.inbound.settings.encryption = block.encryption;
+                inModal.inbound.settings.decryption = block.decryption.replace(".native.", `.${mode}.`);
+                inModal.inbound.settings.encryption = block.encryption.replace(".native.", `.${mode}.`);
             },
             clearVlessEnc() {
                 this.inbound.settings.decryption = "none";

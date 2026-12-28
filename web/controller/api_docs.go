@@ -40,6 +40,7 @@ var apiDocs = map[string]string{
 	"POST /panel/xray/testOutbound":          "Test an outbound (outbound, allOutbounds, mode)",
 	"POST /panel/xray/reverseLink":           "Share link for the bridge side of a reverse tunnel",
 	"POST /panel/xray/certPin":               "SHA-256 pin of a server certificate",
+	"POST /panel/xray/applyLive":             "Apply outbound and routing changes to the running core without a restart",
 
 	"GET /panel/api/inbounds/list":                            "All inbounds with client traffic",
 	"GET /panel/api/inbounds/get/:id":                         "One inbound",
@@ -93,6 +94,8 @@ var apiDocs = map[string]string{
 	"POST /panel/api/server/xraylogs/:count":         "Xray access log",
 	"POST /panel/api/server/importDB":                "Restore the database from a file",
 	"POST /panel/api/server/getNewEchCert":           "A new ECH key pair",
+	"POST /panel/api/server/certHash":                "SHA-256 pin of an inbound certificate (certFile or cert)",
+	"POST /panel/api/server/scanReality":             "Probe sites as REALITY targets (targets)",
 
 	"GET /panel/api/custom-geo/list":          "Custom geo sources",
 	"GET /panel/api/custom-geo/aliases":       "Names to use for custom geo files in rules",

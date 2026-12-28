@@ -3,7 +3,6 @@ package sub
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/goccy/go-json"
@@ -177,6 +176,7 @@ func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client
 
 		proxy := s.buildProxy(&workingInbound, client, workingStream, extPrxy["remark"].(string))
 		if len(proxy) > 0 {
+			applyClashEndpointTLS(proxy, extPrxy)
 			proxies = append(proxies, proxy)
 		}
 	}
@@ -196,6 +196,10 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		"server": inbound.Listen,
 		"port":   inbound.Port,
 		"udp":    true,
+	}
+
+	if inbound.Protocol == model.Shadowsocks && isRealityStream(stream) {
+		return nil // mihomo has no REALITY for Shadowsocks
 	}
 
 	network, _ := stream["network"].(string)
@@ -317,6 +321,9 @@ func (s *SubClashService) buildHysteriaProxy(inbound *model.Inbound, client mode
 			if fp, ok := inner["fingerprint"].(string); ok && fp != "" {
 				proxy["client-fingerprint"] = fp
 			}
+			clientChecks := map[string]any{}
+			clientCertChecks(inner, clientChecks)
+			applyClashCertChecks(proxy, clientChecks)
 		}
 	}
 
@@ -333,6 +340,10 @@ func (s *SubClashService) buildHysteriaProxy(inbound *model.Inbound, client mode
 				if pw, ok := settings["password"].(string); ok && pw != "" {
 					proxy["obfs"] = "salamander"
 					proxy["obfs-password"] = pw
+					if lo, hi, ok := geckoSizes(settings); ok {
+						proxy["obfs"] = "gecko"
+						proxy["obfs-min-packet-size"], proxy["obfs-max-packet-size"] = lo, hi
+					}
 					break
 				}
 			}
@@ -476,29 +487,13 @@ func xhttpClashOpts(xhttp map[string]any) map[string]any {
 	if v, ok := xhttp["uplinkChunkSize"].(float64); ok && v > 0 {
 		opts["uplink-chunk-size"] = int(v)
 	}
-	xmux, _ := xhttp["xmux"].(map[string]any)
-	reuse := map[string]any{}
-	for src, dst := range map[string]string{
-		"maxConcurrency": "max-concurrency", "maxConnections": "max-connections",
-		"cMaxReuseTimes": "c-max-reuse-times", "hMaxRequestTimes": "h-max-request-times",
-		"hMaxReusableSecs": "h-max-reusable-secs",
-	} {
-		switch v := xmux[src].(type) { // mihomo takes these as strings
-		case string:
-			if v != "" && v != "0" {
-				reuse[dst] = v
-			}
-		case float64:
-			if v != 0 {
-				reuse[dst] = strconv.FormatFloat(v, 'f', -1, 64)
-			}
+	if xmux, ok := xhttp["xmux"].(map[string]any); ok {
+		if reuse := clashReuseSettings(xmux); len(reuse) > 0 {
+			opts["reuse-settings"] = reuse
 		}
 	}
-	if v, ok := xmux["hKeepAlivePeriod"].(float64); ok && v != 0 {
-		reuse["h-keep-alive-period"] = int(v)
-	}
-	if len(reuse) > 0 {
-		opts["reuse-settings"] = reuse
+	if down, ok := xhttp["downloadSettings"].(map[string]any); ok {
+		opts["download-settings"] = clashDownloadSettings(down)
 	}
 	return opts
 }
@@ -572,6 +567,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 			if fingerprint, ok := tlsSettings["fingerprint"].(string); ok && fingerprint != "" {
 				proxy["client-fingerprint"] = fingerprint
 			}
+			applyClashCertChecks(proxy, tlsSettings)
 		}
 		return true
 	case "reality":
@@ -631,6 +627,7 @@ func (s *SubClashService) tlsData(tData map[string]any) map[string]any {
 	if fingerprint, ok := tlsClientSettings["fingerprint"].(string); ok {
 		tlsData["fingerprint"] = fingerprint
 	}
+	clientCertChecks(tlsClientSettings, tlsData)
 	return tlsData
 }
 

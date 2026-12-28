@@ -251,26 +251,14 @@ func (p *process) Start() (err error) {
 		}
 	}()
 
-	data, err := json.MarshalIndent(p.config, "", "  ")
-	if err != nil {
-		return common.NewErrorf("Failed to generate XRAY configuration files: %v", err)
-	}
-
 	err = os.MkdirAll(config.GetLogFolder(), 0o770)
 	if err != nil {
 		logger.Warningf("Failed to create log folder: %s", err)
 	}
 
-	configPath := GetConfigPath()
-	if p.configPath != "" {
-		configPath = p.configPath
-	}
-	err = os.WriteFile(configPath+".tmp", data, 0o600)
-	if err == nil {
-		err = os.Rename(configPath+".tmp", configPath)
-	}
+	configPath, err := p.writeConfig(p.config)
 	if err != nil {
-		return common.NewErrorf("Failed to write configuration file: %v", err)
+		return err
 	}
 
 	cmd := exec.Command(GetBinaryPath(), "-c", configPath)
@@ -308,6 +296,32 @@ func (p *process) Start() (err error) {
 	p.refreshAPIPort()
 
 	return nil
+}
+
+func (p *process) writeConfig(xrayConfig *Config) (string, error) {
+	data, err := json.MarshalIndent(xrayConfig, "", "  ")
+	if err != nil {
+		return "", common.NewErrorf("Failed to generate XRAY configuration files: %v", err)
+	}
+	configPath := GetConfigPath()
+	if p.configPath != "" {
+		configPath = p.configPath
+	}
+	err = os.WriteFile(configPath+".tmp", data, 0o600)
+	if err == nil {
+		err = os.Rename(configPath+".tmp", configPath)
+	}
+	if err != nil {
+		return "", common.NewErrorf("Failed to write configuration file: %v", err)
+	}
+	return configPath, nil
+}
+
+// Applied records a config the running core was brought to through its API.
+func (p *process) Applied(xrayConfig *Config) error {
+	p.config = xrayConfig
+	_, err := p.writeConfig(xrayConfig)
+	return err
 }
 
 // logLifecycle records starts and exits of the serving core; test runs stay at debug level.

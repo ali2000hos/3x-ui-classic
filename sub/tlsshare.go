@@ -54,6 +54,9 @@ func tlsShareExtras(tlsSetting map[string]any) map[string]string {
 	if pins := certPins(tlsSetting); pins != "" {
 		extras["pcs"] = pins
 	}
+	if name := verifyCertName(tlsSetting); name != "" {
+		extras["vcn"] = name
+	}
 	if ech := echConfig(tlsSetting); ech != "" {
 		extras["ech"] = ech
 	}
@@ -63,7 +66,7 @@ func tlsShareExtras(tlsSetting map[string]any) map[string]string {
 // tlsOnlyParam reports whether a link parameter is meaningless once TLS is turned off.
 func tlsOnlyParam(key string) bool {
 	switch key {
-	case "alpn", "sni", "fp", "cs", "pcs", "ech":
+	case "alpn", "sni", "fp", "cs", "pcs", "vcn", "ech":
 		return true
 	}
 	return false
@@ -76,9 +79,7 @@ func addClientTLSExtras(server, client map[string]any) {
 		fp, _ := client["fingerprint"].(string)
 		client["fingerprint"] = fingerprintForCipherSuites(fp, cs)
 	}
-	if pins := certPins(server); pins != "" {
-		client["pinnedPeerCertSha256"] = pins
-	}
+	clientCertChecks(server["settings"], client)
 	if ech := echConfig(server); ech != "" {
 		client["echConfigList"] = ech
 	}

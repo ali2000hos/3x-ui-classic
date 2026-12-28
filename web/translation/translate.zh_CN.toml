@@ -648,6 +648,9 @@
 "title" = "Xray 配置"
 "save" = "保存"
 "restart" = "重新启动 Xray"
+"applyLive" = "不重启应用"
+"applyLiveDesc" = "将已保存的出站和路由规则更改应用到正在运行的核心。其他更改需要重启。"
+"applyLiveDone" = "已应用，无需重启。"
 "restartSuccess" = "Xray 已成功重新启动"
 "stopSuccess" = "Xray 已成功停止"
 "restartError" = "重启Xray时发生错误。"
@@ -843,6 +846,10 @@
 "mtuDesc" = "最大传输单元。数据包的最大大小。默认值为 1500"
 "userLevel" = "用户级别"
 "userLevelDesc" = "通过此入站的所有连接都将使用此用户级别。默认值为 0"
+"descDesc" = "仅 Windows：新建 Wintun 网卡的隧道类型。默认 Wintun"
+"guidDesc" = "仅 Windows：新建 Wintun 网卡的 GUID。留空则由名称生成"
+"autoDnsDesc" = "仅 Linux：将系统 DNS 指向 TUN 网关。需要填写 gateway"
+"wfpDesc" = "仅 Windows：阻止流量绕过 TUN 泄漏。需要自动路由表；DNS 过滤还需要 DNS 服务器"
 
 [pages.xray.dns]
 "script" = "Lua 脚本"

@@ -37,6 +37,11 @@
                       <a-button type="danger" :disabled="!saveBtnDisable" @click="restartXray">
                         {{ i18n "pages.xray.restart" }}
                       </a-button>
+                      <a-tooltip title='{{ i18n "pages.xray.applyLiveDesc" }}'>
+                        <a-button :disabled="!saveBtnDisable" @click="applyLive">
+                          {{ i18n "pages.xray.applyLive" }}
+                        </a-button>
+                      </a-tooltip>
                       <a-popover v-if="restartResult" :overlay-class-name="themeSwitcher.currentTheme">
                         <span slot="title">{{ i18n
                           "pages.index.xrayErrorPopoverTitle" }}</span>
@@ -803,6 +808,11 @@
           await this.getXraySetting();
           await this.getReverseInbounds();
         }
+      },
+      async applyLive() {
+        this.loading(true);
+        await HttpUtil.post("/panel/xray/applyLive");
+        this.loading(false);
       },
       async restartXray() {
         this.loading(true);
