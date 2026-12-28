@@ -50,6 +50,7 @@ class AllSetting {
         this.externalTrafficInformURI = "";
         this.restartXrayOnClientDisable = true;
         this.restartXrayOnClientRemove = false;
+        this.periodicResetKeepUsage = false;
         this.subCertFile = "";
         this.subKeyFile = "";
         this.subUpdates = 12;

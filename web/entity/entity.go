@@ -80,6 +80,7 @@ type AllSetting struct {
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
 	RestartXrayOnClientRemove   bool   `json:"restartXrayOnClientRemove" form:"restartXrayOnClientRemove"`     // Restart Xray when a client is disabled or deleted by hand
+	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
 	SubEncrypt                  bool   `json:"subEncrypt" form:"subEncrypt"`                                   // Encrypt subscription responses
 	SubShowInfo                 bool   `json:"subShowInfo" form:"subShowInfo"`                                 // Show client information in subscriptions
 	SubInfoNode                 bool   `json:"subInfoNode" form:"subInfoNode"`                                 // Usage and expiry as a separate display-only config

@@ -503,6 +503,8 @@
 "restartXrayOnClientDisableDesc" = "Quando um cliente for desativado automaticamente por expiração ou limite de tráfego, reinicie o Xray."
 "restartXrayOnClientRemove" = "Reiniciar o Xray após desativar ou excluir manualmente"
 "restartXrayOnClientRemoveDesc" = "As conexões abertas de um cliente desativado ou excluído permanecem até o Xray reiniciar. Ative para reiniciá-lo automaticamente (interrompe todos por um instante)."
+"periodicResetKeepUsage" = "Manter o consumo dos clientes no reset periódico"
+"periodicResetKeepUsageDesc" = "O reset agendado de tráfego zera apenas os contadores da entrada; o consumo e a cota de cada cliente permanecem."
 "fragment" = "Fragmentação"
 "fragmentDesc" = "Ativa a fragmentação para o pacote TLS hello."
 "fragmentSett" = "Configurações de Fragmentação"

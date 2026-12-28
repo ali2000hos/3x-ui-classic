@@ -2822,6 +2822,20 @@ func (s *InboundService) ResetInboundTraffic(id int) error {
 	return result.Error
 }
 
+// ResetPeriodicClientTraffics is the client half of a scheduled inbound reset. With
+// periodicResetKeepUsage it only records the reset time.
+func (s *InboundService) ResetPeriodicClientTraffics(id int) error {
+	keep, err := (&SettingService{}).GetPeriodicResetKeepUsage()
+	if err != nil {
+		return err // never zero usage the admin may have asked to keep
+	}
+	if !keep {
+		return s.ResetAllClientTraffics(id)
+	}
+	return database.GetDB().Model(model.Inbound{}).Where("id = ?", id).
+		Update("last_traffic_reset_time", time.Now().UnixMilli()).Error
+}
+
 const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" +
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
 	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"

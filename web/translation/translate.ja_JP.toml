@@ -503,6 +503,8 @@
 "restartXrayOnClientDisableDesc" = "有効期限切れまたはトラフィック上限でクライアントが自動的に無効化されたとき、Xray を再起動します。"
 "restartXrayOnClientRemove" = "手動で無効化・削除した後に Xray を再起動"
 "restartXrayOnClientRemoveDesc" = "無効化または削除したクライアントの接続は Xray が再起動するまで維持されます。有効にすると自動的に再起動します（全員の接続が一時的に切れます）。"
+"periodicResetKeepUsage" = "定期リセットでクライアントの使用量を保持"
+"periodicResetKeepUsageDesc" = "スケジュールされたトラフィックリセットはインバウンド自体のカウンターのみを消去し、各クライアントの使用量と上限はそのまま残ります。"
 "fragment" = "フラグメント"
 "fragmentDesc" = "TLS helloパケットのフラグメントを有効にする"
 "fragmentSett" = "設定"

@@ -503,6 +503,8 @@
 "restartXrayOnClientDisableDesc" = "Bir istemci süre dolumu veya trafik limiti nedeniyle otomatik devre dışı bırakıldığında Xray'i yeniden başlat."
 "restartXrayOnClientRemove" = "Elle devre dışı bırakma veya silme sonrası Xray'i yeniden başlat"
 "restartXrayOnClientRemoveDesc" = "Devre dışı bıraktığınız veya sildiğiniz istemcinin açık bağlantıları Xray yeniden başlayana kadar sürer. Otomatik yeniden başlatmak için açın (herkesin bağlantısı kısa süreliğine kesilir)."
+"periodicResetKeepUsage" = "Periyodik sıfırlamada istemci kullanımını koru"
+"periodicResetKeepUsageDesc" = "Zamanlanmış trafik sıfırlaması yalnızca gelen bağlantının sayaçlarını temizler; istemcilerin kullanımı ve kotası aynen kalır."
 "fragment" = "Parçalama"
 "fragmentDesc" = "TLS merhaba paketinin parçalanmasını etkinleştir."
 "fragmentSett" = "Parçalama Ayarları"

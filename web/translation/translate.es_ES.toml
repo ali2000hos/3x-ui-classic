@@ -502,6 +502,8 @@
 "restartXrayOnClientDisableDesc" = "Cuando un cliente se desactive automáticamente por vencimiento o límite de tráfico, reiniciar Xray."
 "restartXrayOnClientRemove" = "Reiniciar Xray tras desactivar o eliminar manualmente"
 "restartXrayOnClientRemoveDesc" = "Las conexiones abiertas de un cliente que desactive o elimine siguen activas hasta que Xray se reinicia. Active esta opción para reiniciarlo automáticamente (interrumpe brevemente a todos)."
+"periodicResetKeepUsage" = "Conservar el consumo de los clientes en el reinicio periódico"
+"periodicResetKeepUsageDesc" = "El reinicio programado del tráfico solo pone a cero los contadores de la entrada; el consumo y la cuota de cada cliente no cambian."
 "subURIDesc" = "Cambiar el URI base de la URL de suscripción para usar detrás de los servidores proxy"
 "fragment" = "Fragmentación"
 "fragmentDesc" = "Habilitar la fragmentación para el paquete de saludo de TLS"
