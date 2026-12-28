@@ -164,6 +164,7 @@ class AllSetting {
         this.ldapHost = "";
         this.ldapPort = 389;
         this.ldapUseTLS = false;
+        this.ldapInsecureTLS = false;
         this.ldapBindDN = "";
         this.ldapPassword = "";
         this.ldapBaseDN = "";

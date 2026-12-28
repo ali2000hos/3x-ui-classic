@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Tautan dukungan teknis yang ditampilkan di klien VPN"
 "subProfileUrl" = "URL Profil"
 "subProfileUrlDesc" = "Tautan ke situs web Anda yang ditampilkan di klien VPN"
+"ldapInsecureTLS" = "Lewati pemeriksaan sertifikat LDAP"
+"ldapInsecureTLSDesc" = "Sertifikat server LDAPS tidak diverifikasi. Penipu dapat membaca kata sandi, jadi gunakan hanya untuk sertifikat yang tidak bisa Anda perbaiki."
 "subAnnounce" = "Pengumuman"
 "subAnnounceDesc" = "Teks pengumuman yang ditampilkan di klien VPN"
 "subEnableRouting" = "Aktifkan perutean"

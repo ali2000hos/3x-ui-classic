@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN istemcisinde gösterilen teknik destek bağlantısı"
 "subProfileUrl" = "Profil URL'si"
 "subProfileUrlDesc" = "VPN istemcisinde görüntülenen web sitenize giden bağlantı"
+"ldapInsecureTLS" = "LDAP sertifika denetimini atla"
+"ldapInsecureTLSDesc" = "LDAPS sunucusunun sertifikası doğrulanmaz. Sahte bir sunucu parolaları okuyabilir; yalnızca düzeltemediğiniz bir sertifika için kullanın."
 "subAnnounce" = "Duyuru"
 "subAnnounceDesc" = "VPN istemcisinde görüntülenen duyuru metni"
 "subEnableRouting" = "Yönlendirmeyi etkinleştir"

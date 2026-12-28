@@ -137,6 +137,7 @@ var defaultValueMap = map[string]string{
 	"ldapHost":              "",
 	"ldapPort":              "389",
 	"ldapUseTLS":            "false",
+	"ldapInsecureTLS":       "false",
 	"ldapBindDN":            "",
 	"ldapPassword":          "",
 	"ldapBaseDN":            "",
@@ -798,6 +799,10 @@ func (s *SettingService) GetLdapPort() (int, error) {
 
 func (s *SettingService) GetLdapUseTLS() (bool, error) {
 	return s.getBool("ldapUseTLS")
+}
+
+func (s *SettingService) GetLdapInsecureTLS() (bool, error) {
+	return s.getBool("ldapInsecureTLS")
 }
 
 func (s *SettingService) GetLdapBindDN() (string, error) {

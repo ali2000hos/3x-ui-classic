@@ -230,6 +230,13 @@
                 <a-switch v-model="allSetting.ldapUseTLS"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.ldapUseTLS">
+            <template #title>{{ i18n "pages.settings.ldapInsecureTLS"}}</template>
+            <template #description>{{ i18n "pages.settings.ldapInsecureTLSDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.ldapInsecureTLS"></a-switch>
+            </template>
+        </a-setting-list-item>
         <a-setting-list-item paddings="small">
             <template #title>Bind DN</template>
             <template #control>

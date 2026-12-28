@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "رابط الدعم الفني المعروض في عميل VPN"
 "subProfileUrl" = "رابط الملف الشخصي"
 "subProfileUrlDesc" = "رابط لموقعك الإلكتروني يظهر في عميل VPN"
+"ldapInsecureTLS" = "تخطي التحقق من شهادة LDAP"
+"ldapInsecureTLSDesc" = "لا يتم التحقق من شهادة خادم LDAPS. يسمح ذلك بانتحال الخادم وسرقة كلمات المرور، لذا استخدمه فقط لشهادة لا يمكنك إصلاحها."
 "subAnnounce" = "إعلان"
 "subAnnounceDesc" = "نص الإعلان المعروض في عميل VPN"
 "subEnableRouting" = "تفعيل التوجيه"

@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Odkaz na technickú podporu zobrazený vo VPN klientovi"
 "subProfileUrl" = "URL profilu"
 "subProfileUrlDesc" = "Odkaz na váš web zobrazený vo VPN klientovi"
+"ldapInsecureTLS" = "Preskočiť overenie certifikátu LDAP"
+"ldapInsecureTLSDesc" = "Certifikát LDAPS servera sa neoveruje. Podvodník tak môže čítať heslá, preto to použite len pre certifikát, ktorý neviete opraviť."
 "subAnnounce" = "Oznámenie"
 "subAnnounceDesc" = "Text oznámenia zobrazený vo VPN klientovi"
 "subEnableRouting" = "Zapnúť smerovanie"

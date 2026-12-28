@@ -142,17 +142,18 @@ type AllSetting struct {
 	PanelOutbound string `json:"panelOutbound" form:"panelOutbound"` // Outbound or balancer tag for the panel's own requests, empty is direct
 
 	// LDAP settings
-	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
-	LdapHost       string `json:"ldapHost" form:"ldapHost"`
-	LdapPort       int    `json:"ldapPort" form:"ldapPort"`
-	LdapUseTLS     bool   `json:"ldapUseTLS" form:"ldapUseTLS"`
-	LdapBindDN     string `json:"ldapBindDN" form:"ldapBindDN"`
-	LdapPassword   string `json:"ldapPassword" form:"ldapPassword"`
-	LdapBaseDN     string `json:"ldapBaseDN" form:"ldapBaseDN"`
-	LdapUserFilter string `json:"ldapUserFilter" form:"ldapUserFilter"`
-	LdapUserAttr   string `json:"ldapUserAttr" form:"ldapUserAttr"` // e.g., mail or uid
-	LdapVlessField string `json:"ldapVlessField" form:"ldapVlessField"`
-	LdapSyncCron   string `json:"ldapSyncCron" form:"ldapSyncCron"`
+	LdapEnable      bool   `json:"ldapEnable" form:"ldapEnable"`
+	LdapHost        string `json:"ldapHost" form:"ldapHost"`
+	LdapPort        int    `json:"ldapPort" form:"ldapPort"`
+	LdapUseTLS      bool   `json:"ldapUseTLS" form:"ldapUseTLS"`
+	LdapInsecureTLS bool   `json:"ldapInsecureTLS" form:"ldapInsecureTLS"`
+	LdapBindDN      string `json:"ldapBindDN" form:"ldapBindDN"`
+	LdapPassword    string `json:"ldapPassword" form:"ldapPassword"`
+	LdapBaseDN      string `json:"ldapBaseDN" form:"ldapBaseDN"`
+	LdapUserFilter  string `json:"ldapUserFilter" form:"ldapUserFilter"`
+	LdapUserAttr    string `json:"ldapUserAttr" form:"ldapUserAttr"` // e.g., mail or uid
+	LdapVlessField  string `json:"ldapVlessField" form:"ldapVlessField"`
+	LdapSyncCron    string `json:"ldapSyncCron" form:"ldapSyncCron"`
 	// Generic flag configuration
 	LdapFlagField         string `json:"ldapFlagField" form:"ldapFlagField"`
 	LdapTruthyValues      string `json:"ldapTruthyValues" form:"ldapTruthyValues"`

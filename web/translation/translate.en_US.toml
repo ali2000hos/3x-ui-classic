@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Technical support link shown in the VPN client"
 "subProfileUrl" = "Profile URL"
 "subProfileUrlDesc" = "A link to your website displayed in the VPN client"
+"ldapInsecureTLS" = "Skip LDAP certificate check"
+"ldapInsecureTLSDesc" = "The certificate of the LDAPS server is not verified. This lets an impostor read the passwords, so use it only for a certificate you cannot fix."
 "subAnnounce" = "Announce"
 "subAnnounceDesc" = "The text of the announce displayed in the VPN client"
 "subEnableRouting" = "Enable routing"
