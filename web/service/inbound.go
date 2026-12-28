@@ -2090,7 +2090,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 				model.Client{Email: email, ExpiryTime: newExpiryTime})...)
 			c["expiryTime"] = newExpiryTime
 			traffic.ExpiryTime = newExpiryTime
-			if newExpiryTime < now { // the allowance ran out before catching up: stays expired
+			if newExpiryTime <= now { // the allowance ran out before catching up: stays expired
 				continue
 			}
 			renewed = append(renewed, email)

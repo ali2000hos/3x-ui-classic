@@ -68,6 +68,8 @@ func TestCalendarRenewal(t *testing.T) {
 		{"over new year", xray.ClientTraffic{ResetDay: 5, ExpiryTime: at(2026, 12, 5)}, at(2026, 12, 6), at(2027, 1, 5), 1},
 		{"last second", xray.ClientTraffic{ResetDay: 1, ExpiryTime: at(2027, 2, 1) - 1000}, at(2027, 2, 1) + 1, at(2027, 3, 1), 1},
 		{"monday", xray.ClientTraffic{ResetWeekday: 1, ExpiryTime: at(2027, 1, 6)}, at(2027, 1, 13), at(2027, 1, 18), 2},
+		{"at cutoff", xray.ClientTraffic{Reset: 1, ExpiryTime: at(2027, 1, 1)}, at(2027, 1, 1), at(2027, 1, 2), 1},
+		{"catch up to cutoff", xray.ClientTraffic{Reset: 1, ExpiryTime: at(2027, 1, 1)}, at(2027, 1, 2), at(2027, 1, 3), 2},
 		{"nothing set", xray.ClientTraffic{ExpiryTime: at(2027, 1, 1)}, at(2027, 2, 1), at(2027, 1, 1), 0},
 	} {
 		got, renewals := catchUpRenewal(&tc.traffic, tc.now, time.UTC)
