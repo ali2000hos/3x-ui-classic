@@ -1,9 +1,10 @@
 {{define "modals/clientExtrasModal"}}
-<a-modal id="client-extras-modal" v-model="clientExtrasModal.visible" :title="clientExtrasModal.email"
+<a-modal id="client-extras-modal" v-model="clientExtrasModal.visible" :title="clientExtrasModal.bulk ? clientExtrasModal.bulk.length + ' × ' : clientExtrasModal.email"
     :footer="null" :width="720" :class="themeSwitcher.currentTheme">
     <a-tabs v-model="clientExtrasModal.tab">
         <a-tab-pane key="links" tab='{{ i18n "pages.clientExtras.links" }}'>
             <p>{{ i18n "pages.clientExtras.linksDesc" }}</p>
+            <p v-if="clientExtrasModal.bulk">{{ i18n "pages.clientExtras.bulkDesc" }}</p>
             <a-space v-for="(link, index) in clientExtrasModal.links" :key="index" direction="vertical"
                 :style="{ width: '100%', marginBottom: '12px' }">
                 <a-input-group compact>
@@ -20,7 +21,7 @@
                 <a-input v-else v-model.trim="link.userAgent" placeholder="User-Agent"></a-input>
             </a-space>
             <a-space>
-                <a-button icon="plus" @click="clientExtrasModal.addLink()">{{ i18n "pages.clientExtras.addLink" }}</a-button>
+                <a-button v-if="!clientExtrasModal.bulk" icon="plus" @click="clientExtrasModal.addLink()">{{ i18n "pages.clientExtras.addLink" }}</a-button>
                 <a-button type="primary" :loading="clientExtrasModal.busy"
                     @click="clientExtrasModal.saveLinks()">{{ i18n "pages.settings.save" }}</a-button>
             </a-space>
@@ -35,11 +36,16 @@
         tab: 'links',
         email: '',
         links: [],
+        bulk: null, // emails, when one link is added to several clients
+        openBulk(emails) {
+            Object.assign(this, { bulk: emails, email: '', tab: 'links', links: [], visible: true });
+            this.addLink();
+        },
         url(path) {
             return `/panel/api/inbounds/${path}/${encodeURIComponent(this.email)}`;
         },
         async open(email) {
-            Object.assign(this, { email, tab: 'links', links: [], visible: true });
+            Object.assign(this, { bulk: null, email, tab: 'links', links: [], visible: true });
             await this.loadLinks();
         },
         async loadLinks() {
@@ -51,6 +57,20 @@
         },
         async saveLinks() {
             this.busy = true;
+            if (this.bulk) {
+                if (this.links[0]?.value) {
+                    const msg = await HttpUtil.post('/panel/api/inbounds/addExternalLink', {
+                        emails: this.bulk,
+                        link: JSON.stringify(this.links[0]),
+                    });
+                    if (msg.success) {
+                        app.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${msg.obj}`);
+                        this.visible = false;
+                    }
+                }
+                this.busy = false;
+                return;
+            }
             const msg = await HttpUtil.post(this.url('externalLinks'), {
                 links: JSON.stringify(this.links.filter(l => l.value)),
             });

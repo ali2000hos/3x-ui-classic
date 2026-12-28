@@ -1177,3 +1177,4 @@
 "kindSubscription" = "Subscription URL"
 "name" = "Name (optional)"
 "addLink" = "Add link"
+"bulkDesc" = "The link is added to every selected client that does not have it yet."

@@ -47,6 +47,13 @@ func TestExternalLinksFollowTheClient(t *testing.T) {
 		t.Fatal("accepted an unknown client")
 	}
 
+	// adding to several clients skips unknown ones and those that have the link
+	db.Create(&xray.ClientTraffic{Email: "c", Enable: true})
+	added, err := extras.AddExternalLink([]string{"a", "c", "c", "nobody"}, model.ClientExternalLink{Kind: "link", Value: rows[0].Value})
+	if err != nil || added != 1 {
+		t.Fatal(added, err)
+	}
+
 	s := NewSubService(false, "-ieo")
 	// the guard refuses a loopback source
 	if got := s.externalLinks([]string{"a"}); strings.Join(got, ",") != "trojan://p@h:2#My%20name" {

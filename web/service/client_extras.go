@@ -140,3 +140,38 @@ func (s *ClientExtrasService) SetExternalLinks(email string, links []model.Clien
 		return tx.Create(&links).Error
 	})
 }
+
+// AddExternalLink appends one link to several clients. It reports how many got it;
+// unknown clients, those that have it and those at the limit are left alone.
+func (s *ClientExtrasService) AddExternalLink(emails []string, link model.ClientExternalLink) (int, error) {
+	if err := checkExternalLink(&link); err != nil {
+		return 0, err
+	}
+	added := 0
+	err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		for _, email := range uniqueNonEmptyStrings(emails) {
+			var clients int64
+			if err := tx.Model(xray.ClientTraffic{}).Where("email = ?", email).Count(&clients).Error; err != nil {
+				return err
+			}
+			var links []model.ClientExternalLink
+			if err := tx.Where("email = ?", email).Find(&links).Error; err != nil {
+				return err
+			}
+			has := slices.ContainsFunc(links, func(old model.ClientExternalLink) bool {
+				return old.Kind == link.Kind && old.Value == link.Value
+			})
+			if clients == 0 || has || len(links) >= maxExternalLinks {
+				continue
+			}
+			row := link
+			row.Id, row.Email = 0, email
+			if err := tx.Create(&row).Error; err != nil {
+				return err
+			}
+			added++
+		}
+		return nil
+	})
+	return added, err
+}

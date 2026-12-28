@@ -9,7 +9,7 @@
     </template>
     {{template "form/client" .}}
     <a-button v-if="clientModal.isEdit && clientModal.clientStats" icon="ellipsis" block
-        @click="clientExtrasModal.open(clientModal.clientStats.email)">{{ i18n "pages.clientExtras.title" }}</a-button>
+        @click="openExtras(clientModal.clientStats.email)">{{ i18n "pages.clientExtras.title" }}</a-button>
 </a-modal>
 <script data-cfasync="false">
     const clientModal = {
@@ -144,6 +144,9 @@
             },
         },
         methods: {
+            openExtras(email) {
+                clientExtrasModal.open(email);
+            },
             async getDBClientIps(email) {
                 const msg = await HttpUtil.post(`/panel/api/inbounds/clientIps/${email}`);
                 if (!msg.success) {

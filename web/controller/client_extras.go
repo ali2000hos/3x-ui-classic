@@ -19,6 +19,7 @@ func initClientExtrasRoutes(g *gin.RouterGroup) {
 	a := &ClientExtrasController{}
 	g.GET("/externalLinks/:email", a.getExternalLinks)
 	g.POST("/externalLinks/:email", a.setExternalLinks)
+	g.POST("/addExternalLink", a.addExternalLink)
 }
 
 func (a *ClientExtrasController) done(c *gin.Context, err error) {
@@ -45,4 +46,19 @@ func (a *ClientExtrasController) setExternalLinks(c *gin.Context) {
 		err = a.service.SetExternalLinks(c.Param("email"), links)
 	}
 	a.done(c, err)
+}
+
+func (a *ClientExtrasController) addExternalLink(c *gin.Context) {
+	var link model.ClientExternalLink
+	err := json.Unmarshal([]byte(c.PostForm("link")), &link)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	added, err := a.service.AddExternalLink(c.PostFormArray("emails"), link)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, added, nil)
 }
