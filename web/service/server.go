@@ -1202,6 +1202,9 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 			err = file.Chmod(0o644)
 		}
 		if err == nil {
+			err = file.Close() // a late write error shows here, and Windows cannot rename an open file
+		}
+		if err == nil {
 			err = os.Rename(file.Name(), destPath)
 		}
 		if err != nil {
