@@ -2,17 +2,25 @@ package service
 
 import (
 	"strings"
+	"sync/atomic"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
+var recordPending atomic.Bool
+
 // RecordLiveInbounds rewrites config.json after inbounds were changed through the core's
 // API. Only the file: the snapshot that restart decisions compare against stays as the
 // core was started, so this can never hide a change the core has not taken.
 func (s *XrayService) RecordLiveInbounds() {
+	// one waiting writer is enough: it reads whatever is saved by the time it runs
+	if !recordPending.CompareAndSwap(false, true) {
+		return
+	}
 	lock.Lock()
 	defer lock.Unlock()
+	recordPending.Store(false)
 	if !s.IsXrayRunning() || isNeedXrayRestart.Load() {
 		return
 	}

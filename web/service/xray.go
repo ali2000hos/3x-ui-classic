@@ -572,7 +572,13 @@ func (s *XrayService) ApplyLive() error {
 	}
 	applied := *wanted
 	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
-	return p.Applied(&applied)
+	if err := p.Applied(&applied); err != nil || isNeedXrayRestart.Load() {
+		return err
+	}
+	// the file, unlike the snapshot, also shows the inbounds changed through the API
+	file := applied // applied itself is now the snapshot
+	file.InboundConfigs = mergeLiveInbounds(running.InboundConfigs, wanted.InboundConfigs)
+	return p.WriteSnapshot(&file)
 }
 
 // StopXray stops the running Xray process.
