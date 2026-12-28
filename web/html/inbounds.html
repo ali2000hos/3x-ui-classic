@@ -1531,6 +1531,15 @@
           isEdit: false
         });
       },
+      // a new client with the same limits; id, e-mail and subscription stay its own
+      openCloneClient(dbInboundId, source) {
+        this.openAddClient(dbInboundId);
+        const client = clientModal.clients[clientModal.index];
+        ['security', 'flow', 'limitIp', 'totalGB', 'expiryTime', 'reset', 'comment', 'enable'].forEach(key => {
+          if (source[key] !== undefined) client[key] = source[key];
+        });
+        clientModal.delayedStart = client.expiryTime < 0;
+      },
       openAddBulkClient(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         clientsBulkModal.show({
