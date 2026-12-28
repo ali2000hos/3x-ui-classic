@@ -33,7 +33,7 @@ func (s *SettingService) GetPanelOutbound() (string, error) {
 
 // injectPanelEgress adds the inbound and its rule when tag names an outbound or
 // a balancer of this config. The stored template is never changed.
-func injectPanelEgress(config *xray.Config, tag string) {
+func injectPanelEgress(config *xray.Config, tag string, portFree func(address string) bool) {
 	if tag == "" || slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Tag == panelEgressTag }) {
 		return
 	}
@@ -75,12 +75,10 @@ func injectPanelEgress(config *xray.Config, tag string) {
 	}
 	config.RouterConfig = json_util.RawMessage(data)
 
-	// a port held by another process would keep the whole core from starting; the
-	// running core's own bridge counts as free, so the config stays the same
-	running := panelEgressAddress()
+	// a port held by another process would keep the whole core from starting
 	port := panelEgressPort
 	for slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Port == port }) ||
-		(running != loopback(port) && !canListen(loopback(port))) {
+		!portFree(loopback(port)) {
 		port++
 	}
 	config.InboundConfigs = append(config.InboundConfigs, xray.InboundConfig{
@@ -103,6 +101,12 @@ func canListen(address string) bool {
 	}
 	_ = listener.Close()
 	return true
+}
+
+// egressPortFree counts the running core's own bridge as free, so that the
+// generated config stays the same from one build to the next.
+func egressPortFree(address string) bool {
+	return address == panelEgressAddress() || canListen(address)
 }
 
 // panelEgressAddress is the address of the bridge in the running core, empty

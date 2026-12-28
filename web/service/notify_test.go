@@ -58,13 +58,16 @@ func TestPlainTextAndRateLimit(t *testing.T) {
 	}
 }
 
-func TestSendEmail(t *testing.T) {
+// fakeSMTP speaks enough SMTP for one session, without STARTTLS, and hands over
+// the message it was given.
+func fakeSMTP(t *testing.T) (port string, data chan string) {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
-	data := make(chan string, 1)
+	t.Cleanup(func() { _ = listener.Close() })
+	data = make(chan string, 1)
 	go func() {
 		conn, err := listener.Accept()
 		if err != nil {
@@ -86,6 +89,8 @@ func TestSendEmail(t *testing.T) {
 				reply("250 ok")
 			case inData:
 				body += line
+			case strings.HasPrefix(line, "STARTTLS"):
+				reply("502 not supported")
 			case strings.HasPrefix(line, "DATA"):
 				inData = true
 				reply("354 go")
@@ -97,7 +102,12 @@ func TestSendEmail(t *testing.T) {
 			}
 		}
 	}()
-	_, port, _ := net.SplitHostPort(listener.Addr().String())
+	_, port, _ = net.SplitHostPort(listener.Addr().String())
+	return port, data
+}
+
+func TestSendEmail(t *testing.T) {
+	port, data := fakeSMTP(t)
 	s := notifyTestDB(t, map[string]string{
 		"smtpHost": "127.0.0.1", "smtpPort": port, "smtpEncryption": "none",
 		"smtpFrom": "panel@example.com", "smtpTo": "a@example.com, b@example.com",
@@ -108,6 +118,14 @@ func TestSendEmail(t *testing.T) {
 	got := <-data
 	if !strings.Contains(got, "one\r\ntwo\r\n") || strings.Contains(got, "\r\nBcc:") {
 		t.Fatalf("message: %q", got)
+	}
+
+	// an empty or unknown mode must not fall back to clear text
+	port, data = fakeSMTP(t)
+	_ = s.saveSetting("smtpPort", port)
+	_ = s.saveSetting("smtpEncryption", "")
+	if err := sendEmail(s, "subject", "secret"); err == nil || len(data) != 0 {
+		t.Fatal("sent without encryption:", err)
 	}
 }
 

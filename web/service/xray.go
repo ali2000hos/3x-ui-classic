@@ -343,7 +343,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	injectPanelEgress(xrayConfig, panelOutbound)
+	injectPanelEgress(xrayConfig, panelOutbound, egressPortFree)
 	return xrayConfig, nil
 }
 

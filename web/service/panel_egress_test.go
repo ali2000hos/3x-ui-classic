@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+	"github.com/op/go-logging"
 )
 
 func TestBridgeDialerIsReused(t *testing.T) {
@@ -41,6 +43,7 @@ func TestBridgeDialerIsReused(t *testing.T) {
 }
 
 func TestInjectPanelEgress(t *testing.T) {
+	logger.InitLogger(logging.CRITICAL)
 	newConfig := func() *xray.Config {
 		return &xray.Config{
 			InboundConfigs:  []xray.InboundConfig{{Tag: "api", Port: panelEgressPort}},
@@ -48,17 +51,19 @@ func TestInjectPanelEgress(t *testing.T) {
 			RouterConfig:    json_util.RawMessage(`{"balancers":[{"tag":"bal"}],"rules":[{"type":"field","outboundTag":"direct","network":"tcp"}]}`),
 		}
 	}
+	// the first port belongs to an inbound, the next to another process
+	free := func(address string) bool { return address != loopback(panelEgressPort+1) }
 	for _, tag := range []string{"", "gone"} {
 		config := newConfig()
-		injectPanelEgress(config, tag)
+		injectPanelEgress(config, tag, free)
 		if len(config.InboundConfigs) != 1 || !config.Equals(newConfig()) {
 			t.Fatalf("%q changes nothing", tag)
 		}
 	}
 	for tag, key := range map[string]string{"warp": "outboundTag", "bal": "balancerTag"} {
 		config := newConfig()
-		injectPanelEgress(config, tag)
-		if len(config.InboundConfigs) != 2 || config.InboundConfigs[1].Port <= panelEgressPort {
+		injectPanelEgress(config, tag, free)
+		if len(config.InboundConfigs) != 2 || config.InboundConfigs[1].Port != panelEgressPort+2 {
 			t.Fatal(tag, config.InboundConfigs)
 		}
 		want := `"rules":[{"` // the panel rule comes first
