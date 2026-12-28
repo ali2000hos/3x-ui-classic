@@ -241,7 +241,9 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 				needRestart = true
 			}
 		}
-		if c.client == nil || c.client["enable"] != true {
+		// a client that was out of the core stays out, unless this action switched it on
+		back := c.wasActive || c.revived || req.Action == "enable"
+		if c.client == nil || c.client["enable"] != true || !back {
 			continue
 		}
 		user := withCipher(c.client, settings)

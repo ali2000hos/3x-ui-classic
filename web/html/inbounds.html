@@ -219,7 +219,7 @@
                       <a-radio-button value="online">{{ i18n "online"
                         }}</a-radio-button>
                     </a-radio-group>
-                    <a-input v-if="enableFilter && filterBy" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
+                    <a-input v-if="enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
                       :style="isMobile ? { marginTop: '.5rem' } : { maxWidth: '200px', marginLeft: '.5rem' }"
                       :size="isMobile ? 'small' : ''"></a-input>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
@@ -1548,7 +1548,11 @@
         if (!match) return;
         this.enableFilter = false;
         this.filterBy = '';
-        this.searchKey = decodeURIComponent(match[1]);
+        try {
+          this.searchKey = decodeURIComponent(match[1]);
+        } catch (e) {
+          return; // a hand-written link with a stray % must not stop the page
+        }
         // picking the same result again must count as a change
         history.replaceState(null, '', window.location.pathname);
         this.refreshRows();
@@ -1573,6 +1577,7 @@
           this.searchKey = '';
         } else {
           this.filterBy = '';
+          this.searchKey = '';
           this.searchedInbounds = this.dbInbounds.slice();
         }
       },

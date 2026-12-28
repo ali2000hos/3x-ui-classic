@@ -1,6 +1,6 @@
 {{define "component/sidebar/menu"}}
 <a-menu :theme="themeSwitcher.currentTheme" mode="inline" :selected-keys="activeTab"
-    :default-open-keys="openKeys" @click="({key}) => openLink(key)">
+    :default-open-keys="collapsed ? [] : openKeys" @click="({key}) => openLink(key)">
     <template v-for="tab in tabs">
         <a-sub-menu v-if="tab.children" :key="tab.key">
             <span slot="title">
@@ -252,7 +252,8 @@
             openSection(tries = 50) {
                 const page = window.location.pathname.replace(/\/$/, '').split('/').pop();
                 const section = (PANEL_SECTIONS[page] || []).find(([hash]) => '#' + hash === window.location.hash);
-                this.activeTab = ['{{ .request_uri }}' + window.location.hash];
+                // only a section has a menu entry of its own
+                this.activeTab = ['{{ .request_uri }}' + (section ? window.location.hash : '')];
                 clearTimeout(this.sectionTimer);
                 if (!section) return;
                 const tab = [...document.querySelectorAll('.ant-tabs-tab')]
