@@ -336,6 +336,7 @@
 "echDynamicHint" = "base64 の ECH 設定、または「ドメイン+DoH の URL」（クライアントが DNS で取得）。CDN の背後では後者を使ってください。ここで生成した鍵は使えません。"
 "speed" = "速度"
 "refresh" = "更新"
+"trafficResetDay" = "毎月のリセット日"
 
 [pages.client]
 "add" = "クライアント追加"

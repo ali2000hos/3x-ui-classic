@@ -336,6 +336,7 @@
 "echDynamicHint" = "base64 ECH yapılandırması veya istemcinin DNS'ten alacağı “alan adı+DoH URL”. CDN arkasında ikinci biçimi kullanın: burada üretilen anahtar orada çalışmaz."
 "speed" = "Hız"
 "refresh" = "Yenile"
+"trafficResetDay" = "Ayın sıfırlama günü"
 
 [pages.client]
 "add" = "Müşteri Ekle"

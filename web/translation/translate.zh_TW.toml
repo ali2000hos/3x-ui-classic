@@ -336,6 +336,7 @@
 "echDynamicHint" = "base64 的 ECH 設定，或「網域+DoH 網址」讓用戶端透過 DNS 取得。經 CDN 時請用後者：此處產生的金鑰在那裡無效。"
 "speed" = "速度"
 "refresh" = "重新整理"
+"trafficResetDay" = "每月重置日"
 
 [pages.client]
 "add" = "新增客戶端"

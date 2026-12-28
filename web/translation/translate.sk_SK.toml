@@ -336,6 +336,7 @@
 "echDynamicHint" = "Konfigurácia ECH v base64 alebo „doména+URL DoH“, aby si ju klient načítal cez DNS. Za CDN použite druhý tvar: kľúč vygenerovaný tu tam nefunguje."
 "speed" = "Rýchlosť"
 "refresh" = "Obnoviť"
+"trafficResetDay" = "Deň mesiaca na vynulovanie"
 
 [pages.client]
 "add" = "Pridať klienta"

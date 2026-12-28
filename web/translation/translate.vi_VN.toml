@@ -336,6 +336,7 @@
 "echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
 "speed" = "Tốc độ"
 "refresh" = "Làm mới"
+"trafficResetDay" = "Ngày đặt lại trong tháng"
 
 [pages.client]
 "add" = "Thêm người dùng"

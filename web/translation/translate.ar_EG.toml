@@ -336,6 +336,7 @@
 "echDynamicHint" = "مفتاح ECH بصيغة base64، أو «domain+رابط DoH» ليجلبه العميل عبر DNS. خلف CDN استخدم الصيغة الثانية: المفتاح المولّد هنا لا يعمل هناك."
 "speed" = "السرعة"
 "refresh" = "تحديث"
+"trafficResetDay" = "يوم التصفير في الشهر"
 
 [pages.client]
 "add" = "أضف عميل"

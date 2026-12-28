@@ -336,6 +336,7 @@
 "echDynamicHint" = "Uma configuração ECH em base64, ou “domínio+URL DoH” para o cliente obtê-la por DNS. Atrás de um CDN use a segunda forma: uma chave gerada aqui não funciona lá."
 "speed" = "Velocidade"
 "refresh" = "Atualizar"
+"trafficResetDay" = "Dia do mês para zerar"
 
 [pages.client]
 "add" = "Adicionar Cliente"
