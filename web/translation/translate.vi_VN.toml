@@ -320,6 +320,7 @@
 "realIpDesc" = "Điền các trường bên dưới: CDN đọc CF-Connecting-IP; Relay nhận header PROXY protocol mà máy chuyển tiếp phải gửi."
 "h2FrameSizeDesc" = "Khung HTTP/2 lớn nhất mà máy chủ công bố. Giá trị nhỏ như 16384 giúp ứng dụng di động (nhất là iOS) tốn ít bộ nhớ hơn. Để trống là mặc định 1 MiB."
 "sessionIdInvalid" = "Cần độ dài như 16-32 cho ít nhất 2 tỷ id; nếu không, hai trường sẽ không được lưu."
+"echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
 
 [pages.client]
 "add" = "Thêm người dùng"

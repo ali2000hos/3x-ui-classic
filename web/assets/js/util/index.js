@@ -944,3 +944,9 @@ function xhttpSessionId(table, length) {
     for (let k = from; k <= to && room < 2 ** 31; k++) room += size ** k;
     return room >= 2 ** 31 ? { sessionIDTable: table, sessionIDLength: String(length).trim() } : {};
 }
+
+// echConfigList may also be "domain+resolver": the client then fetches the key over DNS
+const ECH_DOH_PRESETS = [
+    'https://1.1.1.1/dns-query', 'https://dns.google/dns-query',
+    'https://dns.alidns.com/dns-query', 'udp://1.1.1.1',
+].map(resolver => `cloudflare-ech.com+${resolver}`);

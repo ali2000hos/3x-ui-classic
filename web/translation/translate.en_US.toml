@@ -320,6 +320,7 @@
 "realIpDesc" = "Fills the fields below: CDN reads CF-Connecting-IP; Relay accepts the PROXY protocol header, which the relay must send."
 "h2FrameSizeDesc" = "Largest HTTP/2 frame the server advertises. A small value such as 16384 makes mobile clients (iOS above all) use less memory. Empty means the 1 MiB default."
 "sessionIdInvalid" = "Needs a length such as 16-32 allowing at least 2 billion ids; otherwise both fields are not saved."
+"echDynamicHint" = "A base64 ECH config, or “domain+DoH URL” so the client fetches it over DNS. Behind a CDN use the second form: a key generated here does not work there."
 
 [pages.client]
 "add" = "Add Client"

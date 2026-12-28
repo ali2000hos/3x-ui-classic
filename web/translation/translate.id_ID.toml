@@ -320,6 +320,7 @@
 "realIpDesc" = "Mengisi kolom di bawah: CDN membaca CF-Connecting-IP; Relay menerima header PROXY protocol yang harus dikirim relay."
 "h2FrameSizeDesc" = "Frame HTTP/2 terbesar yang diumumkan server. Nilai kecil seperti 16384 menghemat memori klien seluler (terutama iOS). Kosong berarti bawaan 1 MiB."
 "sessionIdInvalid" = "Perlu panjang seperti 16-32 yang memungkinkan minimal 2 miliar id; jika tidak, kedua kolom tidak disimpan."
+"echDynamicHint" = "Konfigurasi ECH base64, atau “domain+URL DoH” agar klien mengambilnya lewat DNS. Di belakang CDN pakai bentuk kedua: kunci yang dibuat di sini tidak berfungsi di sana."
 
 [pages.client]
 "add" = "Tambah Klien"

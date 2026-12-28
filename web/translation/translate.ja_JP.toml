@@ -320,6 +320,7 @@
 "realIpDesc" = "下の項目を入力します。CDN は CF-Connecting-IP を読み、Relay は中継が送る PROXY protocol ヘッダーを受け付けます。"
 "h2FrameSizeDesc" = "サーバーが通知する HTTP/2 の最大フレームサイズ。16384 のような小さい値はモバイル端末（特に iOS）のメモリ使用を減らします。空欄は既定の 1 MiB。"
 "sessionIdInvalid" = "20 億個以上の ID が作れる長さ（例 16-32）が必要です。満たさない場合、2 項目は保存されません。"
+"echDynamicHint" = "base64 の ECH 設定、または「ドメイン+DoH の URL」（クライアントが DNS で取得）。CDN の背後では後者を使ってください。ここで生成した鍵は使えません。"
 
 [pages.client]
 "add" = "クライアント追加"
