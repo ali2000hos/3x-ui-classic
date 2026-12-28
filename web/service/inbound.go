@@ -124,12 +124,13 @@ func apiPortOf(template string) int {
 	return 0
 }
 
-func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (bool, error) {
+// checkPortExist reports whether another listener already holds one of these transports on the port.
+func (s *InboundService) checkPortExist(listen string, port int, ignoreId int, bits transportBits) (bool, error) {
 	// the core's own API listens on loopback; a second listener there stops the core
 	switch listen {
 	case "", "0.0.0.0", "::", "::0", "127.0.0.1":
 		template, err := (&SettingService{}).GetXrayConfigTemplate()
-		if err == nil && port == apiPortOf(template) {
+		if err == nil && bits&transportTCP != 0 && port == apiPortOf(template) {
 			return true, nil
 		}
 	}
@@ -154,12 +155,16 @@ func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (
 	if ignoreId > 0 {
 		db = db.Where("id != ?", ignoreId)
 	}
-	var count int64
-	err := db.Count(&count).Error
-	if err != nil {
+	var others []model.Inbound
+	if err := db.Find(&others).Error; err != nil {
 		return false, err
 	}
-	return count > 0, nil
+	for i := range others {
+		if inboundTransports(&others[i])&bits != 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (s *InboundService) GetClients(inbound *model.Inbound) ([]model.Client, error) {
@@ -263,7 +268,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0)
+	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
@@ -274,6 +279,10 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
+		return inbound, false, err
+	}
+
+	if inbound.Tag, err = s.freeTag(inbound.Tag, 0); err != nil {
 		return inbound, false, err
 	}
 
@@ -637,7 +646,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
-	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id)
+	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id, inboundTransports(inbound))
 	if err != nil {
 		return inbound, false, err
 	}
@@ -750,10 +759,15 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldInbound.Settings = inbound.Settings
 	oldInbound.StreamSettings = inbound.StreamSettings
 	oldInbound.Sniffing = inbound.Sniffing
-	if inbound.Listen == "" || inbound.Listen == "0.0.0.0" || inbound.Listen == "::" || inbound.Listen == "::0" {
-		oldInbound.Tag = fmt.Sprintf("inbound-%v", inbound.Port)
-	} else {
-		oldInbound.Tag = fmt.Sprintf("inbound-%v:%v", inbound.Listen, inbound.Port)
+	wantedTag := fmt.Sprintf("inbound-%v", inbound.Port)
+	if inbound.Listen != "" && inbound.Listen != "0.0.0.0" && inbound.Listen != "::" && inbound.Listen != "::0" {
+		wantedTag = fmt.Sprintf("inbound-%v:%v", inbound.Listen, inbound.Port)
+	}
+	// an inbound sharing its port keeps the suffixed tag it was given: routing rules name it
+	if oldInbound.Tag != wantedTag && !strings.HasPrefix(oldInbound.Tag, wantedTag+"-") {
+		if oldInbound.Tag, err = s.freeTag(wantedTag, oldInbound.Id); err != nil {
+			return inbound, false, err
+		}
 	}
 
 	needRestart := false
