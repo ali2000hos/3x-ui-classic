@@ -326,6 +326,10 @@ func (s *Server) startTask() {
 		s.cron.AddJob("@every 10s", job.NewXrayTrafficJob())
 	}()
 
+	if health := job.NewTunnelHealthJob(); health != nil {
+		s.cron.AddJob("@every "+health.Interval.String(), health)
+	}
+
 	// check client ips from log file every 10 sec
 	s.cron.AddJob("@every 10s", job.NewCheckClientIpJob())
 
