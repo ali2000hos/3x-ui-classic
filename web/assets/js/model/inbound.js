@@ -1541,6 +1541,11 @@ class Inbound extends XrayCommonClass {
     //
     // Fields are only included when they actually have a value, so a
     // default inbound yields the same URL it did before this helper.
+    static get XHTTP_PLACEMENT_FIELDS() {
+        return ["uplinkHTTPMethod", "sessionPlacement", "sessionKey", "seqPlacement", "seqKey",
+            "uplinkDataPlacement", "uplinkDataKey"];
+    }
+
     static applyXhttpPaddingToParams(xhttp, params) {
         if (!xhttp) return;
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
@@ -1558,6 +1563,9 @@ class Inbound extends XrayCommonClass {
                 }
             });
         }
+        Inbound.XHTTP_PLACEMENT_FIELDS.forEach(k => {
+            if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) extra[k] = xhttp[k];
+        });
         if (Object.keys(extra).length > 0) {
             params.set("extra", JSON.stringify(extra));
         }
@@ -1568,6 +1576,9 @@ class Inbound extends XrayCommonClass {
     // a query string.
     static applyXhttpPaddingToObj(xhttp, obj) {
         if (!xhttp || !obj) return;
+        Inbound.XHTTP_PLACEMENT_FIELDS.forEach(k => {
+            if (typeof xhttp[k] === 'string' && xhttp[k].length > 0) obj[k] = xhttp[k];
+        });
         if (typeof xhttp.xPaddingBytes === 'string' && xhttp.xPaddingBytes.length > 0) {
             obj.x_padding_bytes = xhttp.xPaddingBytes;
         }

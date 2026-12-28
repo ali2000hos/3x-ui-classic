@@ -951,6 +951,11 @@ func searchKey(data any, key string) (any, bool) {
 	return nil, false
 }
 
+var xhttpPlacementFields = []string{
+	"uplinkHTTPMethod", "sessionPlacement", "sessionKey", "seqPlacement", "seqKey",
+	"uplinkDataPlacement", "uplinkDataKey",
+}
+
 // applyXhttpPaddingParams copies the xPadding* fields from an xhttpSettings
 // map into the URL query params of a vless:// / trojan:// / ss:// link.
 //
@@ -994,6 +999,13 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 			if v, ok := xhttp[field].(string); ok && len(v) > 0 {
 				extra[field] = v
 			}
+		}
+	}
+
+	// the client must send its session and sequence ids where the server looks for them
+	for _, field := range xhttpPlacementFields {
+		if v, ok := xhttp[field].(string); ok && len(v) > 0 {
+			extra[field] = v
 		}
 	}
 
