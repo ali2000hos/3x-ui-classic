@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"runtime"
 	"strings"
@@ -14,6 +16,11 @@ import (
 	"time"
 )
 
+type testArchive []byte
+
+func (a testArchive) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(a))}, nil
+}
 func TestLifecycle(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip()
@@ -26,7 +33,7 @@ func TestLifecycle(t *testing.T) {
 	w.Write(script)
 	w.Close()
 	g.Close()
-	r := Release{Version: "1", Files: map[string]string{"tool": "core"}, SHA256: fmt.Sprintf("%x", sha256.Sum256(buf.Bytes()))}
+	r := Release{URL: "https://github.com/example/core", Version: "1", Files: map[string]string{"tool": "core"}, SHA256: fmt.Sprintf("%x", sha256.Sum256(buf.Bytes()))}
 	r2 := r
 	r2.Version = "2"
 	Register(Driver{Kind: "fake", Fields: []Field{{Key: "key", Secret: true}}, Releases: []Release{r, r2}, Validate: func(Instance) error { return nil }, Proxy: func(Instance) bool { return true }, Prepare: func(i Instance, dir, bin string) (Launch, error) { return Launch{}, nil }})
@@ -34,15 +41,27 @@ func TestLifecycle(t *testing.T) {
 	root := t.TempDir()
 	m, _ := New(root)
 	defer m.Close()
+	client := &http.Client{Transport: testArchive(buf.Bytes())}
+	install := func(v string, remove bool) error { return m.Install(t.Context(), "fake", v, client, remove) }
+	if install("latest", false) == nil {
+		t.Fatal("unapproved release")
+	}
+	if e := m.Install(t.Context(), "fake", "1", &http.Client{Transport: testArchive("bad")}, false); e == nil {
+		t.Fatal("unverified archive")
+	}
 	for _, v := range []string{"1", "2"} {
-		p := m.bin("fake", v)
-		os.MkdirAll(p, 0700)
-		if extract(strings.NewReader("bad"), p, r) == nil {
-			t.Fatal("unverified archive")
-		}
-		if e := extract(bytes.NewReader(buf.Bytes()), p, r); e != nil {
+		if e := install(v, false); e != nil {
 			t.Fatal(e)
 		}
+	}
+	if e := os.WriteFile(m.bin("fake", "1")+"/core", []byte("broken"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if verify(m.bin("fake", "1"), r) == nil {
+		t.Fatal("corrupt binary accepted")
+	}
+	if e := install("1", false); e != nil {
+		t.Fatal(e)
 	}
 	i := Instance{Name: "test", Kind: "fake", Version: "1", Options: map[string]string{"key": "private-value"}, AutoRestart: true}
 	act := func(a string) {
@@ -61,6 +80,9 @@ func TestLifecycle(t *testing.T) {
 	}
 	i.Version = "2"
 	act("switch")
+	if install("1", true) == nil || install("2", true) == nil {
+		t.Fatal("uninstalled a needed version")
+	}
 	act("rollback")
 	if m.Snapshot().Instances[0].Version != "1" {
 		t.Fatal("rollback")
@@ -84,4 +106,7 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal(e)
 	}
 	act("delete")
+	if e := install("1", true); e != nil {
+		t.Fatal(e)
+	}
 }
