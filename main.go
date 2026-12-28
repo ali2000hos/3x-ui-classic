@@ -435,6 +435,8 @@ func main() {
 	var show bool
 	var getCert bool
 	var resetTwoFactor bool
+	var rotateSecret bool
+	settingCmd.BoolVar(&rotateSecret, "rotateSessionSecret", false, "Replace the session cookie key; everyone signs in again after a restart")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
 	settingCmd.IntVar(&port, "port", 0, "Set panel port number")
@@ -492,6 +494,15 @@ func main() {
 			if err = updateSetting(port, username, password, webBasePath, listenIP, resetTwoFactor); err != nil {
 				return
 			}
+		}
+		if rotateSecret {
+			// the database is already open: updateSetting or resetSetting above did it
+			settingService := service.SettingService{}
+			if err := settingService.RotateSecret(); err != nil {
+				fmt.Println("Failed to replace the session secret:", err)
+				return
+			}
+			fmt.Println("Session secret replaced. Restart the panel; everyone signs in again.")
 		}
 		if webCertFile != "" || webKeyFile != "" {
 			updateCert(webCertFile, webKeyFile)

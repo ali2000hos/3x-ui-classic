@@ -494,6 +494,12 @@ func (s *SettingService) GetSecret() ([]byte, error) {
 	return []byte(secret), err
 }
 
+// RotateSecret replaces the key that signs session cookies, which signs everyone out
+// once the panel restarts.
+func (s *SettingService) RotateSecret() error {
+	return s.saveSetting("secret", random.Seq(32))
+}
+
 func (s *SettingService) SetBasePath(basePath string) error {
 	if !strings.HasPrefix(basePath, "/") {
 		basePath = "/" + basePath
