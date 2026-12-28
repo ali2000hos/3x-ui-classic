@@ -244,7 +244,21 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		sessionOptions.MaxAge = sessionMaxAge * 60 // minutes -> seconds
 	}
 	store.Options(sessionOptions)
+	previousPath, err := s.settingService.PreviousCookiePath(basePath)
+	if err != nil {
+		return nil, err
+	}
+	if previousPath != "" && previousPath != basePath {
+		engine.Use(func(c *gin.Context) {
+			if c.Request.Method == http.MethodGet && (c.Request.URL.Path == basePath || c.Request.URL.Path == basePath+"panel/") {
+				http.SetCookie(c.Writer, &http.Cookie{Name: session.CookieName, Path: previousPath, HttpOnly: true, MaxAge: -1, SameSite: http.SameSiteLaxMode})
+			}
+		})
+	}
 	engine.Use(sessions.Sessions(session.CookieName, store))
+	if protect {
+		engine.Use(middleware.CSRF(basePath, session.CookieName))
+	}
 	engine.Use(func(c *gin.Context) {
 		c.Set("base_path", basePath)
 	})

@@ -14,7 +14,7 @@ type NordService struct {
 	SettingService
 }
 
-var nordHTTPClient = &http.Client{Timeout: 15 * time.Second}
+var nordHTTPClient = externalClient(15 * time.Second)
 
 // maxResponseSize limits the maximum size of NordVPN API responses (10 MB).
 const maxResponseSize = 10 << 20
@@ -97,7 +97,7 @@ func (s *NordService) GetCredentials(token string) (string, error) {
 	}
 	req.SetBasicAuth("token", token)
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := externalClient(10 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err

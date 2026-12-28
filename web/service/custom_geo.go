@@ -231,7 +231,7 @@ func ssrfSafeTransport() http.RoundTripper {
 		var dialer net.Dialer
 		return dialer.DialContext(ctx, network, addr)
 	}
-	return cloned
+	return externalTransport(cloned)
 }
 
 func probeCustomGeoURLWithGET(rawURL string) error {

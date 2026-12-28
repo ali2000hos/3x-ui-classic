@@ -122,6 +122,7 @@ func html(c *gin.Context, name string, title string, data gin.H) {
 		data = gin.H{}
 	}
 	data["title"] = title
+	data["csrf_token"] = c.GetString("csrf_token")
 	host := c.GetHeader("X-Forwarded-Host") // X-Real-IP is the visitor, not the panel
 	if host == "" {
 		var err error

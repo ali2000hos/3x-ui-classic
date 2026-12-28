@@ -249,7 +249,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		return result, false, nil
 	}
 	needRestart := false
-	s.xrayApi.Init(p.GetAPIPort())
+	s.xrayApi.Init(currentCore().GetAPIPort())
 	defer s.xrayApi.Close()
 	for _, c := range changes {
 		// new limits alone change nothing in the running core

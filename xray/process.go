@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -120,8 +122,10 @@ func NewTestProcess(xrayConfig *Config, configPath string) *Process {
 }
 
 type process struct {
-	cmd  *exec.Cmd
-	done chan struct{} // closed when the core has exited
+	mu        sync.RWMutex
+	lifecycle sync.Mutex
+	cmd       *exec.Cmd
+	done      chan struct{} // closed when the core has exited
 
 	version string
 	apiPort int
@@ -154,22 +158,32 @@ func newTestProcess(config *Config, configPath string) *process {
 
 // IsRunning returns true if the Xray process is currently running.
 func (p *process) IsRunning() bool {
-	if p.cmd == nil || p.cmd.Process == nil {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if p.done == nil {
 		return false
 	}
-	if p.cmd.ProcessState == nil {
+	select {
+	case <-p.done:
+		return false
+	default:
 		return true
 	}
-	return false
 }
 
 // GetErr returns the last error encountered by the Xray process.
 func (p *process) GetErr() error {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.exitErr
 }
 
 // GetResult returns the last log line or error from the Xray process.
 func (p *process) GetResult() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	p.logWriter.mu.Lock()
+	defer p.logWriter.mu.Unlock()
 	if len(p.logWriter.lastLine) == 0 && p.exitErr != nil {
 		return p.exitErr.Error()
 	}
@@ -178,6 +192,8 @@ func (p *process) GetResult() string {
 
 // GetVersion returns the version string of the Xray process.
 func (p *process) GetVersion() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.version
 }
 
@@ -186,21 +202,29 @@ func (p *Process) GetAPIPort() int {
 	if p == nil { // no core was ever started
 		return 0
 	}
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.apiPort
 }
 
 // GetConfig returns the configuration used by the Xray process.
 func (p *Process) GetConfig() *Config {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.config
 }
 
 // GetOnlineClients returns the list of online clients for the Xray process.
 func (p *Process) GetOnlineClients() []string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.onlineClients
 }
 
 // SetOnlineClients sets the list of online clients for the Xray process.
 func (p *Process) SetOnlineClients(users []string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.onlineClients = users
 }
 
@@ -223,6 +247,8 @@ func (p *process) refreshAPIPort() {
 func (p *process) refreshVersion() {
 	cmd := exec.Command(GetBinaryPath(), "-version")
 	data, err := cmd.Output()
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if err != nil {
 		p.version = "Unknown"
 	} else {
@@ -237,6 +263,8 @@ func (p *process) refreshVersion() {
 
 // Start launches the Xray process with the current configuration.
 func (p *process) Start() (err error) {
+	p.lifecycle.Lock()
+	defer p.lifecycle.Unlock()
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
@@ -247,7 +275,9 @@ func (p *process) Start() (err error) {
 	defer func() {
 		if err != nil {
 			logger.Error("Failure in running xray-core process: ", err)
+			p.mu.Lock()
 			p.exitErr = err
+			p.mu.Unlock()
 		}
 	}()
 
@@ -262,39 +292,33 @@ func (p *process) Start() (err error) {
 	}
 
 	cmd := exec.Command(GetBinaryPath(), "-c", configPath)
-	p.cmd = cmd
-
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
-
+	if err = cmd.Start(); err != nil {
+		return err
+	}
 	done := make(chan struct{})
+	p.mu.Lock()
 	p.done = done
+	p.cmd = cmd
+	p.exitErr = nil
+	p.refreshAPIPort()
+	p.mu.Unlock()
+	p.logLifecycle("xray-core started, PID: ", cmd.Process.Pid)
 	go func() {
 		defer close(done)
-		err := cmd.Start()
-		if err == nil {
-			p.logLifecycle("xray-core started, PID: ", cmd.Process.Pid)
-			err = cmd.Wait()
-			p.logLifecycle("xray-core exited, PID: ", cmd.Process.Pid)
-		}
-		if err != nil {
-			// On Windows, killing the process results in "exit status 1" which isn't an error for us
-			if runtime.GOOS == "windows" {
-				errStr := strings.ToLower(err.Error())
-				if strings.Contains(errStr, "exit status 1") {
-					// Suppress noisy log on graceful stop
-					p.exitErr = err
-					return
-				}
+		waitErr := cmd.Wait()
+		p.logLifecycle("xray-core exited, PID: ", cmd.Process.Pid)
+		if waitErr != nil {
+			p.mu.Lock()
+			p.exitErr = waitErr
+			p.mu.Unlock()
+			if runtime.GOOS != "windows" || !strings.Contains(strings.ToLower(waitErr.Error()), "exit status 1") {
+				logger.Error("Failure in running xray-core:", waitErr)
 			}
-			logger.Error("Failure in running xray-core:", err)
-			p.exitErr = err
 		}
 	}()
-
 	p.refreshVersion()
-	p.refreshAPIPort()
-
 	return nil
 }
 
@@ -307,9 +331,20 @@ func (p *process) writeConfig(xrayConfig *Config) (string, error) {
 	if p.configPath != "" {
 		configPath = p.configPath
 	}
-	err = os.WriteFile(configPath+".tmp", data, 0o600)
+	tmp, err := os.CreateTemp(filepath.Dir(configPath), ".xray-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(data)
 	if err == nil {
-		err = os.Rename(configPath+".tmp", configPath)
+		err = tmp.Sync()
+	}
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), configPath)
 	}
 	if err != nil {
 		return "", common.NewErrorf("Failed to write configuration file: %v", err)
@@ -319,12 +354,18 @@ func (p *process) writeConfig(xrayConfig *Config) (string, error) {
 
 // WriteSnapshot rewrites config.json without changing what the core is taken to run.
 func (p *process) WriteSnapshot(xrayConfig *Config) error {
+	p.lifecycle.Lock()
+	defer p.lifecycle.Unlock()
 	_, err := p.writeConfig(xrayConfig)
 	return err
 }
 
 // Applied records a config the running core was brought to through its API.
 func (p *process) Applied(xrayConfig *Config) error {
+	p.lifecycle.Lock()
+	defer p.lifecycle.Unlock()
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.config = xrayConfig
 	_, err := p.writeConfig(xrayConfig)
 	return err
@@ -341,6 +382,8 @@ func (p *process) logLifecycle(args ...any) {
 
 // Stop terminates the running Xray process.
 func (p *process) Stop() error {
+	p.lifecycle.Lock()
+	defer p.lifecycle.Unlock()
 	if !p.IsRunning() {
 		return errors.New("xray is not running")
 	}

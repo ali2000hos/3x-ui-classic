@@ -42,7 +42,7 @@ type PiaRegion struct {
 func piaClient(transport http.RoundTripper) *http.Client {
 	return &http.Client{
 		Timeout:   20 * time.Second,
-		Transport: transport,
+		Transport: externalTransport(transport),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return common.NewError("PIA answered with a redirect")
 		},

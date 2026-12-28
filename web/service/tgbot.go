@@ -236,6 +236,7 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		},
 	}
 
+	optimizedHTTPClient.Transport = externalTransport(optimizedHTTPClient.Transport)
 	t.SetHostname()
 
 	// Get Telegram bot token
@@ -2967,7 +2968,7 @@ func (t *Tgbot) prepareServerUsageInfo() string {
 		t.lastStatus = t.serverService.GetStatus(t.lastStatus)
 		t.setCachedStatus(t.lastStatus)
 	}
-	onlines := p.GetOnlineClients()
+	onlines := (&InboundService{}).GetOnlineClients()
 
 	info += t.I18nBot("tgbot.messages.hostname", "Hostname=="+hostname)
 	info += t.I18nBot("tgbot.messages.version", "Version=="+config.GetVersion())
@@ -3330,7 +3331,7 @@ func (t *Tgbot) clientInfoMsg(
 
 	status := t.I18nBot("tgbot.offline")
 	isOnline := false
-	if p.IsRunning() {
+	if p := currentCore(); p != nil && p.IsRunning() {
 		if slices.Contains(p.GetOnlineClients(), traffic.Email) {
 			status = t.I18nBot("tgbot.online")
 			isOnline = true
@@ -3902,11 +3903,12 @@ func int64Contains(slice []int64, item int64) bool {
 
 // onlineClients retrieves and sends information about online clients.
 func (t *Tgbot) onlineClients(chatId int64, messageID ...int) {
-	if !p.IsRunning() {
+	p := currentCore()
+	if p == nil || !p.IsRunning() {
 		return
 	}
 
-	onlines := p.GetOnlineClients()
+	onlines := (&InboundService{}).GetOnlineClients()
 	onlinesCount := len(onlines)
 	output := t.I18nBot("tgbot.messages.onlinesCount", "Count=="+fmt.Sprint(onlinesCount))
 	keyboard := tu.InlineKeyboard(tu.InlineKeyboardRow(

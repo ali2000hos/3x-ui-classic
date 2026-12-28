@@ -41,7 +41,7 @@ func postJSON(transport http.RoundTripper, endpoint string, header map[string]st
 	}
 	client := &http.Client{
 		Timeout:       15 * time.Second,
-		Transport:     transport,
+		Transport:     externalTransport(transport),
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	resp, err := client.Do(req)

@@ -69,6 +69,7 @@ type User struct {
 
 // Inbound represents an Xray inbound configuration with traffic statistics and settings.
 type Inbound struct {
+	Revision             string               `json:"revision,omitempty" form:"revision" gorm:"-"`
 	Id                   int                  `json:"id" form:"id" gorm:"primaryKey;autoIncrement"`                                                    // Unique identifier
 	UserId               int                  `json:"-"`                                                                                               // Associated user ID
 	Up                   int64                `json:"up" form:"up"`                                                                                    // Upload traffic in bytes

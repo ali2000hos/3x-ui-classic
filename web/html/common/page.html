@@ -4,6 +4,7 @@
 
 <head>
   <meta charset="UTF-8">
+  {{if .csrf_token}}<meta name="csrf-token" content="{{ .csrf_token }}">{{end}}
   <meta name="renderer" content="webkit">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
@@ -89,7 +90,7 @@
   <script data-cfasync="false" src="{{ .base_path }}assets/ant-design-vue/antd.min.js"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/axios/axios.min.js?{{ .cur_ver }}"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/qs/qs.min.js"></script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/js/axios-init.js?{{ .cur_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/js/axios-init.js?csrf=1&{{ .cur_ver }}"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/js/util/index.js?{{ .cur_ver }}"></script>
   <script data-cfasync="false">
     const basePath = '{{ .base_path }}';

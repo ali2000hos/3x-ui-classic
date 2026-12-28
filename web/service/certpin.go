@@ -42,6 +42,13 @@ func CertPin(address, port, serverName string) (string, error) {
 	if serverName == "" {
 		serverName = address
 	}
+	if blockPrivateEgress() {
+		ip, err := publicDestination(ctx, address)
+		if err != nil {
+			return "", err
+		}
+		address = ip
+	}
 	dialer := tls.Dialer{Config: &tls.Config{
 		ServerName:         serverName,
 		InsecureSkipVerify: true,
@@ -55,4 +62,35 @@ func CertPin(address, port, serverName string) (string, error) {
 	// a successful TLS handshake always carries the server's certificate
 	sum := sha256.Sum256(conn.(*tls.Conn).ConnectionState().PeerCertificates[0].Raw)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// ConfiguredCertHash accepts pasted PEM or an existing panel, subscription
+// or inbound leaf certificate. No filesystem probing for unknown paths.
+func (s *SettingService) ConfiguredCertHash(file, text string) (string, error) {
+	if file == "" {
+		return CertHash("", text)
+	}
+	panel, err := s.GetCertFile()
+	if err != nil {
+		return "", err
+	}
+	sub, err := s.GetSubCertFile()
+	if err != nil {
+		return "", err
+	}
+	if panel == file || sub == file {
+		return CertHash(file, "")
+	}
+	inbounds, err := (&InboundService{}).GetAllInbounds()
+	if err != nil {
+		return "", err
+	}
+	for _, in := range inbounds {
+		for _, cert := range tlsCertificates(in.StreamSettings) {
+			if (cert.Usage == "" || cert.Usage == "encipherment") && cert.CertificateFile == file {
+				return CertHash(file, "")
+			}
+		}
+	}
+	return "", errors.New("only saved certificates can be read; save the inbound first or paste PEM")
 }

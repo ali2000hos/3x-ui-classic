@@ -137,9 +137,7 @@ type LogEntry struct {
 }
 
 func getPublicIP(url string) string {
-	client := &http.Client{
-		Timeout: 3 * time.Second,
-	}
+	client := externalClient(3 * time.Second)
 
 	resp, err := client.Get(url)
 	if err != nil {
@@ -317,7 +315,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 		}
 	}
 	status.AppStats.Threads = uint32(runtime.NumGoroutine())
-	if p != nil && p.IsRunning() {
+	if p := currentCore(); p != nil && p.IsRunning() {
 		status.AppStats.Uptime = p.GetUptime()
 	} else {
 		status.AppStats.Uptime = 0

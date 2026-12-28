@@ -4,6 +4,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -116,7 +117,7 @@ func panelEgressAddress() string {
 	if tag, err := s.GetPanelOutbound(); err != nil || tag == "" {
 		return ""
 	}
-	process := p
+	process := currentCore()
 	if process == nil || !process.IsRunning() || process.GetConfig() == nil {
 		return ""
 	}
@@ -142,7 +143,7 @@ var egressTransport = func() *http.Transport {
 
 // panelHTTPClient is for the panel's own requests to the outside.
 func panelHTTPClient(timeout time.Duration) *http.Client {
-	return &http.Client{Timeout: timeout, Transport: egressTransport}
+	return &http.Client{Timeout: timeout, Transport: externalTransport(egressTransport)}
 }
 
 var (
@@ -165,6 +166,19 @@ func bridgeDialer(bridge string) fasthttp.DialFunc {
 
 // panelEgressDial is the same choice for the Telegram client.
 func panelEgressDial(address string) (net.Conn, error) {
+	if blockPrivateEgress() {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		ip, err := publicDestination(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		address = net.JoinHostPort(ip, port)
+	}
 	if bridge := panelEgressAddress(); bridge != "" {
 		return bridgeDialer(bridge)(address)
 	}

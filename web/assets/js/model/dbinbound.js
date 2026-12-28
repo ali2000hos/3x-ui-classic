@@ -2,6 +2,7 @@ class DBInbound {
 
     constructor(data) {
         this.id = 0;
+        this.revision = '';
         this.userId = 0;
         this.up = 0;
         this.down = 0;

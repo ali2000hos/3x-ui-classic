@@ -148,7 +148,7 @@ func (s *WarpService) deleteDevice(warpData map[string]string) {
 		return
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
-	if resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req); err == nil {
+	if resp, err := (externalClient(15 * time.Second)).Do(req); err == nil {
 		resp.Body.Close()
 	}
 }
