@@ -98,6 +98,8 @@
 "xray" = "Xray Yapılandırmaları"
 "logout" = "Çıkış Yap"
 "link" = "Yönet"
+"open" = "Menüyü aç"
+"nextTheme" = "Sonraki temaya geç"
 
 [pages.login]
 "hello" = "Merhaba"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Sunucunun bildirdiği en büyük HTTP/2 çerçevesi. 16384 gibi küçük bir değer mobil istemcilerde (özellikle iOS) bellek kullanımını azaltır. Boş: 1 MiB."
 "sessionIdInvalid" = "En az 2 milyar kimliğe izin veren 16-32 gibi bir uzunluk gerekir; aksi halde iki alan kaydedilmez."
 "echDynamicHint" = "base64 ECH yapılandırması veya istemcinin DNS'ten alacağı “alan adı+DoH URL”. CDN arkasında ikinci biçimi kullanın: burada üretilen anahtar orada çalışmaz."
+"speed" = "Hız"
+"refresh" = "Yenile"
 
 [pages.client]
 "add" = "Müşteri Ekle"
@@ -353,6 +357,19 @@
 "days" = "Gün"
 "renew" = "Otomatik Yenile"
 "renewDesc" = "Süresi dolduktan sonra otomatik yenileme. (0 = devre dışı)(birim: gün)"
+"selected" = "Seçili"
+"disable" = "Devre dışı bırak"
+"bulkDeleteContent" = "Seçili istemciler ve trafik kayıtları silinsin mi?"
+"bulkChanged" = "Değiştirildi"
+"bulkSkipped" = "Atlandı"
+"adjust" = "Gün veya kota ekle"
+"addDays" = "Eklenecek gün"
+"addTraffic" = "Eklenecek kota (GB)"
+"adjustHint" = "Negatif sayı azaltır. Sınırsız istemciler sınırsız kalır."
+"exportList" = "İstemci listesini dışa aktar"
+"importList" = "İstemci listesini içe aktar"
+"columns" = "Sütunlar"
+"enable" = "Etkinleştir"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

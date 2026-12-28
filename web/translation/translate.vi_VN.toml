@@ -98,6 +98,8 @@
 "logout" = "Đăng xuất"
 "xray" = "Cài đặt Xray"
 "link" = "Quản lý"
+"open" = "Mở menu"
+"nextTheme" = "Chuyển sang giao diện tiếp theo"
 
 [pages.login]
 "hello" = "Xin chào"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Khung HTTP/2 lớn nhất mà máy chủ công bố. Giá trị nhỏ như 16384 giúp ứng dụng di động (nhất là iOS) tốn ít bộ nhớ hơn. Để trống là mặc định 1 MiB."
 "sessionIdInvalid" = "Cần độ dài như 16-32 cho ít nhất 2 tỷ id; nếu không, hai trường sẽ không được lưu."
 "echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
+"speed" = "Tốc độ"
+"refresh" = "Làm mới"
 
 [pages.client]
 "add" = "Thêm người dùng"
@@ -353,6 +357,19 @@
 "days" = "ngày"
 "renew" = "Tự động gia hạn"
 "renewDesc" = "Tự động gia hạn sau khi hết hạn. (0 = tắt)(đơn vị: ngày)"
+"selected" = "Đã chọn"
+"disable" = "Tắt"
+"bulkDeleteContent" = "Xóa các máy khách đã chọn và dữ liệu lưu lượng của họ?"
+"bulkChanged" = "Đã thay đổi"
+"bulkSkipped" = "Đã bỏ qua"
+"adjust" = "Thêm ngày hoặc lưu lượng"
+"addDays" = "Số ngày thêm"
+"addTraffic" = "Lưu lượng thêm (GB)"
+"adjustHint" = "Số âm sẽ trừ bớt. Máy khách không giới hạn vẫn giữ nguyên."
+"exportList" = "Xuất danh sách máy khách"
+"importList" = "Nhập danh sách máy khách"
+"columns" = "Cột"
+"enable" = "Bật"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

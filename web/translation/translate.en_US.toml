@@ -98,6 +98,8 @@
 "xray" = "Xray Configs"
 "logout" = "Log Out"
 "link" = "Manage"
+"open" = "Open menu"
+"nextTheme" = "Switch to the next theme"
 
 [pages.login]
 "hello" = "Hello"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Largest HTTP/2 frame the server advertises. A small value such as 16384 makes mobile clients (iOS above all) use less memory. Empty means the 1 MiB default."
 "sessionIdInvalid" = "Needs a length such as 16-32 allowing at least 2 billion ids; otherwise both fields are not saved."
 "echDynamicHint" = "A base64 ECH config, or “domain+DoH URL” so the client fetches it over DNS. Behind a CDN use the second form: a key generated here does not work there."
+"speed" = "Speed"
+"refresh" = "Refresh"
 
 [pages.client]
 "add" = "Add Client"
@@ -353,6 +357,19 @@
 "days" = "Day(s)"
 "renew" = "Auto Renew"
 "renewDesc" = "Auto-renewal after expiration. (0 = disable)(unit: day)"
+"selected" = "Selected"
+"disable" = "Disable"
+"bulkDeleteContent" = "Delete the selected clients and their traffic records?"
+"bulkChanged" = "Changed"
+"bulkSkipped" = "Skipped"
+"adjust" = "Add days or traffic"
+"addDays" = "Days to add"
+"addTraffic" = "Traffic to add (GB)"
+"adjustHint" = "A negative number takes away. Unlimited clients stay unlimited."
+"exportList" = "Export client list"
+"importList" = "Import client list"
+"columns" = "Columns"
+"enable" = "Enable"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"

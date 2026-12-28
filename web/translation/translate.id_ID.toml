@@ -98,6 +98,8 @@
 "xray" = "Konfigurasi Xray"
 "logout" = "Keluar"
 "link" = "Kelola"
+"open" = "Buka menu"
+"nextTheme" = "Ganti ke tema berikutnya"
 
 [pages.login]
 "hello" = "Halo"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Frame HTTP/2 terbesar yang diumumkan server. Nilai kecil seperti 16384 menghemat memori klien seluler (terutama iOS). Kosong berarti bawaan 1 MiB."
 "sessionIdInvalid" = "Perlu panjang seperti 16-32 yang memungkinkan minimal 2 miliar id; jika tidak, kedua kolom tidak disimpan."
 "echDynamicHint" = "Konfigurasi ECH base64, atau “domain+URL DoH” agar klien mengambilnya lewat DNS. Di belakang CDN pakai bentuk kedua: kunci yang dibuat di sini tidak berfungsi di sana."
+"speed" = "Kecepatan"
+"refresh" = "Segarkan"
 
 [pages.client]
 "add" = "Tambah Klien"
@@ -353,6 +357,19 @@
 "days" = "Hari"
 "renew" = "Perpanjang Otomatis"
 "renewDesc" = "Perpanjangan otomatis setelah kedaluwarsa. (0 = nonaktif)(unit: hari)"
+"selected" = "Dipilih"
+"disable" = "Nonaktifkan"
+"bulkDeleteContent" = "Hapus klien terpilih beserta catatan trafiknya?"
+"bulkChanged" = "Diubah"
+"bulkSkipped" = "Dilewati"
+"adjust" = "Tambah hari atau kuota"
+"addDays" = "Tambahan hari"
+"addTraffic" = "Tambahan kuota (GB)"
+"adjustHint" = "Angka negatif mengurangi. Klien tanpa batas tetap tanpa batas."
+"exportList" = "Ekspor daftar klien"
+"importList" = "Impor daftar klien"
+"columns" = "Kolom"
+"enable" = "Aktifkan"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

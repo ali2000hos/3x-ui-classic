@@ -64,13 +64,17 @@
                           <div>
                             <a-back-top :target="() => document.getElementById('content-layout')"
                               visibility-height="200"></a-back-top>
-                            <a-tag color="green">[[ total.clients ]]</a-tag>
+                            <a-tag color="green" class="stat-filter" role="button" tabindex="0"
+                              aria-label='{{ i18n "clients" }}' @click="showBucket('')" @keydown.enter="showBucket('')">[[
+                              total.clients ]]</a-tag>
                             <a-popover title='{{ i18n "disabled" }}' :overlay-class-name="themeSwitcher.currentTheme">
                               <template slot="content">
                                 <div v-for="clientEmail in total.deactive"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag v-if="total.deactive.length">[[
+                              <a-tag v-if="total.deactive.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "disabled" }}' @click="showBucket('deactive')"
+                                @keydown.enter="showBucket('deactive')">[[
                                 total.deactive.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depleted" }}' :overlay-class-name="themeSwitcher.currentTheme">
@@ -78,7 +82,9 @@
                                 <div v-for="clientEmail in total.depleted"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="red" v-if="total.depleted.length">[[
+                              <a-tag color="red" v-if="total.depleted.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "depleted" }}' @click="showBucket('depleted')"
+                                @keydown.enter="showBucket('depleted')">[[
                                 total.depleted.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depletingSoon" }}'
@@ -87,7 +93,9 @@
                                 <div v-for="clientEmail in total.expiring"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="orange" v-if="total.expiring.length">[[
+                              <a-tag color="orange" v-if="total.expiring.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "depletingSoon" }}' @click="showBucket('expiring')"
+                                @keydown.enter="showBucket('expiring')">[[
                                 total.expiring.length ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "online" }}' :overlay-class-name="themeSwitcher.currentTheme">
@@ -95,7 +103,9 @@
                                 <div v-for="clientEmail in onlineClients"><span>[[
                                     clientEmail ]]</span></div>
                               </template>
-                              <a-tag color="blue" v-if="onlineClients.length">[[
+                              <a-tag color="blue" v-if="onlineClients.length" class="stat-filter" role="button" tabindex="0"
+                                aria-label='{{ i18n "online" }}' @click="showBucket('online')"
+                                @keydown.enter="showBucket('online')">[[
                                 onlineClients.length ]]</a-tag>
                             </a-popover>
                           </div>
@@ -151,7 +161,19 @@
                 </template>
                 <template #extra>
                   <a-button-group>
-                    <a-button icon="sync" @click="manualRefresh" :loading="refreshing"></a-button>
+                    <a-popover v-if="!isMobile" placement="bottomRight" trigger="click"
+                      :overlay-class-name="themeSwitcher.currentTheme">
+                      <template #content>
+                        <a-checkbox-group :value="shownColumns" @change="setShownColumns">
+                          <div v-for="column in pickableColumns" :key="column.key">
+                            <a-checkbox :value="column.key">[[ column.title ]]</a-checkbox>
+                          </div>
+                        </a-checkbox-group>
+                      </template>
+                      <a-button icon="table" title='{{ i18n "pages.client.columns" }}'
+                        aria-label='{{ i18n "pages.client.columns" }}'></a-button>
+                    </a-popover>
+                    <a-button icon="sync" @click="manualRefresh" :loading="refreshing" aria-label='{{ i18n "pages.inbounds.refresh" }}'></a-button>
                     <a-popover placement="bottomRight" trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
                       <template #title>
                         <div class="ant-custom-popover-title">
@@ -169,7 +191,7 @@
                           </a-select>
                         </a-space>
                       </template>
-                      <a-button icon="down"></a-button>
+                      <a-button icon="down" aria-label='{{ i18n "pages.inbounds.autoRefresh" }}'></a-button>
                     </a-popover>
                   </a-button-group>
                 </template>
@@ -177,7 +199,7 @@
                   <div :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
                     <a-switch v-model="enableFilter"
                       :style="isMobile ? { marginBottom: '.5rem', display: 'flex' } : { marginRight: '.5rem' }"
-                      @change="toggleFilter">
+                      @change="toggleFilter" aria-label='{{ i18n "filter" }}'>
                       <a-icon slot="checkedChildren" type="search"></a-icon>
                       <a-icon slot="unCheckedChildren" type="filter"></a-icon>
                     </a-switch>
@@ -197,12 +219,16 @@
                       <a-radio-button value="online">{{ i18n "online"
                         }}</a-radio-button>
                     </a-radio-group>
+                    <a-input v-if="enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
+                      :style="isMobile ? { marginTop: '.5rem' } : { maxWidth: '200px', marginLeft: '.5rem' }"
+                      :size="isMobile ? 'small' : ''"></a-input>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
                   <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
                     {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
                   </a-button>
-                  <a-table :columns="isMobile ? mobileColumns : columns" :row-key="dbInbound => dbInbound.id"
+                  <a-table :columns="inboundColumns" @change="(p, f, sorter) => setSort('inboundSort', sorter)"
+                    :row-key="dbInbound => dbInbound.id"
                     :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
                     :pagination=pagination(searchedInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
@@ -210,9 +236,23 @@
                     :row-class-name="dbInbound => (dbInbound.isMultiUser() ? '' : 'hideExpandIcon')"
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
+                    <template slot="mobileRemark" slot-scope="text, dbInbound">
+                      <div>[[ dbInbound.remark ]]</div>
+                      <small class="card-line">
+                        [[ dbInbound.protocol ]]:[[ dbInbound.port ]] ·
+                        [[ SizeFormatter.sizeFormat(dbInbound.up + dbInbound.down) ]]
+                        <template v-if="clientCount[dbInbound.id]"> · {{ i18n "clients" }}: [[
+                          clientCount[dbInbound.id].clients ]]</template>
+                      </small>
+                    </template>
                     <template slot="action" slot-scope="text, dbInbound">
+                      <a-icon v-if="!isMobile" type="edit" class="normal-icon" role="button" tabindex="0"
+                        aria-label='{{ i18n "edit" }}' @click="openEditInbound(dbInbound.id)"
+                        @keydown.enter="openEditInbound(dbInbound.id)"
+                        :style="{ fontSize: '18px', marginInlineEnd: '10px' }"></a-icon>
                       <a-dropdown :trigger="['click']">
-                        <a-icon @click="e => e.preventDefault()" type="more"
+                        <a-icon @click="e => e.preventDefault()" type="more" role="button" tabindex="0"
+                          aria-label='{{ i18n "pages.inbounds.operate" }}' @keydown.enter="$event.currentTarget.click()"
                           :style="{ fontSize: '20px', textDecoration: 'solid' }"></a-icon>
                         <a-menu slot="overlay" @click="a => clickAction(a, dbInbound)"
                           :theme="themeSwitcher.currentTheme">
@@ -237,6 +277,14 @@
                             <a-menu-item key="copyClients">
                               <a-icon type="copy"></a-icon>
                               {{ i18n "pages.client.copyFromInbound"}}
+                            </a-menu-item>
+                            <a-menu-item key="exportClients">
+                              <a-icon type="download"></a-icon>
+                              {{ i18n "pages.client.exportList"}}
+                            </a-menu-item>
+                            <a-menu-item key="importClients">
+                              <a-icon type="upload"></a-icon>
+                              {{ i18n "pages.client.importList"}}
                             </a-menu-item>
                             <a-menu-item key="resetClients">
                               <a-icon type="file-done"></a-icon>
@@ -419,6 +467,13 @@
                           </template>
                         </a-tag>
                       </a-popover>
+                    </template>
+                    <template slot="speed" slot-scope="text, dbInbound">
+                      <div v-if="speeds.inbounds[dbInbound.tag]" class="live-speed">
+                        <div>↑ [[ formatSpeed(speeds.inbounds[dbInbound.tag].up) ]]</div>
+                        <div>↓ [[ formatSpeed(speeds.inbounds[dbInbound.tag].down) ]]</div>
+                      </div>
+                      <span v-else>-</span>
                     </template>
                     <template slot="allTimeInbound" slot-scope="text, dbInbound">
                       <a-tag>[[ SizeFormatter.sizeFormat(dbInbound.allTime || 0)
@@ -643,22 +698,57 @@
                         <a-badge>
                           <a-icon v-if="!dbInbound.enable" slot="count" type="pause-circle"
                             :style="{ color: themeSwitcher.isDarkTheme ? '#2c3950' : '#bcbcbc' }"></a-icon>
-                          <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }">
+                          <a-button shape="round" size="small" :style="{ fontSize: '14px', padding: '0 10px' }"
+                            aria-label='{{ i18n "pages.inbounds.info" }}'>
                             <a-icon type="info"></a-icon>
                           </a-button>
                         </a-badge>
                       </a-popover>
                     </template>
                     <template slot="expandedRowRender" slot-scope="record">
-                      <a-table :row-key="client => client.id"
-                        :columns="isMobile ? innerMobileColumns : innerColumns"
-                        :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
-                        :data-source="getInboundClients(record)"
-                        :pagination=pagination(getInboundClients(record))
-                        :scroll="isMobile ? {} : { x: 'max-content' }"
-                        :style="{ margin: `-10px ${isMobile ? '2px' : '22px'} -11px` }">
-                        {{template "component/aClientTable" .}}
-                      </a-table>
+                      <div>
+                        <a-space v-if="selectedIn(record).length > 0" :style="{ padding: '14px 8px 8px', flexWrap: 'wrap' }">
+                          <span>{{ i18n "pages.client.selected" }}: [[ selectedIn(record).length ]]</span>
+                          <a-button size="small" @click="selectAllClients(record)">{{ i18n "pages.client.selectAll" }}</a-button>
+                          <a-button size="small" icon="check" @click="bulkClients(record, 'enable')">{{ i18n "pages.client.enable" }}</a-button>
+                          <a-button size="small" icon="pause" @click="bulkClients(record, 'disable')">{{ i18n "pages.client.disable" }}</a-button>
+                          <a-dropdown v-if="record.toInbound().canEnableTlsFlow()" :trigger="['click']">
+                            <a-button size="small" icon="swap">Flow</a-button>
+                            <a-menu slot="overlay" :theme="themeSwitcher.currentTheme"
+                              @click="a => bulkClients(record, 'flow', { flow: a.key === 'none' ? '' : a.key })">
+                              <a-menu-item key="none">{{ i18n "none" }}</a-menu-item>
+                              <a-menu-item key="xtls-rprx-vision">xtls-rprx-vision</a-menu-item>
+                              <a-menu-item key="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</a-menu-item>
+                            </a-menu>
+                          </a-dropdown>
+                          <a-popover trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
+                            <template slot="content">
+                              <a-space direction="vertical" :style="{ maxWidth: '260px' }">
+                                <span>{{ i18n "pages.client.addDays" }}</span>
+                                <a-input-number v-model="adjust.days" :precision="0" :style="{ width: '100%' }"></a-input-number>
+                                <span>{{ i18n "pages.client.addTraffic" }}</span>
+                                <a-input-number v-model="adjust.gb" :style="{ width: '100%' }"></a-input-number>
+                                <small>{{ i18n "pages.client.adjustHint" }}</small>
+                                <a-button type="primary" size="small" :disabled="!adjust.days && !adjust.gb"
+                                  @click="adjustSelectedClients(record)">{{ i18n "confirm" }}</a-button>
+                              </a-space>
+                            </template>
+                            <a-button size="small" icon="plus-circle">{{ i18n "pages.client.adjust" }}</a-button>
+                          </a-popover>
+                          <a-button size="small" type="danger" icon="delete" @click="delSelectedClients(record)">{{ i18n "delete" }}</a-button>
+                        </a-space>
+                        <a-table :row-key="client => client.email || client.id"
+                          :row-selection="clientSelection(record)"
+                          :columns="clientColumns(record)"
+                          @change="(p, f, sorter) => setSort('clientSort', sorter)"
+                          :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
+                          :data-source="getInboundClients(record)"
+                          :pagination=pagination(getInboundClients(record))
+                          :scroll="isMobile ? {} : { x: 'max-content' }"
+                          :style="{ margin: `-10px ${isMobile ? '2px' : '22px'} -11px` }">
+                          {{template "component/aClientTable" .}}
+                        </a-table>
+                      </div>
                     </template>
                   </a-table>
                 </a-space>
@@ -680,6 +770,7 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/inbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/dbinbound.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/inbounds_ui.js?{{ .cur_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
 {{template "component/aCustomStatistic" .}}
@@ -909,13 +1000,14 @@
   const columns = [{
     title: "ID",
     align: 'right',
+    key: 'id',
     dataIndex: "id",
     width: 30,
     responsive: ["xs"],
   }, {
     title: '{{ i18n "pages.inbounds.operate" }}',
     align: 'center',
-    width: 30,
+    width: 45,
     scopedSlots: {
       customRender: 'action'
     },
@@ -923,6 +1015,7 @@
     title: '{{ i18n "pages.inbounds.enable" }}',
     align: 'center',
     width: 35,
+    key: 'enable',
     scopedSlots: {
       customRender: 'enable'
     },
@@ -930,16 +1023,19 @@
     title: '{{ i18n "pages.inbounds.remark" }}',
     align: 'center',
     width: 60,
+    key: 'remark',
     dataIndex: "remark",
   }, {
     title: '{{ i18n "pages.inbounds.port" }}',
     align: 'center',
+    key: 'port',
     dataIndex: "port",
     width: 40,
   }, {
     title: '{{ i18n "pages.inbounds.protocol" }}',
     align: 'left',
     width: 70,
+    key: 'protocol',
     scopedSlots: {
       customRender: 'protocol'
     },
@@ -947,6 +1043,7 @@
     title: '{{ i18n "clients" }}',
     align: 'left',
     width: 50,
+    key: 'clients',
     scopedSlots: {
       customRender: 'clients'
     },
@@ -954,13 +1051,22 @@
     title: '{{ i18n "pages.inbounds.traffic" }}',
     align: 'center',
     width: 90,
+    key: 'traffic',
     scopedSlots: {
       customRender: 'traffic'
+    },
+  }, {
+    title: '{{ i18n "pages.inbounds.speed" }}',
+    align: 'center',
+    width: 60,
+    scopedSlots: {
+      customRender: 'speed'
     },
   }, {
     title: '{{ i18n "pages.inbounds.allTimeTraffic" }}',
     align: 'center',
     width: 60,
+    key: 'allTime',
     scopedSlots: {
       customRender: 'allTimeInbound'
     },
@@ -968,6 +1074,7 @@
     title: '{{ i18n "pages.inbounds.expireDate" }}',
     align: 'center',
     width: 40,
+    key: 'expiryTime',
     scopedSlots: {
       customRender: 'expiryTime'
     },
@@ -976,6 +1083,7 @@
   const mobileColumns = [{
     title: "ID",
     align: 'right',
+    key: 'id',
     dataIndex: "id",
     width: 10,
     responsive: ["s"],
@@ -990,7 +1098,11 @@
     title: '{{ i18n "pages.inbounds.remark" }}',
     align: 'left',
     width: 70,
+    key: 'remark',
     dataIndex: "remark",
+    scopedSlots: {
+      customRender: 'mobileRemark'
+    },
   }, {
     title: '{{ i18n "pages.inbounds.info" }}',
     align: 'center',
@@ -1001,13 +1113,13 @@
   }];
 
   const innerColumns = [
-    { title: '{{ i18n "pages.inbounds.operate" }}', width: 180, scopedSlots: { customRender: 'actions' } },
-    { title: '{{ i18n "pages.inbounds.enable" }}', width: 60, scopedSlots: { customRender: 'enable' } },
-    { title: '{{ i18n "online" }}', width: 80, scopedSlots: { customRender: 'online' } },
-    { title: '{{ i18n "pages.inbounds.client" }}', width: 160, scopedSlots: { customRender: 'client' } },
-    { title: '{{ i18n "pages.inbounds.traffic" }}', width: 200, align: 'center', scopedSlots: { customRender: 'traffic' } },
-    { title: '{{ i18n "pages.inbounds.allTimeTraffic" }}', width: 110, align: 'center', scopedSlots: { customRender: 'allTime' } },
-    { title: '{{ i18n "pages.inbounds.expireDate" }}', width: 180, align: 'center', scopedSlots: { customRender: 'expiryTime' } },
+    { title: '{{ i18n "pages.inbounds.operate" }}', width: 180, key: 'actions', scopedSlots: { customRender: 'actions' } },
+    { title: '{{ i18n "pages.inbounds.enable" }}', width: 60, key: 'enable', scopedSlots: { customRender: 'enable' } },
+    { title: '{{ i18n "online" }}', width: 80, key: 'online', scopedSlots: { customRender: 'online' } },
+    { title: '{{ i18n "pages.inbounds.client" }}', width: 160, key: 'client', scopedSlots: { customRender: 'client' } },
+    { title: '{{ i18n "pages.inbounds.traffic" }}', width: 200, align: 'center', key: 'traffic', scopedSlots: { customRender: 'traffic' } },
+    { title: '{{ i18n "pages.inbounds.allTimeTraffic" }}', width: 110, align: 'center', key: 'allTime', scopedSlots: { customRender: 'allTime' } },
+    { title: '{{ i18n "pages.inbounds.expireDate" }}', width: 180, align: 'center', key: 'expiryTime', scopedSlots: { customRender: 'expiryTime' } },
   ];
 
   const innerMobileColumns = [{
@@ -1022,6 +1134,7 @@
       title: '{{ i18n "pages.inbounds.client" }}',
       width: 90,
       align: 'left',
+      key: 'client',
       scopedSlots: {
         customRender: 'client'
       }
@@ -1077,8 +1190,99 @@
       showAlert: false,
       ipLimitEnable: false,
       pageSize: 0,
+      selectedClients: {},
+      speeds: { inbounds: {}, clients: {} },
+      inboundSort: JSON.parse(localStorage.getItem('inboundSort')) || {},
+      clientSort: JSON.parse(localStorage.getItem('clientSort')) || {},
+      hiddenColumns: JSON.parse(localStorage.getItem('hiddenClientColumns')) || [],
+      pickableColumns: innerColumns.filter(c => c.key !== 'client'),
+      adjust: { days: 0, gb: 0 },
     },
     methods: {
+      // ticked clients that the row currently shows: a search or filter must not leave hidden ones in a bulk action
+      selectedIn(record) {
+        const ticked = this.selectedClients[record.id];
+        if (!ticked || ticked.length === 0) return [];
+        const shown = new Set((this.getInboundClients(record) || []).map(c => c.email));
+        return ticked.filter(email => shown.has(email));
+      },
+      clientSelection(record) {
+        return {
+          selectedRowKeys: this.selectedIn(record),
+          onChange: keys => this.$set(this.selectedClients, record.id, keys),
+          columnWidth: 40,
+        };
+      },
+      selectAllClients(record) {
+        this.$set(this.selectedClients, record.id, (this.getInboundClients(record) || []).map(c => c.email));
+      },
+      async adjustSelectedClients(record) {
+        const extra = {
+          addDays: Math.trunc(this.adjust.days || 0),
+          addBytes: Math.round((this.adjust.gb || 0) * SizeFormatter.ONE_GB),
+        };
+        this.adjust = { days: 0, gb: 0 };
+        await this.bulkClients(record, 'adjust', extra);
+      },
+      delSelectedClients(record) {
+        this.$confirm({
+          title: '{{ i18n "pages.inbounds.deleteClient"}} (' + this.selectedIn(record).length + ')',
+          content: '{{ i18n "pages.client.bulkDeleteContent"}}',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          cancelText: '{{ i18n "cancel"}}',
+          onOk: () => this.bulkClients(record, 'delete'),
+        });
+      },
+      async bulkClients(record, action, extra = {}) {
+        const emails = this.selectedIn(record);
+        if (emails.length === 0) return;
+        this.loading();
+        try {
+          const msg = await HttpUtil.post(`/panel/api/inbounds/${record.id}/bulkClients`, { emails, action, ...extra });
+          if (!msg.success) return;
+          const result = msg.obj || {};
+          const skipped = (result.skipped || []).length;
+          this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}` +
+            (skipped ? `, {{ i18n "pages.client.bulkSkipped" }}: ${skipped}` : ''));
+          this.$set(this.selectedClients, record.id, []);
+          await this.getDBInbounds();
+        } finally {
+          this.loading(false);
+        }
+      },
+      setSort(name, sorter) {
+        this[name] = sorter && sorter.order ? { key: sorter.columnKey, order: sorter.order } : {};
+        localStorage.setItem(name, JSON.stringify(this[name]));
+      },
+      clientColumns(record) {
+        const shown = this.isMobile ? innerMobileColumns
+          : innerColumns.filter(c => !this.hiddenColumns.includes(c.key));
+        return sortableColumns(shown, {
+          client: c => c.email,
+          online: c => this.isClientOnline(c.email) ? Number.MAX_SAFE_INTEGER : this.getLastOnline(c.email) || 0,
+          traffic: c => this.getSumStats(record, c.email),
+          allTime: c => this.getAllTimeClient(record, c.email),
+          expiryTime: c => expiryRank(c.expiryTime, Date.now()),
+        }, this.clientSort);
+      },
+      setShownColumns(keys) {
+        this.hiddenColumns = this.pickableColumns.map(c => c.key).filter(key => !keys.includes(key));
+        localStorage.setItem('hiddenClientColumns', JSON.stringify(this.hiddenColumns));
+      },
+      // the traffic job sends what moved since its last tick
+      updateSpeeds(payload) {
+        const now = Date.now();
+        const gap = (now - (this.lastTrafficAt || 0)) / 1000;
+        this.lastTrafficAt = now;
+        this.speeds = liveSpeeds(payload, gap >= 5 && gap <= 30 ? gap : 10);
+        clearTimeout(this.speedTimer);
+        this.speedTimer = setTimeout(() => this.speeds = { inbounds: {}, clients: {} }, 25000);
+      },
+      formatSpeed(bytesPerSecond) {
+        return SizeFormatter.sizeFormat(bytesPerSecond) + '/s';
+      },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
       },
@@ -1310,7 +1514,7 @@
       },
       filterInbounds() {
         if (ObjectUtil.isEmpty(this.filterBy)) {
-          this.searchedInbounds = this.dbInbounds.slice();
+          this.searchInbounds(this.searchKey);
         } else {
           this.searchedInbounds.splice(0, this.searchedInbounds.length);
           this.dbInbounds.forEach(inbound => {
@@ -1324,16 +1528,48 @@
                 };
                 if (inboundSettings.clients) {
                   inboundSettings.clients.forEach(client => {
-                    if (list.includes(client.email)) {
+                    if (list.includes(client.email) &&
+                      (ObjectUtil.isEmpty(this.searchKey) || ObjectUtil.deepSearch(client, this.searchKey))) {
                       filteredSettings.clients.push(client);
                     }
                   });
                 }
                 newInbound.settings = Inbound.Settings.fromJson(inbound.protocol, filteredSettings);
-                this.searchedInbounds.push(newInbound);
+                if (filteredSettings.clients.length > 0 || ObjectUtil.isEmpty(this.searchKey)) {
+                  this.searchedInbounds.push(newInbound);
+                }
               }
             }
           });
+        }
+      },
+      applyHashSearch() {
+        const match = window.location.hash.match(/^#search=(.*)$/);
+        if (!match) return;
+        this.enableFilter = false;
+        this.filterBy = '';
+        try {
+          this.searchKey = decodeURIComponent(match[1]);
+        } catch (e) {
+          return; // a hand-written link with a stray % must not stop the page
+        }
+        // picking the same result again must count as a change
+        history.replaceState(null, '', window.location.pathname);
+        this.refreshRows();
+      },
+      // a click on a number of the summary card shows those clients; a second click shows all
+      showBucket(bucket) {
+        const off = !bucket || (this.enableFilter && this.filterBy === bucket);
+        this.enableFilter = !off;
+        this.searchKey = '';
+        this.filterBy = off ? '' : bucket;
+        this.refreshRows();
+      },
+      refreshRows() {
+        if (this.enableFilter) {
+          this.filterInbounds();
+        } else {
+          this.searchInbounds(this.searchKey);
         }
       },
       toggleFilter() {
@@ -1341,6 +1577,7 @@
           this.searchKey = '';
         } else {
           this.filterBy = '';
+          this.searchKey = '';
           this.searchedInbounds = this.dbInbounds.slice();
         }
       },
@@ -1382,6 +1619,12 @@
             break;
           case "addBulkClient":
             this.openAddBulkClient(dbInbound.id)
+            break;
+          case "exportClients":
+            this.exportClients(dbInbound.id);
+            break;
+          case "importClients":
+            this.importClients(dbInbound.id);
             break;
           case "copyClients":
             copyClientsModal.show(dbInbound);
@@ -1744,7 +1987,7 @@
       },
       clientRowClick(event, dbInboundId, client) {
         // controls, tags with popovers and text selection keep their own meaning
-        if (event.target.closest('button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
+        if (event.target.closest('.ant-table-selection-column, button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
         if (window.getSelection().toString()) return;
         this.showInfo(dbInboundId, client);
       },
@@ -2013,6 +2256,37 @@
           [...new Set(subLinks)].join('\n'),
           dbInbound.remark + "-Subs");
       },
+      // the clients of one inbound with their counters, for another inbound or panel
+      exportClients(dbInboundId) {
+        const dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
+        const settings = JSON.parse(dbInbound.settings);
+        const clients = (settings.clients || []).map(client => {
+          const stats = this.getClientStats(dbInbound, client.email);
+          if (!stats) return client;
+          const { up, down, allTime, lastOnline } = stats;
+          return { ...client, up, down, allTime, lastOnline };
+        });
+        txtModal.show('{{ i18n "pages.client.exportList" }}',
+          JSON.stringify({ protocol: dbInbound.protocol, method: settings.method, clients }, null, 2),
+          `${dbInbound.remark || dbInbound.id}-clients.json`, true);
+      },
+      importClients(dbInboundId) {
+        promptModal.open({
+          title: '{{ i18n "pages.client.importList" }}',
+          type: 'textarea',
+          value: '',
+          okText: '{{ i18n "pages.inbounds.import" }}',
+          json: true,
+          confirm: async (data) => {
+            const msg = await HttpUtil.postWithModal(`/panel/api/inbounds/${dbInboundId}/importClients`, { data }, promptModal);
+            if (!msg.success) return;
+            const result = msg.obj || {};
+            this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}, ` +
+              `{{ i18n "pages.client.bulkSkipped" }}: ${(result.skipped || []).length}`);
+            await this.getDBInbounds();
+          },
+        });
+      },
       importInbound() {
         promptModal.open({
           title: '{{ i18n "pages.inbounds.importInbound" }}',
@@ -2110,11 +2384,14 @@
       }
     },
     watch: {
-      searchKey: Utils.debounce(function(newVal) {
-        this.searchInbounds(newVal);
+      searchKey: Utils.debounce(function() {
+        this.refreshRows();
       }, 500)
     },
     mounted() {
+      // the quick search of the sidebar opens this page at #search=...
+      this.applyHashSearch();
+      window.addEventListener('hashchange', () => this.applyHashSearch());
       if (window.location.protocol !== "https:") {
         this.showAlert = true;
       }
@@ -2172,6 +2449,7 @@
         // the 'client_stats' event in applyClientStatsDelta.
         window.wsClient.on('traffic', (payload) => {
           if (!payload || typeof payload !== 'object') return;
+          this.updateSpeeds(payload);
 
           // Normalize onlineClients: server marshals a nil []string slice as
           // JSON null when nobody is online. Treat null/undefined/missing as
@@ -2250,6 +2528,22 @@
       });
     },
     computed: {
+      shownColumns() {
+        return this.pickableColumns.map(c => c.key).filter(key => !this.hiddenColumns.includes(key));
+      },
+      inboundColumns() {
+        return sortableColumns(this.isMobile ? mobileColumns : columns, {
+          id: r => r.id,
+          enable: r => Number(r.enable),
+          remark: r => r.remark,
+          port: r => r.port,
+          protocol: r => r.protocol,
+          clients: r => this.clientCount[r.id] ? this.clientCount[r.id].clients : 0,
+          traffic: r => r.up + r.down,
+          allTime: r => r.allTime || 0,
+          expiryTime: r => expiryRank(r.expiryTime, Date.now()),
+        }, this.inboundSort);
+      },
       total() {
         let down = 0,
           up = 0,
@@ -2309,6 +2603,22 @@
   .inbounds-page .protocol-tags .ant-tag {
     margin: 0;
     line-height: 20px;
+  }
+
+  .inbounds-page .card-line {
+    display: block;
+    opacity: 0.65;
+  }
+
+  .inbounds-page .stat-filter {
+    cursor: pointer;
+  }
+
+  .inbounds-page .live-speed {
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
   }
 
   /* Traffic / expiry cell — flex layout:

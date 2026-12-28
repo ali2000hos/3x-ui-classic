@@ -98,6 +98,8 @@
 "xray" = "Xray Configs"
 "logout" = "Sair"
 "link" = "Gerenciar"
+"open" = "Abrir menu"
+"nextTheme" = "Mudar para o próximo tema"
 
 [pages.login]
 "hello" = "Olá"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Maior quadro HTTP/2 que o servidor anuncia. Um valor pequeno como 16384 reduz a memória dos clientes móveis (principalmente iOS). Vazio: 1 MiB."
 "sessionIdInvalid" = "Precisa de um comprimento como 16-32 que permita ao menos 2 bilhões de ids; caso contrário, os dois campos não são salvos."
 "echDynamicHint" = "Uma configuração ECH em base64, ou “domínio+URL DoH” para o cliente obtê-la por DNS. Atrás de um CDN use a segunda forma: uma chave gerada aqui não funciona lá."
+"speed" = "Velocidade"
+"refresh" = "Atualizar"
 
 [pages.client]
 "add" = "Adicionar Cliente"
@@ -353,6 +357,19 @@
 "days" = "Dia(s)"
 "renew" = "Renovação Automática"
 "renewDesc" = "Renovação automática após expiração. (0 = desativado)(unidade: dia)"
+"selected" = "Selecionados"
+"disable" = "Desativar"
+"bulkDeleteContent" = "Excluir os clientes selecionados e seus registros de tráfego?"
+"bulkChanged" = "Alterados"
+"bulkSkipped" = "Ignorados"
+"adjust" = "Adicionar dias ou tráfego"
+"addDays" = "Dias a adicionar"
+"addTraffic" = "Tráfego a adicionar (GB)"
+"adjustHint" = "Um número negativo subtrai. Clientes ilimitados continuam ilimitados."
+"exportList" = "Exportar lista de clientes"
+"importList" = "Importar lista de clientes"
+"columns" = "Colunas"
+"enable" = "Ativar"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"

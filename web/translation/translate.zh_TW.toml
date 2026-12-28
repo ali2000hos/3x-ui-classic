@@ -98,6 +98,8 @@
 "xray" = "Xray 設定"
 "logout" = "退出登入"
 "link" = "管理"
+"open" = "開啟選單"
+"nextTheme" = "切換到下一個主題"
 
 [pages.login]
 "hello" = "你好"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "伺服器宣告的最大 HTTP/2 訊框。16384 之類的小值可降低行動用戶端（尤其是 iOS）的記憶體用量。留空為預設 1 MiB。"
 "sessionIdInvalid" = "需要如 16-32 的長度，使可能的 ID 不少於 20 億；否則這兩項不會儲存。"
 "echDynamicHint" = "base64 的 ECH 設定，或「網域+DoH 網址」讓用戶端透過 DNS 取得。經 CDN 時請用後者：此處產生的金鑰在那裡無效。"
+"speed" = "速度"
+"refresh" = "重新整理"
 
 [pages.client]
 "add" = "新增客戶端"
@@ -353,6 +357,19 @@
 "days" = "天"
 "renew" = "自動續訂"
 "renewDesc" = "到期後自動續訂。(0 = 禁用)(單位: 天)"
+"selected" = "已選"
+"disable" = "停用"
+"bulkDeleteContent" = "刪除所選客戶端及其流量記錄？"
+"bulkChanged" = "已變更"
+"bulkSkipped" = "已略過"
+"adjust" = "增加天數或流量"
+"addDays" = "增加天數"
+"addTraffic" = "增加流量 (GB)"
+"adjustHint" = "負數表示減少。無限制的客戶端保持不變。"
+"exportList" = "匯出客戶端清單"
+"importList" = "匯入客戶端清單"
+"columns" = "欄位"
+"enable" = "啟用"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"

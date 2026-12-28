@@ -74,6 +74,8 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/clearClientIps/:email", a.clearClientIps)
 	g.POST("/addClient", a.addInboundClient)
 	g.POST("/:id/copyClients", a.copyInboundClients)
+	g.POST("/:id/bulkClients", a.bulkClients)
+	g.POST("/:id/importClients", a.importClients)
 	g.POST("/:id/delClient/:clientId", a.delInboundClient)
 	g.POST("/updateClient/:clientId", a.updateInboundClient)
 	g.POST("/:id/resetClientTraffic/:email", a.resetClientTraffic)
@@ -382,6 +384,48 @@ func (a *InboundController) copyInboundClients(c *gin.Context) {
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
+}
+
+// bulkClients applies one action to the ticked clients of an inbound.
+func (a *InboundController) bulkClients(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	req := &service.BulkClientsRequest{}
+	if err == nil {
+		err = c.ShouldBind(req)
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	result, needRestart, err := a.inboundService.BulkClients(id, req)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, result, nil)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	a.broadcastInboundsUpdate(session.GetLoginUser(c).Id)
+}
+
+// importClients adds an exported client list to an inbound.
+func (a *InboundController) importClients(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	result, needRestart, err := a.inboundService.ImportClients(id, c.PostForm("data"))
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, result, nil)
+	a.broadcastInboundsUpdate(session.GetLoginUser(c).Id)
 }
 
 // delInboundClient deletes a client from an inbound by inbound ID and client ID.

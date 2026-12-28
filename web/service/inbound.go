@@ -133,6 +133,16 @@ func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (
 			return true, nil
 		}
 	}
+	var count int64
+	err := portOwners(listen, port, ignoreId).Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// portOwners selects the inbounds whose listener clashes with listen:port.
+func portOwners(listen string, port int, ignoreId int) *gorm.DB {
 	db := database.GetDB()
 	if listen == "" || listen == "0.0.0.0" || listen == "::" || listen == "::0" {
 		db = db.Model(model.Inbound{}).Where("port = ?", port)
@@ -154,12 +164,17 @@ func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (
 	if ignoreId > 0 {
 		db = db.Where("id != ?", ignoreId)
 	}
-	var count int64
-	err := db.Count(&count).Error
-	if err != nil {
-		return false, err
+	return db
+}
+
+// portTakenError names what holds the port, so the admin need not search for it.
+func portTakenError(listen string, port int, ignoreId int) error {
+	var owner model.Inbound
+	if portOwners(listen, port, ignoreId).First(&owner).Error != nil {
+		return common.NewError(fmt.Sprintf("Port already exists: %d (used by the Xray API)", port))
 	}
-	return count > 0, nil
+	return common.NewError(fmt.Sprintf("Port already exists: %d, used by inbound %q (#%d, %s, tag %s)",
+		port, owner.Remark, owner.Id, owner.Protocol, owner.Tag))
 }
 
 func (s *InboundService) GetClients(inbound *model.Inbound) ([]model.Client, error) {
@@ -268,7 +283,12 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, common.NewError("Port already exists:", inbound.Port)
+		return inbound, false, portTakenError(inbound.Listen, inbound.Port, 0)
+	}
+	var tagOwner model.Inbound
+	if database.GetDB().Where("tag = ?", inbound.Tag).Limit(1).Find(&tagOwner).RowsAffected > 0 {
+		return inbound, false, common.NewError(fmt.Sprintf("Tag %q is already used by inbound %q (#%d)",
+			inbound.Tag, tagOwner.Remark, tagOwner.Id))
 	}
 	if err := checkCertificates("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
@@ -642,7 +662,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 	if exist {
-		return inbound, false, common.NewError("Port already exists:", inbound.Port)
+		return inbound, false, portTakenError(inbound.Listen, inbound.Port, inbound.Id)
 	}
 
 	oldInbound, err := s.GetInbound(inbound.Id)

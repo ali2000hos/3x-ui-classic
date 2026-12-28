@@ -1,31 +1,59 @@
+{{define "component/sidebar/menu"}}
+<a-menu :theme="themeSwitcher.currentTheme" mode="inline" :selected-keys="activeTab"
+    :default-open-keys="collapsed ? [] : openKeys" @click="({key}) => openLink(key)">
+    <template v-for="tab in tabs">
+        <a-sub-menu v-if="tab.children" :key="tab.key">
+            <span slot="title">
+                <a-icon :type="tab.icon"></a-icon>
+                <span v-text="tab.title"></span>
+            </span>
+            <a-menu-item v-for="child in tab.children" :key="child.key">
+                <span v-text="child.title"></span>
+            </a-menu-item>
+        </a-sub-menu>
+        <a-menu-item v-else :key="tab.key">
+            <a-icon :type="tab.icon"></a-icon>
+            <span v-text="tab.title"></span>
+        </a-menu-item>
+    </template>
+</a-menu>
+{{end}}
+
 {{define "component/sidebar/content"}}
 <template>
     <div class="ant-sidebar">
         <a-layout-sider :theme="themeSwitcher.currentTheme" collapsible :collapsed="collapsed"
             @collapse="(isCollapsed, type) => collapseHandle(isCollapsed, type)" breakpoint="md">
             <a-theme-switch></a-theme-switch>
-            <a-menu :theme="themeSwitcher.currentTheme" mode="inline" :selected-keys="activeTab"
-                @click="({key}) => openLink(key)">
-                <a-menu-item v-for="tab in tabs" :key="tab.key">
-                    <a-icon :type="tab.icon"></a-icon>
-                    <span v-text="tab.title"></span>
-                </a-menu-item>
-            </a-menu>
+            {{template "component/sidebar/menu" .}}
         </a-layout-sider>
         <a-drawer placement="left" :closable="false" @close="closeDrawer" :visible="visible"
             :wrap-class-name="themeSwitcher.currentTheme" :wrap-style="{ padding: 0 }" :style="{ height: '100%' }">
-            <div class="drawer-handle" @click="toggleDrawer" slot="handle">
+            <div class="drawer-handle" role="button" tabindex="0" aria-label='{{ i18n "menu.open" }}'
+                :aria-expanded="visible ? 'true' : 'false'" @click="toggleDrawer" @keydown.enter="toggleDrawer"
+                slot="handle">
                 <a-icon :type="visible ? 'close' : 'menu-fold'"></a-icon>
             </div>
             <a-theme-switch></a-theme-switch>
-            <a-menu :theme="themeSwitcher.currentTheme" mode="inline" :selected-keys="activeTab"
-                @click="({key}) => openLink(key)">
-                <a-menu-item v-for="tab in tabs" :key="tab.key">
-                    <a-icon :type="tab.icon"></a-icon>
-                    <span v-text="tab.title"></span>
-                </a-menu-item>
-            </a-menu>
+            {{template "component/sidebar/menu" .}}
         </a-drawer>
+        <a-modal v-model="palette.visible" :footer="null" :closable="false" :width="520"
+            :wrap-class-name="themeSwitcher.currentTheme" :class="themeSwitcher.currentTheme">
+            <a-input ref="paletteInput" v-model="palette.query" placeholder='{{ i18n "search" }}'
+                aria-label='{{ i18n "search" }}' @keydown.down.prevent="paletteMove(1)"
+                @keydown.up.prevent="paletteMove(-1)" @keydown.enter="paletteGo(paletteMatches[palette.index])">
+                <a-icon slot="prefix" type="search"></a-icon>
+            </a-input>
+            <div role="listbox" class="palette-list">
+                <div v-for="(item, i) in paletteMatches" :key="item.key + item.title" role="option"
+                    :aria-selected="i === palette.index ? 'true' : 'false'"
+                    :class="['palette-item', { 'palette-active': i === palette.index }]" @mouseenter="palette.index = i"
+                    @click="paletteGo(item)">
+                    <a-icon :type="item.icon"></a-icon>
+                    <span v-text="item.title"></span>
+                </div>
+            </div>
+        </a-modal>
     </div>
 </template>
 {{end}}
@@ -35,15 +63,66 @@
     .ant-sidebar>.ant-layout-sider {
         height: 100%;
     }
+
+    .palette-list {
+        max-height: 50vh;
+        overflow-y: auto;
+        margin-top: 8px;
+    }
+
+    .palette-item {
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .palette-item .anticon {
+        margin-inline-end: 8px;
+    }
+
+    .palette-active {
+        background: rgba(0, 135, 113, 0.2);
+    }
 </style>
 
 <script data-cfasync="false">
     const SIDEBAR_COLLAPSED_KEY = "isSidebarCollapsed"
 
+    // Sections of the settings and xray pages. A link carries the section in the hash and the
+    // sidebar opens the tab with that title, so those pages need no code of their own for it.
+    const PANEL_SECTIONS = {
+        settings: [
+            ['general', '{{ i18n "pages.settings.panelSettings" }}'],
+            ['security', '{{ i18n "pages.settings.securitySettings" }}'],
+            ['telegram', '{{ i18n "pages.settings.TGBotSettings" }}'],
+            ['subscription', '{{ i18n "pages.settings.subSettings" }}'],
+        ],
+        xray: [
+            ['basic', '{{ i18n "pages.xray.basicTemplate" }}'],
+            ['routing', '{{ i18n "pages.xray.Routings" }}'],
+            ['outbound', '{{ i18n "pages.xray.Outbounds" }}'],
+            ['reverse', '{{ i18n "pages.xray.outbound.reverse" }}'],
+            ['balancer', '{{ i18n "pages.xray.Balancers" }}'],
+            ['dns', 'DNS'],
+            ['advanced', '{{ i18n "pages.xray.advancedTemplate" }}'],
+        ],
+    };
+
+    function sectionLinks(page, names) {
+        const base = `{{ .base_path }}panel/${page}`;
+        return PANEL_SECTIONS[page].filter(([hash]) => !names || names.includes(hash))
+            .map(([hash, title]) => ({ key: `${base}#${hash}`, title }));
+    }
+
     Vue.component('a-sidebar', {
         data() {
             return {
                 tabs: [{
+                        key: 'search',
+                        icon: 'search',
+                        title: '{{ i18n "search" }} (Ctrl+K)'
+                    },
+                    {
                         key: '{{ .base_path }}panel/',
                         icon: 'dashboard',
                         title: '{{ i18n "menu.dashboard"}}'
@@ -53,15 +132,19 @@
                         icon: 'user',
                         title: '{{ i18n "menu.inbounds"}}'
                     },
+                    { ...sectionLinks('xray', ['routing'])[0], icon: 'swap' },
+                    { ...sectionLinks('xray', ['outbound'])[0], icon: 'upload' },
                     {
                         key: '{{ .base_path }}panel/settings',
                         icon: 'setting',
-                        title: '{{ i18n "menu.settings"}}'
+                        title: '{{ i18n "menu.settings"}}',
+                        children: sectionLinks('settings'),
                     },
                     {
                         key: '{{ .base_path }}panel/xray',
                         icon: 'tool',
-                        title: '{{ i18n "menu.xray"}}'
+                        title: '{{ i18n "menu.xray"}}',
+                        children: sectionLinks('xray', ['basic', 'reverse', 'balancer', 'dns', 'advanced']),
                     },
                     {
                         key: 'https://github.com/MHSanaei/3x-ui/wiki',
@@ -74,15 +157,80 @@
                         title: '{{ i18n "menu.logout"}}'
                     },
                 ],
-                activeTab: [
-                    '{{ .request_uri }}'
-                ],
+                activeTab: ['{{ .request_uri }}' + window.location.hash],
+                openKeys: ['{{ .request_uri }}'],
                 visible: false,
+                palette: { visible: false, query: '', index: 0, records: [] },
                 collapsed: JSON.parse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)),
             }
         },
+        computed: {
+            paletteMatches() {
+                const pages = [];
+                for (const tab of this.tabs) {
+                    if (tab.key === 'search' || tab.key.endsWith('logout/')) continue;
+                    if (!tab.children) pages.push(tab);
+                    else tab.children.forEach(child =>
+                        pages.push({ key: child.key, icon: tab.icon, title: `${tab.title} / ${child.title}` }));
+                }
+                const query = this.palette.query.trim().toLowerCase();
+                const all = query ? pages.concat(this.palette.records) : pages;
+                return all.filter(item => item.title.toLowerCase().includes(query)).slice(0, 50);
+            },
+        },
+        watch: {
+            'palette.query'() {
+                this.palette.index = 0;
+            },
+        },
         methods: {
+            openPalette() {
+                this.visible = false;
+                this.palette.visible = true;
+                this.palette.query = '';
+                this.palette.index = 0;
+                setTimeout(() => this.$refs.paletteInput && this.$refs.paletteInput.focus(), 100);
+                this.loadRecords();
+            },
+            // inbounds and clients, fetched each time the palette opens
+            async loadRecords() {
+                const msg = await HttpUtil.get('/panel/api/inbounds/list');
+                if (!msg.success) return;
+                const base = `{{ .base_path }}panel/inbounds#search=`;
+                const records = [];
+                for (const inbound of msg.obj || []) {
+                    const name = inbound.remark || String(inbound.port);
+                    records.push({
+                        key: base + encodeURIComponent(name),
+                        icon: 'login',
+                        title: `${name} (${inbound.protocol}:${inbound.port})`,
+                    });
+                    let clients = [];
+                    try {
+                        clients = JSON.parse(inbound.settings).clients || [];
+                    } catch (e) { /* an inbound without a client list */ }
+                    for (const client of clients) {
+                        if (!client.email) continue;
+                        records.push({
+                            key: base + encodeURIComponent(client.email),
+                            icon: 'user',
+                            title: client.comment ? `${client.email} - ${client.comment}` : client.email,
+                        });
+                    }
+                }
+                this.palette.records = records;
+            },
+            paletteMove(step) {
+                const count = this.paletteMatches.length;
+                if (count) this.palette.index = (this.palette.index + step + count) % count;
+            },
+            paletteGo(item) {
+                if (!item) return;
+                this.palette.visible = false;
+                this.openLink(item.key);
+            },
             openLink(key) {
+                if (key === 'search') return this.openPalette();
                 return key.startsWith('http') ?
                     window.open(key) :
                     location.href = key
@@ -99,7 +247,39 @@
 
                     this.collapsed = JSON.parse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY));
                 }
-            }
+            },
+            // the tabs appear only after the page has loaded its data, so wait for them
+            openSection(tries = 50) {
+                const page = window.location.pathname.replace(/\/$/, '').split('/').pop();
+                const section = (PANEL_SECTIONS[page] || []).find(([hash]) => '#' + hash === window.location.hash);
+                // only a section has a menu entry of its own
+                this.activeTab = ['{{ .request_uri }}' + (section ? window.location.hash : '')];
+                clearTimeout(this.sectionTimer);
+                if (!section) return;
+                const tab = [...document.querySelectorAll('.ant-tabs-tab')]
+                    .find(el => el.textContent.trim() === section[1]);
+                if (tab) tab.click();
+                else if (tries > 0) this.sectionTimer = setTimeout(() => this.openSection(tries - 1), 200);
+            },
+        },
+        mounted() {
+            this.onHashChange = () => {
+                this.visible = false;
+                this.openSection();
+            };
+            window.addEventListener('hashchange', this.onHashChange);
+            this.onKeyDown = event => {
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                    event.preventDefault();
+                    this.openPalette();
+                }
+            };
+            window.addEventListener('keydown', this.onKeyDown);
+            this.openSection();
+        },
+        beforeDestroy() {
+            window.removeEventListener('hashchange', this.onHashChange);
+            window.removeEventListener('keydown', this.onKeyDown);
         },
         template: `{{template "component/sidebar/content" .}}`,
     });

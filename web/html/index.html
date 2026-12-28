@@ -414,7 +414,7 @@
       </a-form-item>
     </a-form>
   </a-modal>
-  <a-modal id="log-modal" v-model="logModal.visible" :closable="true" @cancel="() => logModal.visible = false"
+  <a-modal id="log-modal" wrap-class-name="log-modal-wrap" v-model="logModal.visible" :closable="true" @cancel="() => logModal.visible = false"
     :class="themeSwitcher.currentTheme" width="800px" footer="">
     <template slot="title">
       {{ i18n "pages.index.logs" }}
@@ -457,7 +457,7 @@
     </a-form>
     <div class="ant-input log-container" v-html="logModal.formattedLogs"></div>
   </a-modal>
-  <a-modal id="xraylog-modal" v-model="xraylogModal.visible" :closable="true"
+  <a-modal id="xraylog-modal" wrap-class-name="log-modal-wrap" v-model="xraylogModal.visible" :closable="true"
     @cancel="() => xraylogModal.visible = false" :class="themeSwitcher.currentTheme" width="80vw" footer="">
     <template slot="title">
       {{ i18n "pages.index.logs" }}
@@ -1593,4 +1593,26 @@
     },
   });
 </script>
+<style>
+  /* the log windows fill a phone screen */
+  @media (max-width: 768px) {
+    .log-modal-wrap .ant-modal {
+      top: 0;
+      width: 100% !important;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .log-modal-wrap .ant-modal-body {
+      padding: 12px;
+    }
+
+    .log-modal-wrap .log-container {
+      max-height: calc(100vh - 220px);
+      overflow: auto;
+      font-size: 11px;
+    }
+  }
+</style>
 {{ template "page/body_end" .}}

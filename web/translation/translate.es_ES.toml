@@ -98,6 +98,8 @@
 "xray" = "Ajustes Xray"
 "logout" = "Cerrar Sesión"
 "link" = "Gestionar"
+"open" = "Abrir menú"
+"nextTheme" = "Cambiar al siguiente tema"
 
 [pages.login]
 "hello" = "Hola"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "Trama HTTP/2 máxima que anuncia el servidor. Un valor pequeño como 16384 reduce la memoria de los clientes móviles (sobre todo iOS). Vacío: 1 MiB."
 "sessionIdInvalid" = "Necesita una longitud como 16-32 que permita al menos 2000 millones de ID; si no, ambos campos no se guardan."
 "echDynamicHint" = "Una configuración ECH en base64, o «dominio+URL DoH» para que el cliente la obtenga por DNS. Tras un CDN use la segunda forma: una clave generada aquí no sirve allí."
+"speed" = "Velocidad"
+"refresh" = "Actualizar"
 
 [pages.client]
 "add" = "Agregar Cliente"
@@ -353,6 +357,19 @@
 "days" = "Día(s)"
 "renew" = "Renovación automática"
 "renewDesc" = "Renovación automática después de la expiración. (0 = desactivar) (unidad: día)"
+"selected" = "Seleccionados"
+"disable" = "Desactivar"
+"bulkDeleteContent" = "¿Eliminar los clientes seleccionados y sus registros de tráfico?"
+"bulkChanged" = "Modificados"
+"bulkSkipped" = "Omitidos"
+"adjust" = "Añadir días o tráfico"
+"addDays" = "Días a añadir"
+"addTraffic" = "Tráfico a añadir (GB)"
+"adjustHint" = "Un número negativo resta. Los clientes ilimitados siguen ilimitados."
+"exportList" = "Exportar lista de clientes"
+"importList" = "Importar lista de clientes"
+"columns" = "Columnas"
+"enable" = "Activar"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"

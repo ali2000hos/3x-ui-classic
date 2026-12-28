@@ -98,6 +98,8 @@
 "xray" = "Xray設定"
 "logout" = "ログアウト"
 "link" = "リンク管理"
+"open" = "メニューを開く"
+"nextTheme" = "次のテーマに切り替え"
 
 [pages.login]
 "hello" = "こんにちは"
@@ -321,6 +323,8 @@
 "h2FrameSizeDesc" = "サーバーが通知する HTTP/2 の最大フレームサイズ。16384 のような小さい値はモバイル端末（特に iOS）のメモリ使用を減らします。空欄は既定の 1 MiB。"
 "sessionIdInvalid" = "20 億個以上の ID が作れる長さ（例 16-32）が必要です。満たさない場合、2 項目は保存されません。"
 "echDynamicHint" = "base64 の ECH 設定、または「ドメイン+DoH の URL」（クライアントが DNS で取得）。CDN の背後では後者を使ってください。ここで生成した鍵は使えません。"
+"speed" = "速度"
+"refresh" = "更新"
 
 [pages.client]
 "add" = "クライアント追加"
@@ -353,6 +357,19 @@
 "days" = "日"
 "renew" = "自動更新"
 "renewDesc" = "期限が切れた後に自動更新。（0 = 無効）（単位：日）"
+"selected" = "選択中"
+"disable" = "無効にする"
+"bulkDeleteContent" = "選択したクライアントと通信量の記録を削除しますか？"
+"bulkChanged" = "変更"
+"bulkSkipped" = "スキップ"
+"adjust" = "日数・通信量を追加"
+"addDays" = "追加する日数"
+"addTraffic" = "追加する通信量 (GB)"
+"adjustHint" = "負の値は減らします。無制限のクライアントは変わりません。"
+"exportList" = "クライアント一覧を書き出す"
+"importList" = "クライアント一覧を読み込む"
+"columns" = "列"
+"enable" = "有効にする"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"
