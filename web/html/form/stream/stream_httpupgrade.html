@@ -7,7 +7,9 @@
     <a-input v-model.trim="inbound.stream.httpupgrade.host"></a-input>
   </a-form-item>
   <a-form-item label='{{ i18n "path" }}'>
-    <a-input v-model.trim="inbound.stream.httpupgrade.path"></a-input>
+    <a-input v-model.trim="inbound.stream.httpupgrade.path">
+      <a-icon slot="addonAfter" type="sync" @click="inbound.stream.httpupgrade.path = '/' + RandomUtil.randomLowerAndNum(12)"></a-icon>
+    </a-input>
   </a-form-item>
   <a-form-item label='{{ i18n "pages.inbounds.stream.tcp.requestHeader" }}'>
     <a-button icon="plus" size="small" @click="inbound.stream.httpupgrade.addHeader('', '')"></a-button>
