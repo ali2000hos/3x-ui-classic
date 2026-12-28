@@ -89,7 +89,7 @@
 "noExpiry" = "Tanpa kedaluwarsa"
 
 [menu]
-"skipContent" = "Skip to main content"
+"skipContent" = "Lewati ke konten utama"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Gelap"
@@ -344,8 +344,8 @@
 "subSortIndexDesc" = "Tautan bernomor lebih kecil tampil dulu; nomor sama mengikuti urutan pembuatan."
 
 [pages.client]
-"deleteAll" = "Delete all clients"
-"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
+"deleteAll" = "Hapus semua klien"
+"deleteAllHint" = "Termasuk klien tersembunyi. Klien terowongan balik dipertahankan dan inbound kosong dinonaktifkan."
 "add" = "Tambah Klien"
 "edit" = "Edit Klien"
 "submitAdd" = "Tambah Klien"

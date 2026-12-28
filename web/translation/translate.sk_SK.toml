@@ -89,7 +89,7 @@
 "noExpiry" = "Bez obmedzenia platnosti"
 
 [menu]
-"skipContent" = "Skip to main content"
+"skipContent" = "Prejsť na hlavný obsah"
 "apiDocs" = "API"
 "theme" = "Vzhľad"
 "dark" = "Tmavá"
@@ -344,8 +344,8 @@
 "subSortIndexDesc" = "Odkazy s nižším číslom sú prvé; rovnaké si zachovajú poradie vytvorenia."
 
 [pages.client]
-"deleteAll" = "Delete all clients"
-"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
+"deleteAll" = "Odstrániť všetkých klientov"
+"deleteAllHint" = "Odstránia sa aj skrytí klienti. Klienti reverzného tunela zostanú a prázdne vstupy sa vypnú."
 "add" = "Pridať klienta"
 "edit" = "Upraviť klienta"
 "submitAdd" = "Pridať klienta"

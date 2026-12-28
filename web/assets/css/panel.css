@@ -54,3 +54,11 @@ body :focus-visible { outline:3px solid var(--panel-focus)!important; outline-of
 #app.login-app #login input::placeholder { opacity:1; color:#576875; }
 #app.login-app.dark #login input::placeholder { color:#b0c4d2; }
 #app.login-app #login .login-brand { text-align:left; direction:ltr; }
+@media (max-width:768px) {
+    .inbounds-page :is(.inbound-cards,.client-cards) .ant-table-thead > tr > th {
+        padding:10px 4px!important;
+        font-size:12px;
+        overflow-wrap:normal;
+        word-break:normal;
+    }
+}

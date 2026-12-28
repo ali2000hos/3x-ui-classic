@@ -89,7 +89,7 @@
 "noExpiry" = "بدون انتهاء"
 
 [menu]
-"skipContent" = "Skip to main content"
+"skipContent" = "تخطَّ إلى المحتوى الرئيسي"
 "apiDocs" = "API"
 "theme" = "الثيم"
 "dark" = "داكن"
@@ -344,8 +344,8 @@
 "subSortIndexDesc" = "تظهر روابط الرقم الأصغر أولا؛ الأرقام المتساوية تحافظ على ترتيب الإنشاء."
 
 [pages.client]
-"deleteAll" = "Delete all clients"
-"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
+"deleteAll" = "حذف كل العملاء"
+"deleteAllHint" = "يشمل ذلك العملاء المخفيين. يتم الاحتفاظ بعملاء النفق العكسي وتعطيل المداخل الفارغة."
 "add" = "أضف عميل"
 "edit" = "تعديل عميل"
 "submitAdd" = "أضف العميل"

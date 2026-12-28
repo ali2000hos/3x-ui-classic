@@ -1295,7 +1295,7 @@
       },
       deleteAllClients(id) {
         const record = this.dbInbounds.find(row => row.id === id);
-        const emails = (this.getInboundClients(record) || []).filter(c => c.email && !c.reverse).map(c => c.email);
+        const emails = (this.getInboundClients(record) || []).filter(c => c.email && !c.reverse && !c.reverseTag).map(c => c.email);
         if (!emails.length) return this.$message.info('{{ i18n "noData" }}');
         this.$confirm({
           title: `{{ i18n "pages.client.deleteAll" }} · ${record.remark || id} (${emails.length})`,

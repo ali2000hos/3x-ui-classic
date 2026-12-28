@@ -89,7 +89,7 @@
 "noExpiry" = "Бессрочно"
 
 [menu]
-"skipContent" = "Skip to main content"
+"skipContent" = "Перейти к основному содержимому"
 "apiDocs" = "API"
 "theme" = "Тема"
 "dark" = "Темная"
@@ -344,8 +344,8 @@
 "subSortIndexDesc" = "Ссылки с меньшим номером идут первыми; при равных сохраняется порядок создания."
 
 [pages.client]
-"deleteAll" = "Delete all clients"
-"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
+"deleteAll" = "Удалить всех клиентов"
+"deleteAllHint" = "Скрытые клиенты также будут удалены. Клиенты обратных туннелей сохранятся, пустые входящие подключения отключатся."
 "add" = "Добавить клиента"
 "edit" = "Редактировать клиента"
 "submitAdd" = "Добавить"

@@ -89,7 +89,7 @@
 "noExpiry" = "Sem validade"
 
 [menu]
-"skipContent" = "Skip to main content"
+"skipContent" = "Ir para o conteúdo principal"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Escuro"
@@ -344,8 +344,8 @@
 "subSortIndexDesc" = "Links de número menor vêm primeiro; iguais mantêm a ordem de criação."
 
 [pages.client]
-"deleteAll" = "Delete all clients"
-"deleteAllHint" = "This includes hidden clients. Reverse tunnel clients are kept. Empty inbounds are disabled."
+"deleteAll" = "Excluir todos os clientes"
+"deleteAllHint" = "Inclui clientes ocultos. Os clientes de túnel reverso são mantidos e as entradas vazias são desativadas."
 "add" = "Adicionar Cliente"
 "edit" = "Editar Cliente"
 "submitAdd" = "Adicionar Cliente"
