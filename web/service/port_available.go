@@ -40,6 +40,7 @@ func checkNewSocket(in *model.Inbound, owners []*model.Inbound) error {
 	}
 	return nil
 }
+
 func configSockets(cfg *xray.Config) []*model.Inbound {
 	var out []*model.Inbound
 	for _, ib := range cfg.InboundConfigs {
@@ -49,6 +50,7 @@ func configSockets(cfg *xray.Config) []*model.Inbound {
 	}
 	return out
 }
+
 func preflightListeners(active, wanted *xray.Config) error {
 	owners := configSockets(active)
 	// Live additions can predate the next full restart. Only preflight a new

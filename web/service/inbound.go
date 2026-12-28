@@ -522,6 +522,13 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	if inbound.Enable == enable {
 		return false, nil
 	}
+	if enable {
+		candidate := *inbound
+		candidate.Enable = true
+		if err := checkNewSocket(&candidate, nil); err != nil {
+			return false, err
+		}
+	}
 
 	db := database.GetDB()
 	if err := db.Model(model.Inbound{}).Where("id = ?", id).
@@ -872,6 +879,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 	committed = true
+	inbound.Revision = inboundRevision(*oldInbound)
 
 	if inbound.Protocol == model.AmneziaWG {
 		return inbound, true, nil

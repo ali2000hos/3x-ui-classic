@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -28,7 +29,8 @@ type ServerController struct {
 	settingService service.SettingService
 	panelService   service.PanelService
 
-	lastStatus *service.Status
+	lastStatus atomic.Pointer[service.Status]
+	refreshMu  sync.Mutex
 
 	versionsMu          sync.Mutex
 	lastVersions        []string
@@ -74,14 +76,19 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 
 // refreshStatus updates the cached server status and collects CPU history.
 func (a *ServerController) refreshStatus() {
-	a.lastStatus = a.serverService.GetStatus(a.lastStatus)
+	if !a.refreshMu.TryLock() {
+		return
+	}
+	defer a.refreshMu.Unlock()
+	status := a.serverService.GetStatus(a.lastStatus.Load())
+	a.lastStatus.Store(status)
 	// collect cpu history when status is fresh
-	if a.lastStatus != nil {
+	if status != nil {
 		now := time.Now()
-		a.serverService.AppendStatusSample(now, a.lastStatus)
+		a.serverService.AppendStatusSample(now, status)
 		a.serverService.SampleXrayMetrics(now)
 		// Broadcast status update via WebSocket
-		websocket.BroadcastStatus(a.lastStatus)
+		websocket.BroadcastStatus(status)
 	}
 }
 
@@ -97,7 +104,7 @@ func (a *ServerController) startTask() {
 }
 
 // status returns the current server status information.
-func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.lastStatus, nil) }
+func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.lastStatus.Load(), nil) }
 
 // historyBuckets are the seconds per point the charts offer; each chart has 60 points.
 var historyBuckets = map[int]bool{
