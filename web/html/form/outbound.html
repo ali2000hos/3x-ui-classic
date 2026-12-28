@@ -1080,6 +1080,9 @@
           <a-form-item label=" pinned Peer Cert Sha256">
             <a-input v-model.trim="outbound.stream.tls.pinnedPeerCertSha256"
               placeholder="Enter SHA256 fingerprints (base64)">
+            
+              <a-icon v-if="outbound.protocol !== Protocols.Hysteria" slot="addonAfter" type="download"
+                title='{{ i18n "pages.xray.outbound.fetchPin" }}' @click="outModal.fetchCertPin()"></a-icon>
             </a-input>
           </a-form-item>
           <a-form-item>

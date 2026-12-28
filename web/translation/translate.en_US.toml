@@ -649,6 +649,7 @@
 "load" = "Load"
 "useSystemCA" = "System certificates"
 "useSystemCADesc" = "Verify the server against this operating system's certificates instead of the list built into Xray, e.g. for a private CA installed on this server."
+"fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
 "addBalancer" = "Add Balancer"

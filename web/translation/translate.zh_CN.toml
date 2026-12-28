@@ -649,6 +649,7 @@
 "load" = "负载"
 "useSystemCA" = "系统证书"
 "useSystemCADesc" = "使用操作系统证书而非 Xray 内置列表验证服务器，例如本机安装的私有 CA。"
+"fetchPin" = "从服务器获取指纹（取服务器当前发送的证书，请核对）"
 
 [pages.xray.balancer]
 "addBalancer" = "添加负载均衡"

@@ -649,6 +649,7 @@
 "load" = "Beban"
 "useSystemCA" = "Sertifikat sistem"
 "useSystemCADesc" = "Verifikasi server dengan sertifikat sistem operasi ini, bukan daftar bawaan Xray, misalnya untuk CA privat yang terpasang di server ini."
+"fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
 "addBalancer" = "Tambahkan Penyeimbang"

@@ -649,6 +649,7 @@
 "load" = "負載"
 "useSystemCA" = "系統憑證"
 "useSystemCADesc" = "使用作業系統憑證而非 Xray 內建清單驗證伺服器，例如本機安裝的私有 CA。"
+"fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
 "addBalancer" = "新增負載均衡"

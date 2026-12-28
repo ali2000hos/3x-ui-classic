@@ -45,6 +45,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/resetOutboundsTraffic", a.resetOutboundsTraffic)
 	g.POST("/testOutbound", a.testOutbound)
 	g.POST("/reverseLink", a.reverseLink)
+	g.POST("/certPin", a.certPin)
 }
 
 // ClientShareLink builds a client's share link; the sub package sets it.
@@ -75,6 +76,16 @@ func (a *XraySettingController) reverseLink(c *gin.Context) {
 		host = c.Request.Host
 	}
 	jsonObj(c, ClientShareLink(inbound, email, host), nil)
+}
+
+// certPin fetches the certificate hash of the server an outbound points at.
+func (a *XraySettingController) certPin(c *gin.Context) {
+	pin, err := service.CertPin(c.PostForm("address"), c.PostForm("port"), c.PostForm("serverName"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, pin, nil)
 }
 
 // getXraySetting retrieves the Xray configuration template, inbound tags, and outbound test URL.

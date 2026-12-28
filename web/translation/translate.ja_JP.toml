@@ -649,6 +649,7 @@
 "load" = "負荷"
 "useSystemCA" = "システム証明書"
 "useSystemCADesc" = "Xray 内蔵の一覧ではなく OS の証明書でサーバーを検証します（このサーバーに入れた独自 CA など）。"
+"fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
 "addBalancer" = "負荷分散追加"

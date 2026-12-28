@@ -649,6 +649,7 @@
 "load" = "Yük"
 "useSystemCA" = "Sistem sertifikaları"
 "useSystemCADesc" = "Sunucuyu Xray'e gömülü liste yerine işletim sisteminin sertifikalarıyla doğrular; örn. bu sunucuya kurulu özel bir CA için."
+"fetchPin" = "Pin'i sunucudan al (sunucunun şu an gönderdiği alınır; kontrol edin)"
 
 [pages.xray.balancer]
 "addBalancer" = "Dengeleyici Ekle"

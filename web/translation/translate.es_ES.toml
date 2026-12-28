@@ -649,6 +649,7 @@
 "load" = "Carga"
 "useSystemCA" = "Certificados del sistema"
 "useSystemCADesc" = "Verifica el servidor con los certificados del sistema operativo en lugar de la lista incluida en Xray, p. ej. para una CA privada instalada en este servidor."
+"fetchPin" = "Obtener el pin del servidor (toma lo que el servidor envía ahora; compruébelo)"
 
 [pages.xray.balancer]
 "addBalancer" = "Agregar equilibrador"

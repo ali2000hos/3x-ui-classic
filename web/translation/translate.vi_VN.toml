@@ -649,6 +649,7 @@
 "load" = "Tải"
 "useSystemCA" = "Chứng chỉ hệ thống"
 "useSystemCADesc" = "Xác minh máy chủ bằng chứng chỉ của hệ điều hành thay vì danh sách tích hợp trong Xray, ví dụ CA riêng đã cài trên máy chủ này."
+"fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
 "addBalancer" = "Thêm cân bằng"
