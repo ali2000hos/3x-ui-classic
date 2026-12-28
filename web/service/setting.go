@@ -117,6 +117,8 @@ var defaultValueMap = map[string]string{
 	"subClashRules":               "",
 	"datepicker":                  "gregorian",
 	"warp":                        "",
+	"warpRotateDays":              "0",
+	"warpRotatedAt":               "0",
 	"nord":                        "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",

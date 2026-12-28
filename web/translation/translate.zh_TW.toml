@@ -89,6 +89,7 @@
 "noExpiry" = "無到期"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "主題"
 "dark" = "深色"
 "ultraDark" = "超深色"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "面板自身請求使用的 Xray 出站或負載平衡器標籤：Xray 版本與下載、geo 檔案、Telegram（未單獨設定代理時）和 Discord。留空為直連。修改後請重新啟動面板。"
 
 [pages.xray]
+"connIdle" = "連線閒置逾時（秒）"
+"connIdleDesc" = "超過此時間無資料的連線將被關閉。留空：300。"
+"bufferSize" = "每個連線的緩衝區（KB）"
+"bufferSizeDesc" = "調低節省記憶體，調高提升速度。留空：核心依 CPU 的預設值。"
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
 "title" = "Xray 配置"
 "save" = "儲存"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "核心記錄線上連線的位址（statsUserOnline），IP 限制據此執行。已設定限制的用戶端隨即生效。"
 
 [pages.xray.rules]
+"geoBrowse" = "瀏覽 geo 分類"
+"disable" = "停用"
+"enable" = "啟用"
+"export" = "匯出規則"
 "first" = "置頂"
 "last" = "置底"
 "up" = "向上"
@@ -731,6 +740,15 @@
 "noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
+"piaRegion" = "地區"
+"piaDesc" = "貼上 PIA 的 ca.rsa.4096.crt（來自其官方 manual-connections 儲存庫）。密碼僅使用一次，不會儲存。PIA 可能刪除未使用的金鑰，重新新增該地區即可更新。"
+"nordKept" = "已保留 NordVPN 出站：反向隧道或鏈式出站正在使用它們。"
+"testAll" = "全部測試"
+"deleteSelected" = "刪除所選出站"
+"deleteTunnel" = "反向隧道正在使用其中的某個出站。請先在 Reverse 分頁刪除該隧道。"
+"deleteChain" = "另一個出站經由其中之一撥號。請先修改該出站。"
+"deleteAll" = "至少要保留一個出站。"
+"newDefault" = "新的預設出站:"
 "reverseNoPublicIp" = "無法偵測本伺服器的公網 IP。請將其加入 reverse-exit 的封鎖規則。"
 "reverseAdvanced" = "進階設定"
 "reverseExisting" = "使用現有用戶端（將不能再作為一般使用者）"
@@ -782,6 +800,25 @@
 "fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "移除後備"
+"obsSubject" = "觀測的出站"
+"obsSubjectDesc" = "要探測的標籤或標籤前綴。儲存負載均衡器時會依其選擇器重建此清單。"
+"obsUrl" = "探測網址"
+"obsUrlDesc" = "經由每個出站存取以進行測量的位址。"
+"obsInterval" = "探測間隔"
+"obsIntervalDesc" = "兩次探測的間隔，帶單位：10s、1m、2h。"
+"obsConcurrency" = "並行探測"
+"obsConcurrencyDesc" = "關閉時逐一探測出站。"
+"obsConnectivity" = "連通性檢查網址"
+"obsConnectivityDesc" = "探測失敗後直接存取，用於區分出站故障與伺服器網路故障。留空則略過。"
+"obsSampling" = "取樣數"
+"obsSamplingDesc" = "評估每個出站所依據的最近結果數。"
+"obsTimeout" = "逾時"
+"obsTimeoutDesc" = "超過此時間視為失敗，帶單位：5s。"
+"obsMethod" = "HTTP 方法"
+"obsMethodDesc" = "HEAD 只讀取回應標頭，流量更少。"
+"fallbackCycle" = "這些後備形成了迴圈。"
+"fallbackTaken" = "有選擇器或出站標籤以 _bl_ 開頭，該前綴保留給負載均衡後備使用。"
 "addBalancer" = "新增負載均衡"
 "editBalancer" = "編輯負載均衡"
 "balancerStrategy" = "策略"
@@ -791,6 +828,9 @@
 "balancerDesc" = "無法同時使用 balancerTag 和 outboundTag。如果同時使用，則只有 outboundTag 會生效。"
 
 [pages.xray.wireguard]
+"changeIp" = "更換 IP"
+"changeIpEvery" = "自動更換週期（天，0 = 關閉）："
+"changeIpDesc" = "註冊新的 WARP 裝置，保留 WARP+ 授權，更新已儲存的 \"warp\" 出站並重啟 Xray。位址很可能改變，但不保證。儲存其他變更前請先重新整理頁面。"
 "secretKey" = "金鑰"
 "publicKey" = "公鑰"
 "allowedIPs" = "允許的 IP"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "通過此入站的所有連接都將使用此用戶級別。預設值為 0"
 
 [pages.xray.dns]
+"script" = "Lua 指令稿"
+"scriptDesc" = "面板 bin 資料夾中用於回應 DNS 查詢的 .lua 檔名，需自行放置。不能與 fallback、平行查詢開關或伺服器網域同時使用。"
+"hostValues" = "IP 位址或網域"
+"addHost" = "新增 hosts 記錄"
+"hostTaken" = "該網域已有記錄。"
+"deleteHosts" = "刪除全部記錄"
 "enable" = "啟用 DNS"
 "enableDesc" = "啟用內建 DNS 伺服器"
 "tag" = "DNS 入站標籤"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "客戶端 {{ .Email }} 的二維碼："
 "broadcastCanceling" = "🛑 群發將在目前收件人之後停止。"
 "broadcastCanceled" = "❌ 群發已取消。"
+
+[pages.apiDocs]
+"auth" = "除登入頁和登入請求外，所有路由都需要 POST login 回傳的工作階段 Cookie。沒有時 /panel/api 回傳 404。"

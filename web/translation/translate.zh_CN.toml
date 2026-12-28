@@ -89,6 +89,7 @@
 "noExpiry" = "无到期"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "主题"
 "dark" = "暗色"
 "ultraDark" = "超暗色"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "面板自身请求使用的 Xray 出站或负载均衡器标签：Xray 版本与下载、geo 文件、Telegram（未单独设置代理时）和 Discord。留空为直连。修改后请重启面板。"
 
 [pages.xray]
+"connIdle" = "连接空闲超时（秒）"
+"connIdleDesc" = "超过此时间无数据的连接将被关闭。留空：300。"
+"bufferSize" = "每个连接的缓冲区（KB）"
+"bufferSizeDesc" = "调低节省内存，调高提升速度。留空：内核按 CPU 的默认值。"
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"
 "title" = "Xray 配置"
 "save" = "保存"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "核心记录在线连接的地址（statsUserOnline），IP 限制据此执行。已设置限制的客户端随即生效。"
 
 [pages.xray.rules]
+"geoBrowse" = "浏览 geo 分类"
+"disable" = "停用"
+"enable" = "启用"
+"export" = "导出规则"
 "first" = "置顶"
 "last" = "置底"
 "up" = "向上"
@@ -731,6 +740,15 @@
 "noteTaken" = "另一条规则已使用此备注，备注必须唯一。"
 
 [pages.xray.outbound]
+"piaRegion" = "地区"
+"piaDesc" = "粘贴 PIA 的 ca.rsa.4096.crt（来自其官方 manual-connections 仓库）。密码仅使用一次，不会保存。PIA 可能删除未使用的密钥，重新添加该地区即可更新。"
+"nordKept" = "已保留 NordVPN 出站：反向隧道或链式出站正在使用它们。"
+"testAll" = "全部测试"
+"deleteSelected" = "删除所选出站"
+"deleteTunnel" = "反向隧道正在使用其中的某个出站。请先在 Reverse 标签页删除该隧道。"
+"deleteChain" = "另一个出站经由其中之一拨号。请先修改该出站。"
+"deleteAll" = "至少要保留一个出站。"
+"newDefault" = "新的默认出站:"
 "reverseNoPublicIp" = "无法检测本服务器的公网 IP。请将其加入 reverse-exit 的阻止规则。"
 "reverseAdvanced" = "高级设置"
 "reverseExisting" = "使用现有客户端（将不能再作为普通用户使用）"
@@ -782,6 +800,25 @@
 "fetchPin" = "从服务器获取指纹（取服务器当前发送的证书，请核对）"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "移除后备"
+"obsSubject" = "观测的出站"
+"obsSubjectDesc" = "要探测的标签或标签前缀。保存负载均衡器时会根据其选择器重建此列表。"
+"obsUrl" = "探测网址"
+"obsUrlDesc" = "经由每个出站访问以进行测量的地址。"
+"obsInterval" = "探测间隔"
+"obsIntervalDesc" = "两次探测的间隔，带单位：10s、1m、2h。"
+"obsConcurrency" = "并发探测"
+"obsConcurrencyDesc" = "关闭时逐个探测出站。"
+"obsConnectivity" = "连通性检查网址"
+"obsConnectivityDesc" = "探测失败后直接访问，用于区分出站故障与服务器网络故障。留空则跳过。"
+"obsSampling" = "采样数"
+"obsSamplingDesc" = "评估每个出站所依据的最近结果数。"
+"obsTimeout" = "超时"
+"obsTimeoutDesc" = "超过此时间视为失败，带单位：5s。"
+"obsMethod" = "HTTP 方法"
+"obsMethodDesc" = "HEAD 只读取响应头，流量更少。"
+"fallbackCycle" = "这些后备形成了循环。"
+"fallbackTaken" = "有选择器或出站标签以 _bl_ 开头，该前缀保留给负载均衡后备使用。"
 "addBalancer" = "添加负载均衡"
 "editBalancer" = "编辑负载均衡"
 "balancerStrategy" = "策略"
@@ -791,6 +828,9 @@
 "balancerDesc" = "无法同时使用 balancerTag 和 outboundTag。如果同时使用，则只有 outboundTag 会生效。"
 
 [pages.xray.wireguard]
+"changeIp" = "更换 IP"
+"changeIpEvery" = "自动更换周期（天，0 = 关闭）："
+"changeIpDesc" = "注册新的 WARP 设备，保留 WARP+ 许可证，更新已保存的 \"warp\" 出站并重启 Xray。地址很可能改变，但不保证。保存其他更改前请先刷新页面。"
 "secretKey" = "密钥"
 "publicKey" = "公钥"
 "allowedIPs" = "允许的 IP"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "通过此入站的所有连接都将使用此用户级别。默认值为 0"
 
 [pages.xray.dns]
+"script" = "Lua 脚本"
+"scriptDesc" = "面板 bin 文件夹中用于应答 DNS 查询的 .lua 文件名，需自行放置。不能与 fallback、并行查询开关或服务器域名同时使用。"
+"hostValues" = "IP 地址或域名"
+"addHost" = "添加 hosts 记录"
+"hostTaken" = "该域名已有记录。"
+"deleteHosts" = "删除全部记录"
 "enable" = "启用 DNS"
 "enableDesc" = "启用内置 DNS 服务器"
 "tag" = "DNS 入站标签"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "客户端 {{ .Email }} 的二维码："
 "broadcastCanceling" = "🛑 群发将在当前接收者之后停止。"
 "broadcastCanceled" = "❌ 群发已取消。"
+
+[pages.apiDocs]
+"auth" = "除登录页和登录请求外，所有路由都需要 POST login 返回的会话 Cookie。没有时 /panel/api 返回 404。"

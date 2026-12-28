@@ -89,6 +89,7 @@
 "noExpiry" = "No expiry"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Theme"
 "dark" = "Dark"
 "ultraDark" = "Ultra Dark"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "Tag of an Xray outbound or balancer for the panel's own requests: Xray versions and downloads, geo files, Telegram (without its own proxy) and Discord. Empty connects directly. Restart the panel after a change."
 
 [pages.xray]
+"connIdle" = "Connection idle timeout (seconds)"
+"connIdleDesc" = "A connection with no data for this long is closed. Empty: 300."
+"bufferSize" = "Buffer per connection (KB)"
+"bufferSizeDesc" = "Lower it to save memory, raise it for speed. Empty: the core's default for this CPU."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
 "title" = "Xray Configs"
 "save" = "Save"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "The core keeps the addresses of live connections (statsUserOnline) and the IP limit reads them. Clients that already have a limit are then enforced."
 
 [pages.xray.rules]
+"geoBrowse" = "Browse geo categories"
+"disable" = "Disable"
+"enable" = "Enable"
+"export" = "Export rules"
 "first" = "First"
 "last" = "Last"
 "up" = "Up"
@@ -731,6 +740,15 @@
 "noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
+"piaRegion" = "Region"
+"piaDesc" = "Paste PIA's ca.rsa.4096.crt (from PIA's official manual-connections repository). The password is used once and not stored. PIA can drop an unused key; add the region again to renew it."
+"nordKept" = "The NordVPN outbounds were kept: the reverse tunnel or a chained outbound uses them."
+"testAll" = "Test all"
+"deleteSelected" = "Delete selected outbounds"
+"deleteTunnel" = "The reverse tunnel uses one of these outbounds. Remove the tunnel in the Reverse tab first."
+"deleteChain" = "Another outbound dials through one of these. Change that outbound first."
+"deleteAll" = "At least one outbound must stay."
+"newDefault" = "New default outbound:"
 "reverseNoPublicIp" = "This server's public IP could not be detected. Add it to the block rule of reverse-exit."
 "reverseAdvanced" = "Advanced settings"
 "reverseExisting" = "Use an existing client (it stops working as a normal user)"
@@ -782,6 +800,25 @@
 "fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "fallback removed"
+"obsSubject" = "Watched outbounds"
+"obsSubjectDesc" = "Tags or tag prefixes to probe. Saving a balancer rebuilds this list from its selectors."
+"obsUrl" = "Probe URL"
+"obsUrlDesc" = "Address fetched through each outbound to measure it."
+"obsInterval" = "Probe interval"
+"obsIntervalDesc" = "Time between probes, with a unit: 10s, 1m, 2h."
+"obsConcurrency" = "Probe all at once"
+"obsConcurrencyDesc" = "Off: the outbounds are probed one after another."
+"obsConnectivity" = "Connectivity check URL"
+"obsConnectivityDesc" = "Fetched directly after a failed probe, to tell a dead outbound from a dead server network. Empty skips it."
+"obsSampling" = "Samples kept"
+"obsSamplingDesc" = "How many recent results each outbound is judged by."
+"obsTimeout" = "Timeout"
+"obsTimeoutDesc" = "A probe slower than this counts as failed, with a unit: 5s."
+"obsMethod" = "HTTP method"
+"obsMethodDesc" = "HEAD reads only the headers and uses less traffic."
+"fallbackCycle" = "These fallbacks form a loop."
+"fallbackTaken" = "A selector or an outbound tag starts with _bl_, which is reserved for balancer fallbacks."
 "addBalancer" = "Add Balancer"
 "editBalancer" = "Edit Balancer"
 "balancerStrategy" = "Strategy"
@@ -791,6 +828,9 @@
 "balancerDesc" = "It is not possible to use balancerTag and outboundTag at the same time. If used at the same time, only outboundTag will work."
 
 [pages.xray.wireguard]
+"changeIp" = "Change IP"
+"changeIpEvery" = "Change automatically every (days, 0 = off):"
+"changeIpDesc" = "Registers a new WARP device, keeps a WARP+ license, updates the saved \"warp\" outbound and restarts Xray. A new address is likely but not guaranteed. Reload this page before saving other changes."
 "secretKey" = "Secret Key"
 "publicKey" = "Public Key"
 "allowedIPs" = "Allowed IPs"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "All connections made through this inbound will use this user level. Default is 0"
 
 [pages.xray.dns]
+"script" = "Lua script"
+"scriptDesc" = "Name of a .lua file in the panel's bin folder that answers DNS queries. Place it there yourself. It cannot be combined with the fallback or parallel query switches, or with server domains."
+"hostValues" = "IP addresses or domain"
+"addHost" = "Add host record"
+"hostTaken" = "This domain already has a record."
+"deleteHosts" = "Delete all records"
 "enable" = "Enable DNS"
 "enableDesc" = "Enable built-in DNS server"
 "tag" = "DNS Inbound Tag"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "QRCode for client {{ .Email }}:"
 "broadcastCanceling" = "🛑 The broadcast will stop after the current recipient."
 "broadcastCanceled" = "❌ Broadcast canceled."
+
+[pages.apiDocs]
+"auth" = "Every route needs the session cookie from POST login, except the login page and login itself. Without it /panel/api answers 404."

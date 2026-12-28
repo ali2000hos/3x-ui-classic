@@ -219,6 +219,28 @@ func dropRepeatedRuleTags(config *xray.Config) {
 	}
 }
 
+// dropDisabledRules leaves out the rules switched off in the panel. The core has no such
+// flag and would apply them.
+func dropDisabledRules(config *xray.Config) {
+	var routing map[string]json.RawMessage
+	var rules []json.RawMessage
+	if json.Unmarshal(config.RouterConfig, &routing) != nil || json.Unmarshal(routing["rules"], &rules) != nil {
+		return
+	}
+	enabled := slices.DeleteFunc(slices.Clone(rules), func(raw json.RawMessage) bool {
+		var rule map[string]any
+		// the api rule stays: without it the panel loses the core's statistics
+		return json.Unmarshal(raw, &rule) == nil && rule["enabled"] == false && rule["outboundTag"] != "api"
+	})
+	if len(enabled) == len(rules) {
+		return
+	}
+	routing["rules"], _ = json.Marshal(enabled)
+	if raw, err := json.Marshal(routing); err == nil {
+		config.RouterConfig = raw
+	}
+}
+
 // confineLogPaths keeps the core, which runs as root, from writing anywhere an admin
 // types: log files always go to the log folder.
 func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
@@ -245,6 +267,37 @@ func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
+// confineDNSScript keeps the Lua file the core runs inside the bin folder, so a saved
+// template cannot make it read any other file. It reports whether a script is set.
+func confineDNSScript(dnsConfig json_util.RawMessage) (json_util.RawMessage, bool) {
+	var parsed map[string]json.RawMessage
+	if json.Unmarshal(dnsConfig, &parsed) != nil {
+		return dnsConfig, false
+	}
+	found := false
+	// the core reads keys case-insensitively, so every spelling counts
+	for key, value := range parsed {
+		var script string
+		if !strings.EqualFold(key, "script") || json.Unmarshal(value, &script) != nil || script == "" {
+			continue
+		}
+		path, err := filepath.Abs(filepath.Join(config.GetBinFolderPath(), filepath.Base(script)))
+		if err != nil {
+			path = ""
+		}
+		parsed[key], _ = json.Marshal(path)
+		found = true
+	}
+	if !found {
+		return dnsConfig, false
+	}
+	out, err := json.Marshal(parsed)
+	if err != nil {
+		return dnsConfig, false
+	}
+	return out, true
+}
+
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
@@ -258,8 +311,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		return nil, err
 	}
 
+	dropDisabledRules(xrayConfig)
 	dropLegacyReverse(xrayConfig)
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
+	xrayConfig.DNSConfig, _ = confineDNSScript(xrayConfig.DNSConfig)
 
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
 

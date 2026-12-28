@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
@@ -24,6 +25,12 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	// back here. Strip it before validation/storage, otherwise we save
 	// garbage the next read can't recover from without this same call.
 	newXraySettings = UnwrapXrayTemplateConfig(newXraySettings)
+	if data, err := s.SettingService.GetWarp(); err == nil && data != "" {
+		var account map[string]string
+		if stored, err := s.SettingService.GetXrayConfigTemplate(); err == nil && json.Unmarshal([]byte(data), &account) == nil {
+			newXraySettings = keepRotatedWarp(newXraySettings, UnwrapXrayTemplateConfig(stored), account["old_private_key"])
+		}
+	}
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return err
 	}
@@ -39,6 +46,12 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
 	}
+	if err := checkObservatories(xrayConfig); err != nil {
+		return err
+	}
+	if err := testDNSScript(xray.GetBinaryPath(), xrayConfig.DNSConfig); err != nil {
+		return err
+	}
 	if err := testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs); err != nil {
 		return err
 	}
@@ -53,6 +66,44 @@ func testGeodata(binary string, geodata []byte) error {
 	}
 	if err := xray.TestConfig(binary, fmt.Appendf(nil, `{"geodata":%s}`, geodata)); err != nil {
 		return common.NewError("xray refuses the geodata settings:", err)
+	}
+	return nil
+}
+
+// testDNSScript has the core load a DNS script before it is saved: a missing file or
+// a setting that does not go with a script would keep it from starting.
+func testDNSScript(binary string, dnsConfig []byte) error {
+	confined, found := confineDNSScript(dnsConfig)
+	if !found {
+		return nil
+	}
+	if err := xray.TestConfig(binary, fmt.Appendf(nil, `{"dns":%s}`, confined)); err != nil {
+		return common.NewError("xray refuses the DNS script:", err)
+	}
+	return nil
+}
+
+// checkObservatories refuses a duration the core cannot read, which would keep it from starting.
+func checkObservatories(config *xray.Config) error {
+	var plain struct{ ProbeInterval string }
+	var burst struct {
+		PingConfig struct{ Interval, Timeout string }
+	}
+	for _, section := range []struct {
+		raw  []byte
+		into any
+	}{{config.Observatory, &plain}, {config.BurstObservatory, &burst}} {
+		if len(section.raw) == 0 {
+			continue
+		}
+		if err := json.Unmarshal(section.raw, section.into); err != nil {
+			return common.NewError("observatory settings invalid:", err)
+		}
+	}
+	for _, value := range []string{plain.ProbeInterval, burst.PingConfig.Interval, burst.PingConfig.Timeout} {
+		if _, err := time.ParseDuration(value); value != "" && err != nil {
+			return common.NewError("observatory settings invalid:", err)
+		}
 	}
 	return nil
 }

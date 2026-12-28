@@ -89,6 +89,7 @@
 "noExpiry" = "Tanpa kedaluwarsa"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Gelap"
 "ultraDark" = "Sangat Gelap"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "Tag outbound atau balancer Xray untuk permintaan panel sendiri: versi dan unduhan Xray, berkas geo, Telegram (tanpa proxy sendiri) dan Discord. Kosong berarti langsung. Mulai ulang panel setelah mengubah."
 
 [pages.xray]
+"connIdle" = "Batas idle koneksi (detik)"
+"connIdleDesc" = "Koneksi tanpa data selama ini ditutup. Kosong: 300."
+"bufferSize" = "Buffer per koneksi (KB)"
+"bufferSizeDesc" = "Turunkan untuk hemat memori, naikkan untuk kecepatan. Kosong: bawaan inti untuk CPU ini."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."
 "title" = "Konfigurasi Xray"
 "save" = "Simpan"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "Core menyimpan alamat koneksi aktif (statsUserOnline) dan batas IP membacanya. Klien yang sudah punya batas lalu diberlakukan."
 
 [pages.xray.rules]
+"geoBrowse" = "Jelajahi kategori geo"
+"disable" = "Nonaktifkan"
+"enable" = "Aktifkan"
+"export" = "Ekspor aturan"
 "first" = "Pertama"
 "last" = "Terakhir"
 "up" = "Naik"
@@ -731,6 +740,15 @@
 "noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
+"piaRegion" = "Wilayah"
+"piaDesc" = "Tempel ca.rsa.4096.crt milik PIA (dari repositori resmi manual-connections). Kata sandi dipakai sekali dan tidak disimpan. PIA dapat membuang kunci yang tak terpakai; tambahkan wilayah lagi untuk memperbarui."
+"nordKept" = "Outbound NordVPN dipertahankan karena dipakai reverse tunnel atau outbound berantai."
+"testAll" = "Uji semua"
+"deleteSelected" = "Hapus outbound terpilih"
+"deleteTunnel" = "Reverse tunnel memakai salah satu outbound ini. Hapus dulu tunnel di tab Reverse."
+"deleteChain" = "Outbound lain terhubung melalui salah satu ini. Ubah outbound tersebut dulu."
+"deleteAll" = "Minimal satu outbound harus tersisa."
+"newDefault" = "Outbound default baru:"
 "reverseNoPublicIp" = "IP publik server tidak terdeteksi. Tambahkan ke aturan blokir reverse-exit."
 "reverseAdvanced" = "Pengaturan lanjutan"
 "reverseExisting" = "Pakai klien yang ada (tidak lagi berfungsi sebagai pengguna biasa)"
@@ -782,6 +800,25 @@
 "fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "cadangan dihapus"
+"obsSubject" = "Outbound yang dipantau"
+"obsSubjectDesc" = "Tag atau awalan tag yang diuji. Menyimpan balancer menyusun ulang daftar ini dari selektornya."
+"obsUrl" = "URL uji"
+"obsUrlDesc" = "Alamat yang diambil lewat tiap outbound untuk mengukurnya."
+"obsInterval" = "Jeda uji"
+"obsIntervalDesc" = "Waktu antar uji, dengan satuan: 10s, 1m, 2h."
+"obsConcurrency" = "Uji serentak"
+"obsConcurrencyDesc" = "Mati: outbound diuji satu per satu."
+"obsConnectivity" = "URL cek konektivitas"
+"obsConnectivityDesc" = "Diambil langsung setelah uji gagal, untuk membedakan outbound mati dari jaringan server mati. Kosong berarti dilewati."
+"obsSampling" = "Jumlah sampel"
+"obsSamplingDesc" = "Berapa hasil terakhir yang dipakai menilai tiap outbound."
+"obsTimeout" = "Batas waktu"
+"obsTimeoutDesc" = "Uji yang lebih lambat dianggap gagal, dengan satuan: 5s."
+"obsMethod" = "Metode HTTP"
+"obsMethodDesc" = "HEAD hanya membaca header dan lebih hemat trafik."
+"fallbackCycle" = "Fallback ini membentuk lingkaran."
+"fallbackTaken" = "Ada selector atau tag outbound berawalan _bl_, yang dipakai khusus untuk fallback balancer."
 "addBalancer" = "Tambahkan Penyeimbang"
 "editBalancer" = "Sunting Penyeimbang"
 "balancerStrategy" = "Strategi"
@@ -791,6 +828,9 @@
 "balancerDesc" = "BalancerTag dan outboundTag tidak dapat digunakan secara bersamaan. Jika digunakan secara bersamaan, hanya outboundTag yang akan berfungsi."
 
 [pages.xray.wireguard]
+"changeIp" = "Ganti IP"
+"changeIpEvery" = "Ganti otomatis tiap (hari, 0 = mati):"
+"changeIpDesc" = "Mendaftarkan perangkat WARP baru, mempertahankan lisensi WARP+, memperbarui outbound \"warp\" tersimpan dan memulai ulang Xray. Alamat baru kemungkinan besar, tidak dijamin. Muat ulang halaman sebelum menyimpan perubahan lain."
 "secretKey" = "Kunci Rahasia"
 "publicKey" = "Kunci Publik"
 "allowedIPs" = "IP yang Diizinkan"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "Semua koneksi yang dibuat melalui inbound ini akan menggunakan level pengguna ini. Standar adalah 0"
 
 [pages.xray.dns]
+"script" = "Skrip Lua"
+"scriptDesc" = "Nama berkas .lua di folder bin panel yang menjawab kueri DNS. Letakkan sendiri di sana. Tidak dapat digabung dengan opsi fallback atau kueri paralel, maupun domain server."
+"hostValues" = "Alamat IP atau domain"
+"addHost" = "Tambah record hosts"
+"hostTaken" = "Domain ini sudah punya record."
+"deleteHosts" = "Hapus semua record"
 "enable" = "Aktifkan DNS"
 "enableDesc" = "Aktifkan server DNS bawaan"
 "tag" = "Tanda DNS Masuk"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "Kode QR untuk klien {{ .Email }}:"
 "broadcastCanceling" = "🛑 Siaran akan berhenti setelah penerima saat ini."
 "broadcastCanceled" = "❌ Siaran dibatalkan."
+
+[pages.apiDocs]
+"auth" = "Semua rute memerlukan cookie sesi dari POST login, kecuali halaman dan proses login. Tanpanya /panel/api menjawab 404."

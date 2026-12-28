@@ -1,0 +1,102 @@
+{{define "modals/geoModal"}}
+<a-modal id="geo-modal" v-model="geoModal.visible" title='{{ i18n "pages.xray.rules.geoBrowse" }}' :footer="null"
+    :class="themeSwitcher.currentTheme">
+    <a-spin :spinning="geoModal.loading">
+        <a-space direction="vertical" :style="{ width: '100%' }">
+            <a-select :style="{ width: '100%' }" v-model="geoModal.file" @change="geoModal.openFile()"
+                :dropdown-class-name="themeSwitcher.currentTheme">
+                <a-select-option v-for="f in files" :key="f" :value="f">[[ f ]]</a-select-option>
+            </a-select>
+            <template v-if="!geoModal.code">
+                <a-input v-model.trim="geoModal.filter" placeholder='{{ i18n "search" }}'></a-input>
+                <div :style="{ maxHeight: '50vh', overflow: 'auto' }">
+                    <div v-for="c in categories" :key="c.code" :style="{ display: 'flex', gap: '8px', padding: '2px 0' }">
+                        <a :style="{ flex: 1, wordBreak: 'break-all' }" @click="geoModal.openCode(c.code)">[[ c.code ]]</a>
+                        <span :style="{ opacity: 0.6 }">[[ c.count ]]</span>
+                        <a-button size="small" icon="plus" @click="geoModal.add(c.code)"></a-button>
+                    </div>
+                </div>
+            </template>
+            <template v-else>
+                <a-space>
+                    <a-button size="small" icon="arrow-left" @click="geoModal.code = ''"></a-button>
+                    <strong>[[ geoModal.code ]]</strong> ([[ geoModal.total ]])
+                    <a-button size="small" type="primary" icon="plus" @click="geoModal.add(geoModal.code)"></a-button>
+                </a-space>
+                <a-input-search v-model.trim="geoModal.query" placeholder='{{ i18n "search" }}'
+                    @search="geoModal.openCode(geoModal.code)"></a-input-search>
+                <div :style="{ maxHeight: '50vh', overflow: 'auto', wordBreak: 'break-all' }">
+                    <div v-for="(e, i) in geoModal.entries" :key="i">[[ e ]]</div>
+                    <div v-if="geoModal.total > geoModal.entries.length">…</div>
+                </div>
+            </template>
+        </a-space>
+    </a-spin>
+</a-modal>
+<script data-cfasync="false">
+    // browses the categories of the geo files and adds one to a field of the rule form
+    const geoModal = {
+        visible: false,
+        loading: false,
+        field: 'domain',
+        files: [],
+        file: '',
+        categories: [],
+        filter: '',
+        code: '',
+        query: '',
+        entries: [],
+        total: 0,
+        async get(params) {
+            this.loading = true;
+            const msg = await HttpUtil.get('/panel/xray/geo', params);
+            this.loading = false;
+            return msg.success ? msg.obj : null;
+        },
+        async show(field) {
+            this.field = field;
+            this.visible = true;
+            this.files = (await this.get({}))?.files || [];
+            const name = field === 'ip' ? 'geoip.dat' : 'geosite.dat';
+            this.file = this.files.includes(name) ? name : '';
+            this.categories = [];
+            this.code = '';
+            if (this.file) await this.openFile();
+        },
+        async openFile() {
+            this.code = '';
+            this.filter = '';
+            this.categories = (await this.get({ file: this.file }))?.categories || [];
+        },
+        async openCode(code) {
+            if (this.code !== code) this.query = '';
+            this.code = code;
+            const view = await this.get({ file: this.file, code: code, query: this.query });
+            this.entries = view?.entries || [];
+            this.total = view?.total || 0;
+        },
+        add(code) {
+            const token = this.file === `geo${this.field === 'ip' ? 'ip' : 'site'}.dat`
+                ? `geo${this.field === 'ip' ? 'ip' : 'site'}:${code}` : `ext:${this.file}:${code}`;
+            const current = ruleModal.rule[this.field];
+            ruleModal.rule[this.field] = current && current.length ? current + ',' + token : token;
+            this.visible = false;
+        },
+    };
+    new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#geo-modal',
+        data: { geoModal: geoModal },
+        computed: {
+            // only the files that can fill the field
+            files() {
+                return this.geoModal.files.filter(f => f.toLowerCase().includes('geoip') === (this.geoModal.field === 'ip'));
+            },
+            categories() {
+                const filter = this.geoModal.filter.toLowerCase();
+                return this.geoModal.categories.filter(c => c.code.includes(filter));
+            },
+        },
+    });
+</script>
+{{end}}

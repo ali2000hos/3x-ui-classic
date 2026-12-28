@@ -89,6 +89,7 @@
 "noExpiry" = "Không hết hạn"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Chủ đề"
 "dark" = "Tối"
 "ultraDark" = "Siêu tối"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "Thẻ của outbound hoặc bộ cân bằng Xray cho các yêu cầu của chính bảng điều khiển: phiên bản và tải Xray, tệp geo, Telegram (khi không có proxy riêng) và Discord. Để trống là kết nối trực tiếp. Khởi động lại bảng sau khi đổi."
 
 [pages.xray]
+"connIdle" = "Thời gian chờ khi nhàn rỗi (giây)"
+"connIdleDesc" = "Kết nối không có dữ liệu trong khoảng này sẽ bị đóng. Để trống: 300."
+"bufferSize" = "Bộ đệm mỗi kết nối (KB)"
+"bufferSizeDesc" = "Giảm để tiết kiệm bộ nhớ, tăng để nhanh hơn. Để trống: mặc định của lõi cho CPU này."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
 "title" = "Cài đặt Xray"
 "save" = "Lưu cài đặt"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "Lõi giữ địa chỉ của các kết nối đang hoạt động (statsUserOnline) và giới hạn IP đọc chúng. Khi đó áp dụng cho cả máy khách đã đặt giới hạn."
 
 [pages.xray.rules]
+"geoBrowse" = "Duyệt danh mục geo"
+"disable" = "Tắt"
+"enable" = "Bật"
+"export" = "Xuất quy tắc"
 "first" = "Đầu tiên"
 "last" = "Cuối cùng"
 "up" = "Lên"
@@ -731,6 +740,15 @@
 "noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
+"piaRegion" = "Khu vực"
+"piaDesc" = "Dán tệp ca.rsa.4096.crt của PIA (từ kho manual-connections chính thức). Mật khẩu chỉ dùng một lần và không được lưu. PIA có thể xoá khoá không dùng; thêm lại khu vực để làm mới."
+"nordKept" = "Giữ lại các outbound NordVPN vì đường hầm ngược hoặc outbound nối chuỗi đang dùng."
+"testAll" = "Kiểm tra tất cả"
+"deleteSelected" = "Xoá outbound đã chọn"
+"deleteTunnel" = "Đường hầm ngược đang dùng một trong các outbound này. Hãy xoá đường hầm ở tab Reverse trước."
+"deleteChain" = "Một outbound khác đang kết nối qua một trong số này. Hãy sửa outbound đó trước."
+"deleteAll" = "Phải còn lại ít nhất một outbound."
+"newDefault" = "Outbound mặc định mới:"
 "reverseNoPublicIp" = "Không phát hiện được IP công khai của máy chủ. Hãy thêm vào quy tắc chặn của reverse-exit."
 "reverseAdvanced" = "Cài đặt nâng cao"
 "reverseExisting" = "Dùng client có sẵn (sẽ không còn là người dùng thường)"
@@ -782,6 +800,25 @@
 "fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "bỏ dự phòng"
+"obsSubject" = "Outbound được theo dõi"
+"obsSubjectDesc" = "Tag hoặc tiền tố tag cần thăm dò. Lưu balancer sẽ dựng lại danh sách từ selector của nó."
+"obsUrl" = "URL thăm dò"
+"obsUrlDesc" = "Địa chỉ được tải qua từng outbound để đo."
+"obsInterval" = "Chu kỳ thăm dò"
+"obsIntervalDesc" = "Thời gian giữa các lần thăm dò, kèm đơn vị: 10s, 1m, 2h."
+"obsConcurrency" = "Thăm dò đồng thời"
+"obsConcurrencyDesc" = "Tắt: các outbound được thăm dò lần lượt."
+"obsConnectivity" = "URL kiểm tra kết nối"
+"obsConnectivityDesc" = "Được tải trực tiếp sau khi thăm dò lỗi để phân biệt outbound hỏng với mạng máy chủ hỏng. Để trống sẽ bỏ qua."
+"obsSampling" = "Số mẫu lưu"
+"obsSamplingDesc" = "Số kết quả gần nhất dùng để đánh giá mỗi outbound."
+"obsTimeout" = "Thời gian chờ"
+"obsTimeoutDesc" = "Thăm dò chậm hơn mức này bị coi là lỗi, kèm đơn vị: 5s."
+"obsMethod" = "Phương thức HTTP"
+"obsMethodDesc" = "HEAD chỉ đọc header nên tốn ít lưu lượng hơn."
+"fallbackCycle" = "Các dự phòng này tạo thành vòng lặp."
+"fallbackTaken" = "Có selector hoặc tag outbound bắt đầu bằng _bl_, tiền tố dành riêng cho dự phòng của balancer."
 "addBalancer" = "Thêm cân bằng"
 "editBalancer" = "Chỉnh sửa cân bằng"
 "balancerStrategy" = "Chiến lược"
@@ -791,6 +828,9 @@
 "balancerDesc" = "Không thể sử dụng balancerTag và outboundTag cùng một lúc. Nếu sử dụng cùng lúc thì chỉ outboundTag mới hoạt động."
 
 [pages.xray.wireguard]
+"changeIp" = "Đổi IP"
+"changeIpEvery" = "Tự đổi sau mỗi (ngày, 0 = tắt):"
+"changeIpDesc" = "Đăng ký thiết bị WARP mới, giữ giấy phép WARP+, cập nhật outbound \"warp\" đã lưu và khởi động lại Xray. Địa chỉ mới rất có thể nhưng không bảo đảm. Hãy tải lại trang trước khi lưu thay đổi khác."
 "secretKey" = "Khoá bí mật"
 "publicKey" = "Khóa công khai"
 "allowedIPs" = "IP được phép"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "Tất cả các kết nối được thực hiện thông qua inbound này sẽ sử dụng mức người dùng này. Giá trị mặc định là 0"
 
 [pages.xray.dns]
+"script" = "Tập lệnh Lua"
+"scriptDesc" = "Tên tệp .lua trong thư mục bin của panel dùng để trả lời truy vấn DNS. Bạn tự đặt tệp vào đó. Không dùng cùng tuỳ chọn fallback, truy vấn song song hay tên miền của máy chủ."
+"hostValues" = "Địa chỉ IP hoặc tên miền"
+"addHost" = "Thêm bản ghi hosts"
+"hostTaken" = "Tên miền này đã có bản ghi."
+"deleteHosts" = "Xoá tất cả bản ghi"
 "enable" = "Kích hoạt DNS"
 "enableDesc" = "Kích hoạt máy chủ DNS tích hợp"
 "tag" = "Thẻ gửi đến DNS"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "Mã QR cho khách hàng {{ .Email }}:"
 "broadcastCanceling" = "🛑 Bản phát sẽ dừng sau người nhận hiện tại."
 "broadcastCanceled" = "❌ Đã hủy phát tin."
+
+[pages.apiDocs]
+"auth" = "Mọi đường dẫn đều cần cookie phiên từ POST login, trừ trang và thao tác đăng nhập. Không có nó /panel/api trả về 404."

@@ -71,7 +71,10 @@
           </template> IP <a-icon type="question-circle"></a-icon>
         </a-tooltip>
       </template>
-      <a-input v-model.trim="ruleModal.rule.ip" placeholder="e.g. 0.0.0.0/8, fc00::/7, geoip:ir"></a-input>
+      <a-input v-model.trim="ruleModal.rule.ip" placeholder="e.g. 0.0.0.0/8, fc00::/7, geoip:ir">
+        <a-icon slot="addonAfter" type="search" :style="{ cursor: 'pointer' }" title='{{ i18n "pages.xray.rules.geoBrowse" }}'
+          @click="geoModal.show('ip')"></a-icon>
+      </a-input>
     </a-form-item>
     <a-form-item>
       <template slot="label">
@@ -81,7 +84,10 @@
           </template> Domain <a-icon type="question-circle"></a-icon>
         </a-tooltip>
       </template>
-      <a-input v-model.trim="ruleModal.rule.domain" placeholder="e.g. google.com, geosite:cn"></a-input>
+      <a-input v-model.trim="ruleModal.rule.domain" placeholder="e.g. google.com, geosite:cn">
+        <a-icon slot="addonAfter" type="search" :style="{ cursor: 'pointer' }" title='{{ i18n "pages.xray.rules.geoBrowse" }}'
+          @click="geoModal.show('domain')"></a-icon>
+      </a-input>
     </a-form-item>
     <a-form-item>
       <template slot="label">
@@ -224,8 +230,8 @@
       // traffic leaving a reverse bridge arrives under the bridge's tag
       this.inboundTags.push(...app.templateSettings.outbounds.map(o => o.settings?.reverse?.tag).filter(t => t));
       if (app.enableDNS && !ObjectUtil.isEmpty(app.dnsTag)) this.inboundTags.push(app.dnsTag)
-      this.outboundTags = ["", ...app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag)).map(obj =>
-        obj.tag)];
+      this.outboundTags = ["", ...app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag) &&
+        !BalancerLoopback.target(o.tag)).map(obj => obj.tag)];
       if (app.clientReverseTags) {
         app.clientReverseTags.forEach(tag => {
           if (tag && !this.outboundTags.includes(tag)) {
@@ -280,6 +286,9 @@
     el: '#rule-modal',
     data: {
       ruleModal: ruleModal,
+    },
+    computed: {
+      geoModal: () => geoModal,
     }
   });
 </script>

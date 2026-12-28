@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -124,6 +125,43 @@ type TestOutboundResult struct {
 	Delay      int64  `json:"delay"` // Delay in milliseconds
 	Error      string `json:"error,omitempty"`
 	StatusCode int    `json:"statusCode,omitempty"`
+	IP         string `json:"ip,omitempty"`      // the address the world sees behind this outbound
+	Country    string `json:"country,omitempty"` // two-letter code
+}
+
+// egressURL answers with the caller's address and country as "key=value" lines.
+const egressURL = "https://cloudflare.com/cdn-cgi/trace"
+
+// lookupEgress asks through the tested proxy where its traffic leaves from. It is extra
+// information only: any failure leaves both empty.
+func lookupEgress(proxyPort int, lookupURL string) (ip, country string) {
+	client := &http.Client{
+		Timeout:   5 * time.Second,
+		Transport: &http.Transport{Proxy: http.ProxyURL(&url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", proxyPort)}), DisableKeepAlives: true},
+	}
+	resp, err := client.Get(lookupURL)
+	if err != nil {
+		return "", ""
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		return "", ""
+	}
+	return parseEgress(string(body))
+}
+
+func parseEgress(body string) (ip, country string) {
+	for _, line := range strings.Split(body, "\n") {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		switch {
+		case key == "ip" && net.ParseIP(value) != nil:
+			ip = value
+		case key == "loc" && len(value) == 2 && value != "XX":
+			country = value
+		}
+	}
+	return ip, country
 }
 
 // TestOutbound tests an outbound by creating a temporary xray instance and measuring response time.
@@ -250,10 +288,13 @@ func (s *OutboundService) TestOutbound(outboundJSON string, testURL string, allO
 		}, nil
 	}
 
+	ip, country := lookupEgress(testPort, egressURL)
 	return &TestOutboundResult{
 		Success:    true,
 		Delay:      delay,
 		StatusCode: statusCode,
+		IP:         ip,
+		Country:    country,
 	}, nil
 }
 

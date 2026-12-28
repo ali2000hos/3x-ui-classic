@@ -89,6 +89,7 @@
 "noExpiry" = "Sem validade"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Escuro"
 "ultraDark" = "Ultra Escuro"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "Tag de uma saída ou balanceador do Xray para as requisições do próprio painel: versões e downloads do Xray, arquivos geo, Telegram (sem proxy próprio) e Discord. Vazio conecta direto. Reinicie o painel após mudar."
 
 [pages.xray]
+"connIdle" = "Tempo ocioso da conexão (segundos)"
+"connIdleDesc" = "Uma conexão sem dados por esse tempo é encerrada. Vazio: 300."
+"bufferSize" = "Buffer por conexão (KB)"
+"bufferSizeDesc" = "Reduza para economizar memória, aumente para velocidade. Vazio: padrão do núcleo para esta CPU."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."
 "title" = "Configurações Xray"
 "save" = "Salvar"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "O núcleo mantém os endereços das conexões ativas (statsUserOnline) e o limite de IP os lê. Clientes que já têm limite passam a ser limitados."
 
 [pages.xray.rules]
+"geoBrowse" = "Explorar categorias geo"
+"disable" = "Desativar"
+"enable" = "Ativar"
+"export" = "Exportar regras"
 "first" = "Primeiro"
 "last" = "Último"
 "up" = "Cima"
@@ -731,6 +740,15 @@
 "noteTaken" = "Outra regra já tem esta nota. Ela deve ser única."
 
 [pages.xray.outbound]
+"piaRegion" = "Região"
+"piaDesc" = "Cole o ca.rsa.4096.crt da PIA (do repositório oficial manual-connections). A senha é usada uma vez e não é armazenada. A PIA pode descartar uma chave sem uso; adicione a região novamente para renovar."
+"nordKept" = "As saídas NordVPN foram mantidas: o túnel reverso ou uma saída encadeada as usa."
+"testAll" = "Testar todas"
+"deleteSelected" = "Excluir saídas selecionadas"
+"deleteTunnel" = "O túnel reverso usa uma destas saídas. Remova primeiro o túnel na aba Reverse."
+"deleteChain" = "Outra saída se conecta através de uma destas. Altere essa saída primeiro."
+"deleteAll" = "Pelo menos uma saída deve permanecer."
+"newDefault" = "Nova saída padrão:"
 "reverseNoPublicIp" = "Não foi possível detectar o IP público do servidor. Adicione-o à regra de bloqueio de reverse-exit."
 "reverseAdvanced" = "Configurações avançadas"
 "reverseExisting" = "Usar um cliente existente (deixa de funcionar como usuário comum)"
@@ -782,6 +800,25 @@
 "fetchPin" = "Obter o pin do servidor (usa o que o servidor envia agora; confira)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "fallback removido"
+"obsSubject" = "Saídas monitoradas"
+"obsSubjectDesc" = "Tags ou prefixos a testar. Salvar um balanceador refaz a lista a partir dos seletores."
+"obsUrl" = "URL de teste"
+"obsUrlDesc" = "Endereço acessado por cada saída para medi-la."
+"obsInterval" = "Intervalo de teste"
+"obsIntervalDesc" = "Tempo entre testes, com unidade: 10s, 1m, 2h."
+"obsConcurrency" = "Testar todas de uma vez"
+"obsConcurrencyDesc" = "Desligado: as saídas são testadas uma após a outra."
+"obsConnectivity" = "URL de verificação de conectividade"
+"obsConnectivityDesc" = "Acessada diretamente após um teste falho, para distinguir saída morta de rede do servidor caída. Vazio ignora."
+"obsSampling" = "Amostras mantidas"
+"obsSamplingDesc" = "Quantos resultados recentes avaliam cada saída."
+"obsTimeout" = "Tempo limite"
+"obsTimeoutDesc" = "Teste mais lento que isto é falha, com unidade: 5s."
+"obsMethod" = "Método HTTP"
+"obsMethodDesc" = "HEAD lê apenas os cabeçalhos e gasta menos tráfego."
+"fallbackCycle" = "Esses fallbacks formam um ciclo."
+"fallbackTaken" = "Um seletor ou tag de saída começa com _bl_, reservado para fallbacks de balanceador."
 "addBalancer" = "Adicionar Balanceador"
 "editBalancer" = "Editar Balanceador"
 "balancerStrategy" = "Estratégia"
@@ -791,6 +828,9 @@
 "balancerDesc" = "Não é possível usar balancerTag e outboundTag ao mesmo tempo. Se usados simultaneamente, apenas outboundTag funcionará."
 
 [pages.xray.wireguard]
+"changeIp" = "Trocar IP"
+"changeIpEvery" = "Trocar automaticamente a cada (dias, 0 = desligado):"
+"changeIpDesc" = "Registra um novo dispositivo WARP, mantém a licença WARP+, atualiza a saída \"warp\" salva e reinicia o Xray. Um novo endereço é provável, não garantido. Recarregue a página antes de salvar outras mudanças."
 "secretKey" = "Chave Secreta"
 "publicKey" = "Chave Pública"
 "allowedIPs" = "IPs Permitidos"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "Todas as conexões feitas através deste inbound usarão este nível de usuário. O padrão é 0"
 
 [pages.xray.dns]
+"script" = "Script Lua"
+"scriptDesc" = "Nome de um arquivo .lua na pasta bin do painel que responde às consultas DNS. Coloque-o lá você mesmo. Não combina com as opções de fallback ou consulta paralela, nem com domínios de servidor."
+"hostValues" = "Endereços IP ou domínio"
+"addHost" = "Adicionar registro hosts"
+"hostTaken" = "Este domínio já tem um registro."
+"deleteHosts" = "Excluir todos os registros"
 "enable" = "Ativar DNS"
 "enableDesc" = "Ativar o servidor DNS integrado"
 "tag" = "Tag de Entrada DNS"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "QR Code para o cliente {{ .Email }}:"
 "broadcastCanceling" = "🛑 A transmissão parará após o destinatário atual."
 "broadcastCanceled" = "❌ Transmissão cancelada."
+
+[pages.apiDocs]
+"auth" = "Todas as rotas exigem o cookie de sessão do POST login, exceto a página e o próprio login. Sem ele, /panel/api responde 404."

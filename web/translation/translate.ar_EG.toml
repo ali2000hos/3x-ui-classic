@@ -89,6 +89,7 @@
 "noExpiry" = "بدون انتهاء"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "الثيم"
 "dark" = "داكن"
 "ultraDark" = "داكن جدًا"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "وسم مخرج أو موازن Xray تمر عبره طلبات اللوحة نفسها: إصدارات Xray وتنزيلها وملفات geo وتيليجرام (دون وكيل) وDiscord. فارغ يعني اتصالًا مباشرًا. أعد تشغيل اللوحة بعد التغيير."
 
 [pages.xray]
+"connIdle" = "مهلة خمول الاتصال (بالثواني)"
+"connIdleDesc" = "يُغلق الاتصال الذي لا يحمل بيانات طوال هذه المدة. الفراغ: 300."
+"bufferSize" = "المخزن المؤقت لكل اتصال (ك.ب)"
+"bufferSizeDesc" = "قلّله لتوفير الذاكرة وزده للسرعة. الفراغ: الافتراضي لهذا المعالج."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."
 "title" = "إعدادات Xray"
 "save" = "احفظ"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "تحتفظ النواة بعناوين الاتصالات الحية (statsUserOnline) ويقرأها تحديد IP. عندئذ يُطبَّق على العملاء الذين لديهم حد بالفعل."
 
 [pages.xray.rules]
+"geoBrowse" = "تصفح فئات geo"
+"disable" = "تعطيل"
+"enable" = "تفعيل"
+"export" = "تصدير القواعد"
 "first" = "أول"
 "last" = "آخر"
 "up" = "فوق"
@@ -731,6 +740,15 @@
 "noteTaken" = "قاعدة أخرى تحمل هذا الوصف. يجب أن يكون فريدًا."
 
 [pages.xray.outbound]
+"piaRegion" = "المنطقة"
+"piaDesc" = "الصق ملف ca.rsa.4096.crt الخاص بـ PIA (من مستودع manual-connections الرسمي). تُستخدم كلمة المرور مرة واحدة ولا تُحفظ. قد يُسقط PIA مفتاحاً غير مستخدم؛ أضف المنطقة مجدداً لتجديده."
+"nordKept" = "أُبقيت منافذ NordVPN لأن النفق العكسي أو منفذاً متسلسلاً يستخدمها."
+"testAll" = "اختبار الكل"
+"deleteSelected" = "حذف المنافذ الخارجة المحددة"
+"deleteTunnel" = "يستخدم النفق العكسي أحد هذه المنافذ. احذف النفق من تبويب Reverse أولاً."
+"deleteChain" = "هناك منفذ آخر يتصل عبر أحد هذه المنافذ. غيّره أولاً."
+"deleteAll" = "يجب أن يبقى منفذ خارج واحد على الأقل."
+"newDefault" = "المنفذ الافتراضي الجديد:"
 "reverseNoPublicIp" = "تعذر اكتشاف عنوان IP العام لهذا الخادم. أضفه إلى قاعدة الحظر في reverse-exit."
 "reverseAdvanced" = "إعدادات متقدمة"
 "reverseExisting" = "استخدام عميل موجود (لن يعمل كمستخدم عادي)"
@@ -782,6 +800,25 @@
 "fetchPin" = "جلب البصمة من الخادم (تحقق منها: يُؤخذ ما يرسله الخادم الآن)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "أُزيل البديل"
+"obsSubject" = "المنافذ المراقبة"
+"obsSubjectDesc" = "الوسوم أو بادئاتها المطلوب فحصها. حفظ موازن يعيد بناء هذه القائمة من محدداته."
+"obsUrl" = "رابط الفحص"
+"obsUrlDesc" = "عنوان يُجلب عبر كل منفذ لقياسه."
+"obsInterval" = "فترة الفحص"
+"obsIntervalDesc" = "الوقت بين الفحوص مع الوحدة: 10s أو 1m أو 2h."
+"obsConcurrency" = "فحص الكل معاً"
+"obsConcurrencyDesc" = "عند الإيقاف تُفحص المنافذ واحداً بعد آخر."
+"obsConnectivity" = "رابط فحص الاتصال المحلي"
+"obsConnectivityDesc" = "يُجلب مباشرة بعد فشل الفحص للتمييز بين منفذ معطل وشبكة خادم معطلة. الفراغ يتخطاه."
+"obsSampling" = "عدد العينات"
+"obsSamplingDesc" = "عدد النتائج الأخيرة التي يُقيَّم بها كل منفذ."
+"obsTimeout" = "المهلة"
+"obsTimeoutDesc" = "الفحص الأبطأ من هذا يُعد فاشلاً، مع الوحدة: 5s."
+"obsMethod" = "طريقة HTTP"
+"obsMethodDesc" = "HEAD يقرأ الترويسات فقط ويستهلك بيانات أقل."
+"fallbackCycle" = "هذه البدائل تشكل حلقة."
+"fallbackTaken" = "يوجد محدد أو وسم منفذ يبدأ بـ _bl_، وهو محجوز لبدائل الموازن."
 "addBalancer" = "أضف موازن تحميل"
 "editBalancer" = "عدل موازن التحميل"
 "balancerStrategy" = "استراتيجية الموازن"
@@ -791,6 +828,9 @@
 "balancerDesc" = "ماينفعش تستخدم balancerTag و outboundTag مع بعض. لو اتستخدموا مع بعض، outboundTag هو اللي هيشتغل."
 
 [pages.xray.wireguard]
+"changeIp" = "تغيير IP"
+"changeIpEvery" = "تغيير تلقائي كل (أيام، 0 = معطل):"
+"changeIpDesc" = "يسجل جهاز WARP جديداً ويحتفظ برخصة WARP+ ويحدّث منفذ \"warp\" المحفوظ ويعيد تشغيل Xray. العنوان الجديد مرجح لا مضمون. أعد تحميل الصفحة قبل حفظ تغييرات أخرى."
 "secretKey" = "المفتاح السري"
 "publicKey" = "المفتاح العام"
 "allowedIPs" = "عناوين IP المسموح بها"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "ستستخدم جميع الاتصالات المُرسلة عبر هذا الإدخال مستوى المستخدم هذا. القيمة الافتراضية هي 0"
 
 [pages.xray.dns]
+"script" = "سكربت Lua"
+"scriptDesc" = "اسم ملف ‎.lua في مجلد bin الخاص باللوحة يجيب على استعلامات DNS. ضعه هناك بنفسك. لا يجتمع مع خيارات fallback أو الاستعلام المتوازي أو نطاقات الخوادم."
+"hostValues" = "عناوين IP أو نطاق"
+"addHost" = "إضافة سجل hosts"
+"hostTaken" = "لهذا النطاق سجل بالفعل."
+"deleteHosts" = "حذف كل السجلات"
 "enable" = "فعل DNS"
 "enableDesc" = "فعل سيرفر DNS المدمج"
 "tag" = "تاج إدخال DNS"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "رمز QR للعميل {{ .Email }}:"
 "broadcastCanceling" = "🛑 سيتوقف البث بعد المستلم الحالي."
 "broadcastCanceled" = "❌ تم إلغاء البث."
+
+[pages.apiDocs]
+"auth" = "كل المسارات تحتاج كوكي الجلسة من POST login عدا صفحة الدخول وعملية الدخول. بدونها يرد /panel/api بـ 404."

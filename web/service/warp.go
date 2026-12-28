@@ -8,7 +8,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 )
 
@@ -68,16 +67,44 @@ func (s *WarpService) GetWarpConfig() (string, error) {
 	return buffer.String(), nil
 }
 
-func (s *WarpService) RegWarp(secretKey string, publicKey string) (string, error) {
-	tos := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
+// warpRegistration is what Cloudflare answers to a new device.
+type warpRegistration struct {
+	ID      string `json:"id"`
+	Token   string `json:"token"`
+	Account struct {
+		License string `json:"license"`
+	} `json:"account"`
+	Config warpDeviceConfig `json:"config"`
+	raw    []byte
+}
+
+type warpDeviceConfig struct {
+	ClientID  string `json:"client_id"`
+	Interface struct {
+		Addresses struct {
+			V4 string `json:"v4"`
+			V6 string `json:"v6"`
+		} `json:"addresses"`
+	} `json:"interface"`
+	Peers []struct {
+		PublicKey string `json:"public_key"`
+	} `json:"peers"`
+}
+
+// register creates a new WARP device. It stores nothing.
+func (s *WarpService) register(publicKey string) (*warpRegistration, error) {
 	hostName, _ := os.Hostname()
-	data := fmt.Sprintf(`{"key":"%s","tos":"%s","type": "PC","model": "x-ui", "name": "%s"}`, publicKey, tos, hostName)
-
-	url := "https://api.cloudflareclient.com/v0a2158/reg"
-
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer([]byte(data)))
+	data, err := json.Marshal(map[string]string{
+		"key": publicKey, "tos": time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		"type": "PC", "model": "x-ui", "name": hostName,
+	})
 	if err != nil {
-		return "", err
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", "https://api.cloudflareclient.com/v0a2158/reg", bytes.NewBuffer(data))
+	if err != nil {
+		return nil, err
 	}
 
 	req.Header.Add("CF-Client-Version", "a-7.21-0721")
@@ -86,37 +113,51 @@ func (s *WarpService) RegWarp(secretKey string, publicKey string) (string, error
 	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	buffer := &bytes.Buffer{}
 	_, err = buffer.ReadFrom(resp.Body)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
+	return parseWarpRegistration(buffer.Bytes())
+}
 
-	var rspData map[string]any
-	err = json.Unmarshal(buffer.Bytes(), &rspData)
+func parseWarpRegistration(body []byte) (*warpRegistration, error) {
+	reg := &warpRegistration{raw: body}
+	if err := json.Unmarshal(body, reg); err != nil {
+		return nil, err
+	}
+	if reg.ID == "" || reg.Token == "" || reg.Account.License == "" {
+		return nil, common.NewError("WARP registration refused:", string(body[:min(len(body), 300)]))
+	}
+	return reg, nil
+}
+
+// data is the account in the shape the panel stores.
+func (r *warpRegistration) data(secretKey string) map[string]string {
+	return map[string]string{
+		"access_token": r.Token, "device_id": r.ID, "license_key": r.Account.License, "private_key": secretKey,
+	}
+}
+
+func (s *WarpService) RegWarp(secretKey string, publicKey string) (string, error) {
+	reg, err := s.register(publicKey)
 	if err != nil {
 		return "", err
 	}
 
-	deviceId := rspData["id"].(string)
-	token := rspData["token"].(string)
-	license, ok := rspData["account"].(map[string]any)["license"].(string)
-	if !ok {
-		logger.Debug("Error accessing license value.")
+	warpData, err := json.MarshalIndent(reg.data(secretKey), "", "  ")
+	if err != nil {
 		return "", err
 	}
 
-	warpData := fmt.Sprintf("{\n  \"access_token\": \"%s\",\n  \"device_id\": \"%s\",", token, deviceId)
-	warpData += fmt.Sprintf("\n  \"license_key\": \"%s\",\n  \"private_key\": \"%s\"\n}", license, secretKey)
+	if err := s.SettingService.SetWarp(string(warpData)); err != nil {
+		return "", err
+	}
 
-	s.SettingService.SetWarp(warpData)
-
-	result := fmt.Sprintf("{\n  \"data\": %s,\n  \"config\": %s\n}", warpData, buffer.String())
-
-	return result, nil
+	return fmt.Sprintf("{\n  \"data\": %s,\n  \"config\": %s\n}", warpData, reg.raw), nil
 }
 
 func (s *WarpService) SetWarpLicense(license string) (string, error) {
@@ -130,36 +171,8 @@ func (s *WarpService) SetWarpLicense(license string) (string, error) {
 		return "", err
 	}
 
-	url := fmt.Sprintf("https://api.cloudflareclient.com/v0a2158/reg/%s/account", warpData["device_id"])
-	data := fmt.Sprintf(`{"license": "%s"}`, license)
-
-	req, err := http.NewRequest("PUT", url, bytes.NewBuffer([]byte(data)))
-	if err != nil {
+	if err := s.applyLicense(warpData, license); err != nil {
 		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
-
-	client := &http.Client{Timeout: 15 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	buffer := &bytes.Buffer{}
-	_, err = buffer.ReadFrom(resp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	var response map[string]any
-	err = json.Unmarshal(buffer.Bytes(), &response)
-	if err != nil {
-		return "", err
-	}
-	if response["success"] == false {
-		errorArr, _ := response["errors"].([]any)
-		errorObj := errorArr[0].(map[string]any)
-		return "", common.NewError(errorObj["code"], errorObj["message"])
 	}
 
 	warpData["license_key"] = license
@@ -170,4 +183,44 @@ func (s *WarpService) SetWarpLicense(license string) (string, error) {
 	s.SettingService.SetWarp(string(newWarpData))
 
 	return string(newWarpData), nil
+}
+
+// applyLicense binds the device in warpData to a WARP+ license.
+func (s *WarpService) applyLicense(warpData map[string]string, license string) error {
+	url := fmt.Sprintf("https://api.cloudflareclient.com/v0a2158/reg/%s/account", warpData["device_id"])
+	data, err := json.Marshal(map[string]string{"license": license})
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("PUT", url, bytes.NewBuffer(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	var response struct {
+		Success *bool `json:"success"`
+		Errors  []struct {
+			Code    any    `json:"code"`
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return err
+	}
+	if resp.StatusCode != http.StatusOK || (response.Success != nil && !*response.Success) {
+		if len(response.Errors) > 0 {
+			return common.NewError(response.Errors[0].Code, response.Errors[0].Message)
+		}
+		return common.NewError("WARP license refused:", resp.Status)
+	}
+	return nil
 }

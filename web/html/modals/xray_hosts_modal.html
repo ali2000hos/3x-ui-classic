@@ -1,0 +1,40 @@
+{{define "modals/hostsModal"}}
+<a-modal id="hosts-modal" v-model="hostsModal.visible" :title="hostsModal.title" @ok="hostsModal.ok"
+    :closable="true" :mask-closable="false" ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "close" }}'
+    :class="themeSwitcher.currentTheme">
+    <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+        <a-form-item label='{{ i18n "pages.xray.outbound.domain" }}'>
+            <a-input v-model.trim="hostsModal.domain" placeholder="example.com, domain:example.com"></a-input>
+        </a-form-item>
+        <a-form-item label='{{ i18n "pages.xray.dns.hostValues" }}'>
+            <a-select v-model="hostsModal.values" mode="tags" :token-separators="[',', ' ']"
+                :dropdown-class-name="themeSwitcher.currentTheme" placeholder="1.2.3.4"></a-select>
+        </a-form-item>
+    </a-form>
+</a-modal>
+<script data-cfasync="false">
+    const hostsModal = {
+        visible: false,
+        title: '',
+        domain: '',
+        values: [],
+        confirm: null,
+        ok() {
+            const values = hostsModal.values.map(v => v.trim()).filter(v => v);
+            if (hostsModal.domain && values.length) hostsModal.confirm(hostsModal.domain, values);
+        },
+        show(title, domain, values, confirm) {
+            this.title = title;
+            this.domain = domain;
+            this.values = [].concat(values);
+            this.confirm = confirm;
+            this.visible = true;
+        },
+    };
+    new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#hosts-modal',
+        data: { hostsModal: hostsModal },
+    });
+</script>
+{{end}}

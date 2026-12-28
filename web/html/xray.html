@@ -125,6 +125,8 @@
 {{template "page/body_scripts" .}}
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/jshint.js"></script>
@@ -147,8 +149,11 @@
 {{template "modals/dnsModal" .}}
 {{template "modals/dnsPresetsModal" .}}
 {{template "modals/fakednsModal" .}}
+{{template "modals/hostsModal" .}}
+{{template "modals/geoModal" .}}
 {{template "modals/warpModal" .}}
 {{template "modals/nordModal" .}}
+{{template "modals/piaModal" .}}
 <script data-cfasync="false">
   // Modernised rules layout — 6 cells (#, source, network, destination,
   // inbound, target). Each criterion renders as a single self-labelled
@@ -264,6 +269,12 @@
     },
   ];
 
+  const hostsColumns = [
+    { title: '#', align: 'center', width: 80, scopedSlots: { customRender: 'action' } },
+    { title: '{{ i18n "pages.xray.outbound.domain"}}', dataIndex: 'domain', align: 'left' },
+    { title: '{{ i18n "pages.xray.dns.hostValues"}}', align: 'left', scopedSlots: { customRender: 'values' } },
+  ];
+
   const fakednsColumns = [{
       title: "#",
       align: 'center',
@@ -307,13 +318,15 @@
       reverseInbounds: [],
       outboundsTraffic: [],
       outboundTestStates: {}, // Track testing state and results for each outbound
+      selectedOutbounds: [], // table keys, which are positions
+      testMode: 'full',
+      testingAll: false,
       saveBtnDisable: true,
       refreshing: false,
       restartResult: '',
       showAlert: false,
       customGeoAliasLabelSuffix: '{{ i18n "pages.index.customGeoAliasLabelSuffix" }}',
       advSettings: 'xraySetting',
-      obsSettings: '',
       cm: null,
       cmOptions: {
         lineNumbers: true,
@@ -766,6 +779,20 @@
         }
       },
       async updateXraySetting() {
+        // the Routing table and the editor can remove or move what a balancer fallback needs
+        let template = null;
+        try {
+          template = JSON.parse(this.xraySetting);
+        } catch (e) { /* the server reports it */ }
+        if (template?.routing && template.outbounds) {
+          const before = JSON.stringify(template);
+          const error = BalancerLoopback.sync(template);
+          if (error) {
+            return this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+              : '{{ i18n "pages.xray.balancer.fallbackTaken" }}', 8);
+          }
+          if (JSON.stringify(template) !== before) this.templateSettings = template;
+        }
         this.loading(true);
         const msg = await HttpUtil.post("/panel/xray/update", {
           xraySetting: this.xraySetting,
@@ -805,19 +832,28 @@
       },
       changePage(pageKey) {
         if (pageKey == 'tpl-advanced') this.changeCode();
-        if (pageKey == 'tpl-balancer') this.changeObsCode();
       },
       syncRulesWithOutbound(tag, setting) {
         const newTemplateSettings = this.templateSettings;
         const haveRules = newTemplateSettings.routing.rules.some((r) => r?.outboundTag === tag);
         const outboundIndex = newTemplateSettings.outbounds.findIndex((o) => o.tag === tag);
         if (!haveRules && outboundIndex > 0) {
-          newTemplateSettings.outbounds.splice(outboundIndex);
+          newTemplateSettings.outbounds.splice(outboundIndex, 1);
         }
         if (haveRules && outboundIndex < 0) {
           newTemplateSettings.outbounds.push(setting);
         }
         this.templateSettings = newTemplateSettings;
+      },
+      // setPolicy changes one value of the level every client is on; empty means the core's own.
+      setPolicy(key, value) {
+        const template = this.templateSettings;
+        template.policy = template.policy || {};
+        template.policy.levels = template.policy.levels || {};
+        const level = template.policy.levels['0'] = template.policy.levels['0'] || {};
+        if (value === null || value === undefined || value === '') delete level[key];
+        else level[key] = value;
+        this.templateSettings = template;
       },
       templateRuleGetter(routeSettings) {
         const {
@@ -829,6 +865,7 @@
           this.templateSettings.routing.rules.forEach(
             (routingRule) => {
               if (
+                routingRule.enabled !== false &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -865,6 +902,7 @@
           newTemplateSettings.routing.rules.forEach(
             (routingRule) => {
               if (
+                routingRule.enabled !== false &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -894,24 +932,6 @@
           value = editor.getValue();
           if (this.isJsonString(value)) {
             this[this.advSettings] = value;
-          }
-        });
-      },
-      changeObsCode() {
-        if (this.cm != null) {
-          this.cm.toTextArea();
-        }
-        if (this.obsSettings == '') {
-          this.cm = null;
-          return
-        }
-        textAreaObj = document.getElementById('obsSetting');
-        textAreaObj.value = this[this.obsSettings];
-        this.cm = CodeMirror.fromTextArea(textAreaObj, this.cmOptions);
-        this.cm.on('change', editor => {
-          value = editor.getValue();
-          if (this.isJsonString(value)) {
-            this[this.obsSettings] = value;
           }
         });
       },
@@ -950,6 +970,11 @@
       // can rely on .length and v-for without extra guards.
       outboundAddresses(o) {
         return this.findOutboundAddress(o) || [];
+      },
+      // countryFlag turns a two-letter code into its flag and the code.
+      countryFlag(code) {
+        if (!/^[A-Z]{2}$/.test(code || '')) return '';
+        return String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0))) + ' ' + code;
       },
       // Test-state accessors — sparse arrays + per-row state make raw checks
       // verbose; these helpers keep the template readable and consistent.
@@ -1054,7 +1079,60 @@
         this.outboundTestStates = {}; // results are keyed by position
         this.outboundSettings = JSON.stringify(outbounds);
       },
-      async testOutbound(index) {
+      deleteSelectedOutbounds() {
+        const template = this.templateSettings;
+        const tags = this.selectedOutbounds.map(i => template.outbounds[i]?.tag).filter(t => t);
+        const plan = OutboundCleanup.plan(template, tags, this.clientReverseTags);
+        if (plan.error) {
+          return this.$message.error({
+            tunnel: '{{ i18n "pages.xray.outbound.deleteTunnel" }}',
+            chain: '{{ i18n "pages.xray.outbound.deleteChain" }}',
+            all: '{{ i18n "pages.xray.outbound.deleteAll" }}',
+          }[plan.error], 8);
+        }
+        const lines = [tags.join(', ')];
+        plan.rules.forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
+          (r.keeps ? '→ ' + r.keeps : '{{ i18n "delete" }}')));
+        plan.balancers.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "delete" }}'));
+        plan.fallbacks.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "pages.xray.balancer.fallbackRemoved" }}'));
+        if (plan.newDefault) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + plan.newDefault);
+        this.$confirm({
+          title: '{{ i18n "pages.xray.outbound.deleteSelected" }}',
+          content: h => h('div', { style: { whiteSpace: 'pre-line' } }, lines.join('\n')),
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete" }}',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: () => {
+            if (plan.template.routing) BalancerLoopback.sync(plan.template);
+            this.templateSettings = plan.template;
+            this.outboundTestStates = {}; // results are keyed by position
+          },
+        });
+      },
+      // tcpTestable: there is a server to dial, and it is not reached over UDP
+      tcpTestable(outbound) {
+        const network = outbound.streamSettings?.network;
+        return !['wireguard', 'hysteria'].includes(outbound.protocol) && !['kcp', 'quic', 'hysteria'].includes(network) &&
+          !!(outbound.settings?.address || outbound.settings?.vnext || outbound.settings?.servers);
+      },
+      async testAllOutbounds() {
+        this.testingAll = true;
+        const template = this.xraySetting; // results are keyed by position, so stop on any change
+        const outbounds = this.templateSettings.outbounds;
+        const full = [];
+        const tcp = [];
+        outbounds.forEach((o, index) => {
+          if (['blackhole', 'loopback', 'dns'].includes(o.protocol) || this.isOutboundUntestable(o)) return;
+          (this.testMode == 'tcp' && this.tcpTestable(o) ? tcp : full).push(index);
+        });
+        await Promise.all(tcp.map(index => this.testOutbound(index, true)));
+        for (const index of full) {
+          if (this.xraySetting !== template) break;
+          await this.testOutbound(index, true); // the server runs one full test at a time
+        }
+        this.testingAll = false;
+      },
+      async testOutbound(index, quiet = false) {
         const outbound = this.templateSettings.outbounds[index];
         if (!outbound) {
           Vue.prototype.$message.error('{{ i18n "pages.xray.outbound.testError" }}');
@@ -1083,9 +1161,11 @@
           const outboundJSON = JSON.stringify(outbound);
           const allOutboundsJSON = JSON.stringify(this.templateSettings.outbounds || []);
 
+          const tcp = this.testMode == 'tcp' && this.tcpTestable(outbound);
           const msg = await HttpUtil.post("/panel/xray/testOutbound", {
             outbound: outboundJSON,
-            allOutbounds: allOutboundsJSON
+            allOutbounds: allOutboundsJSON,
+            mode: tcp ? 'tcp' : ''
           });
 
           // Update test state
@@ -1095,9 +1175,10 @@
             const result = msg.obj;
             this.$set(this.outboundTestStates[index], 'result', result);
 
+            if (quiet) return; // the table shows it
             if (result.success) {
               Vue.prototype.$message.success(
-                `{{ i18n "pages.xray.outbound.testSuccess" }}: ${result.delay}ms (${result.statusCode})`
+                `{{ i18n "pages.xray.outbound.testSuccess" }}: ${result.delay}ms (${result.statusCode || 'TCP'})`
               );
             } else {
               Vue.prototype.$message.error(
@@ -1164,7 +1245,7 @@
           },
           confirm: (balancer) => {
             balancerModal.loading();
-            newTemplateSettings = this.templateSettings;
+            newTemplateSettings = JSON.parse(this.xraySetting); // a copy, in case it is refused
             if (newTemplateSettings.routing.balancers == undefined) {
               newTemplateSettings.routing.balancers = [];
             }
@@ -1179,10 +1260,9 @@
               };
             }
             newTemplateSettings.routing.balancers.push(tmpBalancer);
-            this.templateSettings = newTemplateSettings;
+            if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
-            this.changeObsCode();
           },
           isEdit: false
         });
@@ -1196,7 +1276,7 @@
           balancer: this.balancersData[index],
           confirm: (balancer) => {
             balancerModal.loading();
-            newTemplateSettings = this.templateSettings;
+            newTemplateSettings = JSON.parse(this.xraySetting); // a copy, in case it is refused
 
             let tmpBalancer = {
               'tag': balancer.tag,
@@ -1228,14 +1308,42 @@
                   rule.balancerTag = balancer.tag;
                 }
               });
+              newTemplateSettings.routing.balancers.forEach((b) => {
+                if (b.fallbackTag === BalancerLoopback.prefix + oldTag) {
+                  b.fallbackTag = BalancerLoopback.prefix + balancer.tag;
+                }
+              });
             }
-            this.templateSettings = newTemplateSettings;
+            if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
-            this.changeObsCode();
           },
           isEdit: true
         });
+      },
+      // applyBalancers saves the template once the balancer fallbacks check out.
+      applyBalancers(template) {
+        const error = BalancerLoopback.sync(template);
+        if (error) {
+          balancerModal.loading(false);
+          this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+            : '{{ i18n "pages.xray.balancer.fallbackTaken" }}');
+          return false;
+        }
+        this.templateSettings = template;
+        return true;
+      },
+      obsValue(section, path) {
+        return path.split('.').reduce((value, key) => value?.[key], this.templateSettings?.[section]);
+      },
+      setObs(section, path, value) {
+        const template = JSON.parse(this.xraySetting);
+        const keys = path.split('.');
+        const last = keys.pop();
+        const target = keys.reduce((object, key) => object[key] = object[key] || {}, template[section]);
+        if (value === '' || value === null || value === undefined) delete target[last];
+        else target[last] = value;
+        this.templateSettings = template;
       },
       updateObservatorySelectors() {
         newTemplateSettings = this.templateSettings;
@@ -1272,7 +1380,6 @@
           delete newTemplateSettings.burstObservatory
         }
         this.templateSettings = newTemplateSettings;
-        this.changeObsCode();
       },
       deleteBalancer(index) {
         newTemplateSettings = this.templateSettings;
@@ -1297,10 +1404,9 @@
             }
           });
         }
+        BalancerLoopback.sync(newTemplateSettings);
         this.templateSettings = newTemplateSettings;
         this.updateObservatorySelectors();
-        this.obsSettings = '';
-        this.changeObsCode()
       },
       openDNSPresets() {
         dnsPresetsModal.show({
@@ -1341,6 +1447,32 @@
         newDnsServers = this.dnsServers;
         newDnsServers.splice(index, 1);
         this.dnsServers = newDnsServers;
+      },
+      // editHost adds a record when the domain is empty.
+      editHost(domain = '') {
+        const hosts = this.templateSettings.dns.hosts || {};
+        hostsModal.show(domain || '{{ i18n "pages.xray.dns.addHost" }}', domain, hosts[domain] || [], (name, values) => {
+          if (name !== domain && Object.prototype.hasOwnProperty.call(hosts, name)) {
+            return this.$message.error('{{ i18n "pages.xray.dns.hostTaken" }}');
+          }
+          const value = values.length > 1 ? values : values[0];
+          // rebuilt, so that a renamed record keeps its place
+          const entries = Object.entries(hosts).map(e => e[0] === domain ? [name, value] : e);
+          if (!domain) entries.push([name, value]);
+          this.setHosts(Object.fromEntries(entries));
+          hostsModal.visible = false;
+        });
+      },
+      deleteHost(domain) {
+        const hosts = { ...this.templateSettings.dns.hosts };
+        delete hosts[domain];
+        this.setHosts(hosts);
+      },
+      setHosts(hosts) {
+        const template = this.templateSettings;
+        if (Object.keys(hosts).length) template.dns.hosts = hosts;
+        else delete template.dns.hosts;
+        this.templateSettings = template;
       },
       addFakedns() {
         fakednsModal.show({
@@ -1394,13 +1526,37 @@
           confirm: (rule) => {
             ruleModal.loading();
             if (JSON.stringify(rule).length > 3) {
+              const wasDisabled = this.templateSettings.routing.rules[index].enabled === false;
               this.templateSettings.routing.rules[index] = rule;
+              // a rule edited into a protected one comes back on
+              if (wasDisabled && this.canDisableRule(index)) this.templateSettings.routing.rules[index].enabled = false;
               this.routingRuleSettings = JSON.stringify(this.templateSettings.routing.rules);
             }
             ruleModal.close();
           },
           isEdit: true
         });
+      },
+      // the api rule, the loopbacks and whatever carries the reverse tunnel stay on:
+      // without its rule, tunnel traffic would leave by the default outbound
+      canDisableRule(index) {
+        const t = this.templateSettings;
+        const rule = t.routing.rules[index];
+        const inbounds = [].concat(rule.inboundTag || []);
+        const bridges = t.outbounds.map(o => o.settings?.reverse?.tag).filter(tag => tag);
+        return rule.outboundTag !== 'api' && !this.clientReverseTags.includes(rule.outboundTag) &&
+          !inbounds.some(tag => bridges.includes(tag) || BalancerLoopback.target(tag));
+      },
+      toggleRule(index) {
+        const template = this.templateSettings;
+        const rule = template.routing.rules[index];
+        if (rule.enabled === false) delete rule.enabled;
+        else rule.enabled = false;
+        this.templateSettings = template;
+      },
+      exportRules() {
+        txtModal.show('{{ i18n "pages.xray.rules.export" }}',
+          JSON.stringify(this.templateSettings.routing.rules, null, 2), 'routing-rules.json', true);
       },
       replaceRule(old_index, new_index) {
         rules = this.templateSettings.routing.rules;
@@ -1418,6 +1574,9 @@
       },
       showNord() {
         nordModal.show();
+      },
+      showPia() {
+        piaModal.show();
       },
       async loadCustomGeoAliases() {
         try {
@@ -1488,6 +1647,9 @@
         this.saveBtnDisable = this.oldXraySetting === this.xraySetting && this.oldOutboundTestUrl === this
           .outboundTestUrl;
       }
+    },
+    watch: {
+      xraySetting() { this.selectedOutbounds = []; },
     },
     computed: {
       hasLegacyReverse() {
@@ -1563,12 +1725,12 @@
             });
             // Make rules readable
             data.forEach(r => {
-              if (r.domain) r.domain = r.domain.join(',')
-              if (r.ip) r.ip = r.ip.join(',')
-              if (r.source) r.source = r.source.join(',');
-              if (r.user) r.user = r.user.join(',')
-              if (r.inboundTag) r.inboundTag = r.inboundTag.join(',')
-              if (r.protocol) r.protocol = r.protocol.join(',')
+              if (Array.isArray(r.domain)) r.domain = r.domain.join(',')
+              if (Array.isArray(r.ip)) r.ip = r.ip.join(',')
+              if (Array.isArray(r.source)) r.source = r.source.join(',');
+              if (Array.isArray(r.user)) r.user = r.user.join(',')
+              if (Array.isArray(r.inboundTag)) r.inboundTag = r.inboundTag.join(',')
+              if (Array.isArray(r.protocol)) r.protocol = r.protocol.join(',')
               if (r.attrs) r.attrs = JSON.stringify(r.attrs, null, 2)
             });
           }
@@ -1593,33 +1755,19 @@
           return data;
         }
       },
-      observatory: {
-        get: function() {
-          return this.templateSettings?.observatory ? JSON.stringify(this.templateSettings.observatory, null, 2) :
-            null;
-        },
-        set: function(newValue) {
-          newTemplateSettings = this.templateSettings;
-          newTemplateSettings.observatory = JSON.parse(newValue);
-          this.templateSettings = newTemplateSettings;
-        },
-      },
-      burstObservatory: {
-        get: function() {
-          return this.templateSettings?.burstObservatory ? JSON.stringify(this.templateSettings.burstObservatory,
-            null, 2) : null;
-        },
-        set: function(newValue) {
-          newTemplateSettings = this.templateSettings;
-          newTemplateSettings.burstObservatory = JSON.parse(newValue);
-          this.templateSettings = newTemplateSettings;
-        },
-      },
       observatoryEnable: function() {
         return this.templateSettings != null && this.templateSettings.observatory != undefined
       },
       burstObservatoryEnable: function() {
         return this.templateSettings != null && this.templateSettings.burstObservatory != undefined
+      },
+      connIdle: {
+        get: function() { return this.templateSettings?.policy?.levels?.['0']?.connIdle; },
+        set: function(value) { this.setPolicy('connIdle', value); },
+      },
+      bufferSize: {
+        get: function() { return this.templateSettings?.policy?.levels?.['0']?.bufferSize; },
+        set: function(value) { this.setPolicy('bufferSize', value); },
       },
       freedomStrategy: {
         get: function() {
@@ -1922,7 +2070,7 @@
       },
       nordTag: {
         get: function() {
-          return this.templateSettings ? (this.templateSettings.outbounds.find((o) => o.tag.startsWith(
+          return this.templateSettings ? (this.templateSettings.outbounds.find((o) => o.tag?.startsWith(
             "nord-")) || {
               tag: "nord"
             }).tag : "nord";
@@ -1964,7 +2112,7 @@
       },
       NordExist: {
         get: function() {
-          return this.templateSettings ? this.templateSettings.outbounds.findIndex((o) => o.tag.startsWith(
+          return this.templateSettings ? this.templateSettings.outbounds.findIndex((o) => o.tag?.startsWith(
             "nord-")) >= 0 : false;
         },
       },
@@ -2069,6 +2217,20 @@
           this.templateSettings = newTemplateSettings;
         }
       },
+      dnsScript: {
+        get: function() {
+          return this.enableDNS ? (this.templateSettings.dns.script || '') : '';
+        },
+        set: function(newValue) {
+          const template = JSON.parse(this.xraySetting);
+          if (newValue) {
+            template.dns.script = newValue;
+          } else {
+            delete template.dns.script;
+          }
+          this.templateSettings = template;
+        }
+      },
       dnsUseSystemHosts: {
         get: function() {
           return this.enableDNS ? this.templateSettings.dns.useSystemHosts : false;
@@ -2102,6 +2264,10 @@
           newTemplateSettings.dns.servers = newValue;
           this.templateSettings = newTemplateSettings;
         }
+      },
+      dnsHosts: function() {
+        const hosts = this.enableDNS ? this.templateSettings.dns.hosts || {} : {};
+        return Object.entries(hosts).map(([domain, value]) => ({ domain, values: [].concat(value) }));
       },
       fakeDns: {
         get: function() {
@@ -2364,6 +2530,7 @@
     border-color: rgba(255, 77, 79, 0.32);
   }
   .xray-page .outbound-result-status { opacity: 0.75; }
+  .xray-page .outbound-egress { font-size: 12px; opacity: 0.75; margin-top: 4px; word-break: break-all; }
   .xray-page .outbound-result-loading,
   .xray-page .outbound-result-idle {
     color: rgba(255, 255, 255, 0.4);
@@ -2392,6 +2559,7 @@
      a routing criterion (Source / Network / Destination / Inbound) and
      shows its values as labelled pills. */
   .xray-page .routing-modern { width: 100%; }
+  .xray-page .routing-table tr.routing-rule-off > td { opacity: 0.45; }
   .xray-page .routing-table .ant-table {
     background: transparent;
     border-radius: 14px;

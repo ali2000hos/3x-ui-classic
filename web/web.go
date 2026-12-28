@@ -275,6 +275,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 
 	s.index = controller.NewIndexController(g)
 	s.panel = controller.NewXUIController(g)
+	s.panel.Routes = engine.Routes
 	s.api = controller.NewAPIController(g, s.customGeoService)
 
 	// Initialize WebSocket hub
@@ -345,6 +346,8 @@ func (s *Server) startTask() {
 	s.cron.AddJob("@weekly", job.NewPeriodicTrafficResetJob("weekly"))
 	// Run once a month, midnight, first of month
 	s.cron.AddJob("@monthly", job.NewPeriodicTrafficResetJob("monthly"))
+
+	s.cron.AddJob("@hourly", job.NewWarpRotateJob())
 
 	// LDAP sync scheduling
 	if ldapEnabled, _ := s.settingService.GetLdapEnable(); ldapEnabled {

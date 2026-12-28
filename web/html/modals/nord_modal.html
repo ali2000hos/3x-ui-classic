@@ -65,8 +65,8 @@
                 </a-select>
             </a-form-item>
             <a-form-item label='{{ i18n "pages.xray.outbound.server" }}' v-if="filteredServers.length > 0">
-                <a-select v-model="nordModal.serverId">
-                    <a-select-option v-for="s in filteredServers" :key="s.id" :value="s.id">
+                <a-select v-model="nordModal.serverId" show-search option-filter-prop="label">
+                    <a-select-option v-for="s in filteredServers" :key="s.id" :value="s.id" :label="s.cityName + ' ' + s.name + ' ' + s.hostname">
                         [[ s.cityName ]] - [[ s.name ]] ({{ i18n "pages.xray.outbound.load" }}: [[ s.load ]]%)
                     </a-select-option>
                 </a-select>
@@ -74,6 +74,7 @@
         </a-form>
         <a-divider :style="{ margin: '10px 0' }">{{ i18n "pages.xray.outbound.outboundStatus" }}</a-divider>
         <a-form :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+            <!-- one outbound per server, so several servers can be in use at once -->
             <template v-if="nordOutboundIndex>=0">
                 <a-tag color="green" :style="{ lineHeight: '31px' }">{{ i18n "enabled" }}</a-tag>
                 <a-button @click="resetOutbound" :loading="nordModal.confirmLoading"
@@ -144,12 +145,11 @@
             }
             this.loading(false);
         },
-        async logout(index) {
+        async logout() {
             this.loading(true);
             const msg = await HttpUtil.post('/panel/xray/nord/del');
             if (msg.success) {
-                this.delOutbound(index);
-                this.delRouting();
+                this.removeOutbounds();
                 this.nordData = null;
                 this.token = '';
                 this.manualKey = '';
@@ -240,11 +240,9 @@
             const tech = server.technologies.find(t => t.id === 35);
             const publicKey = tech.metadata.find(m => m.name === 'public_key').value;
 
-            const oldTag = app.templateSettings.outbounds[index].tag;
-            const newTag = `nord-${server.hostname}`;
-
-            const outbound = {
-                tag: newTag,
+            const template = app.templateSettings;
+            template.outbounds[index] = {
+                tag: template.outbounds[index].tag,
                 protocol: 'wireguard',
                 settings: {
                     secretKey: this.nordData.private_key,
@@ -256,30 +254,23 @@
                     noKernelTun: false
                 }
             };
-            app.templateSettings.outbounds[index] = outbound;
-
-            // Sync routing rules
-            app.templateSettings.routing.rules.forEach(r => {
-                if (r.outboundTag === oldTag) {
-                    r.outboundTag = newTag;
-                }
-            });
 
             app.outboundSettings = JSON.stringify(app.templateSettings.outbounds);
             this.close();
             app.$message.success('NordVPN outbound updated');
         },
-        delOutbound(index) {
-            if (index !== -1) {
-                app.templateSettings.outbounds.splice(index, 1);
-                app.outboundSettings = JSON.stringify(app.templateSettings.outbounds);
+        // removes every NordVPN outbound and what pointed at it, unless the reverse tunnel needs one
+        removeOutbounds() {
+            const tags = app.templateSettings.outbounds.map(o => o.tag).filter(t => t && t.startsWith('nord-'));
+            if (!tags.length) return;
+            const plan = OutboundCleanup.plan(app.templateSettings, tags, app.clientReverseTags);
+            if (plan.error) {
+                app.$message.warning('{{ i18n "pages.xray.outbound.nordKept" }}', 8);
+                return;
             }
-        },
-        delRouting() {
-            if (app.templateSettings && app.templateSettings.routing) {
-                app.templateSettings.routing.rules = app.templateSettings.routing.rules.filter(r => !r.outboundTag
-                    .startsWith("nord-"));
-            }
+            if (plan.template.routing) BalancerLoopback.sync(plan.template);
+            app.templateSettings = plan.template;
+            app.outboundTestStates = {};
         }
     };
 
@@ -292,9 +283,7 @@
         methods: {
             login: () => nordModal.login(),
             saveKey: () => nordModal.saveKey(),
-            logout() {
-                nordModal.logout(this.nordOutboundIndex)
-            },
+            logout: () => nordModal.logout(),
             fetchServers: () => nordModal.fetchServers(),
             addOutbound: () => nordModal.addOutbound(),
             resetOutbound() {
@@ -311,8 +300,10 @@
         computed: {
             nordOutboundIndex: {
                 get: function() {
-                    return app.templateSettings ? app.templateSettings.outbounds.findIndex((o) => o.tag
-                        .startsWith("nord-")) : -1;
+                    // of the selected server
+                    const server = this.nordModal.servers.find(s => s.id === this.nordModal.serverId);
+                    if (!server || !app.templateSettings) return -1;
+                    return app.templateSettings.outbounds.findIndex((o) => o.tag === `nord-${server.hostname}`);
                 }
             },
             filteredServers: function() {

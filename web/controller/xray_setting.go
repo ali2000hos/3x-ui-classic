@@ -22,6 +22,7 @@ type XraySettingController struct {
 	XrayService        service.XrayService
 	WarpService        service.WarpService
 	NordService        service.NordService
+	PiaService         service.PiaService
 }
 
 // NewXraySettingController creates a new XraySettingController and initializes its routes.
@@ -37,15 +38,27 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getDefaultJsonConfig", a.getDefaultXrayConfig)
 	g.GET("/getOutboundsTraffic", a.getOutboundsTraffic)
 	g.GET("/getXrayResult", a.getXrayResult)
+	g.GET("/geo", a.geo)
 
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)
 	g.POST("/nord/:action", a.nord)
+	g.POST("/pia/:action", a.pia)
 	g.POST("/update", a.updateSetting)
 	g.POST("/resetOutboundsTraffic", a.resetOutboundsTraffic)
 	g.POST("/testOutbound", a.testOutbound)
 	g.POST("/reverseLink", a.reverseLink)
 	g.POST("/certPin", a.certPin)
+}
+
+// geo lists the geo files, their categories, or the entries of one category.
+func (a *XraySettingController) geo(c *gin.Context) {
+	view, err := service.BrowseGeo(c.Query("file"), c.Query("code"), c.Query("query"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, view, nil)
 }
 
 // ClientShareLink builds a client's share link; the sub package sets it.
@@ -193,6 +206,24 @@ func (a *XraySettingController) warp(c *gin.Context) {
 	case "license":
 		license := c.PostForm("license")
 		resp, err = a.WarpService.SetWarpLicense(license)
+	case "rotate":
+		var changed bool
+		if changed, err = a.WarpService.ChangeIP(); changed {
+			a.XrayService.SetToNeedRestart()
+		}
+	case "schedule":
+		// without "days" it only reads the schedule
+		if value, set := c.GetPostForm("days"); set {
+			var days int
+			if days, err = strconv.Atoi(value); err == nil {
+				err = a.WarpService.SetRotateDays(days)
+			}
+		}
+		if err == nil {
+			var days int
+			days, err = a.WarpService.RotateDays()
+			resp = strconv.Itoa(days)
+		}
 	}
 
 	jsonObj(c, resp, err)
@@ -224,6 +255,23 @@ func (a *XraySettingController) nord(c *gin.Context) {
 	jsonObj(c, resp, err)
 }
 
+// pia lists PIA's regions, or builds a WireGuard outbound for an account.
+func (a *XraySettingController) pia(c *gin.Context) {
+	var obj any
+	var err error
+	switch c.Param("action") {
+	case "regions":
+		obj, err = a.PiaService.Regions()
+	case "outbound":
+		obj, err = a.PiaService.Outbound(c.PostForm("username"), c.PostForm("password"), c.PostForm("region"), c.PostForm("ca"))
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, obj, nil)
+}
+
 // getOutboundsTraffic retrieves the traffic statistics for outbounds.
 func (a *XraySettingController) getOutboundsTraffic(c *gin.Context) {
 	outboundsTraffic, err := a.OutboundService.GetOutboundsTraffic()
@@ -246,6 +294,7 @@ func (a *XraySettingController) resetOutboundsTraffic(c *gin.Context) {
 }
 
 // testOutbound tests an outbound configuration and returns the delay/response time.
+// Optional form "mode": "tcp" only times a connection to the outbound's server.
 // Optional form "allOutbounds": JSON array of all outbounds; used to resolve sockopt.dialerProxy dependencies.
 func (a *XraySettingController) testOutbound(c *gin.Context) {
 	outboundJSON := c.PostForm("outbound")
@@ -253,6 +302,11 @@ func (a *XraySettingController) testOutbound(c *gin.Context) {
 
 	if outboundJSON == "" {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), common.NewError("outbound parameter is required"))
+		return
+	}
+
+	if c.PostForm("mode") == "tcp" {
+		jsonObj(c, a.OutboundService.TestOutboundTCP(outboundJSON), nil)
 		return
 	}
 

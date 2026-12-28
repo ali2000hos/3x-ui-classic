@@ -89,6 +89,7 @@
 "noExpiry" = "Süresiz"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Koyu"
 "ultraDark" = "Ultra Koyu"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "Panelin kendi istekleri için bir Xray giden bağlantısı veya dengeleyici etiketi: Xray sürümleri ve indirmeleri, geo dosyaları, Telegram (kendi proxy'si yoksa) ve Discord. Boşsa doğrudan bağlanır. Değişiklikten sonra paneli yeniden başlatın."
 
 [pages.xray]
+"connIdle" = "Bağlantı boşta kalma süresi (saniye)"
+"connIdleDesc" = "Bu süre boyunca veri taşımayan bağlantı kapatılır. Boş: 300."
+"bufferSize" = "Bağlantı başına arabellek (KB)"
+"bufferSizeDesc" = "Bellek için azaltın, hız için artırın. Boş: çekirdeğin bu işlemci için varsayılanı."
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
 "title" = "Xray Yapılandırmaları"
 "save" = "Kaydet"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "Çekirdek canlı bağlantıların adreslerini tutar (statsUserOnline) ve IP sınırı bunları okur. Sınırı olan istemcilere de uygulanır."
 
 [pages.xray.rules]
+"geoBrowse" = "Geo kategorilerine göz at"
+"disable" = "Devre dışı bırak"
+"enable" = "Etkinleştir"
+"export" = "Kuralları dışa aktar"
 "first" = "İlk"
 "last" = "Son"
 "up" = "Yukarı"
@@ -731,6 +740,15 @@
 "noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
+"piaRegion" = "Bölge"
+"piaDesc" = "PIA'nın ca.rsa.4096.crt dosyasını (resmi manual-connections deposundan) yapıştırın. Parola bir kez kullanılır, saklanmaz. PIA kullanılmayan anahtarı silebilir; yenilemek için bölgeyi yeniden ekleyin."
+"nordKept" = "NordVPN çıkışları korundu: ters tünel veya zincirli bir çıkış onları kullanıyor."
+"testAll" = "Tümünü test et"
+"deleteSelected" = "Seçili çıkışları sil"
+"deleteTunnel" = "Ters tünel bu çıkışlardan birini kullanıyor. Önce Reverse sekmesinden tüneli kaldırın."
+"deleteChain" = "Başka bir çıkış bunlardan biri üzerinden bağlanıyor. Önce o çıkışı değiştirin."
+"deleteAll" = "En az bir çıkış kalmalıdır."
+"newDefault" = "Yeni varsayılan çıkış:"
 "reverseNoPublicIp" = "Sunucunun genel IP'si bulunamadı. reverse-exit engelleme kuralına ekleyin."
 "reverseAdvanced" = "Gelişmiş ayarlar"
 "reverseExisting" = "Mevcut istemciyi kullan (normal kullanıcı olarak çalışmaz)"
@@ -782,6 +800,25 @@
 "fetchPin" = "Pin'i sunucudan al (sunucunun şu an gönderdiği alınır; kontrol edin)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "yedek kaldırılır"
+"obsSubject" = "İzlenen çıkışlar"
+"obsSubjectDesc" = "Yoklanacak etiketler veya ön ekler. Dengeleyici kaydedilince liste seçicilerinden yeniden oluşturulur."
+"obsUrl" = "Yoklama adresi"
+"obsUrlDesc" = "Her çıkıştan ölçüm için çekilen adres."
+"obsInterval" = "Yoklama aralığı"
+"obsIntervalDesc" = "Yoklamalar arası süre, birimiyle: 10s, 1m, 2h."
+"obsConcurrency" = "Hepsini aynı anda yokla"
+"obsConcurrencyDesc" = "Kapalı: çıkışlar sırayla yoklanır."
+"obsConnectivity" = "Bağlantı denetimi adresi"
+"obsConnectivityDesc" = "Başarısız yoklamadan sonra doğrudan çekilir; ölü çıkışı sunucu ağının kopmasından ayırır. Boşsa atlanır."
+"obsSampling" = "Saklanan örnek sayısı"
+"obsSamplingDesc" = "Her çıkışın kaç son sonuca göre değerlendirileceği."
+"obsTimeout" = "Zaman aşımı"
+"obsTimeoutDesc" = "Bundan yavaş yoklama başarısız sayılır, birimiyle: 5s."
+"obsMethod" = "HTTP yöntemi"
+"obsMethodDesc" = "HEAD yalnızca başlıkları okur, daha az trafik harcar."
+"fallbackCycle" = "Bu yedekler döngü oluşturuyor."
+"fallbackTaken" = "Bir seçici veya çıkış etiketi, dengeleyici yedekleri için ayrılmış olan _bl_ ile başlıyor."
 "addBalancer" = "Dengeleyici Ekle"
 "editBalancer" = "Dengeleyiciyi Düzenle"
 "balancerStrategy" = "Strateji"
@@ -791,6 +828,9 @@
 "balancerDesc" = "Dengeleyici Etiketi ve Giden Etiketi aynı anda kullanılamaz. Aynı anda kullanıldığında yalnızca giden etiketi çalışır."
 
 [pages.xray.wireguard]
+"changeIp" = "IP değiştir"
+"changeIpEvery" = "Otomatik değiştirme aralığı (gün, 0 = kapalı):"
+"changeIpDesc" = "Yeni bir WARP cihazı kaydeder, WARP+ lisansını korur, kayıtlı \"warp\" çıkışını günceller ve Xray'i yeniden başlatır. Adresin değişmesi olasıdır, garanti değildir. Başka değişiklik kaydetmeden önce sayfayı yenileyin."
 "secretKey" = "Gizli Anahtar"
 "publicKey" = "Genel Anahtar"
 "allowedIPs" = "İzin Verilen IP'ler"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "Bu giriş yoluyla yapılan tüm bağlantılar bu kullanıcı seviyesini kullanacaktır. Varsayılan değer 0'dır"
 
 [pages.xray.dns]
+"script" = "Lua betiği"
+"scriptDesc" = "Panelin bin klasöründe DNS sorgularını yanıtlayan bir .lua dosyasının adı. Dosyayı oraya kendiniz koyun. Fallback veya paralel sorgu seçenekleri ve sunucu alan adlarıyla birlikte kullanılamaz."
+"hostValues" = "IP adresleri veya alan adı"
+"addHost" = "hosts kaydı ekle"
+"hostTaken" = "Bu alan adının zaten bir kaydı var."
+"deleteHosts" = "Tüm kayıtları sil"
 "enable" = "DNS'yi Etkinleştir"
 "enableDesc" = "Dahili DNS sunucusunu etkinleştir"
 "tag" = "DNS Gelen Etiketi"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "{{ .Email }} istemcisi için QR Kodu:"
 "broadcastCanceling" = "🛑 Gönderim mevcut alıcıdan sonra duracak."
 "broadcastCanceled" = "❌ Toplu gönderim iptal edildi."
+
+[pages.apiDocs]
+"auth" = "Giriş sayfası ve giriş dışındaki tüm yollar POST login oturum çerezini ister. Çerez yoksa /panel/api 404 döner."

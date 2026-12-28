@@ -89,6 +89,7 @@
 "noExpiry" = "期限なし"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "テーマ"
 "dark" = "ダーク"
 "ultraDark" = "ウルトラダーク"
@@ -639,6 +640,10 @@
 "panelOutboundDesc" = "パネル自身の通信に使う Xray のアウトバウンドまたはバランサーのタグ：Xray のバージョン確認と取得、geo ファイル、Telegram（専用プロキシがない場合）、Discord。空欄は直接接続。変更後はパネルを再起動してください。"
 
 [pages.xray]
+"connIdle" = "接続のアイドルタイムアウト（秒）"
+"connIdleDesc" = "この時間データがない接続は閉じます。空欄は 300。"
+"bufferSize" = "接続ごとのバッファ（KB）"
+"bufferSizeDesc" = "下げるとメモリ節約、上げると高速化。空欄はこの CPU 向けのコア既定値。"
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
 "title" = "Xray 設定"
 "save" = "保存"
@@ -714,6 +719,10 @@
 "statsUserOnlineDesc" = "コアが接続中のアドレスを保持し (statsUserOnline)、IP 制限がそれを参照します。制限を設定済みのクライアントにも適用されます。"
 
 [pages.xray.rules]
+"geoBrowse" = "geo カテゴリを参照"
+"disable" = "無効にする"
+"enable" = "有効にする"
+"export" = "ルールをエクスポート"
 "first" = "最初"
 "last" = "最後"
 "up" = "上へ"
@@ -731,6 +740,15 @@
 "noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
+"piaRegion" = "リージョン"
+"piaDesc" = "PIA の ca.rsa.4096.crt（公式 manual-connections リポジトリ）を貼り付けてください。パスワードは一度だけ使われ保存されません。未使用の鍵は PIA に削除されることがあります。再追加で更新できます。"
+"nordKept" = "NordVPN アウトバウンドは保持されました。リバーストンネルまたは連結アウトバウンドが使用中です。"
+"testAll" = "すべてテスト"
+"deleteSelected" = "選択したアウトバウンドを削除"
+"deleteTunnel" = "リバーストンネルがこれらのアウトバウンドを使用しています。先に Reverse タブでトンネルを削除してください。"
+"deleteChain" = "別のアウトバウンドがこれらのいずれかを経由しています。先にそのアウトバウンドを変更してください。"
+"deleteAll" = "アウトバウンドは少なくとも 1 つ必要です。"
+"newDefault" = "新しいデフォルトアウトバウンド:"
 "reverseNoPublicIp" = "このサーバーの公開 IP を検出できません。reverse-exit の遮断ルールに追加してください。"
 "reverseAdvanced" = "詳細設定"
 "reverseExisting" = "既存のクライアントを使う（通常ユーザーとしては使えなくなります）"
@@ -782,6 +800,25 @@
 "fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "フォールバックを削除"
+"obsSubject" = "監視するアウトバウンド"
+"obsSubjectDesc" = "調査するタグまたはタグの接頭辞。バランサーを保存するとセレクターから作り直されます。"
+"obsUrl" = "調査 URL"
+"obsUrlDesc" = "各アウトバウンド経由で取得して計測するアドレス。"
+"obsInterval" = "調査間隔"
+"obsIntervalDesc" = "調査の間隔。単位付き: 10s、1m、2h。"
+"obsConcurrency" = "同時に調査"
+"obsConcurrencyDesc" = "オフ: アウトバウンドを順番に調査します。"
+"obsConnectivity" = "接続確認 URL"
+"obsConnectivityDesc" = "調査失敗後に直接取得し、アウトバウンドの障害とサーバー回線の障害を区別します。空なら省略。"
+"obsSampling" = "保持するサンプル数"
+"obsSamplingDesc" = "各アウトバウンドの評価に使う直近の結果数。"
+"obsTimeout" = "タイムアウト"
+"obsTimeoutDesc" = "これより遅い調査は失敗扱い。単位付き: 5s。"
+"obsMethod" = "HTTP メソッド"
+"obsMethodDesc" = "HEAD はヘッダーのみ取得し、通信量が少なくなります。"
+"fallbackCycle" = "フォールバックが循環しています。"
+"fallbackTaken" = "セレクターまたはアウトバウンドタグが _bl_ で始まっています。これはバランサーのフォールバック用に予約されています。"
 "addBalancer" = "負荷分散追加"
 "editBalancer" = "負荷分散編集"
 "balancerStrategy" = "戦略"
@@ -791,6 +828,9 @@
 "balancerDesc" = "balancerTagとoutboundTagは同時に使用できません。同時に使用された場合、outboundTagのみが有効になります。"
 
 [pages.xray.wireguard]
+"changeIp" = "IP を変更"
+"changeIpEvery" = "自動変更の間隔（日、0 = 無効）:"
+"changeIpDesc" = "新しい WARP デバイスを登録し、WARP+ ライセンスを引き継ぎ、保存済みの \"warp\" アウトバウンドを更新して Xray を再起動します。アドレスが変わる保証はありません。他の変更を保存する前にページを再読み込みしてください。"
 "secretKey" = "シークレットキー"
 "publicKey" = "公開鍵"
 "allowedIPs" = "許可されたIP"
@@ -805,6 +845,12 @@
 "userLevelDesc" = "このインバウンドを通じて確立されたすべての接続は、このユーザーレベルを使用します。デフォルトは 0 です"
 
 [pages.xray.dns]
+"script" = "Lua スクリプト"
+"scriptDesc" = "DNS クエリに応答する、パネルの bin フォルダー内の .lua ファイル名。ファイルは自分で配置します。fallback や並列クエリの設定、サーバーのドメインとは併用できません。"
+"hostValues" = "IP アドレスまたはドメイン"
+"addHost" = "hosts レコードを追加"
+"hostTaken" = "このドメインのレコードは既にあります。"
+"deleteHosts" = "すべてのレコードを削除"
 "enable" = "DNSを有効にする"
 "enableDesc" = "組み込みDNSサーバーを有効にする"
 "tag" = "DNSインバウンドタグ"
@@ -1081,3 +1127,6 @@
 "qrCodeForClient" = "クライアント {{ .Email }} のQRコード:"
 "broadcastCanceling" = "🛑 現在の受信者の後に一括送信を停止します。"
 "broadcastCanceled" = "❌ 一括送信をキャンセルしました。"
+
+[pages.apiDocs]
+"auth" = "ログインページとログイン以外のすべてのルートは POST login のセッション Cookie が必要です。ない場合 /panel/api は 404 を返します。"
