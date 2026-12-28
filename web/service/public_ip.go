@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"net"
 	"strings"
 	"time"
 
@@ -117,4 +118,16 @@ func (s *ServerService) refreshPublicIPs(want4, want6 bool) {
 		s.cachedIPv6 = ipv6
 	}
 	s.ipRefreshing = false
+}
+
+var linkAddresses ServerService
+
+func (s *SettingService) SharePublicIP() string {
+	a, b := linkAddresses.publicIPs(linkAddresses.publicIPOptions())
+	for _, addr := range []string{a, b} {
+		if ip := net.ParseIP(addr); ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() {
+			return addr
+		}
+	}
+	return ""
 }

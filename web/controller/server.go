@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -29,6 +30,7 @@ type ServerController struct {
 
 	lastStatus *service.Status
 
+	versionsMu          sync.Mutex
 	lastVersions        []string
 	lastGetVersionsTime int64 // unix seconds
 }
@@ -148,6 +150,8 @@ func (a *ServerController) getHistoryMetrics(c *gin.Context) {
 
 // getXrayVersion retrieves available Xray versions, with caching for 1 minute.
 func (a *ServerController) getXrayVersion(c *gin.Context) {
+	a.versionsMu.Lock()
+	defer a.versionsMu.Unlock()
 	now := time.Now().Unix()
 	if now-a.lastGetVersionsTime <= 60 { // 1 minute cache
 		jsonObj(c, a.lastVersions, nil)
@@ -161,7 +165,8 @@ func (a *ServerController) getXrayVersion(c *gin.Context) {
 			jsonObj(c, a.lastVersions, nil)
 			return
 		}
-		jsonMsg(c, I18nWeb(c, "getVersion"), err)
+		logger.Debug("offline: cannot list Xray versions: ", err)
+		jsonObj(c, []string{}, nil)
 		return
 	}
 
@@ -385,7 +390,7 @@ func (a *ServerController) scanReality(c *gin.Context) {
 
 // certHash returns the pin of an inbound certificate.
 func (a *ServerController) certHash(c *gin.Context) {
-	hash, err := service.CertHash(c.PostForm("certFile"), c.PostForm("cert"))
+	hash, err := a.settingService.ConfiguredCertHash(c.PostForm("certFile"), c.PostForm("cert"))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return

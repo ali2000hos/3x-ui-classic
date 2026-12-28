@@ -42,14 +42,16 @@ func linkHost(c *gin.Context) string {
 	settings := service.SettingService{}
 	subDomain, _ := settings.GetSubDomain()
 	webDomain, _ := settings.GetWebDomain()
-	return publicHost(host, subDomain, webDomain)
+	if chosen := publicHost(host, subDomain, webDomain); chosen != host || !internalHost(host) {
+		return chosen
+	}
+	return cmp.Or(settings.SharePublicIP(), host)
 }
 
 // publicHost swaps the address of a panel opened through a tunnel, which no client can
 // dial, for a configured domain.
 func publicHost(host, subDomain, webDomain string) string {
-	ip := net.ParseIP(strings.Trim(host, "[]"))
-	if !strings.EqualFold(host, "localhost") && (ip == nil || !ip.IsLoopback()) {
+	if !internalHost(host) {
 		return host
 	}
 	return cmp.Or(subDomain, webDomain, host)
@@ -132,4 +134,9 @@ func (a *InboundController) getClientLinks(c *gin.Context) {
 		return
 	}
 	jsonObj(c, links, nil)
+}
+
+func internalHost(host string) bool {
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return strings.EqualFold(host, "localhost") || ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || ip.IsLinkLocalUnicast()
 }

@@ -3,6 +3,10 @@ axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 axios.interceptors.request.use(
     (config) => {
+        const csrf = document.querySelector('meta[name="csrf-token"]');
+        if (csrf && new URL(config.url, location.href).origin === location.origin) {
+            config.headers['X-CSRF-Token'] = csrf.content;
+        }
         if (config.data instanceof FormData) {
             config.headers['Content-Type'] = 'multipart/form-data';
         } else {

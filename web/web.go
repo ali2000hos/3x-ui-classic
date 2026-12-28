@@ -245,6 +245,9 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	}
 	store.Options(sessionOptions)
 	engine.Use(sessions.Sessions(session.CookieName, store))
+	if protect {
+		engine.Use(middleware.CSRF(basePath, session.CookieName))
+	}
 	engine.Use(func(c *gin.Context) {
 		c.Set("base_path", basePath)
 	})

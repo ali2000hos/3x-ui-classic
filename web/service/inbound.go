@@ -53,6 +53,7 @@ func (s *InboundService) GetInbounds(userId int) ([]*model.Inbound, error) {
 	}
 	// Enrich client stats with UUID/SubId from inbound settings
 	for _, inbound := range inbounds {
+		inbound.Revision = inboundRevision(*inbound)
 		clients, _ := s.GetClients(inbound)
 		if len(clients) == 0 || len(inbound.ClientStats) == 0 {
 			continue
@@ -495,6 +496,7 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 	if err != nil {
 		return nil, err
 	}
+	inbound.Revision = inboundRevision(*inbound)
 	return inbound, nil
 }
 
@@ -722,6 +724,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return inbound, false, err
 	}
 
+	if inbound.Revision != "" && inbound.Revision != oldInbound.Revision {
+		return inbound, false, common.NewError("This inbound changed while the form was open. Reload it before saving.")
+	}
 	tag := oldInbound.Tag
 	if err := checkCertificates(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
 		return inbound, false, err
