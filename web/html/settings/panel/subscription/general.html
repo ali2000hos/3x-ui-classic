@@ -173,6 +173,7 @@
                 "pages.settings.subRoutingRulesDesc"}}</template>
             <template #control>
                 <a-textarea v-model="allSetting.subRoutingRules" placeholder="happ://routing/add/...  |  https://..."></a-textarea>
+                <a-button size="small" icon="edit" @click="editHappRouting">{{ i18n "pages.settings.happEditor" }}</a-button>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">

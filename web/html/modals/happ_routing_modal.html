@@ -1,0 +1,83 @@
+{{define "modals/happRoutingModal"}}
+<a-modal id="happ-routing-modal" v-model="happModal.visible" title='{{ i18n "pages.settings.happEditor" }}'
+    @ok="happModal.ok()" :mask-closable="false" ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "cancel" }}'
+    :class="themeSwitcher.currentTheme">
+    <a-form v-if="happModal.profile" layout="vertical">
+        <a-form-item label='{{ i18n "remark" }}'>
+            <a-input v-model.trim="happModal.profile.Name"></a-input>
+        </a-form-item>
+        <a-form-item label='{{ i18n "pages.settings.happEditorGlobalProxy" }}'>
+            <a-switch :checked="happModal.profile.GlobalProxy === 'true'"
+                @change="on => $set(happModal.profile, 'GlobalProxy', String(on))"></a-switch>
+        </a-form-item>
+        <a-form-item label="Domain Strategy">
+            <a-select v-model="happModal.profile.DomainStrategy" :dropdown-class-name="themeSwitcher.currentTheme">
+                <a-select-option value="AsIs">AsIs</a-select-option>
+                <a-select-option value="IPIfNonMatch">IPIfNonMatch</a-select-option>
+                <a-select-option value="IPOnDemand">IPOnDemand</a-select-option>
+            </a-select>
+        </a-form-item>
+        <a-space>
+            <a-button size="small" @click="happModal.preset('iran')">{{ i18n "pages.settings.happEditorIran" }}</a-button>
+            <a-button size="small" @click="happModal.preset('ads')">{{ i18n "pages.settings.happEditorAds" }}</a-button>
+        </a-space>
+        <a-form-item v-for="field in happModal.fields" :key="field.key" :label="field.label">
+            <a-textarea v-model="happModal.texts[field.key]" dir="ltr" :auto-size="{ minRows: 2, maxRows: 8 }"></a-textarea>
+        </a-form-item>
+    </a-form>
+</a-modal>
+
+<script data-cfasync="false">
+    const happModal = {
+        visible: false,
+        profile: null,
+        mode: 'onadd',
+        texts: {},
+        done() { },
+        fields: [],
+        show(value, done) {
+            const loaded = happRouting.load(value);
+            if (!loaded) {
+                Vue.prototype.$message.error('{{ i18n "pages.settings.happEditorInvalid" }}');
+                return;
+            }
+            const texts = {};
+            happRouting.LISTS.forEach(k => texts[k] = (loaded.profile[k] ?? []).join('\n'));
+            this.profile = loaded.profile;
+            this.mode = loaded.mode;
+            this.texts = texts;
+            this.done = done;
+            this.visible = true;
+        },
+        preset(name) {
+            this.texts = happRouting.withPreset(this.texts, name);
+        },
+        ok() {
+            const profile = { ...this.profile };
+            happRouting.LISTS.forEach(k => {
+                // a list that was absent stays absent unless something was typed
+                if (this.texts[k] !== (this.profile[k] ?? []).join('\n')) profile[k] = happRouting.lines(this.texts[k]);
+            });
+            this.done(happRouting.build(profile, this.mode));
+            this.visible = false;
+        },
+    };
+    const happLabels = {
+        DirectSites: '{{ i18n "pages.settings.happEditorDirect" }} - {{ i18n "pages.settings.happEditorDomains" }}',
+        DirectIp: '{{ i18n "pages.settings.happEditorDirect" }} - IP',
+        ProxySites: '{{ i18n "pages.settings.happEditorProxy" }} - {{ i18n "pages.settings.happEditorDomains" }}',
+        ProxyIp: '{{ i18n "pages.settings.happEditorProxy" }} - IP',
+        BlockSites: '{{ i18n "pages.settings.happEditorBlock" }} - {{ i18n "pages.settings.happEditorDomains" }}',
+        BlockIp: '{{ i18n "pages.settings.happEditorBlock" }} - IP',
+    };
+    happModal.fields = happRouting.LISTS.map(key => ({ key, label: happLabels[key] }));
+    const happModalApp = new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#happ-routing-modal',
+        data: {
+            happModal,
+            themeSwitcher,
+        },
+    });
+</script>
+{{end}}
