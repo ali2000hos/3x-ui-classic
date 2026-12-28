@@ -436,6 +436,7 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 		}
 
 		delete(stream, "externalProxy")
+		dropRealityFinalMask(stream)
 
 		newStream, err := json.MarshalIndent(stream, "", "  ")
 		if err != nil {

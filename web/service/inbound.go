@@ -282,6 +282,9 @@ func checkPortZero(listen string, port int) error {
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
 	inbound.Id = 0 // a posted id would overwrite that inbound
 	inbound.Settings = freeTunnelClients(inbound.Settings)
+	if err := checkRealityFinalMask(inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
@@ -367,10 +370,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 
 	db := database.GetDB()
 	tx := db.Begin()
+	committed := false
 	defer func() {
-		if err == nil {
-			tx.Commit()
-		} else {
+		if !committed {
 			tx.Rollback()
 		}
 	}()
@@ -385,12 +387,17 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	} else {
 		return inbound, false, err
 	}
+	// the core is told only about what the database holds
+	if err = tx.Commit().Error; err != nil {
+		return inbound, false, err
+	}
+	committed = true
 
 	needRestart := false
 	if inbound.Enable {
 		s.xrayApi.Init(p.GetAPIPort())
 		// the runtime form leaves disabled clients out
-		runtimeInbound, err1 := s.buildRuntimeInboundForAPI(tx, inbound)
+		runtimeInbound, err1 := s.buildRuntimeInboundForAPI(db, inbound)
 		if err1 != nil {
 			runtimeInbound = &model.Inbound{Enable: true}
 			logger.Debug("Unable to prepare inbound config:", err1)
@@ -663,6 +670,9 @@ func (s *InboundService) checkCredentialsKept(oldInbound, newInbound *model.Inbo
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	if err := checkRealityFinalMask(inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
@@ -695,11 +705,10 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	db := database.GetDB()
 	tx := db.Begin()
 
+	committed := false
 	defer func() {
-		if err != nil {
+		if !committed {
 			tx.Rollback()
-		} else {
-			tx.Commit()
 		}
 	}()
 
@@ -795,13 +804,22 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		}
 	}
 
+	// the core is told only about what the database holds
+	if err = tx.Save(oldInbound).Error; err != nil {
+		return inbound, false, err
+	}
+	if err = tx.Commit().Error; err != nil {
+		return inbound, false, err
+	}
+	committed = true
+
 	needRestart := false
 	s.xrayApi.Init(p.GetAPIPort())
 	if s.xrayApi.DelInbound(tag) == nil {
 		logger.Debug("Old inbound deleted by api:", tag)
 	}
 	if inbound.Enable {
-		runtimeInbound, err2 := s.buildRuntimeInboundForAPI(tx, oldInbound)
+		runtimeInbound, err2 := s.buildRuntimeInboundForAPI(db, oldInbound)
 		if err2 != nil {
 			logger.Debug("Unable to prepare runtime inbound config:", err2)
 			needRestart = true
@@ -823,7 +841,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	}
 	s.xrayApi.Close()
 
-	return inbound, needRestart, tx.Save(oldInbound).Error
+	return inbound, needRestart, nil
 }
 
 func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.Inbound) (*model.Inbound, error) {
@@ -881,6 +899,7 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 		return nil, err
 	}
 	runtimeInbound.Settings = string(modifiedSettings)
+	runtimeInbound.StreamSettings = withoutRealityFinalMask(runtimeInbound.StreamSettings)
 
 	return &runtimeInbound, nil
 }
@@ -1048,19 +1067,31 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	db := database.GetDB()
 	tx := db.Begin()
 
+	committed := false
 	defer func() {
-		if err != nil {
+		if !committed {
 			tx.Rollback()
-		} else {
-			tx.Commit()
 		}
 	}()
+
+	for _, client := range clients {
+		if len(client.Email) > 0 {
+			s.AddClientStat(tx, data.Id, &client)
+		}
+	}
+	// the core is told only about what the database holds
+	if err = tx.Save(oldInbound).Error; err != nil {
+		return false, err
+	}
+	if err = tx.Commit().Error; err != nil {
+		return false, err
+	}
+	committed = true
 
 	needRestart := false
 	s.xrayApi.Init(p.GetAPIPort())
 	for _, client := range clients {
 		if len(client.Email) > 0 {
-			s.AddClientStat(tx, data.Id, &client)
 			if client.Enable {
 				cipher := ""
 				if oldInbound.Protocol == "shadowsocks" {
@@ -1089,7 +1120,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	}
 	s.xrayApi.Close()
 
-	return needRestart, tx.Save(oldInbound).Error
+	return needRestart, nil
 }
 
 func (s *InboundService) getClientPrimaryKey(protocol model.Protocol, client model.Client) string {
@@ -1582,11 +1613,10 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	db := database.GetDB()
 	tx := db.Begin()
 
+	committed := false
 	defer func() {
-		if err != nil {
+		if !committed {
 			tx.Rollback()
-		} else {
-			tx.Commit()
 		}
 	}()
 
@@ -1613,6 +1643,15 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 			return false, err
 		}
 	}
+	// the core is told only about what the database holds
+	if err = tx.Save(oldInbound).Error; err != nil {
+		return false, err
+	}
+	if err = tx.Commit().Error; err != nil {
+		return false, err
+	}
+	committed = true
+
 	needRestart := false
 	if len(oldEmail) > 0 {
 		s.xrayApi.Init(p.GetAPIPort())
@@ -1656,7 +1695,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		logger.Debug("Client old email not found")
 		needRestart = true
 	}
-	return needRestart, tx.Save(oldInbound).Error
+	return needRestart, nil
 }
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
