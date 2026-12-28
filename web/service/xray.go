@@ -372,6 +372,9 @@ func (s *XrayService) RestartXray(isForce bool) error {
 			logger.Debug("It does not need to restart Xray")
 			return nil
 		}
+		if err := xray.Validate(xrayConfig); err != nil {
+			return err // the running core keeps serving
+		}
 		p.Stop()
 	}
 

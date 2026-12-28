@@ -27,4 +27,16 @@ check("after a reset the client works", got == A, got)
 a.restart()
 got = get(1081)
 check("and still works after the config is generated again", got == A, got)
+# a config the core refuses must not take the running one down
+good = a.template()
+bad = a.template()
+bad["routing"]["rules"].insert(0, {"type": "field", "ip": ["geoip:nosuchcode"], "outboundTag": "direct"})
+try:
+    a.save_template(bad)  # saves, then restarts the core
+except Exception as error:
+    print("restart answered:", str(error)[:120])
+time.sleep(5)
+got = get(1081)
+check("a refused config leaves the old core serving", got == A, got)
+a.save_template(good)
 print(f"{len(failed)} failed")

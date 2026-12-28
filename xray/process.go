@@ -2,6 +2,7 @@ package xray
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -258,9 +259,9 @@ func (p *process) Start() (err error) {
 	if p.configPath != "" {
 		configPath = p.configPath
 	}
-	err = os.WriteFile(configPath, data, 0o600)
+	err = os.WriteFile(configPath+".tmp", data, 0o600)
 	if err == nil {
-		err = os.Chmod(configPath, 0o600) // WriteFile keeps the mode of an existing file
+		err = os.Rename(configPath+".tmp", configPath)
 	}
 	if err != nil {
 		return common.NewErrorf("Failed to write configuration file: %v", err)
@@ -327,6 +328,35 @@ func (p *process) Stop() error {
 			return p.cmd.Process.Kill()
 		}
 	}
+}
+
+// Validate runs the core's own config check, so a broken config can be refused while
+// the old one is still serving.
+func Validate(config *Config) error {
+	data, err := json.Marshal(config)
+	if err != nil {
+		return err
+	}
+	file, err := os.CreateTemp("", "xray-check-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, err = file.Write(data)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, GetBinaryPath(), "run", "-test", "-c", file.Name()).CombinedOutput()
+	if err != nil {
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		return common.NewErrorf("Xray refused the new config: %s", lines[len(lines)-1])
+	}
+	return nil
 }
 
 // writeCrashReport writes a crash report to the binary folder with a timestamped filename.
