@@ -381,6 +381,7 @@
 "importList" = "İstemci listesini içe aktar"
 "columns" = "Sütunlar"
 "enable" = "Etkinleştir"
+"renewMax" = "En fazla yenileme (0 = sınırsız)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

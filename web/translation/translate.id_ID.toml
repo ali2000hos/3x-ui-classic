@@ -381,6 +381,7 @@
 "importList" = "Impor daftar klien"
 "columns" = "Kolom"
 "enable" = "Aktifkan"
+"renewMax" = "Maks. perpanjangan (0 = tanpa batas)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

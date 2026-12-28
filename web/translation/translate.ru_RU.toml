@@ -381,6 +381,7 @@
 "importList" = "Импорт списка клиентов"
 "columns" = "Столбцы"
 "enable" = "Включить"
+"renewMax" = "Макс. число продлений (0 = без ограничения)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Никогда"

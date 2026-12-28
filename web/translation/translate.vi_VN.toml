@@ -381,6 +381,7 @@
 "importList" = "Nhập danh sách máy khách"
 "columns" = "Cột"
 "enable" = "Bật"
+"renewMax" = "Số lần gia hạn tối đa (0 = không giới hạn)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

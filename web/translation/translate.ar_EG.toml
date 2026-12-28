@@ -381,6 +381,7 @@
 "importList" = "استيراد قائمة العملاء"
 "columns" = "الأعمدة"
 "enable" = "تفعيل"
+"renewMax" = "أقصى عدد للتجديد (0 = بلا حد)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

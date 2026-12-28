@@ -381,6 +381,7 @@
 "importList" = "Importar lista de clientes"
 "columns" = "Columnas"
 "enable" = "Activar"
+"renewMax" = "Máximo de renovaciones (0 = sin límite)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"

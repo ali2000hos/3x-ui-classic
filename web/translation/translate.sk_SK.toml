@@ -381,6 +381,7 @@
 "importList" = "Importovať zoznam klientov"
 "columns" = "Stĺpce"
 "enable" = "Zapnúť"
+"renewMax" = "Max. počet obnovení (0 = bez limitu)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nikdy"

@@ -381,6 +381,7 @@
 "importList" = "导入客户端列表"
 "columns" = "列"
 "enable" = "启用"
+"renewMax" = "最大续期次数（0 = 不限）"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"

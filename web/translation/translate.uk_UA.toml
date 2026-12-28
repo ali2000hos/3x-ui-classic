@@ -381,6 +381,7 @@
 "importList" = "Імпорт списку клієнтів"
 "columns" = "Стовпці"
 "enable" = "Увімкнути"
+"renewMax" = "Макс. кількість поновлень (0 = без обмежень)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Ніколи"

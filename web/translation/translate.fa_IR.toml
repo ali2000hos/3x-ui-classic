@@ -381,6 +381,7 @@
 "importList" = "ورود فهرست کلاینت‌ها"
 "columns" = "ستون‌ها"
 "enable" = "فعال کردن"
+"renewMax" = "سقف تمدید (۰ = بدون محدودیت)"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"
