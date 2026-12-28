@@ -11,11 +11,14 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+	"github.com/op/go-logging"
 )
 
 func TestExternalLinksFollowTheClient(t *testing.T) {
+	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
 		t.Fatal(err)
 	}
