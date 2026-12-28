@@ -214,10 +214,22 @@ reset_webbasepath() {
         return
     fi
 
-    config_webBasePath=$(gen_random_string 18)
+    read -rp "Enter a new web base path, or leave empty for a random one: " config_webBasePath
+    if [[ -z "${config_webBasePath}" ]]; then
+        config_webBasePath=$(gen_random_string 18)
+    else
+        local LC_ALL=C
+        if ! [[ "${config_webBasePath}" =~ ^/?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*/?$ ]]; then
+            LOGE "Use only letters, digits, '-' and '_', with single slashes between parts. Nothing was changed."
+            return 1
+        fi
+    fi
 
     # Apply the new web base path setting
-    ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}" > /dev/null 2>&1
+    if ! ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}" 2>&1 | grep -q "Base URI path set successfully"; then
+        LOGE "Failed to set the web base path, the panel was not restarted."
+        return 1
+    fi
 
     echo -e "Web base path has been reset to: ${green}${config_webBasePath}${plain}"
     echo -e "${green}Please use the new web base path to access the panel.${plain}"
