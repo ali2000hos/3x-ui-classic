@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Ẩn khả năng xem và chỉnh sửa cấu hình máy chủ trong ứng dụng khách VPN. (Chỉ dành cho Happ)"
 "subClashLegacyPath" = "Đường dẫn Clash cũ"
 "subClashLegacyPathDesc" = "Đường dẫn bổ sung cung cấp cấu hình cho ứng dụng Clash cũ (chỉ VMess, Trojan và Shadowsocks). Để trống để tắt. Khởi động lại bảng điều khiển để áp dụng."
+"subJsonDialerProxy" = "Tag dialer proxy (JSON)"
+"subJsonServerDescription" = "Mô tả máy chủ (JSON)"
 "subJsonDnsDesc" = "Đối tượng \"dns\" của Xray cho gói JSON. Để trống giữ mặc định (8.8.8.8). Khởi động lại bảng điều khiển để áp dụng."
 "subJsonBlockDesc" = "Kết nối tới các IP hoặc tên miền này bị chặn trong ứng dụng khách (gói JSON). Khởi động lại bảng điều khiển để áp dụng."
 "subJsonBlock" = "Chặn"

@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Hide the ability to view and edit server configurations in the VPN client. (Only for Happ)"
 "subClashLegacyPath" = "Legacy Clash path"
 "subClashLegacyPathDesc" = "Extra path serving a profile for old Clash apps (VMess, Trojan and Shadowsocks only). Leave empty to disable. Restart the panel to apply."
+"subJsonDialerProxy" = "Dialer proxy tag (JSON sub)"
+"subJsonServerDescription" = "Server description (JSON sub)"
 "subJsonDnsDesc" = "Xray \"dns\" object for the JSON subscription. Empty keeps the default (8.8.8.8). Restart the panel to apply."
 "subJsonBlockDesc" = "Connections to these IPs or domains are blocked in the client app (JSON subscription). Restart the panel to apply."
 "subJsonBlock" = "Block"

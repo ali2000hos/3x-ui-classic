@@ -26,6 +26,10 @@
         <a-button icon="minus" size="small" @click="inbound.stream.externalProxy.splice(index, 1)"></a-button>
       </template>
     </a-input>
+    <a-input :style="{ width: '50%' }" v-model.trim="row.serverDescription"
+      placeholder='{{ i18n "pages.settings.subJsonServerDescription" }}'></a-input>
+    <a-input :style="{ width: '50%' }" v-model.trim="row.dialerProxy"
+      placeholder='{{ i18n "pages.settings.subJsonDialerProxy" }}'></a-input>
   </a-input-group>
 </a-form>
 {{end}}

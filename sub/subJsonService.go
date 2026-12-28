@@ -224,7 +224,11 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 		extPrxy := ep.(map[string]any)
 		inbound.Listen = extPrxy["dest"].(string)
 		inbound.Port = int(extPrxy["port"].(float64))
-		newStream := stream
+		newStream := maps.Clone(stream) // one entry's changes must not reach the next
+		if tag, _ := extPrxy["dialerProxy"].(string); tag != "" {
+			// an outbound of the client app's own config; it wins over fragment's
+			newStream["sockopt"] = map[string]any{"dialerProxy": tag}
+		}
 		switch extPrxy["forceTls"].(string) {
 		case "tls":
 			if newStream["security"] != "tls" {
@@ -261,6 +265,11 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 
 		newConfigJson["outbounds"] = newOutbounds
 		newConfigJson["remarks"] = s.SubService.genRemark(inbound, client.Email, extPrxy["remark"].(string))
+
+		// shown under the server's name by Happ and ignored by Xray
+		if description, _ := extPrxy["serverDescription"].(string); description != "" {
+			newConfigJson["meta"] = map[string]any{"serverDescription": description}
+		}
 
 		newConfig, _ := json.MarshalIndent(newConfigJson, "", "  ")
 		newJsonArray = append(newJsonArray, newConfig)

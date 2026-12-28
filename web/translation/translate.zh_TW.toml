@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "在 VPN 用戶端中隱藏查看和編輯伺服器配置的功能。（僅限 Happ）"
 "subClashLegacyPath" = "舊版 Clash 路徑"
 "subClashLegacyPathDesc" = "為舊版 Clash 用戶端提供設定檔的附加路徑（僅 VMess、Trojan 和 Shadowsocks）。留空則停用。需重新啟動面板。"
+"subJsonDialerProxy" = "前置代理標籤（JSON）"
+"subJsonServerDescription" = "伺服器說明（JSON 訂閱）"
 "subJsonDnsDesc" = "JSON 訂閱使用的 Xray \"dns\" 物件。留空保持預設（8.8.8.8）。重新啟動面板後生效。"
 "subJsonBlockDesc" = "用戶端應用程式會封鎖到這些 IP 或網域的連線（JSON 訂閱）。重新啟動面板後生效。"
 "subJsonBlock" = "封鎖"

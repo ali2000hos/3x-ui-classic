@@ -93,3 +93,15 @@ func TestJsonDnsAndBlockRules(t *testing.T) {
 		t.Error(config["dns"])
 	}
 }
+
+func TestJsonExternalProxyMeta(t *testing.T) {
+	configs := jsonConfigs(t, `{"network":"tcp","tcpSettings":{},"security":"tls","tlsSettings":{"serverName":"a.example.com"},"externalProxy":[
+		{"forceTls":"same","dest":"a.example.com","port":443,"remark":"a","serverDescription":"Berlin","dialerProxy":"chain"},
+		{"forceTls":"same","dest":"b.example.com","port":443,"remark":"b"}]}`, SubOptions{})
+	if dig(configs[0], "meta", "serverDescription") != "Berlin" || dig(configs[0], "outbounds", 0, "streamSettings", "sockopt", "dialerProxy") != "chain" {
+		t.Error(configs[0])
+	}
+	if configs[1]["meta"] != nil || dig(configs[1], "outbounds", 0, "streamSettings", "sockopt") != nil {
+		t.Error("leaked to the next entry", configs[1])
+	}
+}

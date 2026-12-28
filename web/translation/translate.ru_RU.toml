@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Скрыть возможность просмотра и редактирования конфигурации сервера в VPN-клиенте. (Только для Happ)"
 "subClashLegacyPath" = "Путь для старого Clash"
 "subClashLegacyPathDesc" = "Дополнительный путь с профилем для старых клиентов Clash (только VMess, Trojan и Shadowsocks). Пусто — отключено. Нужен перезапуск панели."
+"subJsonDialerProxy" = "Тег dialer proxy (JSON)"
+"subJsonServerDescription" = "Описание сервера (JSON)"
 "subJsonDnsDesc" = "Объект \"dns\" Xray для JSON-подписки. Пусто — по умолчанию (8.8.8.8). Перезапустите панель для применения."
 "subJsonBlockDesc" = "Соединения с этими IP и доменами блокируются в клиентском приложении (JSON-подписка). Перезапустите панель для применения."
 "subJsonBlock" = "Блокировка"

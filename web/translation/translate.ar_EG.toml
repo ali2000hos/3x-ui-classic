@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
 "subClashLegacyPath" = "مسار Clash القديم"
 "subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subJsonDialerProxy" = "وسم الوكيل الوسيط (JSON)"
+"subJsonServerDescription" = "وصف الخادم (اشتراك JSON)"
 "subJsonDnsDesc" = "كائن \"dns\" في Xray لاشتراك JSON. فارغ يُبقي الافتراضي (8.8.8.8). أعد تشغيل اللوحة للتطبيق."
 "subJsonBlockDesc" = "تُحظر الاتصالات بعناوين IP أو النطاقات هذه في تطبيق العميل (اشتراك JSON). أعد تشغيل اللوحة للتطبيق."
 "subJsonBlock" = "الحظر"
