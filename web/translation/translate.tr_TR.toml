@@ -584,6 +584,8 @@
 "subJsonBlock" = "Engelle"
 "subJsonFinalMaskDesc" = "Xray finalmask biçiminde (tcp, udp, quicParams) JSON nesnesi; JSON aboneliğindeki her sunucuya eklenir. Sunucunun kullanmadığı maskeler bağlantıyı bozar. Boş ise kapalıdır. Uygulamak için paneli yeniden başlatın."
 "subJsonFinalMask" = "Abonelik finalmask"
+"subJsonLocalOnly" = "Yerel proxy yalnızca cihazda"
+"subJsonLocalOnlyDesc" = "JSON aboneliğindeki yerel proxy yalnızca 127.0.0.1 üzerinde dinler, böylece ağdaki diğer cihazlar kullanamaz. Uygulamak için paneli yeniden başlatın."
 "subClashRulesDesc" = "Kurallar (her satıra bir tane) veya rules, proxy-groups, rule-providers, dns ya da sniffer içeren Clash YAML. Kurallar MATCH,PROXY öncesine eklenir. Boş bırakılırsa varsayılan kalır. Uygulamak için paneli yeniden başlatın."
 "subClashRules" = "Clash yönlendirme kuralları"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent düzenli ifadesi"

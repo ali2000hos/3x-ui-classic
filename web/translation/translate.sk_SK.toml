@@ -584,6 +584,8 @@
 "subJsonBlock" = "Blokovať"
 "subJsonFinalMaskDesc" = "JSON objekt vo formáte Xray finalmask (tcp, udp, quicParams), pridaný ku každému serveru odberu JSON. Masky, ktoré server sám nepoužíva, prerušia spojenie. Prázdne pole = vypnuté. Po zmene reštartujte panel."
 "subJsonFinalMask" = "Finalmask odberu"
+"subJsonLocalOnly" = "Lokálny proxy iba v zariadení"
+"subJsonLocalOnlyDesc" = "Lokálny proxy v JSON odbere počúva iba na 127.0.0.1, takže ho iné zariadenia v sieti nemôžu použiť. Na uplatnenie reštartujte panel."
 "subClashRulesDesc" = "Pravidlá (jedno na riadok) alebo Clash YAML s rules, proxy-groups, rule-providers, dns či sniffer. Pravidlá sa vkladajú pred MATCH,PROXY. Prázdne pole ponechá predvolené. Po zmene reštartujte panel."
 "subClashRules" = "Pravidlá smerovania Clash"
 "subClashUserAgentRegex" = "Regulárny výraz User-Agent pre Clash/Mihomo"

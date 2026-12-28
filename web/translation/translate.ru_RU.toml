@@ -584,6 +584,8 @@
 "subJsonBlock" = "Блокировка"
 "subJsonFinalMaskDesc" = "JSON-объект в формате finalmask Xray (tcp, udp, quicParams), добавляется к каждому серверу JSON-подписки. Маски, которых нет на сервере, нарушат соединение. Пусто — выключено. Перезапустите панель для применения."
 "subJsonFinalMask" = "finalmask подписки"
+"subJsonLocalOnly" = "Локальный прокси только на устройстве"
+"subJsonLocalOnlyDesc" = "Локальный прокси в JSON-подписке слушает только 127.0.0.1, поэтому другие устройства сети не смогут им пользоваться. Перезапустите панель, чтобы применить."
 "subClashRulesDesc" = "Правила (по одному в строке) или YAML Clash с rules, proxy-groups, rule-providers, dns или sniffer. Правила ставятся перед MATCH,PROXY. Пусто — по умолчанию. Перезапустите панель для применения."
 "subClashRules" = "Правила маршрутизации Clash"
 "subClashUserAgentRegex" = "Регулярное выражение User-Agent Clash/Mihomo"

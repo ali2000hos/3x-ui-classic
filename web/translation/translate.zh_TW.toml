@@ -584,6 +584,8 @@
 "subJsonBlock" = "封鎖"
 "subJsonFinalMaskDesc" = "Xray finalmask 格式（tcp、udp、quicParams）的 JSON 物件，會加到 JSON 訂閱的每個伺服器。伺服器未同樣使用的偽裝會導致無法連線。留空關閉。重新啟動面板後生效。"
 "subJsonFinalMask" = "訂閱 finalmask"
+"subJsonLocalOnly" = "本機代理僅限本機"
+"subJsonLocalOnlyDesc" = "JSON 訂閱中的本機代理只監聽 127.0.0.1，區域網路內的其他裝置無法使用。重新啟動面板後生效。"
 "subClashRulesDesc" = "規則（每行一條），或包含 rules、proxy-groups、rule-providers、dns、sniffer 的 Clash YAML。規則位於 MATCH,PROXY 之前。留空保持預設。重新啟動面板後生效。"
 "subClashRules" = "Clash 路由規則"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正規表示式"

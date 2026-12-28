@@ -584,6 +584,8 @@
 "subJsonBlock" = "ブロック"
 "subJsonFinalMaskDesc" = "Xray の finalmask 形式（tcp、udp、quicParams）の JSON オブジェクト。JSON サブスクリプションの全サーバーに追加されます。サーバー側が使わないマスクは接続できなくなります。空欄は無効です。適用するにはパネルを再起動してください。"
 "subJsonFinalMask" = "サブスクリプションの finalmask"
+"subJsonLocalOnly" = "ローカルプロキシは端末内のみ"
+"subJsonLocalOnlyDesc" = "JSON サブスクリプションのローカルプロキシは 127.0.0.1 のみで待ち受けるため、ネットワーク上の他の端末は利用できません。適用するにはパネルを再起動してください。"
 "subClashRulesDesc" = "ルール（1行に1つ）、または rules、proxy-groups、rule-providers、dns、sniffer を含む Clash YAML。ルールは MATCH,PROXY の前に入ります。空欄は既定のままです。適用するにはパネルを再起動してください。"
 "subClashRules" = "Clash ルーティングルール"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正規表現"

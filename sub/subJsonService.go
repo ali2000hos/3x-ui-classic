@@ -93,6 +93,14 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 func (s *SubJsonService) setOptions(options SubOptions) {
 	s.finalMask = jsonObject(options.JsonFinalMask)
 	s.balancer = parseJsonBalancer(options.JsonBalancer)
+	if options.JsonLocalOnly { // the local proxy has no password
+		inbounds, _ := s.configJson["inbounds"].([]any)
+		for _, inbound := range inbounds {
+			if object, ok := inbound.(map[string]any); ok {
+				object["listen"] = "127.0.0.1"
+			}
+		}
+	}
 	if dns := jsonObject(options.JsonDns); dns != nil {
 		s.configJson["dns"] = dns
 	}

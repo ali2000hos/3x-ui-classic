@@ -78,6 +78,7 @@ var defaultValueMap = map[string]string{
 	"webMaxConnsPerIP":            "0",
 	"subRateLimit":                "0",
 	"webStrictOrigin":             "false",
+	"subJsonLocalOnly":            "false",
 	"webSecurityHeaders":          "false",
 	"apiToken":                    "",
 	"twoFactorEnable":             "false",
@@ -467,6 +468,11 @@ func (s *SettingService) GetWebStrictOrigin() (bool, error) {
 // GetWebSecurityHeaders is send the browser security headers and refuse writes another site sends.
 func (s *SettingService) GetWebSecurityHeaders() (bool, error) {
 	return s.getBool("webSecurityHeaders")
+}
+
+// GetSubJsonLocalOnly is open the JSON subscription's local proxy on the device only.
+func (s *SettingService) GetSubJsonLocalOnly() (bool, error) {
+	return s.getBool("subJsonLocalOnly")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

@@ -584,6 +584,8 @@
 "subJsonBlock" = "Blokir"
 "subJsonFinalMaskDesc" = "Objek JSON dalam format finalmask Xray (tcp, udp, quicParams), ditambahkan ke setiap server pada langganan JSON. Mask yang tidak dipakai server juga akan memutus koneksi. Kosong berarti nonaktif. Mulai ulang panel untuk menerapkan."
 "subJsonFinalMask" = "finalmask langganan"
+"subJsonLocalOnly" = "Proxy lokal hanya di perangkat"
+"subJsonLocalOnlyDesc" = "Proxy lokal pada langganan JSON hanya mendengarkan di 127.0.0.1, sehingga perangkat lain di jaringan tidak bisa memakainya. Mulai ulang panel untuk menerapkan."
 "subClashRulesDesc" = "Aturan (satu per baris) atau YAML Clash berisi rules, proxy-groups, rule-providers, dns, atau sniffer. Aturan ditempatkan sebelum MATCH,PROXY. Kosong berarti bawaan. Mulai ulang panel untuk menerapkan."
 "subClashRules" = "Aturan routing Clash"
 "subClashUserAgentRegex" = "Regex User-Agent Clash/Mihomo"

@@ -584,6 +584,8 @@
 "subJsonBlock" = "Block"
 "subJsonFinalMaskDesc" = "JSON object in the Xray finalmask format (tcp, udp, quicParams), added to every server of the JSON subscription. Masks the server does not also use will break the connection. Empty is off. Restart the panel to apply."
 "subJsonFinalMask" = "Subscription finalmask"
+"subJsonLocalOnly" = "Local proxy on the device only"
+"subJsonLocalOnlyDesc" = "The local proxy in the JSON subscription listens on 127.0.0.1 only, so other devices on the network cannot use it. Restart the panel to apply."
 "subClashRulesDesc" = "Rules (one per line) or Clash YAML with rules, proxy-groups, rule-providers, dns or sniffer. Rules go before MATCH,PROXY. Empty keeps the default. Restart the panel to apply."
 "subClashRules" = "Clash routing rules"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent regex"

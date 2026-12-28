@@ -584,6 +584,8 @@
 "subJsonBlock" = "الحظر"
 "subJsonFinalMaskDesc" = "كائن JSON بصيغة finalmask في Xray (‏tcp وudp وquicParams) يُضاف إلى كل خادم في اشتراك JSON. القناع الذي لا يستخدمه الخادم أيضًا يقطع الاتصال. فارغ يعني معطّل. أعد تشغيل اللوحة للتطبيق."
 "subJsonFinalMask" = "finalmask للاشتراك"
+"subJsonLocalOnly" = "الوكيل المحلي على الجهاز فقط"
+"subJsonLocalOnlyDesc" = "يستمع الوكيل المحلي في اشتراك JSON على 127.0.0.1 فقط، فلا تستطيع أجهزة الشبكة الأخرى استخدامه. أعد تشغيل اللوحة للتطبيق."
 "subClashRulesDesc" = "قواعد (واحدة في كل سطر) أو YAML لـ Clash يحتوي على rules أو proxy-groups أو rule-providers أو dns أو sniffer. تُوضع القواعد قبل MATCH,PROXY. تركه فارغًا يُبقي الافتراضي. أعد تشغيل اللوحة للتطبيق."
 "subClashRules" = "قواعد توجيه Clash"
 "subClashUserAgentRegex" = "تعبير User-Agent لعملاء Clash/Mihomo"
