@@ -312,7 +312,7 @@ func (s *Server) startTask() {
 	// Check if xray needs to be restarted every 30 seconds
 	s.cron.AddFunc("@every 30s", func() {
 		if s.xrayService.IsNeedRestartAndSetFalse() {
-			err := s.xrayService.RestartXray(false)
+			err := s.xrayService.ApplyPendingRestart(false)
 			if err != nil {
 				logger.Error("restart xray failed:", err)
 			}

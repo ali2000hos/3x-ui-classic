@@ -3,12 +3,15 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"sync"
 
+	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
@@ -180,6 +183,28 @@ func closeDeadBalancers(config *xray.Config, portals []string) {
 	}
 }
 
+// confineLogPaths keeps the core, which runs as root, from writing anywhere an admin
+// types: log files always go to the log folder.
+func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
+	var parsed map[string]any
+	if json.Unmarshal(logConfig, &parsed) != nil {
+		return logConfig
+	}
+	// the core reads keys case-insensitively, so every spelling counts
+	for key, value := range parsed {
+		path, ok := value.(string)
+		if !ok || path == "" || path == "none" || !(strings.EqualFold(key, "access") || strings.EqualFold(key, "error")) {
+			continue
+		}
+		parsed[key] = filepath.Join(config.GetLogFolder(), filepath.Base(path))
+	}
+	out, err := json.Marshal(parsed)
+	if err != nil {
+		return logConfig
+	}
+	return out
+}
+
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
@@ -194,6 +219,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 
 	dropLegacyReverse(xrayConfig)
+	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
 
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
 
@@ -369,6 +395,19 @@ func (s *XrayService) StopXray() error {
 		return p.Stop()
 	}
 	return errors.New("xray is not running")
+}
+
+// ApplyPendingRestart applies a background change. A core the admin stopped stays
+// stopped, and a failed restart is tried again.
+func (s *XrayService) ApplyPendingRestart(force bool) error {
+	if isManuallyStopped.Load() {
+		return nil
+	}
+	err := s.RestartXray(force)
+	if err != nil {
+		s.SetToNeedRestart()
+	}
+	return err
 }
 
 // SetToNeedRestart marks that Xray needs to be restarted.

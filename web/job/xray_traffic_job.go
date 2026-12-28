@@ -49,7 +49,7 @@ func (j *XrayTrafficJob) Run() {
 			logger.Warning("get RestartXrayOnClientDisable failed:", settingErr)
 		}
 		if restartOnDisable {
-			if err := j.xrayService.RestartXray(true); err != nil {
+			if err := j.xrayService.ApplyPendingRestart(true); err != nil {
 				logger.Warning("restart xray after disabling clients failed:", err)
 				j.xrayService.SetToNeedRestart()
 			}
