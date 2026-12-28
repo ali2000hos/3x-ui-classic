@@ -597,6 +597,8 @@
 "add" = "ルール追加"
 "edit" = "ルール編集"
 "useComma" = "カンマ区切りの項目"
+"note" = "メモ"
+"noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "このサーバーの公開 IP を検出できません。reverse-exit の遮断ルールに追加してください。"

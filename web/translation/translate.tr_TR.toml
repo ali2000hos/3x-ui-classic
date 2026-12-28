@@ -597,6 +597,8 @@
 "add" = "Kural Ekle"
 "edit" = "Kuralı Düzenle"
 "useComma" = "Virgülle ayrılmış öğeler"
+"note" = "Not"
+"noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Sunucunun genel IP'si bulunamadı. reverse-exit engelleme kuralına ekleyin."

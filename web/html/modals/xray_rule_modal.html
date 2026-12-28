@@ -3,6 +3,9 @@
   :confirm-loading="ruleModal.confirmLoading" :closable="true" :mask-closable="false" :ok-text="ruleModal.okText"
   cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
   <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+    <a-form-item label='{{ i18n "pages.xray.rules.note" }}'>
+      <a-input v-model.trim="ruleModal.rule.ruleTag" :max-length="100"></a-input>
+    </a-form-item>
     <a-form-item>
       <template slot="label">
         <a-tooltip>
@@ -134,6 +137,7 @@
     confirm: null,
     rule: {
       type: "field",
+      ruleTag: "",
       domain: "",
       ip: "",
       port: "",
@@ -152,8 +156,14 @@
     outboundTags: [],
     users: [],
     balancerTags: [],
+    takenTags: [],
     ok() {
       newRule = ruleModal.getResult();
+      // the core does not start with two rules under one tag
+      if (newRule.ruleTag && ruleModal.takenTags.includes(newRule.ruleTag)) {
+        app.$message.error('{{ i18n "pages.xray.rules.noteTaken" }}');
+        return;
+      }
       ObjectUtil.execute(ruleModal.confirm, newRule);
     },
     show({
@@ -167,7 +177,10 @@
       this.okText = okText;
       this.confirm = confirm;
       this.visible = true;
+      this.takenTags = app.templateSettings.routing.rules.filter(r => r !== rule)
+        .map(r => r.ruleTag).filter(t => t);
       if (isEdit) {
+        this.rule.ruleTag = rule.ruleTag || "";
         this.rule.domain = rule.domain ? rule.domain.join(',') : [];
         this.rule.ip = rule.ip ? rule.ip.join(',') : [];
         this.rule.port = rule.port;
@@ -183,6 +196,7 @@
         this.rule.balancerTag = rule.balancerTag ? rule.balancerTag : "";
       } else {
         this.rule = {
+          ruleTag: "",
           domain: "",
           ip: "",
           port: "",
@@ -232,6 +246,7 @@
       rule = {};
       newRule = {};
       rule.type = "field";
+      rule.ruleTag = value.ruleTag;
       rule.domain = value.domain.length > 0 ? value.domain.split(',').map(s => s.trim()) : [];
       rule.ip = value.ip.length > 0 ? value.ip.split(',').map(s => s.trim()) : [];
       rule.port = value.port;

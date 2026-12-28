@@ -597,6 +597,8 @@
 "add" = "Add Rule"
 "edit" = "Edit Rule"
 "useComma" = "Comma-separated items"
+"note" = "Note"
+"noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "This server's public IP could not be detected. Add it to the block rule of reverse-exit."

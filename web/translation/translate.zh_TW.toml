@@ -597,6 +597,8 @@
 "add" = "新增規則"
 "edit" = "編輯規則"
 "useComma" = "逗號分隔的項目"
+"note" = "備註"
+"noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "無法偵測本伺服器的公網 IP。請將其加入 reverse-exit 的封鎖規則。"

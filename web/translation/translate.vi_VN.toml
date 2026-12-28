@@ -597,6 +597,8 @@
 "add" = "Thêm quy tắc"
 "edit" = "Chỉnh sửa quy tắc"
 "useComma" = "Các mục được phân tách bằng dấu phẩy"
+"note" = "Ghi chú"
+"noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Không phát hiện được IP công khai của máy chủ. Hãy thêm vào quy tắc chặn của reverse-exit."

@@ -597,6 +597,8 @@
 "add" = "Adicionar Regra"
 "edit" = "Editar Regra"
 "useComma" = "Itens separados por vírgula"
+"note" = "Nota"
+"noteTaken" = "Outra regra já tem esta nota. Ela deve ser única."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Não foi possível detectar o IP público do servidor. Adicione-o à regra de bloqueio de reverse-exit."

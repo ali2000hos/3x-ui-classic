@@ -597,6 +597,8 @@
 "add" = "添加规则"
 "edit" = "编辑规则"
 "useComma" = "逗号分隔的项目"
+"note" = "备注"
+"noteTaken" = "另一条规则已使用此备注，备注必须唯一。"
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "无法检测本服务器的公网 IP。请将其加入 reverse-exit 的阻止规则。"

@@ -597,6 +597,8 @@
 "add" = "Tambahkan Aturan"
 "edit" = "Edit Aturan"
 "useComma" = "Item yang dipisahkan koma"
+"note" = "Catatan"
+"noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "IP publik server tidak terdeteksi. Tambahkan ke aturan blokir reverse-exit."
