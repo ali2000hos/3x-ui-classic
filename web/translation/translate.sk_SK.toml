@@ -647,6 +647,9 @@
 "panelOutboundDesc" = "Tag výstupu alebo balancera Xray pre vlastné požiadavky panela: verzie a sťahovanie Xray, geo súbory, Telegram (bez vlastného proxy) a Discord. Prázdne pole = priame pripojenie. Po zmene reštartujte panel."
 
 [pages.xray]
+"applyLive" = "Použiť bez reštartu"
+"applyLiveDesc" = "Uložené zmeny odchádzajúcich pripojení a pravidiel smerovania použije na bežiace jadro. Ostatné zmeny vyžadujú reštart."
+"applyLiveDone" = "Použité bez reštartu."
 "connIdle" = "Časový limit nečinného spojenia (sekundy)"
 "connIdleDesc" = "Spojenie bez dát po tomto čase sa zatvorí. Prázdne pole: 300."
 "bufferSize" = "Vyrovnávacia pamäť na spojenie (KB)"
@@ -846,6 +849,10 @@
 "domainStrategy" = "Spôsob prekladu domén"
 
 [pages.xray.tun]
+"descDesc" = "Iba Windows: typ tunela novovytvoreného adaptéra Wintun. Predvolené je Wintun"
+"guidDesc" = "Iba Windows: GUID novovytvoreného adaptéra Wintun. Ak je prázdne, odvodí sa z názvu"
+"autoDnsDesc" = "Iba Linux: nasmeruje systémové DNS na bránu TUN. Vyžaduje bránu"
+"wfpDesc" = "Iba Windows: blokuje prevádzku unikajúcu mimo TUN. Vyžaduje automatickú smerovaciu tabuľku; filtre DNS potrebujú aj DNS servery"
 "nameDesc" = "Názov rozhrania TUN. Predvolený je 'xray0'"
 "mtuDesc" = "Maximálna prenosová jednotka, teda najväčšia veľkosť dátových paketov. Predvolená je 1500"
 "userLevel" = "Používateľská úroveň"
