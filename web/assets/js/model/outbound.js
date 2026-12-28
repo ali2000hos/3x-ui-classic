@@ -1377,10 +1377,10 @@ class Outbound extends CommonClass {
         var settings;
         switch (protocol) {
             case Protocols.VLESS:
-                settings = new Outbound.VLESSSettings(address, port, userData, url.searchParams.get('flow') ?? '', url.searchParams.get('encryption') ?? 'none');
+                settings = new Outbound.VLESSSettings(address, port, decodeURIComponent(userData), url.searchParams.get('flow') ?? '', url.searchParams.get('encryption') ?? 'none');
                 break;
             case Protocols.Trojan:
-                settings = new Outbound.TrojanSettings(address, port, userData);
+                settings = new Outbound.TrojanSettings(address, port, decodeURIComponent(userData));
                 break;
             case Protocols.Shadowsocks:
                 let method = userData.splice(0, 1)[0];
