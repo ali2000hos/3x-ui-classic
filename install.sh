@@ -800,7 +800,7 @@ stage_package() {
     chmod +x "${staged}/x-ui" "${staged}/x-ui.sh" "${staged}/bin/xray-linux-$(arch)"
     [[ -f "${staged}/install.sh" ]] && chmod +x "${staged}/install.sh" "${staged}/update.sh"
     version=$("${staged}/x-ui" -v) || fail "The panel in ${package} does not run on this machine."
-    [[ "${version}" == 2.* ]] || fail "Refusing version ${version}: this script installs only the 2.9 line."
+    [[ "${version}" == 2.9.* ]] || fail "Refusing version ${version}: this script installs only the 2.9 line."
     new_version="${version}"
     case "$(arch)" in
         armv5 | armv6 | armv7) mv "${staged}/bin/xray-linux-$(arch)" "${staged}/bin/xray-linux-arm" ;;
@@ -946,7 +946,9 @@ rollback() {
     [[ ! -f "${work}/x-ui.sh.bak" ]] || put_file "${work}/x-ui.sh.bak" /usr/bin/x-ui 755 || return 1
     restore_database || return 1
     [[ "${release}" == "alpine" ]] || systemctl daemon-reload
-    panel_service start > /dev/null 2>&1
+    if [[ -n "${had_folder}" ]]; then
+        panel_service start > /dev/null 2>&1 && healthy || return 1
+    fi
     echo -e "${yellow}The previous version is back.${plain}"
 }
 
@@ -983,11 +985,13 @@ backup_database() {
     local suffix stamp
     [[ -f "${db}" ]] || return 0
     stamp=$(date +%Y%m%d-%H%M%S)
-    (umask 077 && mkdir -p "${db_dir}/backup/pre-update-${stamp}") || return 1
+    local destination
+    (umask 077 && mkdir -p "${db_dir}/backup") || return 1
+    destination=$(mktemp -d "${db_dir}/backup/pre-update-${stamp}.XXXXXX") || return 1
     for suffix in "" -wal -shm; do
-        [[ ! -f "${db}${suffix}" ]] || cp -p "${db}${suffix}" "${db_dir}/backup/pre-update-${stamp}/x-ui.db${suffix}" || return 1
+        [[ ! -f "${db}${suffix}" ]] || cp -p "${db}${suffix}" "${destination}/x-ui.db${suffix}" || return 1
     done
-    db_backup="${db_dir}/backup/pre-update-${stamp}"
+    db_backup="${destination}"
     echo -e "${green}Database backed up to ${db_backup}${plain}"
 }
 
@@ -1114,6 +1118,7 @@ install_x-ui() {
         armed=fresh
     else
         panel_service stop > /dev/null 2>&1
+        if xui_pid >/dev/null; then fail "The panel is still running. Stop it before upgrading."; fi
         armed=update
         backup_database || fail "Could not back up the database."
         [[ ! -f "$(unit_path)" ]] || cp -p "$(unit_path)" "${work}/unit.bak" || fail "Could not save the service file."
