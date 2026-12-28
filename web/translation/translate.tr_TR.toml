@@ -631,6 +631,7 @@
 "noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
+"testAll" = "Tümünü test et"
 "deleteSelected" = "Seçili çıkışları sil"
 "deleteTunnel" = "Ters tünel bu çıkışlardan birini kullanıyor. Önce Reverse sekmesinden tüneli kaldırın."
 "deleteChain" = "Başka bir çıkış bunlardan biri üzerinden bağlanıyor. Önce o çıkışı değiştirin."

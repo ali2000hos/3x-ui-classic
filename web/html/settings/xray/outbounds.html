@@ -15,6 +15,12 @@
             </a-space>
         </a-col>
         <a-col :xs="24" :sm="10" :lg="10" class="outbounds-toolbar-right">
+            <a-radio-group v-model="testMode" size="small" :style="{ marginRight: '8px' }">
+                <a-radio-button value="full">HTTP</a-radio-button>
+                <a-radio-button value="tcp">TCP</a-radio-button>
+            </a-radio-group>
+            <a-button icon="thunderbolt" :loading="testingAll" @click="testAllOutbounds()"
+                :style="{ marginRight: '8px' }">{{ i18n "pages.xray.outbound.testAll" }}</a-button>
             <a-button-group>
                 <a-button icon="sync" @click="refreshOutboundTraffic()" :loading="refreshing"></a-button>
                 <a-popconfirm placement="topRight" @confirm="resetOutboundTraffic(-1)"

@@ -246,6 +246,7 @@ func (a *XraySettingController) resetOutboundsTraffic(c *gin.Context) {
 }
 
 // testOutbound tests an outbound configuration and returns the delay/response time.
+// Optional form "mode": "tcp" only times a connection to the outbound's server.
 // Optional form "allOutbounds": JSON array of all outbounds; used to resolve sockopt.dialerProxy dependencies.
 func (a *XraySettingController) testOutbound(c *gin.Context) {
 	outboundJSON := c.PostForm("outbound")
@@ -253,6 +254,11 @@ func (a *XraySettingController) testOutbound(c *gin.Context) {
 
 	if outboundJSON == "" {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), common.NewError("outbound parameter is required"))
+		return
+	}
+
+	if c.PostForm("mode") == "tcp" {
+		jsonObj(c, a.OutboundService.TestOutboundTCP(outboundJSON), nil)
 		return
 	}
 

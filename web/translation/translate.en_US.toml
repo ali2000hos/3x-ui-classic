@@ -631,6 +631,7 @@
 "noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
+"testAll" = "Test all"
 "deleteSelected" = "Delete selected outbounds"
 "deleteTunnel" = "The reverse tunnel uses one of these outbounds. Remove the tunnel in the Reverse tab first."
 "deleteChain" = "Another outbound dials through one of these. Change that outbound first."

@@ -631,6 +631,7 @@
 "noteTaken" = "Otra regla ya tiene esta nota. Debe ser única."
 
 [pages.xray.outbound]
+"testAll" = "Probar todas"
 "deleteSelected" = "Eliminar las salidas seleccionadas"
 "deleteTunnel" = "El túnel inverso usa una de estas salidas. Elimine primero el túnel en la pestaña Reverse."
 "deleteChain" = "Otra salida se conecta a través de una de estas. Cambie primero esa salida."

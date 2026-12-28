@@ -631,6 +631,7 @@
 "noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
+"testAll" = "Uji semua"
 "deleteSelected" = "Hapus outbound terpilih"
 "deleteTunnel" = "Reverse tunnel memakai salah satu outbound ini. Hapus dulu tunnel di tab Reverse."
 "deleteChain" = "Outbound lain terhubung melalui salah satu ini. Ubah outbound tersebut dulu."

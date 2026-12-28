@@ -317,6 +317,8 @@
       outboundsTraffic: [],
       outboundTestStates: {}, // Track testing state and results for each outbound
       selectedOutbounds: [], // table keys, which are positions
+      testMode: 'full',
+      testingAll: false,
       saveBtnDisable: true,
       refreshing: false,
       restartResult: '',
@@ -1045,7 +1047,30 @@
           },
         });
       },
-      async testOutbound(index) {
+      // tcpTestable: there is a server to dial, and it is not reached over UDP
+      tcpTestable(outbound) {
+        const network = outbound.streamSettings?.network;
+        return !['wireguard', 'hysteria'].includes(outbound.protocol) && !['kcp', 'quic', 'hysteria'].includes(network) &&
+          !!(outbound.settings?.address || outbound.settings?.vnext || outbound.settings?.servers);
+      },
+      async testAllOutbounds() {
+        this.testingAll = true;
+        const template = this.xraySetting; // results are keyed by position, so stop on any change
+        const outbounds = this.templateSettings.outbounds;
+        const full = [];
+        const tcp = [];
+        outbounds.forEach((o, index) => {
+          if (['blackhole', 'loopback', 'dns'].includes(o.protocol) || this.isOutboundUntestable(o)) return;
+          (this.testMode == 'tcp' && this.tcpTestable(o) ? tcp : full).push(index);
+        });
+        await Promise.all(tcp.map(index => this.testOutbound(index, true)));
+        for (const index of full) {
+          if (this.xraySetting !== template) break;
+          await this.testOutbound(index, true); // the server runs one full test at a time
+        }
+        this.testingAll = false;
+      },
+      async testOutbound(index, quiet = false) {
         const outbound = this.templateSettings.outbounds[index];
         if (!outbound) {
           Vue.prototype.$message.error('{{ i18n "pages.xray.outbound.testError" }}');
@@ -1074,9 +1099,11 @@
           const outboundJSON = JSON.stringify(outbound);
           const allOutboundsJSON = JSON.stringify(this.templateSettings.outbounds || []);
 
+          const tcp = this.testMode == 'tcp' && this.tcpTestable(outbound);
           const msg = await HttpUtil.post("/panel/xray/testOutbound", {
             outbound: outboundJSON,
-            allOutbounds: allOutboundsJSON
+            allOutbounds: allOutboundsJSON,
+            mode: tcp ? 'tcp' : ''
           });
 
           // Update test state
@@ -1086,9 +1113,10 @@
             const result = msg.obj;
             this.$set(this.outboundTestStates[index], 'result', result);
 
+            if (quiet) return; // the table shows it
             if (result.success) {
               Vue.prototype.$message.success(
-                `{{ i18n "pages.xray.outbound.testSuccess" }}: ${result.delay}ms (${result.statusCode})`
+                `{{ i18n "pages.xray.outbound.testSuccess" }}: ${result.delay}ms (${result.statusCode || 'TCP'})`
               );
             } else {
               Vue.prototype.$message.error(

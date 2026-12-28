@@ -631,6 +631,7 @@
 "noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
+"testAll" = "全部測試"
 "deleteSelected" = "刪除所選出站"
 "deleteTunnel" = "反向隧道正在使用其中的某個出站。請先在 Reverse 分頁刪除該隧道。"
 "deleteChain" = "另一個出站經由其中之一撥號。請先修改該出站。"
