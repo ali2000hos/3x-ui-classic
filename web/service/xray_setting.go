@@ -1,17 +1,10 @@
 package service
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"os/exec"
-	"strings"
-	"time"
 
-	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -51,33 +44,12 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 // testOutbounds asks the core itself whether it loads the outbounds, so that one
 // bad outbound is refused at save time instead of keeping the core from starting.
 func testOutbounds(binary string, outbounds []byte) error {
-	if _, err := os.Stat(binary); err != nil || len(outbounds) == 0 {
+	if len(outbounds) == 0 {
 		return nil
 	}
-	file, err := os.CreateTemp("", "xray-check-*.json")
+	err := xray.TestConfig(binary, fmt.Appendf(nil, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds)))
 	if err != nil {
-		return err
-	}
-	defer os.Remove(file.Name())
-	_, err = fmt.Fprintf(file, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds))
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, binary, "run", "-test", "-c", file.Name()).CombinedOutput()
-	// 23 is the core's exit code for a config it refuses; anything else (timeout,
-	// killed, cannot run) says nothing about the outbounds, so it does not block saving.
-	var exit *exec.ExitError
-	if errors.As(err, &exit) && exit.ExitCode() == 23 {
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return common.NewError("xray refuses the outbounds:", lines[len(lines)-1])
-	}
-	if err != nil {
-		logger.Warning("could not check the outbounds with xray:", err)
+		return common.NewError("xray refuses the outbounds:", err)
 	}
 	return nil
 }

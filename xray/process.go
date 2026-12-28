@@ -330,12 +330,24 @@ func (p *process) Stop() error {
 	}
 }
 
+// ErrRefused marks a config the core itself rejects, as opposed to a check that could not run.
+var ErrRefused = errors.New("xray refused the config")
+
 // Validate runs the core's own config check, so a broken config can be refused while
 // the old one is still serving.
 func Validate(config *Config) error {
 	data, err := json.Marshal(config)
 	if err != nil {
 		return err
+	}
+	return TestConfig(GetBinaryPath(), data)
+}
+
+// TestConfig returns ErrRefused when the core does not load data, and nil when it
+// does or cannot be asked: a check that cannot run must not block anything.
+func TestConfig(binary string, data []byte) error {
+	if _, err := os.Stat(binary); err != nil {
+		return nil
 	}
 	file, err := os.CreateTemp("", "xray-check-*.json")
 	if err != nil {
@@ -351,10 +363,14 @@ func Validate(config *Config) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, GetBinaryPath(), "run", "-test", "-c", file.Name()).CombinedOutput()
-	if err != nil {
+	out, err := exec.CommandContext(ctx, binary, "run", "-test", "-c", file.Name()).CombinedOutput()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 23 { // the core's "bad config"
 		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return common.NewErrorf("Xray refused the new config: %s", lines[len(lines)-1])
+		return fmt.Errorf("%w: %s", ErrRefused, lines[len(lines)-1])
+	}
+	if err != nil {
+		logger.Warning("could not check the config with xray:", err)
 	}
 	return nil
 }
