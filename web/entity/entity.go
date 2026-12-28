@@ -117,6 +117,8 @@ type AllSetting struct {
 	TrafficAlertMB      int `json:"trafficAlertMB" form:"trafficAlertMB"`           // Alert when a client uses more than this many MB within the window, 0 is off
 	TrafficAlertMinutes int `json:"trafficAlertMinutes" form:"trafficAlertMinutes"` // Length of the traffic alert window
 
+	OutboundDownThreshold int `json:"outboundDownThreshold" form:"outboundDownThreshold"` // Failed probes in a row before an outbound down alert, 0 is off
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

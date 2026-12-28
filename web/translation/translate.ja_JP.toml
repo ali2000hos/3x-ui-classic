@@ -566,6 +566,9 @@
 "trafficAlertMB" = "大量通信の警告 (MB)"
 "trafficAlertMBDesc" = "下の期間内にクライアントがこの量を超えて使うと通知します。0 で無効。"
 "trafficAlertMinutes" = "期間（分）"
+"eventGroupOutbound" = "アウトバウンド"
+"outboundDownThreshold" = "アウトバウンド停止の警告"
+"outboundDownThresholdDesc" = "通知するまでの連続失敗回数。0 で無効。Xray 設定に Observatory か Burst Observatory が必要です。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
@@ -898,6 +901,8 @@
 "FinishProcess" = "🔚 すべてのクライアントのトラフィックリセットが完了しました。"
 "clientTrafficHigh" = "クライアントのトラフィックが {{ .Minutes }} 分以内に {{ .Limit }} MB を超えました"
 "clientTrafficMore" = "…ほか {{ .Count }} 件"
+"eventOutboundDown" = "アウトバウンド {{ .Tag }} がダウンしています"
+"eventOutboundUp" = "アウトバウンド {{ .Tag }} が復旧しました"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ キーボードを閉じる"

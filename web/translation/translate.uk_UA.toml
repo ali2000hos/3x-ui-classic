@@ -566,6 +566,9 @@
 "trafficAlertMB" = "Сповіщення про великий трафік (МБ)"
 "trafficAlertMBDesc" = "Сповіщати, коли клієнт використовує більше за вказаний нижче проміжок. 0 — вимкнено."
 "trafficAlertMinutes" = "Проміжок (хвилини)"
+"eventGroupOutbound" = "Вихідні з'єднання"
+"outboundDownThreshold" = "Сповіщення про збій вихідного"
+"outboundDownThresholdDesc" = "Кількість невдалих перевірок поспіль до сповіщення. 0 — вимкнено. Потрібен Observatory або Burst Observatory у конфігурації Xray."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."
@@ -898,6 +901,8 @@
 "FinishProcess" = "🔚 Процес скидання трафіку завершено для всіх клієнтів."
 "clientTrafficHigh" = "Трафік клієнта перевищив {{ .Limit }} МБ за {{ .Minutes }} хв"
 "clientTrafficMore" = "…і ще {{ .Count }}"
+"eventOutboundDown" = "Вихідне з'єднання {{ .Tag }} НЕДОСТУПНЕ"
+"eventOutboundUp" = "Вихідне з'єднання {{ .Tag }} ДОСТУПНЕ"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Закрити клавіатуру"

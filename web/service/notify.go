@@ -160,3 +160,9 @@ func (s *SettingService) GetTrafficAlertRule() (limitMB, minutes int, err error)
 	}
 	return limitMB, minutes, nil
 }
+
+// GetOutboundDownThreshold returns how many failed probes in a row make an
+// outbound down, 0 turns the alert off.
+func (s *SettingService) GetOutboundDownThreshold() (int, error) {
+	return s.getInt("outboundDownThreshold")
+}

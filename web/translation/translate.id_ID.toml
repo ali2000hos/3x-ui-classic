@@ -566,6 +566,9 @@
 "trafficAlertMB" = "Peringatan trafik tinggi (MB)"
 "trafficAlertMBDesc" = "Beri tahu saat klien memakai lebih dari ini dalam rentang waktu di bawah. 0 untuk nonaktif."
 "trafficAlertMinutes" = "Rentang waktu (menit)"
+"eventGroupOutbound" = "Outbound"
+"outboundDownThreshold" = "Peringatan outbound mati"
+"outboundDownThresholdDesc" = "Jumlah pemeriksaan gagal berturut-turut sebelum peringatan. 0 untuk nonaktif. Memerlukan Observatory atau Burst Observatory di konfigurasi Xray."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."
@@ -898,6 +901,8 @@
 "FinishProcess" = "🔚 Proses reset traffic selesai untuk semua klien."
 "clientTrafficHigh" = "Trafik klien melebihi {{ .Limit }} MB dalam {{ .Minutes }} menit"
 "clientTrafficMore" = "…dan {{ .Count }} lainnya"
+"eventOutboundDown" = "Outbound {{ .Tag }} MATI"
+"eventOutboundUp" = "Outbound {{ .Tag }} AKTIF"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Tutup Papan Ketik"

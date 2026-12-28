@@ -64,6 +64,7 @@ var defaultValueMap = map[string]string{
 	"discordEvents":               "",
 	"trafficAlertMB":              "0",
 	"trafficAlertMinutes":         "60",
+	"outboundDownThreshold":       "0",
 	"tgLang":                      "en-US",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",

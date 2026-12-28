@@ -566,6 +566,9 @@
 "trafficAlertMB" = "大流量告警 (MB)"
 "trafficAlertMBDesc" = "客戶端在下面的時間段內用量超過此值時告警。0 表示關閉。"
 "trafficAlertMinutes" = "時間段（分鐘）"
+"eventGroupOutbound" = "出站"
+"outboundDownThreshold" = "出站中斷告警"
+"outboundDownThresholdDesc" = "連續探測失敗多少次後告警。0 表示關閉。需要在 Xray 設定中啟用 Observatory 或 Burst Observatory。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
@@ -898,6 +901,8 @@
 "FinishProcess" = "🔚 所有客戶的流量重置已完成。"
 "clientTrafficHigh" = "客戶端流量在 {{ .Minutes }} 分鐘內超過 {{ .Limit }} MB"
 "clientTrafficMore" = "…以及另外 {{ .Count }} 個"
+"eventOutboundDown" = "出站 {{ .Tag }} 已中斷"
+"eventOutboundUp" = "出站 {{ .Tag }} 已恢復"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ 關閉鍵盤"

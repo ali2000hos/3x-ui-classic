@@ -25,6 +25,9 @@ func (s *Server) startAlertJobs() {
 	if limitMB, minutes, err := s.settingService.GetTrafficAlertRule(); err == nil && limitMB > 0 && wanted(service.EventTraffic) {
 		s.cron.AddJob("@every "+job.TrafficAlertPeriod.String(), job.NewTrafficAlertJob(time.Duration(minutes)*time.Minute))
 	}
+	if threshold, err := s.settingService.GetOutboundDownThreshold(); err == nil && threshold > 0 && wanted(service.EventOutbound) {
+		s.cron.AddJob("@every 10s", job.NewOutboundHealthJob())
+	}
 	// with the bot on, its own report job also serves the channels
 	if !tgOn && service.ChannelsListen(service.EventReport) {
 		runtime, err := s.settingService.GetTgbotRuntime()

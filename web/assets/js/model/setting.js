@@ -83,6 +83,7 @@ class AllSetting {
         this.discordEvents = "";
         this.trafficAlertMB = 0;
         this.trafficAlertMinutes = 60;
+        this.outboundDownThreshold = 0;
 
         // LDAP settings
         this.ldapEnable = false;

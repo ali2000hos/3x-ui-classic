@@ -566,6 +566,9 @@
 "trafficAlertMB" = "Alerta de tráfico elevado (MB)"
 "trafficAlertMBDesc" = "Avisa cuando un cliente usa más de esto dentro del intervalo de abajo. 0 lo desactiva."
 "trafficAlertMinutes" = "Intervalo (minutos)"
+"eventGroupOutbound" = "Saliente"
+"outboundDownThreshold" = "Alerta de salida caída"
+"outboundDownThresholdDesc" = "Comprobaciones fallidas seguidas antes de avisar. 0 lo desactiva. Requiere Observatory o Burst Observatory en la configuración de Xray."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."
@@ -898,6 +901,8 @@
 "FinishProcess" = "🔚 Proceso de reinicio de tráfico finalizado para todos los clientes."
 "clientTrafficHigh" = "Tráfico de cliente superior a {{ .Limit }} MB en {{ .Minutes }} minutos"
 "clientTrafficMore" = "…y {{ .Count }} más"
+"eventOutboundDown" = "El saliente {{ .Tag }} está CAÍDO"
+"eventOutboundUp" = "El saliente {{ .Tag }} está ACTIVO"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Cerrar Teclado"

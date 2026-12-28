@@ -101,6 +101,17 @@
                     </a-setting-list-item>
                 </a-card>
             </a-col>
+            <a-col :xs="24" :xl="12">
+                <a-card size="small" title='{{ i18n "pages.settings.eventGroupOutbound" }}'>
+                    <a-setting-list-item paddings="small">
+                        <template #title>{{ i18n "pages.settings.outboundDownThreshold" }}</template>
+                        <template #description>{{ i18n "pages.settings.outboundDownThresholdDesc" }}</template>
+                        <template #control>
+                            <a-input-number :min="0" :max="100" v-model="allSetting.outboundDownThreshold" :style="{ width: '100%' }"></a-input-number>
+                        </template>
+                    </a-setting-list-item>
+                </a-card>
+            </a-col>
         </a-row>
     </a-collapse-panel>
     <a-collapse-panel key="3" header='{{ i18n "pages.settings.proxyAndServer" }}'>
