@@ -369,6 +369,7 @@
 "exportList" = "İstemci listesini dışa aktar"
 "importList" = "İstemci listesini içe aktar"
 "columns" = "Sütunlar"
+"enable" = "Etkinleştir"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

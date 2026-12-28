@@ -369,6 +369,7 @@
 "exportList" = "خروجی فهرست کلاینت‌ها"
 "importList" = "ورود فهرست کلاینت‌ها"
 "columns" = "ستون‌ها"
+"enable" = "فعال کردن"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"

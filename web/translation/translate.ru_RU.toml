@@ -369,6 +369,7 @@
 "exportList" = "Экспорт списка клиентов"
 "importList" = "Импорт списка клиентов"
 "columns" = "Столбцы"
+"enable" = "Включить"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Никогда"

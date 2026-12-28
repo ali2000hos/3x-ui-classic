@@ -369,6 +369,7 @@
 "exportList" = "Export client list"
 "importList" = "Import client list"
 "columns" = "Columns"
+"enable" = "Enable"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"

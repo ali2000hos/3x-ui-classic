@@ -369,6 +369,7 @@
 "exportList" = "تصدير قائمة العملاء"
 "importList" = "استيراد قائمة العملاء"
 "columns" = "الأعمدة"
+"enable" = "تفعيل"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

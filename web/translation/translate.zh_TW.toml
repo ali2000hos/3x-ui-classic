@@ -369,6 +369,7 @@
 "exportList" = "匯出客戶端清單"
 "importList" = "匯入客戶端清單"
 "columns" = "欄位"
+"enable" = "啟用"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"

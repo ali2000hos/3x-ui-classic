@@ -369,6 +369,7 @@
 "exportList" = "Xuất danh sách máy khách"
 "importList" = "Nhập danh sách máy khách"
 "columns" = "Cột"
+"enable" = "Bật"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

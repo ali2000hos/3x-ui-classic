@@ -369,6 +369,7 @@
 "exportList" = "导出客户端列表"
 "importList" = "导入客户端列表"
 "columns" = "列"
+"enable" = "启用"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"

@@ -710,7 +710,7 @@
                         <a-space v-if="selectedIn(record).length > 0" :style="{ padding: '14px 8px 8px', flexWrap: 'wrap' }">
                           <span>{{ i18n "pages.client.selected" }}: [[ selectedIn(record).length ]]</span>
                           <a-button size="small" @click="selectAllClients(record)">{{ i18n "pages.client.selectAll" }}</a-button>
-                          <a-button size="small" icon="check" @click="bulkClients(record, 'enable')">{{ i18n "enable" }}</a-button>
+                          <a-button size="small" icon="check" @click="bulkClients(record, 'enable')">{{ i18n "pages.client.enable" }}</a-button>
                           <a-button size="small" icon="pause" @click="bulkClients(record, 'disable')">{{ i18n "pages.client.disable" }}</a-button>
                           <a-dropdown v-if="record.toInbound().canEnableTlsFlow()" :trigger="['click']">
                             <a-button size="small" icon="swap">Flow</a-button>

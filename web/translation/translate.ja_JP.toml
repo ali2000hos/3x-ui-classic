@@ -369,6 +369,7 @@
 "exportList" = "クライアント一覧を書き出す"
 "importList" = "クライアント一覧を読み込む"
 "columns" = "列"
+"enable" = "有効にする"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"
