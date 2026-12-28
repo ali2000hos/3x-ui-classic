@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net/netip"
 	"os"
 	"os/exec"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
@@ -36,6 +38,7 @@ type CheckClientIpJob struct {
 	disAllowedIps []string
 	xrayService   service.XrayService
 	banned        map[string]int64 // email and address -> the connection time it was banned for
+	allowlist     []netip.Prefix   // never counted towards a limit, never banned
 }
 
 var job *CheckClientIpJob
@@ -252,6 +255,12 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 		}
 	}
 	sort.Strings(emails)
+	// a list that cannot be read is empty, which limits as if there were none
+	raw, err := (&service.SettingService{}).GetIpLimitAllowlist()
+	if err != nil {
+		logger.Warning("[LimitIP] could not read the allowlist:", err)
+	}
+	j.allowlist, _ = entity.ParseIPList(raw) // validated on save
 	if live {
 		observed = j.withoutBanned(observed)
 	}
@@ -483,10 +492,13 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.Inboun
 
 	// historical db-only ips are excluded from this count on purpose.
 	// protect the oldest live ip, ban newcomers.
+	liveIps, exemptIps := splitAllowedIps(liveIps, j.allowlist)
 	var banned []IPWithTimestamp
 	if len(liveIps) > limitIp {
-		liveIps, banned = liveIps[:limitIp], liveIps[limitIp:]
+		// capped, so the append below cannot overwrite the banned ones
+		liveIps, banned = liveIps[:limitIp:limitIp], liveIps[limitIp:]
 	}
+	liveIps = append(liveIps, exemptIps...)
 
 	// keep kept-live + historical in the blob so the panel keeps showing
 	// recently seen ips. banned live ips are already in the fail2ban log
@@ -495,6 +507,20 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.Inboun
 	dbIps = append(dbIps, liveIps...)
 	dbIps = append(dbIps, historicalIps...)
 	return banned, saveClientIps(tx, row, dbIps)
+}
+
+// splitAllowedIps separates the addresses the limit applies to from the allowed
+// ones, keeping the order of both.
+func splitAllowedIps(ips []IPWithTimestamp, allowed []netip.Prefix) (limited, exempt []IPWithTimestamp) {
+	for _, ipTime := range ips {
+		addr, err := netip.ParseAddr(ipTime.IP)
+		if err == nil && slices.ContainsFunc(allowed, func(p netip.Prefix) bool { return p.Contains(addr.Unmap()) }) {
+			exempt = append(exempt, ipTime)
+		} else {
+			limited = append(limited, ipTime)
+		}
+	}
+	return limited, exempt
 }
 
 // encodeClientIps orders the list by time and address, so the same observations

@@ -28,6 +28,7 @@ var xrayTemplateConfig string
 var defaultValueMap = map[string]string{
 	"xrayTemplateConfig":          xrayTemplateConfig,
 	"webListen":                   "",
+	"ipLimitAllowlist":            "",
 	"webDomain":                   "",
 	"webPort":                     "2053",
 	"webCertFile":                 "",
@@ -98,6 +99,7 @@ var defaultValueMap = map[string]string{
 	"subHappHeaders":              "",
 	"happLinkEnable":              "false",
 	"subHideSettings":             "false",
+	"subHideProfileUrl":           "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
 	"subJsonURI":                  "",
@@ -137,6 +139,7 @@ var defaultValueMap = map[string]string{
 	"ldapHost":              "",
 	"ldapPort":              "389",
 	"ldapUseTLS":            "false",
+	"ldapInsecureTLS":       "false",
 	"ldapBindDN":            "",
 	"ldapPassword":          "",
 	"ldapBaseDN":            "",
@@ -607,6 +610,14 @@ func (s *SettingService) GetSubEncrypt() (bool, error) {
 	return s.getBool("subEncrypt")
 }
 
+func (s *SettingService) GetIpLimitAllowlist() (string, error) {
+	return s.getString("ipLimitAllowlist")
+}
+
+func (s *SettingService) GetSubHideProfileUrl() (bool, error) {
+	return s.getBool("subHideProfileUrl")
+}
+
 func (s *SettingService) GetSubHideSettings() (bool, error) {
 	return s.getBool("subHideSettings")
 }
@@ -798,6 +809,10 @@ func (s *SettingService) GetLdapPort() (int, error) {
 
 func (s *SettingService) GetLdapUseTLS() (bool, error) {
 	return s.getBool("ldapUseTLS")
+}
+
+func (s *SettingService) GetLdapInsecureTLS() (bool, error) {
+	return s.getBool("ldapInsecureTLS")
 }
 
 func (s *SettingService) GetLdapBindDN() (string, error) {

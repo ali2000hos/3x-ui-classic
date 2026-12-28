@@ -59,6 +59,7 @@ class AllSetting {
 
     constructor(data) {
         this.webListen = "";
+        this.ipLimitAllowlist = "";
         this.webDomain = "";
         this.webPort = 2053;
         this.webCertFile = "";
@@ -124,6 +125,7 @@ class AllSetting {
         this.subHappHeaders = "";
         this.happLinkEnable = false;
         this.subHideSettings = false;
+        this.subHideProfileUrl = false;
         this.subURI = "";
         this.subJsonURI = "";
         this.subClashURI = "";
@@ -164,6 +166,7 @@ class AllSetting {
         this.ldapHost = "";
         this.ldapPort = 389;
         this.ldapUseTLS = false;
+        this.ldapInsecureTLS = false;
         this.ldapBindDN = "";
         this.ldapPassword = "";
         this.ldapBaseDN = "";

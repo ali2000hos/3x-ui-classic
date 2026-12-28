@@ -27,13 +27,14 @@ type Msg struct {
 // AllSetting contains all configuration settings for the 3x-ui panel including web server, Telegram bot, and subscription settings.
 type AllSetting struct {
 	// Web server settings
-	WebListen     string `json:"webListen" form:"webListen"`         // Web server listen IP address
-	WebDomain     string `json:"webDomain" form:"webDomain"`         // Web server domain for domain validation
-	WebPort       int    `json:"webPort" form:"webPort"`             // Web server port number
-	WebCertFile   string `json:"webCertFile" form:"webCertFile"`     // Path to SSL certificate file for web server
-	WebKeyFile    string `json:"webKeyFile" form:"webKeyFile"`       // Path to SSL private key file for web server
-	WebBasePath   string `json:"webBasePath" form:"webBasePath"`     // Base path for web panel URLs
-	SessionMaxAge int    `json:"sessionMaxAge" form:"sessionMaxAge"` // Session maximum age in minutes
+	WebListen        string `json:"webListen" form:"webListen"`               // Web server listen IP address
+	IpLimitAllowlist string `json:"ipLimitAllowlist" form:"ipLimitAllowlist"` // addresses and CIDRs the IP limit ignores
+	WebDomain        string `json:"webDomain" form:"webDomain"`               // Web server domain for domain validation
+	WebPort          int    `json:"webPort" form:"webPort"`                   // Web server port number
+	WebCertFile      string `json:"webCertFile" form:"webCertFile"`           // Path to SSL certificate file for web server
+	WebKeyFile       string `json:"webKeyFile" form:"webKeyFile"`             // Path to SSL private key file for web server
+	WebBasePath      string `json:"webBasePath" form:"webBasePath"`           // Base path for web panel URLs
+	SessionMaxAge    int    `json:"sessionMaxAge" form:"sessionMaxAge"`       // Session maximum age in minutes
 
 	// UI settings
 	PageSize    int    `json:"pageSize" form:"pageSize"`       // Number of items per page in lists
@@ -98,6 +99,7 @@ type AllSetting struct {
 	SubHappHeaders              string `json:"subHappHeaders" form:"subHappHeaders"`                           // "Name: value" lines sent to Happ
 	HappLinkEnable              bool   `json:"happLinkEnable" form:"happLinkEnable"`                           // Offer Happ crypt5 links of the subscription
 	SubHideSettings             bool   `json:"subHideSettings" form:"subHideSettings"`                         // Ask Happ to hide the server settings
+	SubHideProfileUrl           bool   `json:"subHideProfileUrl" form:"subHideProfileUrl"`                     // With no profile URL, announce none
 	SubURI                      string `json:"subURI" form:"subURI"`                                           // Subscription server URI
 	SubJsonPath                 string `json:"subJsonPath" form:"subJsonPath"`                                 // Path for JSON subscription endpoint
 	SubJsonURI                  string `json:"subJsonURI" form:"subJsonURI"`                                   // JSON subscription server URI
@@ -142,17 +144,18 @@ type AllSetting struct {
 	PanelOutbound string `json:"panelOutbound" form:"panelOutbound"` // Outbound or balancer tag for the panel's own requests, empty is direct
 
 	// LDAP settings
-	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
-	LdapHost       string `json:"ldapHost" form:"ldapHost"`
-	LdapPort       int    `json:"ldapPort" form:"ldapPort"`
-	LdapUseTLS     bool   `json:"ldapUseTLS" form:"ldapUseTLS"`
-	LdapBindDN     string `json:"ldapBindDN" form:"ldapBindDN"`
-	LdapPassword   string `json:"ldapPassword" form:"ldapPassword"`
-	LdapBaseDN     string `json:"ldapBaseDN" form:"ldapBaseDN"`
-	LdapUserFilter string `json:"ldapUserFilter" form:"ldapUserFilter"`
-	LdapUserAttr   string `json:"ldapUserAttr" form:"ldapUserAttr"` // e.g., mail or uid
-	LdapVlessField string `json:"ldapVlessField" form:"ldapVlessField"`
-	LdapSyncCron   string `json:"ldapSyncCron" form:"ldapSyncCron"`
+	LdapEnable      bool   `json:"ldapEnable" form:"ldapEnable"`
+	LdapHost        string `json:"ldapHost" form:"ldapHost"`
+	LdapPort        int    `json:"ldapPort" form:"ldapPort"`
+	LdapUseTLS      bool   `json:"ldapUseTLS" form:"ldapUseTLS"`
+	LdapInsecureTLS bool   `json:"ldapInsecureTLS" form:"ldapInsecureTLS"`
+	LdapBindDN      string `json:"ldapBindDN" form:"ldapBindDN"`
+	LdapPassword    string `json:"ldapPassword" form:"ldapPassword"`
+	LdapBaseDN      string `json:"ldapBaseDN" form:"ldapBaseDN"`
+	LdapUserFilter  string `json:"ldapUserFilter" form:"ldapUserFilter"`
+	LdapUserAttr    string `json:"ldapUserAttr" form:"ldapUserAttr"` // e.g., mail or uid
+	LdapVlessField  string `json:"ldapVlessField" form:"ldapVlessField"`
+	LdapSyncCron    string `json:"ldapSyncCron" form:"ldapSyncCron"`
 	// Generic flag configuration
 	LdapFlagField         string `json:"ldapFlagField" form:"ldapFlagField"`
 	LdapTruthyValues      string `json:"ldapTruthyValues" form:"ldapTruthyValues"`
@@ -173,6 +176,10 @@ func (s *AllSetting) CheckValid() error {
 		if ip == nil {
 			return common.NewError("web listen is not valid ip:", s.WebListen)
 		}
+	}
+
+	if _, err := ParseIPList(s.IpLimitAllowlist); err != nil {
+		return common.NewError("IP limit allowlist:", err)
 	}
 
 	if s.SubListen != "" {

@@ -273,3 +273,30 @@ func TestOnlineIpsOldAndLingering(t *testing.T) {
 		t.Fatal("a new connection was not banned")
 	}
 }
+
+// an allowed address takes no slot and is not banned; the limit still holds for the rest.
+func TestAllowlistedIpIsNotCounted(t *testing.T) {
+	setupIntegrationDB(t)
+
+	const email = "allowlisted"
+	seedInboundWithClient(t, "inbound-allow", email, 1)
+	seedClientIps(t, email, nil)
+	if err := database.GetDB().Create(&model.Setting{Key: "ipLimitAllowlist", Value: "10.9.0.0/16"}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now().Unix()
+	j := NewCheckClientIpJob()
+	j.processObserved(observedFrom(email, []IPWithTimestamp{
+		{IP: "10.9.0.1", Timestamp: now - 10},
+		{IP: "192.0.2.1", Timestamp: now - 5},
+		{IP: "192.0.2.2", Timestamp: now},
+	}), false)
+
+	if len(j.disAllowedIps) != 1 || j.disAllowedIps[0] != "192.0.2.2" {
+		t.Fatalf("only the second limited address must be banned, got %v", j.disAllowedIps)
+	}
+	if _, ok := ipSet(readClientIps(t, email))["10.9.0.1"]; !ok {
+		t.Error("the allowed address must still be listed")
+	}
+}

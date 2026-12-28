@@ -8,17 +8,19 @@ import (
 )
 
 type Config struct {
-	Host       string
-	Port       int
-	UseTLS     bool
-	BindDN     string
-	Password   string
-	BaseDN     string
-	UserFilter string
-	UserAttr   string
-	FlagField  string
-	TruthyVals []string
-	Invert     bool
+	Host   string
+	Port   int
+	UseTLS bool
+	// InsecureTLS accepts any certificate from an LDAPS server
+	InsecureTLS bool
+	BindDN      string
+	Password    string
+	BaseDN      string
+	UserFilter  string
+	UserAttr    string
+	FlagField   string
+	TruthyVals  []string
+	Invert      bool
 }
 
 // FetchVlessFlags returns map[email]enabled
@@ -35,7 +37,7 @@ func FetchVlessFlags(cfg Config) (map[string]bool, error) {
 	var opts []ldap.DialOpt
 	if cfg.UseTLS {
 		opts = append(opts, ldap.DialWithTLSConfig(&tls.Config{
-			InsecureSkipVerify: false,
+			InsecureSkipVerify: cfg.InsecureTLS,
 		}))
 	}
 
@@ -111,7 +113,7 @@ func AuthenticateUser(cfg Config, username, password string) (bool, error) {
 	var opts []ldap.DialOpt
 	if cfg.UseTLS {
 		opts = append(opts, ldap.DialWithTLSConfig(&tls.Config{
-			InsecureSkipVerify: false,
+			InsecureSkipVerify: cfg.InsecureTLS,
 		}))
 	}
 

@@ -43,17 +43,19 @@ type SUBController struct {
 
 // SubOptions are the opt-in subscription features; the zero value changes nothing.
 type SubOptions struct {
-	HideSettings  bool   // ask Happ to hide the server settings
-	InfoNode      bool   // usage and expiry as a separate display-only config
-	IncyRouting   string // incy:// line added to Incy's links
-	IncyHeaders   string // "Name: value" lines sent to Incy
-	ThemeDir      string // folder of the admin's own info page template
-	ThemeFuncs    template.FuncMap
-	ClashRules    string // custom rules or YAML merged into Clash profiles
-	JsonFinalMask string // finalmask JSON added to every JSON proxy
-	JsonDns       string // Xray dns object replacing the JSON default
-	JsonBalancer  string // {"strategy","remarks","weights"}: an extra load balancing profile
-	HappHeaders   string // "Name: value" lines sent to Happ
+	HideSettings bool // ask Happ to hide the server settings
+	// with no profile URL set, send none instead of this subscription's address
+	HideProfileUrl bool
+	InfoNode       bool   // usage and expiry as a separate display-only config
+	IncyRouting    string // incy:// line added to Incy's links
+	IncyHeaders    string // "Name: value" lines sent to Incy
+	ThemeDir       string // folder of the admin's own info page template
+	ThemeFuncs     template.FuncMap
+	ClashRules     string // custom rules or YAML merged into Clash profiles
+	JsonFinalMask  string // finalmask JSON added to every JSON proxy
+	JsonDns        string // Xray dns object replacing the JSON default
+	JsonBalancer   string // {"strategy","remarks","weights"}: an extra load balancing profile
+	HappHeaders    string // "Name: value" lines sent to Happ
 	// panel time zone; when set, a day-1 midnight expiry is reported one second early
 	MonthEndZone    *time.Location
 	RemarkTemplate  string // names links instead of the remark model
@@ -290,10 +292,7 @@ func (a *SUBController) subs(c *gin.Context) {
 
 		// Add headers
 		header := fmt.Sprintf("upload=%d; download=%d; total=%d; expire=%d", traffic.Up, traffic.Down, traffic.Total, traffic.ExpiryTime/1000)
-		profileUrl := a.subProfileUrl
-		if profileUrl == "" {
-			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-		}
+		profileUrl := a.profileURL(c, scheme, hostWithPort)
 		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
 
 		// Incy takes its routing profile from the body, and would rank a Routing header above it
@@ -329,10 +328,7 @@ func (a *SUBController) tryJson(c *gin.Context) bool {
 	if err != nil || len(jsonSub) == 0 {
 		return false
 	}
-	profileUrl := a.subProfileUrl
-	if profileUrl == "" {
-		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-	}
+	profileUrl := a.profileURL(c, scheme, hostWithPort)
 	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
 
 	c.String(200, jsonSub)
@@ -373,10 +369,7 @@ func (a *SUBController) tryClash(c *gin.Context, build clashBuilder) error {
 	if err != nil {
 		return err
 	}
-	profileUrl := a.subProfileUrl
-	if profileUrl == "" {
-		profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
-	}
+	profileUrl := a.profileURL(c, scheme, hostWithPort)
 	a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
 	c.Header("Content-Disposition", "inline; filename=clash.yaml")
 	c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
@@ -413,6 +406,15 @@ func monthEndExpiry(header string, zone *time.Location) string {
 		return header
 	}
 	return head + "expire=" + strconv.FormatInt(expire-1, 10)
+}
+
+// profileURL is the web page a client app is told about: the configured one, else
+// this subscription's own address unless the admin turned that off.
+func (a *SUBController) profileURL(c *gin.Context, scheme, hostWithPort string) string {
+	if a.subProfileUrl != "" || a.options.HideProfileUrl {
+		return a.subProfileUrl
+	}
+	return fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
 }
 
 // ApplyCommonHeaders sets common HTTP headers for subscription responses including user info, update interval, and profile title.

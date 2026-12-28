@@ -191,6 +191,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 
 	var options SubOptions
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
+	options.HideProfileUrl, _ = s.settingService.GetSubHideProfileUrl()
 	options.InfoNode, _ = s.settingService.GetSubInfoNode()
 	if on, _ := s.settingService.GetSubExpireInclusive(); on {
 		zone, err := s.settingService.GetTimeLocation()

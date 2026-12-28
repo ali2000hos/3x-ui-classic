@@ -29,6 +29,13 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.ipLimitAllowlist"}}</template>
+            <template #description>{{ i18n "pages.settings.ipLimitAllowlistDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.ipLimitAllowlist" placeholder="203.0.113.7, 10.0.0.0/8"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.panelListeningDomain"}}</template>
             <template #description>{{ i18n "pages.settings.panelListeningDomainDesc"}}</template>
             <template #control>
@@ -228,6 +235,13 @@
             <template #title>Use TLS (LDAPS)</template>
             <template #control>
                 <a-switch v-model="allSetting.ldapUseTLS"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.ldapUseTLS">
+            <template #title>{{ i18n "pages.settings.ldapInsecureTLS"}}</template>
+            <template #description>{{ i18n "pages.settings.ldapInsecureTLSDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.ldapInsecureTLS"></a-switch>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
