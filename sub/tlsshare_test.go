@@ -54,3 +54,44 @@ func TestHysteriaHopPorts(t *testing.T) {
 		}
 	}
 }
+
+func TestShareECH(t *testing.T) {
+	stream := unmarshalStreamSettings(`{"security":"tls","tlsSettings":{"settings":{"echConfigList":"udp://1.1.1.1"}}}`)
+	params := map[string]string{}
+	applyShareTLSParams(stream, params)
+	obj := map[string]any{}
+	applyVmessTLSParams(stream, obj)
+	if params["ech"] != "udp://1.1.1.1" || obj["ech"] != "udp://1.1.1.1" {
+		t.Fatalf("params %v obj %v", params, obj)
+	}
+
+	// an external proxy's own value replaces it; "none" drops it
+	links := (&SubService{}).buildExternalProxyURLLinks(
+		[]any{
+			map[string]any{"forceTls": "same", "dest": "a", "port": 1.0, "echConfigList": "own"},
+			map[string]any{"forceTls": "none", "dest": "b", "port": 2.0, "echConfigList": "own"},
+			map[string]any{"forceTls": "same", "dest": "c", "port": 3.0},
+		},
+		params, "tls",
+		func(dest string, port int) string { return "vless://u@" + hostPort(dest, port) },
+		func(map[string]any) string { return "r" },
+	)
+	var got []string
+	for _, link := range strings.Split(links, "\n") {
+		u, err := url.Parse(link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, u.Query().Get("ech"))
+	}
+	if strings.Join(got, "|") != "own||udp://1.1.1.1" {
+		t.Fatalf("ech %v", got)
+	}
+
+	if out := withProxyECH(stream, map[string]any{"echConfigList": "own"}); out["tlsSettings"].(map[string]any)["echConfigList"] != "own" {
+		t.Fatalf("json %v", out)
+	}
+	if stream["tlsSettings"].(map[string]any)["echConfigList"] != nil {
+		t.Fatal("the shared stream was changed")
+	}
+}

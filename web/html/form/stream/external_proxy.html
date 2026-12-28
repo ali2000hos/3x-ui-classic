@@ -26,6 +26,8 @@
         <a-button icon="minus" size="small" @click="inbound.stream.externalProxy.splice(index, 1)"></a-button>
       </template>
     </a-input>
+    <a-input v-if="row.forceTls !== 'none' && (row.forceTls === 'tls' || inbound.stream.isTls)"
+      :style="{ width: '95%', marginTop: '4px' }" v-model.trim="row.echConfigList" addon-before="ECH"></a-input>
   </a-input-group>
 </a-form>
 {{end}}

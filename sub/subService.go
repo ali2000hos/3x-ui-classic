@@ -487,6 +487,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	if pins := certPins(tlsSetting); pins != "" {
 		params["pinSHA256"] = pins
 	}
+	if ech := echConfig(tlsSetting); ech != "" {
+		params["ech"] = ech
+	}
 
 	// salamander obfs (Hysteria2). The panel-side link generator already
 	// emits these; keep the subscription output in sync so a client has
@@ -547,6 +550,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			q := u.Query()
 			for k, v := range params {
 				q.Add(k, v)
+			}
+			if ech := proxyECH(ep); ech != "" {
+				q.Set("ech", ech)
 			}
 			u.RawQuery = q.Encode()
 			u.Fragment = s.genRemark(inbound, email, epRemark)
@@ -856,6 +862,9 @@ func (s *SubService) buildVmessExternalProxyLinks(externalProxies []any, baseObj
 		if newSecurity != "same" {
 			newObj["tls"] = newSecurity
 		}
+		if ech := proxyECH(ep); ech != "" && newObj["tls"] == "tls" {
+			newObj["ech"] = ech
+		}
 		if index > 0 {
 			links.WriteString("\n")
 		}
@@ -911,11 +920,17 @@ func (s *SubService) buildExternalProxyURLLinks(
 			securityToApply = newSecurity
 		}
 
+		proxyParams := params
+		if ech := proxyECH(ep); ech != "" && securityToApply == "tls" {
+			proxyParams = cloneStringMap(params)
+			proxyParams["ech"] = ech
+		}
+
 		links = append(
 			links,
 			buildLinkWithParamsAndSecurity(
 				makeLink(dest, port),
-				params,
+				proxyParams,
 				makeRemark(ep),
 				securityToApply,
 				newSecurity == "none",
