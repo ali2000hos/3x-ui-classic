@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"maps"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -18,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -103,12 +105,14 @@ func (j *CheckClientIpJob) Run() {
 // access log has to be used.
 func (j *CheckClientIpJob) processOnline() bool {
 	observed, err := j.xrayService.OnlineClientIPs()
+	// MTProto clients connect to their sidecar, which reports their addresses
+	merged := mtproto.Default.ClientIPs()
+	maps.Copy(merged, observed) // emails are unique across inbounds
+	j.processObserved(merged, true)
 	if err != nil {
 		logger.Debug("[LimitIP] online IPs are not available:", err)
-		return false
 	}
-	j.processObserved(observed, true)
-	return true
+	return err == nil
 }
 
 func (j *CheckClientIpJob) clearAccessLog() {
@@ -368,7 +372,9 @@ func (j *CheckClientIpJob) applyBans(bans []ipBan) {
 			banLog.Printf("[LIMIT_IP] Email = %s || Disconnecting OLD IP = %s || Timestamp = %d", email, ipTime.IP, ipTime.Timestamp)
 		}
 		// force xray to drop existing connections from banned ips
-		j.disconnectClientTemporarily(ban.owner.inbound, email, ban.owner.clients)
+		if ban.owner.inbound.Protocol != model.MTProto { // nothing of it is in the core
+			j.disconnectClientTemporarily(ban.owner.inbound, email, ban.owner.clients)
+		}
 		logger.Infof("[LIMIT_IP] Client %s: queued %d new IPs for fail2ban", email, len(ban.ips))
 	}
 }

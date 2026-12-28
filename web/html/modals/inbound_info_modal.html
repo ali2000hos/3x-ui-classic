@@ -668,7 +668,8 @@
           Protocols.VMESS,
           Protocols.VLESS,
           Protocols.TROJAN,
-          Protocols.SHADOWSOCKS
+          Protocols.SHADOWSOCKS,
+          Protocols.MTPROTO
         ].includes(this.inbound.protocol)
       ) {
         if (app.ipLimitEnable && this.clientSettings.limitIp) {
