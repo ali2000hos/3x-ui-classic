@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "إخفاء إمكانية عرض وتعديل إعدادات الخادم في عميل VPN. (فقط لـ Happ)"
 "subClashLegacyPath" = "مسار Clash القديم"
 "subClashLegacyPathDesc" = "مسار إضافي يقدّم ملفًا لبرامج Clash القديمة (VMess وTrojan وShadowsocks فقط). اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
+"subClashRulesDesc" = "قواعد (واحدة في كل سطر) أو YAML لـ Clash يحتوي على rules أو proxy-groups أو rule-providers أو dns أو sniffer. تُوضع القواعد قبل MATCH,PROXY. تركه فارغًا يُبقي الافتراضي. أعد تشغيل اللوحة للتطبيق."
+"subClashRules" = "قواعد توجيه Clash"
 "subClashUserAgentRegex" = "تعبير User-Agent لعملاء Clash/Mihomo"
 "subClashUserAgentRegexDesc" = "تعبير نمطي (Go RE2) يطابق User-Agent. العميل المطابق على رابط الاشتراك العادي يستلم Clash YAML. اتركه فارغًا لتعطيله. يتطلب إعادة تشغيل اللوحة."
 "subJsonUserAgentRegex" = "تعبير User-Agent لعملاء Xray JSON"

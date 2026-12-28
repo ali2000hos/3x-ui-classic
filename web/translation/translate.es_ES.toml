@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Ocultar la posibilidad de ver y editar las configuraciones del servidor en el cliente VPN. (Solo para Happ)"
 "subClashLegacyPath" = "Ruta de Clash antiguo"
 "subClashLegacyPathDesc" = "Ruta adicional con un perfil para aplicaciones Clash antiguas (solo VMess, Trojan y Shadowsocks). Vacío para desactivar. Reinicia el panel para aplicar."
+"subClashRulesDesc" = "Reglas (una por línea) o YAML de Clash con rules, proxy-groups, rule-providers, dns o sniffer. Las reglas van antes de MATCH,PROXY. Vacío mantiene el valor predeterminado. Reinicie el panel para aplicar."
+"subClashRules" = "Reglas de enrutamiento de Clash"
 "subClashUserAgentRegex" = "Expresión User-Agent de Clash/Mihomo"
 "subClashUserAgentRegexDesc" = "Expresión Go RE2 comparada con el User-Agent. Un cliente coincidente recibe Clash YAML en la URL normal, p. ej. (?i)(clash|mihomo). Vacío lo desactiva. Reinicia el panel."
 "subJsonUserAgentRegex" = "Expresión User-Agent de Xray JSON"

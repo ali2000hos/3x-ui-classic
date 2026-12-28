@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "Ẩn khả năng xem và chỉnh sửa cấu hình máy chủ trong ứng dụng khách VPN. (Chỉ dành cho Happ)"
 "subClashLegacyPath" = "Đường dẫn Clash cũ"
 "subClashLegacyPathDesc" = "Đường dẫn bổ sung cung cấp cấu hình cho ứng dụng Clash cũ (chỉ VMess, Trojan và Shadowsocks). Để trống để tắt. Khởi động lại bảng điều khiển để áp dụng."
+"subClashRulesDesc" = "Quy tắc (mỗi dòng một quy tắc) hoặc YAML Clash gồm rules, proxy-groups, rule-providers, dns hoặc sniffer. Quy tắc đặt trước MATCH,PROXY. Để trống giữ mặc định. Khởi động lại bảng điều khiển để áp dụng."
+"subClashRules" = "Quy tắc định tuyến Clash"
 "subClashUserAgentRegex" = "Biểu thức User-Agent Clash/Mihomo"
 "subClashUserAgentRegexDesc" = "Mẫu Go RE2 so với User-Agent. Ứng dụng khớp sẽ nhận Clash YAML từ URL đăng ký thường, ví dụ (?i)(clash|mihomo). Để trống để tắt. Khởi động lại bảng điều khiển."
 "subJsonUserAgentRegex" = "Biểu thức User-Agent Xray JSON"

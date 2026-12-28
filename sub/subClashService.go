@@ -18,12 +18,7 @@ import (
 type SubClashService struct {
 	inboundService service.InboundService
 	SubService     *SubService
-}
-
-type ClashConfig struct {
-	Proxies     []map[string]any `yaml:"proxies"`
-	ProxyGroups []map[string]any `yaml:"proxy-groups"`
-	Rules       []string         `yaml:"rules"`
+	rules          string // the admin's rules or YAML, empty is off
 }
 
 func NewSubClashService(subService *SubService) *SubClashService {
@@ -122,17 +117,20 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		proxyNames[0], proxyNames[1] = proxyNames[1], proxyNames[0]
 	}
 
-	config := ClashConfig{
-		Proxies: proxies,
-		ProxyGroups: []map[string]any{{
+	config := map[string]any{
+		"proxies": proxies,
+		"proxy-groups": []map[string]any{{
 			"name":    "PROXY",
 			"type":    "select",
 			"proxies": proxyNames,
 		}},
-		Rules: []string{"MATCH,PROXY"},
+		"rules": []any{"MATCH,PROXY"},
+	}
+	if !legacy { // old apps cannot read Mihomo's rule types and groups
+		mergeClashRules(config, s.rules)
 	}
 
-	quoteNumberLike(config.Proxies)
+	quoteNumberLike(config)
 	finalYAML, err := yaml.Marshal(config)
 	if err != nil {
 		return "", "", err

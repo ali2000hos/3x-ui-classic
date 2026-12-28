@@ -45,6 +45,14 @@
                 <a-input type="text" v-model="allSetting.subClashUserAgentRegex" placeholder="(?i)(clash|mihomo)"></a-input>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="allSetting.subClashEnable">
+            <template #title>{{ i18n "pages.settings.subClashRules"}}</template>
+            <template #description>{{ i18n "pages.settings.subClashRulesDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subClashRules" :auto-size="{ minRows: 3, maxRows: 12 }"
+                    placeholder="GEOIP,IR,DIRECT"></a-textarea>
+            </template>
+        </a-setting-list-item>
         <a-setting-list-item paddings="small" v-if="allSetting.subJsonEnable">
             <template #title>{{ i18n "pages.settings.subJsonUserAgentRegex"}}</template>
             <template #description>{{ i18n

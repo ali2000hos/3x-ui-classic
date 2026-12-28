@@ -524,6 +524,8 @@
 "subHideSettingsDesc" = "在 VPN 客户端中隐藏查看和编辑服务器配置的功能。（仅限 Happ）"
 "subClashLegacyPath" = "旧版 Clash 路径"
 "subClashLegacyPathDesc" = "为旧版 Clash 客户端提供配置的附加路径（仅 VMess、Trojan 和 Shadowsocks）。留空则禁用。需重启面板生效。"
+"subClashRulesDesc" = "规则（每行一条），或包含 rules、proxy-groups、rule-providers、dns、sniffer 的 Clash YAML。规则位于 MATCH,PROXY 之前。留空保持默认。重启面板后生效。"
+"subClashRules" = "Clash 路由规则"
 "subClashUserAgentRegex" = "Clash/Mihomo User-Agent 正则表达式"
 "subClashUserAgentRegexDesc" = "与 User-Agent 匹配的 Go RE2 正则。匹配的客户端访问普通订阅链接时获得 Clash YAML，例如 (?i)(clash|mihomo)。留空则禁用。需重启面板。"
 "subJsonUserAgentRegex" = "Xray JSON User-Agent 正则表达式"
