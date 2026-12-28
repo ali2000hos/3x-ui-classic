@@ -86,13 +86,16 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	g = g.Group("", func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
 	gLink := g.Group(a.subPath)
 	gLink.GET(":subid", a.subs)
+	gLink.HEAD(":subid", a.subs) // some apps probe the link first
 	if a.jsonEnabled {
 		gJson := g.Group(a.subJsonPath)
 		gJson.GET(":subid", a.subJsons)
+		gJson.HEAD(":subid", a.subJsons) // some apps probe the link first
 	}
 	if a.clashEnabled {
 		gClash := g.Group(a.subClashPath)
 		gClash.GET(":subid", a.subClashs)
+		gClash.HEAD(":subid", a.subClashs) // some apps probe the link first
 	}
 }
 
@@ -206,6 +209,7 @@ func (a *SUBController) subClashs(c *gin.Context) {
 			profileUrl = fmt.Sprintf("%s://%s%s", scheme, hostWithPort, c.Request.RequestURI)
 		}
 		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
+		c.Header("Content-Disposition", "inline; filename=clash.yaml")
 		c.Data(200, "application/yaml; charset=utf-8", []byte(clashSub))
 	}
 }
