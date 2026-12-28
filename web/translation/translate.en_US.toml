@@ -219,6 +219,19 @@
 "readDatabaseError" = "An error occurred while reading the database."
 "getDatabaseError" = "An error occurred while retrieving the database."
 "getConfigError" = "An error occurred while retrieving the config file."
+"logAutoRefresh" = "Auto refresh"
+"logLevelDebug" = "Debug"
+"logLevelInfo" = "Info"
+"logLevelNotice" = "Notice"
+"logLevelWarning" = "Warning"
+"logLevelError" = "Error"
+"logDirect" = "Direct"
+"logBlocked" = "Blocked"
+"logProxy" = "Proxy"
+"logDate" = "Date"
+"logFrom" = "From"
+"logTo" = "To"
+"logEvent" = "Event"
 
 [pages.inbounds]
 "allTimeTraffic" = "All-time Traffic"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Traffic Reset"
 "periodicTrafficResetDesc" = "Automatically reset traffic counter at specified intervals"
 "lastReset" = "Last Reset"
+"realityMlkemNote" = "This Xray core rejects REALITY handshakes from clients that do not send an X25519MLKEM768 key share (REALITY: processed invalid connection in the log). Update old client apps; in a hand-written Mihomo/Clash config set support-x25519mlkem768: true under reality-opts."
+"realIp" = "Real visitor IP"
+"realIpDesc" = "Fills the fields below: CDN reads CF-Connecting-IP; Relay accepts the PROXY protocol header, which the relay must send."
+"h2FrameSizeDesc" = "Largest HTTP/2 frame the server advertises. A small value such as 16384 makes mobile clients (iOS above all) use less memory. Empty means the 1 MiB default."
+"sessionIdInvalid" = "Needs a length such as 16-32 allowing at least 2 billion ids; otherwise both fields are not saved."
+"echDynamicHint" = "A base64 ECH config, or “domain+DoH URL” so the client fetches it over DNS. Behind a CDN use the second form: a key generated here does not work there."
 
 [pages.client]
 "add" = "Add Client"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "One header per line as Name: value (e.g. Sort-Order: ping). Sent to the Incy app only; unknown names are ignored."
 "subThemeDir" = "Sub Theme Directory"
 "subThemeDirDesc" = "Absolute path to a folder containing a custom index.html/sub.html subscription page template (e.g. /etc/3x-ui/sub_templates/my-theme/). Leave empty to use the default page."
+"defaultTag" = "Default"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
@@ -600,6 +620,8 @@
 "add" = "Add Rule"
 "edit" = "Edit Rule"
 "useComma" = "Comma-separated items"
+"note" = "Note"
+"noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "This server's public IP could not be detected. Add it to the block rule of reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "All Cities"
 "privateKey" = "Private Key"
 "load" = "Load"
+"useSystemCA" = "System certificates"
+"useSystemCADesc" = "Verify the server against this operating system's certificates instead of the list built into Xray, e.g. for a private CA installed on this server."
+"fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
 "addBalancer" = "Add Balancer"

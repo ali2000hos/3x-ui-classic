@@ -1,7 +1,8 @@
 {{define "modals/textModal"}}
 <a-modal id="text-modal" v-model="txtModal.visible" :title="txtModal.title" :closable="true"
     :class="themeSwitcher.currentTheme">
-    <a-input :style="{ overflowY: 'auto' }" type="textarea" v-model="txtModal.content"
+    <div v-show="txtModal.json"><textarea id="text-modal-json"></textarea></div>
+    <a-input v-show="!txtModal.json" :style="{ overflowY: 'auto' }" type="textarea" v-model="txtModal.content"
         :autosize="{ minRows: 10, maxRows: 20}"></a-input>
     <template slot="footer">
         <a-button v-if="!ObjectUtil.isEmpty(txtModal.fileName)" icon="download"
@@ -21,11 +22,25 @@
         fileName: '',
         qrcode: null,
         visible: false,
-        show: function(title = '', content = '', fileName = '') {
+        json: false,
+        cm: null,
+        show: function(title = '', content = '', fileName = '', json = false) {
             this.title = title;
             this.content = content;
             this.fileName = fileName;
+            this.json = json && !!window.CodeMirror;
             this.visible = true;
+            if (!this.json) return;
+            textModalApp.$nextTick(() => {
+                if (!this.cm) {
+                    this.cm = CodeMirror.fromTextArea(document.querySelector('#text-modal-json'), {
+                        mode: { name: 'javascript', json: true }, theme: 'xq', lineNumbers: true,
+                    });
+                    this.cm.on('change', cm => this.content = cm.getValue());
+                }
+                this.cm.setValue(content);
+                setTimeout(() => this.cm.refresh(), 300);
+            });
         },
         copy: function(content = '') {
             ClipboardManager

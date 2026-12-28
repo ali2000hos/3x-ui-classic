@@ -42,7 +42,7 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.subPort"}}</template>
+            <template #title>{{ i18n "pages.settings.subPort"}} <a-tag v-if="isDefault('subPort')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
             <template #description>{{ i18n
                 "pages.settings.subPortDesc"}}</template>
             <template #control>
@@ -210,7 +210,7 @@
     </a-collapse-panel>
     <a-collapse-panel key="4" header='{{ i18n "pages.settings.intervals"}}'>
         <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.subUpdates"}}</template>
+            <template #title>{{ i18n "pages.settings.subUpdates"}} <a-tag v-if="isDefault('subUpdates')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
             <template #description>{{ i18n
                 "pages.settings.subUpdatesDesc"}}</template>
             <template #control>

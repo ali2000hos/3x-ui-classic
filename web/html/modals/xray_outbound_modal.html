@@ -60,6 +60,16 @@
                 this.isValid = true;
             }
         },
+        // only over TCP: a QUIC listener does not answer this
+        async fetchCertPin() {
+            const { settings, stream } = this.outbound;
+            if (!settings.address || !settings.port) return;
+            const msg = await HttpUtil.post('/panel/xray/certPin', {
+                address: settings.address, port: settings.port, serverName: stream.tls.serverName,
+            });
+            // the form may show another outbound by now
+            if (msg.success && this.outbound.stream === stream) stream.tls.pinnedPeerCertSha256 = msg.obj;
+        },
         toggleJson(jsonTab) {
             textAreaObj = document.getElementById('outboundJson');
             if (jsonTab) {

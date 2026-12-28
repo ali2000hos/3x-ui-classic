@@ -1,4 +1,6 @@
 {{ template "page/head_start" .}}
+<link rel="manifest" href="{{ .base_path }}assets/manifest.json">
+<link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -430,19 +432,23 @@
             <a-select-option value="50">50</a-select-option>
             <a-select-option value="100">100</a-select-option>
             <a-select-option value="500">500</a-select-option>
+            <a-select-option value="1000">1000</a-select-option>
           </a-select>
           <a-select size="small" v-model="logModal.level" :style="{ width: '95px' }" @change="openLogs()"
             :dropdown-class-name="themeSwitcher.currentTheme">
-            <a-select-option value="debug">Debug</a-select-option>
-            <a-select-option value="info">Info</a-select-option>
-            <a-select-option value="notice">Notice</a-select-option>
-            <a-select-option value="warning">Warning</a-select-option>
-            <a-select-option value="err">Error</a-select-option>
+            <a-select-option value="debug">{{ i18n "pages.index.logLevelDebug" }}</a-select-option>
+            <a-select-option value="info">{{ i18n "pages.index.logLevelInfo" }}</a-select-option>
+            <a-select-option value="notice">{{ i18n "pages.index.logLevelNotice" }}</a-select-option>
+            <a-select-option value="warning">{{ i18n "pages.index.logLevelWarning" }}</a-select-option>
+            <a-select-option value="err">{{ i18n "pages.index.logLevelError" }}</a-select-option>
           </a-select>
         </a-input-group>
       </a-form-item>
       <a-form-item>
         <a-checkbox v-model="logModal.syslog" @change="openLogs()">SysLog</a-checkbox>
+      </a-form-item>
+      <a-form-item>
+        <a-checkbox v-model="logModal.auto">{{ i18n "pages.index.logAutoRefresh" }}</a-checkbox>
       </a-form-item>
       <a-form-item style="float: right;">
         <a-button type="primary" icon="download"
@@ -469,6 +475,7 @@
             <a-select-option value="50">50</a-select-option>
             <a-select-option value="100">100</a-select-option>
             <a-select-option value="500">500</a-select-option>
+            <a-select-option value="1000">1000</a-select-option>
           </a-select>
         </a-input-group>
       </a-form-item>
@@ -476,9 +483,12 @@
         <a-input size="small" v-model="xraylogModal.filter" @keyup.enter="openXrayLogs()"></a-input>
       </a-form-item>
       <a-form-item>
-        <a-checkbox v-model="xraylogModal.showDirect" @change="openXrayLogs()">Direct</a-checkbox>
-        <a-checkbox v-model="xraylogModal.showBlocked" @change="openXrayLogs()">Blocked</a-checkbox>
-        <a-checkbox v-model="xraylogModal.showProxy" @change="openXrayLogs()">Proxy</a-checkbox>
+        <a-checkbox v-model="xraylogModal.showDirect" @change="openXrayLogs()">{{ i18n "pages.index.logDirect" }}</a-checkbox>
+        <a-checkbox v-model="xraylogModal.showBlocked" @change="openXrayLogs()">{{ i18n "pages.index.logBlocked" }}</a-checkbox>
+        <a-checkbox v-model="xraylogModal.showProxy" @change="openXrayLogs()">{{ i18n "pages.index.logProxy" }}</a-checkbox>
+      </a-form-item>
+      <a-form-item>
+        <a-checkbox v-model="xraylogModal.auto">{{ i18n "pages.index.logAutoRefresh" }}</a-checkbox>
       </a-form-item>
       <a-form-item style="float: right;">
         <a-button type="primary" icon="download" @click="downloadXrayLogs"></a-button>
@@ -930,6 +940,7 @@
     visible: false,
     logs: [],
     rows: 20,
+    auto: false,
     level: 'info',
     syslog: false,
     loading: false,
@@ -987,6 +998,7 @@
     visible: false,
     logs: [],
     rows: 20,
+    auto: false,
     showDirect: true,
     showBlocked: true,
     showProxy: true,
@@ -1011,12 +1023,13 @@
 
 <table>
     <tr>
-        <th>Date</th>
-        <th>From</th>
-        <th>To</th>
+        <th>{{ i18n "pages.index.logDate" }}</th>
+        <th>{{ i18n "pages.index.logFrom" }}</th>
+        <th>{{ i18n "pages.index.logTo" }}</th>
         <th>Inbound</th>
         <th>Outbound</th>
         <th>Email</th>
+        <th>{{ i18n "pages.index.logEvent" }}</th>
     </tr>
 `;
 
@@ -1033,6 +1046,8 @@
           text = `<td>${escapeHtml(log.Email)}</td>`;
         }
 
+        const event = ['{{ i18n "pages.index.logDirect" }}', '{{ i18n "pages.index.logBlocked" }}',
+          '{{ i18n "pages.index.logProxy" }}'][log.Event] || '';
         formattedLogs += `
 <tr ${outboundColor}>
     <td><b>${escapeHtml(IntlUtil.formatDate(log.DateTime))}</b></td>
@@ -1040,7 +1055,8 @@
     <td>${escapeHtml(log.ToAddress)}</td>
     <td>${escapeHtml(log.Inbound)}</td>
     <td>${escapeHtml(log.Outbound)}</td>
-    ${text}
+    ${text || '<td></td>'}
+    <td>${escapeHtml(event)}</td>
 </tr>
 `;
       });
@@ -1385,7 +1401,7 @@
           return;
         }
       },
-      async openLogs() {
+      async openLogs(refresh = false) {
         logModal.loading = true;
         const msg = await HttpUtil.post('/panel/api/server/logs/' + logModal.rows, {
           level: logModal.level,
@@ -1394,11 +1410,12 @@
         if (!msg.success) {
           return;
         }
+        if (refresh && !logModal.visible) return;
         logModal.show(msg.obj);
         await PromiseUtil.sleep(500);
         logModal.loading = false;
       },
-      async openXrayLogs() {
+      async openXrayLogs(refresh = false) {
         xraylogModal.loading = true;
         const msg = await HttpUtil.post('/panel/api/server/xraylogs/' + xraylogModal.rows, {
           filter: xraylogModal.filter,
@@ -1409,6 +1426,7 @@
         if (!msg.success) {
           return;
         }
+        if (refresh && !xraylogModal.visible) return;
         xraylogModal.show(msg.obj);
         await PromiseUtil.sleep(500);
         xraylogModal.loading = false;
@@ -1500,6 +1518,11 @@
       },
     },
     async mounted() {
+      setInterval(() => {
+        if (document.hidden) return;
+        if (logModal.visible && logModal.auto && !logModal.loading) this.openLogs(true);
+        if (xraylogModal.visible && xraylogModal.auto && !xraylogModal.loading) this.openXrayLogs(true);
+      }, 5000);
       if (window.location.protocol !== "https:") {
         this.showAlert = true;
       }

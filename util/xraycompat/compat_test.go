@@ -89,3 +89,17 @@ func TestXDNSMasksLoad(t *testing.T) {
 		}
 	}
 }
+
+func TestTunnelSettingsUseCurrentNames(t *testing.T) {
+	out := InboundSettingsJSON("tunnel", []byte(`{"address":"1.1.1.1","port":53,"network":"udp"}`))
+	var got conf.DokodemoConfig
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.RewriteAddress == nil || got.RewritePort != 53 || got.AllowedNetwork == nil || got.Address != nil || got.Port != 0 || got.Network != nil {
+		t.Errorf("%s", out)
+	}
+	if _, err := got.Build(); err != nil {
+		t.Error(err)
+	}
+}

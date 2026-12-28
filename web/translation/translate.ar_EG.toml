@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "مصدر geo المخصص غير موجود"
 "customGeoErrDownload" = "فشل التنزيل"
 "customGeoErrUpdateAllIncomplete" = "تعذر تحديث مصدر واحد أو أكثر من مصادر geo المخصصة"
+"logAutoRefresh" = "تحديث تلقائي"
+"logLevelDebug" = "تصحيح"
+"logLevelInfo" = "معلومات"
+"logLevelNotice" = "إشعار"
+"logLevelWarning" = "تحذير"
+"logLevelError" = "خطأ"
+"logDirect" = "مباشر"
+"logBlocked" = "محظور"
+"logProxy" = "عبر الوكيل"
+"logDate" = "التاريخ"
+"logFrom" = "من"
+"logTo" = "إلى"
+"logEvent" = "الحدث"
 
 [pages.inbounds]
 "allTimeTraffic" = "إجمالي حركة المرور"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "إعادة تعيين حركة المرور"
 "periodicTrafficResetDesc" = "إعادة تعيين عداد حركة المرور تلقائيًا في فترات محددة"
 "lastReset" = "آخر إعادة تعيين"
+"realityMlkemNote" = "يرفض هذا الإصدار من Xray-core اتصالات REALITY من العملاء الذين لا يرسلون مفتاح X25519MLKEM768 (يظهر في السجل REALITY: processed invalid connection). حدّث تطبيقات العملاء القديمة، وفي إعدادات Mihomo/Clash المكتوبة يدويًا ضع support-x25519mlkem768: true ضمن reality-opts."
+"realIp" = "عنوان IP الحقيقي للزائر"
+"realIpDesc" = "يملأ الحقول أدناه: CDN يقرأ CF-Connecting-IP، وRelay يقبل ترويسة PROXY protocol (يجب أن يرسلها الوسيط)."
+"h2FrameSizeDesc" = "أكبر إطار HTTP/2 يعلنه الخادم. قيمة صغيرة مثل 16384 تقلل استهلاك ذاكرة عملاء الجوال (خصوصًا iOS). اتركه فارغًا للافتراضي 1 ميبيبايت."
+"sessionIdInvalid" = "يلزم طول مثل 16-32 يتيح ملياري معرّف على الأقل؛ وإلا يُهمل الحقلان."
+"echDynamicHint" = "مفتاح ECH بصيغة base64، أو «domain+رابط DoH» ليجلبه العميل عبر DNS. خلف CDN استخدم الصيغة الثانية: المفتاح المولّد هنا لا يعمل هناك."
 
 [pages.client]
 "add" = "أضف عميل"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "سطر لكل ترويسة بصيغة Name: value (مثل Sort-Order: ping). تُرسل لتطبيق Incy فقط، وتُتجاهل الأسماء غير المعروفة."
 "subThemeDir" = "مجلد قالب الاشتراك"
 "subThemeDirDesc" = "المسار المطلق لمجلد يحتوي على قالب مخصص (index.html/sub.html) لصفحة الاشتراك (مثل /etc/3x-ui/sub_templates/my-theme/). اتركه فارغًا لاستخدام الصفحة الافتراضية."
+"defaultTag" = "الافتراضي"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."
@@ -600,6 +620,8 @@
 "add" = "أضف قاعدة"
 "edit" = "عدل القاعدة"
 "useComma" = "عناصر مفصولة بفواصل"
+"note" = "وصف"
+"noteTaken" = "قاعدة أخرى تحمل هذا الوصف. يجب أن يكون فريدًا."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "تعذر اكتشاف عنوان IP العام لهذا الخادم. أضفه إلى قاعدة الحظر في reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "كل المدن"
 "privateKey" = "المفتاح الخاص"
 "load" = "الحمل"
+"useSystemCA" = "شهادات النظام"
+"useSystemCADesc" = "التحقق من الخادم بشهادات نظام التشغيل بدلاً من القائمة المضمّنة في Xray (مثلاً لشهادة CA خاصة مثبتة على هذا الخادم)."
+"fetchPin" = "جلب البصمة من الخادم (تحقق منها: يُؤخذ ما يرسله الخادم الآن)"
 
 [pages.xray.balancer]
 "addBalancer" = "أضف موازن تحميل"

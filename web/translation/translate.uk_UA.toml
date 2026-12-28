@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "Джерело geo не знайдено"
 "customGeoErrDownload" = "Помилка завантаження"
 "customGeoErrUpdateAllIncomplete" = "Не вдалося оновити один або кілька користувацьких джерел"
+"logAutoRefresh" = "Автооновлення"
+"logLevelDebug" = "Налагодження"
+"logLevelInfo" = "Інформація"
+"logLevelNotice" = "Сповіщення"
+"logLevelWarning" = "Попередження"
+"logLevelError" = "Помилка"
+"logDirect" = "Напряму"
+"logBlocked" = "Заблоковано"
+"logProxy" = "Проксі"
+"logDate" = "Дата"
+"logFrom" = "Звідки"
+"logTo" = "Куди"
+"logEvent" = "Подія"
 
 [pages.inbounds]
 "allTimeTraffic" = "Загальний трафік"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Скидання трафіку"
 "periodicTrafficResetDesc" = "Автоматично скидати лічильник трафіку через певні проміжки часу"
 "lastReset" = "Останнє скидання"
+"realityMlkemNote" = "Це ядро Xray відхиляє REALITY-з'єднання клієнтів, які не надсилають X25519MLKEM768 (у журналі: REALITY: processed invalid connection). Оновіть старі клієнтські застосунки; у написаному вручну конфігу Mihomo/Clash вкажіть support-x25519mlkem768: true у reality-opts."
+"realIp" = "Реальна IP відвідувача"
+"realIpDesc" = "Заповнює поля нижче: CDN читає CF-Connecting-IP; Relay приймає заголовок PROXY protocol, який має надсилати ретранслятор."
+"h2FrameSizeDesc" = "Найбільший HTTP/2-кадр, який оголошує сервер. Мале значення, як-от 16384, зменшує витрати пам'яті на мобільних клієнтах (особливо iOS). Порожньо — 1 МіБ."
+"sessionIdInvalid" = "Потрібна довжина на кшталт 16-32, що дає щонайменше 2 млрд id; інакше обидва поля не зберігаються."
+"echDynamicHint" = "ECH-конфігурація в base64 або «домен+URL DoH», щоб клієнт отримував її через DNS. За CDN використовуйте другий варіант: ключ, створений тут, там не працює."
 
 [pages.client]
 "add" = "Додати клієнта"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "Один заголовок на рядок: Name: value (напр. Sort-Order: ping). Надсилаються лише застосунку Incy; невідомі назви ігноруються."
 "subThemeDir" = "Каталог теми підписки"
 "subThemeDirDesc" = "Абсолютний шлях до теки з користувацьким шаблоном (index.html/sub.html) для сторінки підписки (наприклад, /etc/3x-ui/sub_templates/my-theme/). Залиште порожнім, щоб використовувати сторінку за замовчуванням."
+"defaultTag" = "За замовчуванням"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."
@@ -600,6 +620,8 @@
 "add" = "Додати правило"
 "edit" = "Редагувати правило"
 "useComma" = "Елементи, розділені комами"
+"note" = "Примітка"
+"noteTaken" = "Така примітка вже є в іншого правила. Вона має бути унікальною."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Не вдалося визначити публічну IP сервера. Додайте її до правила блокування reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "Усі міста"
 "privateKey" = "Приватний ключ"
 "load" = "Навантаження"
+"useSystemCA" = "Системні сертифікати"
+"useSystemCADesc" = "Перевіряти сервер за сертифікатами операційної системи замість вбудованого списку Xray, наприклад для приватного CA, встановленого на цьому сервері."
+"fetchPin" = "Отримати пін із сервера (береться те, що сервер надсилає зараз, — перевірте)"
 
 [pages.xray.balancer]
 "addBalancer" = "Додати балансир"

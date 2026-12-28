@@ -1,4 +1,6 @@
 {{ template "page/head_start" .}}
+<link rel="manifest" href="{{ .base_path }}assets/manifest.json">
+<link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -197,10 +199,14 @@
                     </a-radio-group>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
+                  <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
+                    {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
+                  </a-button>
                   <a-table :columns="isMobile ? mobileColumns : columns" :row-key="dbInbound => dbInbound.id"
+                    :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
                     :pagination=pagination(searchedInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
-                    :expand-icon-column-index="0" :indent-size="0"
+                    :expand-icon-column-index="1" :indent-size="0"
                     :row-class-name="dbInbound => (dbInbound.isMultiUser() ? '' : 'hideExpandIcon')"
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
@@ -646,6 +652,7 @@
                     <template slot="expandedRowRender" slot-scope="record">
                       <a-table :row-key="client => client.id"
                         :columns="isMobile ? innerMobileColumns : innerColumns"
+                        :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
                         :data-source="getInboundClients(record)"
                         :pagination=pagination(getInboundClients(record))
                         :scroll="isMobile ? {} : { x: 'max-content' }"
@@ -664,6 +671,10 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .cur_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .cur_ver }}">
+<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/uri/URI.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .cur_ver }}"></script>
@@ -1039,6 +1050,7 @@
       inbounds: [],
       dbInbounds: [],
       searchKey: '',
+      selectedInboundIds: [],
       enableFilter: false,
       filterBy: '',
       searchedInbounds: [],
@@ -1619,6 +1631,35 @@
           onOk: () => this.submit('/panel/api/inbounds/del/' + dbInboundId),
         });
       },
+      delSelectedInbounds() {
+        // a row may have gone since it was ticked
+        const targets = this.dbInbounds.filter(i => this.selectedInboundIds.includes(i.id));
+        if (targets.length === 0) {
+          this.selectedInboundIds = [];
+          return;
+        }
+        const ids = targets.map(i => i.id);
+        const names = targets.map(i => i.remark || '#' + i.id);
+        this.$confirm({
+          title: '{{ i18n "pages.inbounds.deleteInbound"}}' + ' (' + ids.length + ')',
+          content: names.join(', '),
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          cancelText: '{{ i18n "cancel"}}',
+          onOk: async () => {
+            this.loading();
+            // one at a time: each delete updates the running core
+            for (const id of ids) {
+              const msg = await HttpUtil.post('/panel/api/inbounds/del/' + id);
+              if (!msg.success) break;
+            }
+            this.selectedInboundIds = [];
+            await this.getDBInbounds();
+            this.loading(false);
+          },
+        });
+      },
       delClient(dbInboundId, client, confirmation = true) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         clientId = this.getClientId(dbInbound.protocol, client);
@@ -1700,6 +1741,12 @@
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         newDbInbound = this.checkFallback(dbInbound);
         qrModal.show('{{ i18n "qrCode"}}', newDbInbound, client);
+      },
+      clientRowClick(event, dbInboundId, client) {
+        // controls, tags with popovers and text selection keep their own meaning
+        if (event.target.closest('button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
+        if (window.getSelection().toString()) return;
+        this.showInfo(dbInboundId, client);
       },
       showInfo(dbInboundId, client) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
@@ -1972,6 +2019,7 @@
           type: 'textarea',
           value: '',
           okText: '{{ i18n "pages.inbounds.import" }}',
+          json: true,
           confirm: async (dbInboundText) => {
             await this.submit('/panel/api/inbounds/import', {
               data: dbInboundText
@@ -2005,7 +2053,7 @@
       },
       copy(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
-        txtModal.show('{{ i18n "pages.inbounds.inboundData" }}', JSON.stringify(dbInbound, null, 2));
+        txtModal.show('{{ i18n "pages.inbounds.inboundData" }}', JSON.stringify(dbInbound, null, 2), '', true);
       },
       async startDataRefreshLoop() {
         while (this.isRefreshEnabled) {

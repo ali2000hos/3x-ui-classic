@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "Fuente geo personalizada no encontrada"
 "customGeoErrDownload" = "Error de descarga"
 "customGeoErrUpdateAllIncomplete" = "No se pudieron actualizar una o más fuentes geo personalizadas"
+"logAutoRefresh" = "Actualización automática"
+"logLevelDebug" = "Depuración"
+"logLevelInfo" = "Información"
+"logLevelNotice" = "Aviso"
+"logLevelWarning" = "Advertencia"
+"logLevelError" = "Error"
+"logDirect" = "Directo"
+"logBlocked" = "Bloqueado"
+"logProxy" = "Proxy"
+"logDate" = "Fecha"
+"logFrom" = "Origen"
+"logTo" = "Destino"
+"logEvent" = "Evento"
 
 [pages.inbounds]
 "allTimeTraffic" = "Tráfico Total"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Reset de Tráfico"
 "periodicTrafficResetDesc" = "Reiniciar automáticamente el contador de tráfico en intervalos especificados"
 "lastReset" = "Último reinicio"
+"realityMlkemNote" = "Este núcleo Xray rechaza las conexiones REALITY de clientes que no envían una clave X25519MLKEM768 (REALITY: processed invalid connection en el registro). Actualice las aplicaciones antiguas; en una configuración de Mihomo/Clash escrita a mano ponga support-x25519mlkem768: true en reality-opts."
+"realIp" = "IP real del visitante"
+"realIpDesc" = "Rellena los campos de abajo: CDN lee CF-Connecting-IP; Relay acepta la cabecera PROXY protocol, que el relay debe enviar."
+"h2FrameSizeDesc" = "Trama HTTP/2 máxima que anuncia el servidor. Un valor pequeño como 16384 reduce la memoria de los clientes móviles (sobre todo iOS). Vacío: 1 MiB."
+"sessionIdInvalid" = "Necesita una longitud como 16-32 que permita al menos 2000 millones de ID; si no, ambos campos no se guardan."
+"echDynamicHint" = "Una configuración ECH en base64, o «dominio+URL DoH» para que el cliente la obtenga por DNS. Tras un CDN use la segunda forma: una clave generada aquí no sirve allí."
 
 [pages.client]
 "add" = "Agregar Cliente"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "Una cabecera por línea como Name: value (p. ej. Sort-Order: ping). Solo se envían a Incy; los nombres desconocidos se ignoran."
 "subThemeDir" = "Directorio del tema de suscripción"
 "subThemeDirDesc" = "Ruta absoluta a una carpeta que contiene una plantilla personalizada (index.html/sub.html) para la página de suscripción (p. ej. /etc/3x-ui/sub_templates/my-theme/). Déjalo vacío para usar la página predeterminada."
+"defaultTag" = "Predeterminado"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."
@@ -600,6 +620,8 @@
 "add" = "Agregar Regla"
 "edit" = "Editar Regla"
 "useComma" = "Elementos separados por comas"
+"note" = "Nota"
+"noteTaken" = "Otra regla ya tiene esta nota. Debe ser única."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "No se pudo detectar la IP pública del servidor. Añádala a la regla de bloqueo de reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "Todas las ciudades"
 "privateKey" = "Clave privada"
 "load" = "Carga"
+"useSystemCA" = "Certificados del sistema"
+"useSystemCADesc" = "Verifica el servidor con los certificados del sistema operativo en lugar de la lista incluida en Xray, p. ej. para una CA privada instalada en este servidor."
+"fetchPin" = "Obtener el pin del servidor (toma lo que el servidor envía ahora; compruébelo)"
 
 [pages.xray.balancer]
 "addBalancer" = "Agregar equilibrador"

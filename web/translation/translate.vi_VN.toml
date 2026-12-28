@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "Không tìm thấy nguồn geo tùy chỉnh"
 "customGeoErrDownload" = "Tải xuống thất bại"
 "customGeoErrUpdateAllIncomplete" = "Một hoặc nhiều nguồn geo tùy chỉnh không cập nhật được"
+"logAutoRefresh" = "Tự làm mới"
+"logLevelDebug" = "Gỡ lỗi"
+"logLevelInfo" = "Thông tin"
+"logLevelNotice" = "Lưu ý"
+"logLevelWarning" = "Cảnh báo"
+"logLevelError" = "Lỗi"
+"logDirect" = "Trực tiếp"
+"logBlocked" = "Bị chặn"
+"logProxy" = "Proxy"
+"logDate" = "Ngày"
+"logFrom" = "Từ"
+"logTo" = "Đến"
+"logEvent" = "Sự kiện"
 
 [pages.inbounds]
 "allTimeTraffic" = "Tổng Lưu Lượng"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Đặt lại lưu lượng"
 "periodicTrafficResetDesc" = "Tự động đặt lại bộ đếm lưu lượng theo khoảng thời gian xác định"
 "lastReset" = "Đặt lại lần cuối"
+"realityMlkemNote" = "Lõi Xray này từ chối kết nối REALITY từ ứng dụng không gửi khóa X25519MLKEM768 (nhật ký: REALITY: processed invalid connection). Hãy cập nhật ứng dụng cũ; với cấu hình Mihomo/Clash viết tay, đặt support-x25519mlkem768: true trong reality-opts."
+"realIp" = "IP thật của khách"
+"realIpDesc" = "Điền các trường bên dưới: CDN đọc CF-Connecting-IP; Relay nhận header PROXY protocol mà máy chuyển tiếp phải gửi."
+"h2FrameSizeDesc" = "Khung HTTP/2 lớn nhất mà máy chủ công bố. Giá trị nhỏ như 16384 giúp ứng dụng di động (nhất là iOS) tốn ít bộ nhớ hơn. Để trống là mặc định 1 MiB."
+"sessionIdInvalid" = "Cần độ dài như 16-32 cho ít nhất 2 tỷ id; nếu không, hai trường sẽ không được lưu."
+"echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
 
 [pages.client]
 "add" = "Thêm người dùng"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "Mỗi dòng một header dạng Name: value (ví dụ Sort-Order: ping). Chỉ gửi cho ứng dụng Incy; tên không xác định bị bỏ qua."
 "subThemeDir" = "Thư mục giao diện Đăng ký"
 "subThemeDirDesc" = "Đường dẫn tuyệt đối đến thư mục chứa mẫu tùy chỉnh (index.html/sub.html) cho trang đăng ký (ví dụ: /etc/3x-ui/sub_templates/my-theme/). Để trống để dùng trang mặc định."
+"defaultTag" = "Mặc định"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
@@ -600,6 +620,8 @@
 "add" = "Thêm quy tắc"
 "edit" = "Chỉnh sửa quy tắc"
 "useComma" = "Các mục được phân tách bằng dấu phẩy"
+"note" = "Ghi chú"
+"noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Không phát hiện được IP công khai của máy chủ. Hãy thêm vào quy tắc chặn của reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "Tất cả thành phố"
 "privateKey" = "Khóa riêng"
 "load" = "Tải"
+"useSystemCA" = "Chứng chỉ hệ thống"
+"useSystemCADesc" = "Xác minh máy chủ bằng chứng chỉ của hệ điều hành thay vì danh sách tích hợp trong Xray, ví dụ CA riêng đã cài trên máy chủ này."
+"fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
 "addBalancer" = "Thêm cân bằng"

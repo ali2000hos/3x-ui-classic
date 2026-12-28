@@ -417,8 +417,12 @@ class xHTTPStreamSettings extends CommonClass {
             hMaxReusableSecs: "1800-3000",
             hKeepAlivePeriod: 0,
         },
+        sessionIDTable = '',
+        sessionIDLength = '',
     ) {
         super();
+        this.sessionIDTable = sessionIDTable;
+        this.sessionIDLength = sessionIDLength;
         this.path = path;
         this.host = host;
         this.mode = mode;
@@ -434,7 +438,9 @@ class xHTTPStreamSettings extends CommonClass {
             json.mode,
             json.noGRPCHeader,
             json.scMinPostsIntervalMs,
-            json.xmux
+            json.xmux,
+            json.sessionIDTable,
+            json.sessionIDLength,
         );
     }
 
@@ -453,6 +459,7 @@ class xHTTPStreamSettings extends CommonClass {
                 hMaxReusableSecs: this.xmux.hMaxReusableSecs,
                 hKeepAlivePeriod: this.xmux.hKeepAlivePeriod,
             },
+            ...xhttpSessionId(this.sessionIDTable, this.sessionIDLength),
         };
     }
 }
@@ -465,8 +472,10 @@ class TlsStreamSettings extends CommonClass {
         echConfigList = '',
         verifyPeerCertByName = '',
         pinnedPeerCertSha256 = '',
+        useSystemCA = false,
     ) {
         super();
+        this.useSystemCA = useSystemCA;
         this.serverName = serverName;
         this.alpn = alpn;
         this.fingerprint = fingerprint;
@@ -483,6 +492,7 @@ class TlsStreamSettings extends CommonClass {
             json.echConfigList,
             json.verifyPeerCertByName,
             json.pinnedPeerCertSha256,
+            json.useSystemCA,
         );
     }
 
@@ -493,7 +503,8 @@ class TlsStreamSettings extends CommonClass {
             fingerprint: this.fingerprint,
             echConfigList: this.echConfigList,
             verifyPeerCertByName: this.verifyPeerCertByName,
-            pinnedPeerCertSha256: this.pinnedPeerCertSha256
+            pinnedPeerCertSha256: this.pinnedPeerCertSha256,
+            useSystemCA: this.useSystemCA || undefined,
         };
     }
 }
@@ -1371,6 +1382,7 @@ class Outbound extends CommonClass {
                     const extra = JSON.parse(extraRaw);
                     if (typeof extra.xPaddingBytes === 'string' && extra.xPaddingBytes) xh.xPaddingBytes = extra.xPaddingBytes;
                     if (extra.xPaddingObfsMode === true) xh.xPaddingObfsMode = true;
+                    Object.assign(xh, xhttpSessionId(extra.sessionIDTable, extra.sessionIDLength));
                     ["xPaddingKey", "xPaddingHeader", "xPaddingPlacement", "xPaddingMethod"].forEach(k => {
                         if (typeof extra[k] === 'string' && extra[k]) xh[k] = extra[k];
                     });

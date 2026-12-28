@@ -175,6 +175,10 @@
 
         <template slot="target" slot-scope="text, rule">
             <div class="routing-target-cell">
+                <div class="routing-target-row" v-if="rule.ruleTag">
+                    <a-icon type="tag" class="routing-target-icon"></a-icon>
+                    <span :style="{ wordBreak: 'break-word' }">[[ rule.ruleTag ]]</span>
+                </div>
                 <div class="routing-target-row" v-if="rule.outboundTag">
                     <a-icon type="export" class="routing-target-icon"></a-icon>
                     <span class="outbound-pill tone-emerald">[[ rule.outboundTag ]]</span>

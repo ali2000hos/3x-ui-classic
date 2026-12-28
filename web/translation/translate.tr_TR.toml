@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "Özel geo kaynağı bulunamadı"
 "customGeoErrDownload" = "İndirme başarısız"
 "customGeoErrUpdateAllIncomplete" = "Bir veya daha fazla özel geo kaynağı güncellenemedi"
+"logAutoRefresh" = "Otomatik yenile"
+"logLevelDebug" = "Hata ayıklama"
+"logLevelInfo" = "Bilgi"
+"logLevelNotice" = "Bildirim"
+"logLevelWarning" = "Uyarı"
+"logLevelError" = "Hata"
+"logDirect" = "Doğrudan"
+"logBlocked" = "Engellendi"
+"logProxy" = "Proxy"
+"logDate" = "Tarih"
+"logFrom" = "Kaynak"
+"logTo" = "Hedef"
+"logEvent" = "Olay"
 
 [pages.inbounds]
 "allTimeTraffic" = "Toplam Trafik"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Trafik Sıfırlama"
 "periodicTrafficResetDesc" = "Belirtilen aralıklarla trafik sayacını otomatik olarak sıfırla"
 "lastReset" = "Son Sıfırlama"
+"realityMlkemNote" = "Bu Xray çekirdeği, X25519MLKEM768 anahtar paylaşımı göndermeyen istemcilerin REALITY bağlantılarını reddeder (günlükte REALITY: processed invalid connection). Eski istemci uygulamalarını güncelleyin; elle yazılmış Mihomo/Clash yapılandırmasında reality-opts altında support-x25519mlkem768: true ayarlayın."
+"realIp" = "Gerçek ziyaretçi IP'si"
+"realIpDesc" = "Aşağıdaki alanları doldurur: CDN, CF-Connecting-IP okur; Relay, aktarıcının göndermesi gereken PROXY protocol başlığını kabul eder."
+"h2FrameSizeDesc" = "Sunucunun bildirdiği en büyük HTTP/2 çerçevesi. 16384 gibi küçük bir değer mobil istemcilerde (özellikle iOS) bellek kullanımını azaltır. Boş: 1 MiB."
+"sessionIdInvalid" = "En az 2 milyar kimliğe izin veren 16-32 gibi bir uzunluk gerekir; aksi halde iki alan kaydedilmez."
+"echDynamicHint" = "base64 ECH yapılandırması veya istemcinin DNS'ten alacağı “alan adı+DoH URL”. CDN arkasında ikinci biçimi kullanın: burada üretilen anahtar orada çalışmaz."
 
 [pages.client]
 "add" = "Müşteri Ekle"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "Her satıra Name: value biçiminde bir başlık (ör. Sort-Order: ping). Yalnızca Incy uygulamasına gönderilir; bilinmeyen adlar yok sayılır."
 "subThemeDir" = "Abonelik Tema Dizini"
 "subThemeDirDesc" = "Abonelik sayfası için özel bir şablon (index.html/sub.html) içeren klasörün mutlak yolu (örn. /etc/3x-ui/sub_templates/my-theme/). Varsayılan sayfayı kullanmak için boş bırakın."
+"defaultTag" = "Varsayılan"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
@@ -600,6 +620,8 @@
 "add" = "Kural Ekle"
 "edit" = "Kuralı Düzenle"
 "useComma" = "Virgülle ayrılmış öğeler"
+"note" = "Not"
+"noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Sunucunun genel IP'si bulunamadı. reverse-exit engelleme kuralına ekleyin."
@@ -648,6 +670,9 @@
 "allCities" = "Tüm Şehirler"
 "privateKey" = "Özel Anahtar"
 "load" = "Yük"
+"useSystemCA" = "Sistem sertifikaları"
+"useSystemCADesc" = "Sunucuyu Xray'e gömülü liste yerine işletim sisteminin sertifikalarıyla doğrular; örn. bu sunucuya kurulu özel bir CA için."
+"fetchPin" = "Pin'i sunucudan al (sunucunun şu an gönderdiği alınır; kontrol edin)"
 
 [pages.xray.balancer]
 "addBalancer" = "Dengeleyici Ekle"

@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "找不到自訂 geo 來源"
 "customGeoErrDownload" = "下載失敗"
 "customGeoErrUpdateAllIncomplete" = "有一個或多個自訂 geo 來源更新失敗"
+"logAutoRefresh" = "自動重新整理"
+"logLevelDebug" = "偵錯"
+"logLevelInfo" = "資訊"
+"logLevelNotice" = "注意"
+"logLevelWarning" = "警告"
+"logLevelError" = "錯誤"
+"logDirect" = "直連"
+"logBlocked" = "已封鎖"
+"logProxy" = "代理"
+"logDate" = "時間"
+"logFrom" = "來源"
+"logTo" = "目標"
+"logEvent" = "事件"
 
 [pages.inbounds]
 "allTimeTraffic" = "累計總流量"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "流量重置"
 "periodicTrafficResetDesc" = "按指定間隔自動重置流量計數器"
 "lastReset" = "上次重置"
+"realityMlkemNote" = "此 Xray 核心會拒絕未傳送 X25519MLKEM768 金鑰共享的用戶端的 REALITY 交握（記錄中顯示 REALITY: processed invalid connection）。請更新舊版用戶端；手寫的 Mihomo/Clash 設定需在 reality-opts 下設定 support-x25519mlkem768: true。"
+"realIp" = "訪客真實 IP"
+"realIpDesc" = "自動填寫下方欄位：CDN 讀取 CF-Connecting-IP；Relay 接受中轉必須傳送的 PROXY protocol 標頭。"
+"h2FrameSizeDesc" = "伺服器宣告的最大 HTTP/2 訊框。16384 之類的小值可降低行動用戶端（尤其是 iOS）的記憶體用量。留空為預設 1 MiB。"
+"sessionIdInvalid" = "需要如 16-32 的長度，使可能的 ID 不少於 20 億；否則這兩項不會儲存。"
+"echDynamicHint" = "base64 的 ECH 設定，或「網域+DoH 網址」讓用戶端透過 DNS 取得。經 CDN 時請用後者：此處產生的金鑰在那裡無效。"
 
 [pages.client]
 "add" = "新增客戶端"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "每行一個，格式為 Name: value（例如 Sort-Order: ping）。僅傳送給 Incy 應用程式，未知名稱會被忽略。"
 "subThemeDir" = "訂閱主題目錄"
 "subThemeDirDesc" = "包含自訂訂閱頁面範本 (index.html/sub.html) 的資料夾的絕對路徑（例如 /etc/3x-ui/sub_templates/my-theme/）。留空則使用預設頁面。"
+"defaultTag" = "預設"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"
@@ -600,6 +620,8 @@
 "add" = "新增規則"
 "edit" = "編輯規則"
 "useComma" = "逗號分隔的項目"
+"note" = "備註"
+"noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "無法偵測本伺服器的公網 IP。請將其加入 reverse-exit 的封鎖規則。"
@@ -648,6 +670,9 @@
 "allCities" = "所有城市"
 "privateKey" = "私密金鑰"
 "load" = "負載"
+"useSystemCA" = "系統憑證"
+"useSystemCADesc" = "使用作業系統憑證而非 Xray 內建清單驗證伺服器，例如本機安裝的私有 CA。"
+"fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
 "addBalancer" = "新增負載均衡"

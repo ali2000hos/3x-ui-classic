@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "カスタム geo ソースが見つかりません"
 "customGeoErrDownload" = "ダウンロードに失敗しました"
 "customGeoErrUpdateAllIncomplete" = "カスタム geo ソースの 1 件以上を更新できませんでした"
+"logAutoRefresh" = "自動更新"
+"logLevelDebug" = "デバッグ"
+"logLevelInfo" = "情報"
+"logLevelNotice" = "通知"
+"logLevelWarning" = "警告"
+"logLevelError" = "エラー"
+"logDirect" = "直接"
+"logBlocked" = "ブロック"
+"logProxy" = "プロキシ"
+"logDate" = "日時"
+"logFrom" = "送信元"
+"logTo" = "宛先"
+"logEvent" = "イベント"
 
 [pages.inbounds]
 "allTimeTraffic" = "総トラフィック"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "トラフィックリセット"
 "periodicTrafficResetDesc" = "指定された間隔でトラフィックカウンタを自動的にリセット"
 "lastReset" = "最後のリセット"
+"realityMlkemNote" = "この Xray コアは X25519MLKEM768 の鍵共有を送らないクライアントの REALITY 接続を拒否します（ログに REALITY: processed invalid connection）。古いクライアントアプリを更新してください。手書きの Mihomo/Clash 設定では reality-opts に support-x25519mlkem768: true を指定します。"
+"realIp" = "訪問者の実 IP"
+"realIpDesc" = "下の項目を入力します。CDN は CF-Connecting-IP を読み、Relay は中継が送る PROXY protocol ヘッダーを受け付けます。"
+"h2FrameSizeDesc" = "サーバーが通知する HTTP/2 の最大フレームサイズ。16384 のような小さい値はモバイル端末（特に iOS）のメモリ使用を減らします。空欄は既定の 1 MiB。"
+"sessionIdInvalid" = "20 億個以上の ID が作れる長さ（例 16-32）が必要です。満たさない場合、2 項目は保存されません。"
+"echDynamicHint" = "base64 の ECH 設定、または「ドメイン+DoH の URL」（クライアントが DNS で取得）。CDN の背後では後者を使ってください。ここで生成した鍵は使えません。"
 
 [pages.client]
 "add" = "クライアント追加"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "1 行に 1 つ Name: value 形式で指定（例: Sort-Order: ping）。Incy アプリにのみ送信し、未知の名前は無視します。"
 "subThemeDir" = "サブスクリプションテーマディレクトリ"
 "subThemeDirDesc" = "サブスクリプションページのカスタムテンプレート (index.html/sub.html) を含むフォルダーの絶対パス（例: /etc/3x-ui/sub_templates/my-theme/）。空欄の場合はデフォルトのページを使用します。"
+"defaultTag" = "デフォルト"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
@@ -600,6 +620,8 @@
 "add" = "ルール追加"
 "edit" = "ルール編集"
 "useComma" = "カンマ区切りの項目"
+"note" = "メモ"
+"noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "このサーバーの公開 IP を検出できません。reverse-exit の遮断ルールに追加してください。"
@@ -648,6 +670,9 @@
 "allCities" = "すべての都市"
 "privateKey" = "秘密鍵"
 "load" = "負荷"
+"useSystemCA" = "システム証明書"
+"useSystemCADesc" = "Xray 内蔵の一覧ではなく OS の証明書でサーバーを検証します（このサーバーに入れた独自 CA など）。"
+"fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
 "addBalancer" = "負荷分散追加"

@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "Sumber geo kustom tidak ditemukan"
 "customGeoErrDownload" = "Unduh gagal"
 "customGeoErrUpdateAllIncomplete" = "Satu atau lebih sumber geo kustom gagal diperbarui"
+"logAutoRefresh" = "Segarkan otomatis"
+"logLevelDebug" = "Debug"
+"logLevelInfo" = "Info"
+"logLevelNotice" = "Pemberitahuan"
+"logLevelWarning" = "Peringatan"
+"logLevelError" = "Galat"
+"logDirect" = "Langsung"
+"logBlocked" = "Diblokir"
+"logProxy" = "Proksi"
+"logDate" = "Tanggal"
+"logFrom" = "Dari"
+"logTo" = "Ke"
+"logEvent" = "Peristiwa"
 
 [pages.inbounds]
 "allTimeTraffic" = "Total Lalu Lintas"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Reset Trafik Berkala"
 "periodicTrafficResetDesc" = "Reset otomatis penghitung trafik pada interval tertentu"
 "lastReset" = "Reset Terakhir"
+"realityMlkemNote" = "Inti Xray ini menolak handshake REALITY dari klien yang tidak mengirim key share X25519MLKEM768 (REALITY: processed invalid connection di log). Perbarui aplikasi klien lama; pada konfigurasi Mihomo/Clash buatan tangan, setel support-x25519mlkem768: true di bawah reality-opts."
+"realIp" = "IP asli pengunjung"
+"realIpDesc" = "Mengisi kolom di bawah: CDN membaca CF-Connecting-IP; Relay menerima header PROXY protocol yang harus dikirim relay."
+"h2FrameSizeDesc" = "Frame HTTP/2 terbesar yang diumumkan server. Nilai kecil seperti 16384 menghemat memori klien seluler (terutama iOS). Kosong berarti bawaan 1 MiB."
+"sessionIdInvalid" = "Perlu panjang seperti 16-32 yang memungkinkan minimal 2 miliar id; jika tidak, kedua kolom tidak disimpan."
+"echDynamicHint" = "Konfigurasi ECH base64, atau “domain+URL DoH” agar klien mengambilnya lewat DNS. Di belakang CDN pakai bentuk kedua: kunci yang dibuat di sini tidak berfungsi di sana."
 
 [pages.client]
 "add" = "Tambah Klien"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "Satu header per baris berbentuk Name: value (mis. Sort-Order: ping). Hanya dikirim ke Incy; nama yang tidak dikenal diabaikan."
 "subThemeDir" = "Direktori Tema Langganan"
 "subThemeDirDesc" = "Path absolut ke folder yang berisi template kustom (index.html/sub.html) untuk halaman langganan (mis. /etc/3x-ui/sub_templates/my-theme/). Biarkan kosong untuk menggunakan halaman default."
+"defaultTag" = "Bawaan"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."
@@ -600,6 +620,8 @@
 "add" = "Tambahkan Aturan"
 "edit" = "Edit Aturan"
 "useComma" = "Item yang dipisahkan koma"
+"note" = "Catatan"
+"noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "IP publik server tidak terdeteksi. Tambahkan ke aturan blokir reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "Semua Kota"
 "privateKey" = "Kunci Privat"
 "load" = "Beban"
+"useSystemCA" = "Sertifikat sistem"
+"useSystemCADesc" = "Verifikasi server dengan sertifikat sistem operasi ini, bukan daftar bawaan Xray, misalnya untuk CA privat yang terpasang di server ini."
+"fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
 "addBalancer" = "Tambahkan Penyeimbang"

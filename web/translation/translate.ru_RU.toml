@@ -219,6 +219,19 @@
 "readDatabaseError" = "Произошла ошибка при чтении базы данных"
 "getDatabaseError" = "Произошла ошибка при получении базы данных"
 "getConfigError" = "Произошла ошибка при получении конфигурационного файла"
+"logAutoRefresh" = "Автообновление"
+"logLevelDebug" = "Отладка"
+"logLevelInfo" = "Информация"
+"logLevelNotice" = "Уведомление"
+"logLevelWarning" = "Предупреждение"
+"logLevelError" = "Ошибка"
+"logDirect" = "Напрямую"
+"logBlocked" = "Заблокировано"
+"logProxy" = "Прокси"
+"logDate" = "Дата"
+"logFrom" = "Откуда"
+"logTo" = "Куда"
+"logEvent" = "Событие"
 
 [pages.inbounds]
 "allTimeTraffic" = "Общий трафик"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "Сброс трафика"
 "periodicTrafficResetDesc" = "Автоматический сброс счетчика трафика через указанные интервалы"
 "lastReset" = "Последний сброс"
+"realityMlkemNote" = "Это ядро Xray отклоняет REALITY-подключения клиентов, не передающих X25519MLKEM768 (в журнале: REALITY: processed invalid connection). Обновите старые клиентские приложения; в написанном вручную конфиге Mihomo/Clash укажите support-x25519mlkem768: true в reality-opts."
+"realIp" = "Реальный IP посетителя"
+"realIpDesc" = "Заполняет поля ниже: CDN читает CF-Connecting-IP; Relay принимает заголовок PROXY protocol, который должен отправлять ретранслятор."
+"h2FrameSizeDesc" = "Максимальный HTTP/2-кадр, объявляемый сервером. Малое значение, например 16384, снижает расход памяти на мобильных клиентах (особенно iOS). Пусто — 1 МиБ."
+"sessionIdInvalid" = "Нужна длина вроде 16-32, дающая не менее 2 млрд id; иначе оба поля не сохраняются."
+"echDynamicHint" = "ECH-конфигурация в base64 или «домен+URL DoH», чтобы клиент получал её через DNS. За CDN используйте второй вариант: ключ, созданный здесь, там не работает."
 
 [pages.client]
 "add" = "Добавить клиента"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "По одному заголовку в строке: Name: value (например, Sort-Order: ping). Отправляются только приложению Incy; неизвестные имена игнорируются."
 "subThemeDir" = "Каталог темы подписки"
 "subThemeDirDesc" = "Абсолютный путь к папке с пользовательским шаблоном (index.html/sub.html) для страницы подписки (например, /etc/3x-ui/sub_templates/my-theme/). Оставьте пустым, чтобы использовать страницу по умолчанию."
+"defaultTag" = "По умолчанию"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."
@@ -600,6 +620,8 @@
 "add" = "Создать правило"
 "edit" = "Редактировать правило"
 "useComma" = "Элементы, разделённые запятыми"
+"note" = "Примечание"
+"noteTaken" = "Такое примечание уже есть у другого правила. Оно должно быть уникальным."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "Не удалось определить публичный IP сервера. Добавьте его в правило блокировки reverse-exit."
@@ -648,6 +670,9 @@
 "allCities" = "Все города"
 "privateKey" = "Приватный ключ"
 "load" = "Нагрузка"
+"useSystemCA" = "Системные сертификаты"
+"useSystemCADesc" = "Проверять сервер по сертификатам операционной системы вместо встроенного списка Xray, например для частного CA, установленного на этом сервере."
+"fetchPin" = "Получить пин с сервера (берётся то, что сервер присылает сейчас, — проверьте)"
 
 [pages.xray.balancer]
 "addBalancer" = "Создать балансировщик"

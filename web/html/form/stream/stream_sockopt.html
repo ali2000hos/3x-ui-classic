@@ -5,6 +5,19 @@
     <a-switch v-model="inbound.stream.sockoptSwitch"></a-switch>
   </a-form-item>
   <template v-if="inbound.stream.sockoptSwitch">
+    <a-form-item>
+      <template slot="label">
+        <a-tooltip>
+          <template slot="title">{{ i18n "pages.inbounds.realIpDesc" }}</template>
+          {{ i18n "pages.inbounds.realIp" }} <a-icon type="question-circle"></a-icon>
+        </a-tooltip>
+      </template>
+      <a-radio-group v-model="inbound.stream.realIpPreset" button-style="solid" size="small">
+        <a-radio-button value="off">{{ i18n "disabled" }}</a-radio-button>
+        <a-radio-button value="cdn" :disabled="!['ws', 'httpupgrade', 'xhttp', 'grpc'].includes(inbound.stream.network)">CDN (Cloudflare)</a-radio-button>
+        <a-radio-button value="relay" :disabled="inbound.stream.network === 'kcp'">Relay (PROXY)</a-radio-button>
+      </a-radio-group>
+    </a-form-item>
     <a-form-item label="Route Mark">
       <a-input-number v-model.number="inbound.stream.sockopt.mark" :min="0"></a-input-number>
     </a-form-item>

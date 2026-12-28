@@ -1,5 +1,7 @@
 {{define "form/realitySettings"}}
 <template>
+    <a-alert type="info" show-icon :style="{ marginBottom: '12px' }"
+        message='{{ i18n "pages.inbounds.realityMlkemNote" }}'></a-alert>
     <a-form-item label='Show'>
         <a-switch v-model="inbound.stream.reality.show"></a-switch>
     </a-form-item>

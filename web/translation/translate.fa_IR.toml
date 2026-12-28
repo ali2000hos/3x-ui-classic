@@ -219,6 +219,19 @@
 "customGeoErrNotFound" = "منبع geo سفارشی یافت نشد"
 "customGeoErrDownload" = "بارگیری ناموفق بود"
 "customGeoErrUpdateAllIncomplete" = "به‌روزرسانی یک یا چند منبع geo سفارشی ناموفق بود"
+"logAutoRefresh" = "به‌روزرسانی خودکار"
+"logLevelDebug" = "اشکال‌زدایی"
+"logLevelInfo" = "اطلاعات"
+"logLevelNotice" = "توجه"
+"logLevelWarning" = "هشدار"
+"logLevelError" = "خطا"
+"logDirect" = "مستقیم"
+"logBlocked" = "مسدود"
+"logProxy" = "پراکسی"
+"logDate" = "تاریخ"
+"logFrom" = "از"
+"logTo" = "به"
+"logEvent" = "رویداد"
 
 [pages.inbounds]
 "allTimeTraffic" = "کل ترافیک"
@@ -302,6 +315,12 @@
 "periodicTrafficResetTitle" = "بازنشانی ترافیک"
 "periodicTrafficResetDesc" = "بازنشانی خودکار شمارنده ترافیک در فواصل زمانی مشخص"
 "lastReset" = "آخرین بازنشانی"
+"realityMlkemNote" = "این هسته‌ی Xray اتصال REALITY برنامه‌هایی را که اشتراک کلید X25519MLKEM768 نمی‌فرستند رد می‌کند (در لاگ: REALITY: processed invalid connection). برنامه‌های قدیمی کاربران را به‌روز کنید؛ در پیکربندی دستی Mihomo/Clash زیر reality-opts مقدار support-x25519mlkem768: true بگذارید."
+"realIp" = "IP واقعی بازدیدکننده"
+"realIpDesc" = "فیلدهای پایین را پر می‌کند: CDN سرآیند CF-Connecting-IP را می‌خواند و Relay سرآیند PROXY protocol را می‌پذیرد که relay باید آن را بفرستد."
+"h2FrameSizeDesc" = "بزرگ‌ترین فریم HTTP/2 که سرور اعلام می‌کند. مقدار کوچک مثل 16384 مصرف حافظه‌ی کلاینت‌های موبایل (به‌ویژه iOS) را کم می‌کند. خالی یعنی پیش‌فرض ۱ مگابایت."
+"sessionIdInvalid" = "طولی مثل 16-32 لازم است که دست‌کم ۲ میلیارد شناسه بدهد؛ وگرنه این دو فیلد ذخیره نمی‌شوند."
+"echDynamicHint" = "پیکربندی ECH به صورت base64، یا «دامنه+نشانی DoH» تا کلاینت آن را از DNS بگیرد. پشت CDN از شکل دوم استفاده کنید؛ کلیدی که اینجا ساخته می‌شود آنجا کار نمی‌کند."
 
 [pages.client]
 "add" = "کاربر جدید"
@@ -519,6 +538,7 @@
 "subIncyHeadersDesc" = "هر خط یک هدر به شکل Name: value (مثلا Sort-Order: ping). فقط برای برنامه‌ی Incy فرستاده می‌شود و نام‌های ناشناخته نادیده گرفته می‌شوند."
 "subThemeDir" = "پوشه قالب صفحه اشتراک"
 "subThemeDirDesc" = "مسیر مطلق پوشه‌ای که شامل یک قالب سفارشی (index.html/sub.html) برای صفحه اشتراک است (مثلاً /etc/3x-ui/sub_templates/my-theme/). برای استفاده از صفحه پیش‌فرض خالی بگذارید."
+"defaultTag" = "پیش‌فرض"
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."
@@ -600,6 +620,8 @@
 "add" = "افزودن قانون"
 "edit" = "ویرایش قانون"
 "useComma" = "موارد جدا شده با کاما"
+"note" = "توضیح"
+"noteTaken" = "قانون دیگری همین توضیح را دارد؛ توضیح هر قانون باید یکتا باشد."
 
 [pages.xray.outbound]
 "reverseNoPublicIp" = "IP عمومی این سرور شناخته نشد. آن را به قانون مسدودسازی reverse-exit اضافه کنید."
@@ -648,6 +670,9 @@
 "city" = "شهر"
 "allCities" = "همه شهرها"
 "load" = "فشار سرور"
+"useSystemCA" = "گواهی‌های سیستم"
+"useSystemCADesc" = "گواهی سرور مقصد به‌جای فهرست داخلی Xray با گواهی‌های خود سیستم‌عامل بررسی شود؛ مثلاً برای CA خصوصی که روی این سرور نصب است."
+"fetchPin" = "دریافت پین از سرور مقصد (هرچه سرور الان بفرستد ثبت می‌شود؛ آن را بررسی کنید)"
 
 [pages.xray.balancer]
 "addBalancer" = "افزودن بالانسر"

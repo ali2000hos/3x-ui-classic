@@ -1,4 +1,6 @@
 {{ template "page/head_start" .}}
+<link rel="manifest" href="{{ .base_path }}assets/manifest.json">
+<link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -117,6 +119,7 @@
       },
       oldAllSetting: new AllSetting(),
       allSetting: new AllSetting(),
+      shippedSetting: new AllSetting(),
       saveBtnDisable: true,
       entryHost: null,
       entryPort: null,
@@ -272,6 +275,10 @@
       }
     },
     methods: {
+      // the model's constructor holds the shipped defaults (service/setting.go)
+      isDefault(key) {
+        return this.allSetting[key] === this.shippedSetting[key];
+      },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
       },
