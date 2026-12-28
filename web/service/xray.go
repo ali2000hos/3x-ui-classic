@@ -343,7 +343,7 @@ func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
 				}
 			}
 		}
-		if !inbound.Enable {
+		if !inbound.Enable || inbound.OutsideXray() {
 			continue
 		}
 		inboundConfig, err := generatedInbound(*inbound)

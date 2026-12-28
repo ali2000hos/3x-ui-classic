@@ -19,6 +19,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/web/controller"
 	"github.com/mhsanaei/3x-ui/v2/web/job"
@@ -354,6 +355,9 @@ func (s *Server) startTask() {
 		s.cron.AddJob("@every "+health.Interval.String(), health)
 	}
 
+	mtproto.Default.Open()
+	s.cron.AddJob("@every 10s", job.NewMTProtoJob())
+
 	// check client ips from log file every 10 sec
 	s.cron.AddJob("@every 10s", job.NewCheckClientIpJob())
 
@@ -524,6 +528,7 @@ func (s *Server) Start() (err error) {
 func (s *Server) Stop() error {
 	s.cancel()
 	s.xrayService.StopXray()
+	mtproto.Default.StopAll()
 	if s.cron != nil {
 		s.cron.Stop()
 	}

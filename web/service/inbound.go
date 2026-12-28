@@ -1361,6 +1361,9 @@ func (s *InboundService) CopyInboundClients(targetInboundID int, sourceInboundID
 			result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", originalEmail, buildErr))
 			continue
 		}
+		if targetInbound.Protocol == model.MTProto {
+			targetClient.ID = mtprotoSecretFor(targetInbound.Settings)
+		}
 		newClients = append(newClients, targetClient)
 		// an old name the add would refuse must not sink the whole batch
 		if nameErr := checkClientName("email", targetClient.Email); nameErr != nil {
@@ -1941,8 +1944,10 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 		}
 	}
 
-	// Set onlineUsers
-	p.SetOnlineClients(onlineClients)
+	// Set onlineUsers; there is no core process when only a sidecar reports traffic
+	if p != nil {
+		p.SetOnlineClients(onlineClients)
+	}
 
 	return tx.Save(dbClientTraffics).Error
 }
@@ -2080,7 +2085,6 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			}
 			newExpiryTime, renewals := catchUpRenewal(traffic, now, location)
 			traffic.ResetCount += renewals
-			renewed = append(renewed, email)
 			expiryChanges = append(expiryChanges, clientChanges(
 				model.Client{Email: email, ExpiryTime: traffic.ExpiryTime},
 				model.Client{Email: email, ExpiryTime: newExpiryTime})...)
@@ -2089,6 +2093,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			if newExpiryTime < now { // the allowance ran out before catching up: stays expired
 				continue
 			}
+			renewed = append(renewed, email)
 			traffic.Down = 0
 			traffic.Up = 0
 			if !traffic.Enable {

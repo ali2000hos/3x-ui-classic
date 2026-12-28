@@ -7,6 +7,7 @@ import (
 	"reflect"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 )
 
@@ -18,6 +19,30 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 		return checkShadowsocksKey(oldSettings, newSettings)
 	case model.WireGuard:
 		return checkPeerAddresses(oldSettings, newSettings)
+	case model.MTProto:
+		return checkMTProto(newSettings)
+	}
+	return nil
+}
+
+// checkMTProto: a client's id is its FakeTLS secret, and a routed inbound needs a
+// port for the SOCKS server in the core.
+func checkMTProto(settings string) error {
+	var parsed struct {
+		RouteThroughXray bool                  `json:"routeThroughXray"`
+		RouteXrayPort    int                   `json:"routeXrayPort"`
+		Clients          []struct{ ID string } `json:"clients"`
+	}
+	if err := json.Unmarshal([]byte(settings), &parsed); err != nil {
+		return err
+	}
+	if parsed.RouteThroughXray && (parsed.RouteXrayPort < 1 || parsed.RouteXrayPort > 65535) {
+		return common.NewError("routing through Xray needs a free local port")
+	}
+	for _, client := range parsed.Clients {
+		if !mtproto.ValidSecret(client.ID) {
+			return common.NewError("not an MTProto FakeTLS secret:", client.ID)
+		}
 	}
 	return nil
 }

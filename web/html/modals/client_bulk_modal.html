@@ -227,6 +227,9 @@
                     return new Inbound.HysteriaSettings.Hysteria();
                 case Protocols.WIREGUARD:
                     return new Inbound.WireguardSettings.Client();
+                case Protocols.MTPROTO:
+                    return new Inbound.MtprotoSettings.Mtproto(
+                        Inbound.MtprotoSettings.newSecret(clientsBulkModal.inbound.settings.fakeTlsDomain));
                 default:
                     return null;
             }

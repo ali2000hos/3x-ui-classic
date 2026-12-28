@@ -39,6 +39,7 @@ func (s *InboundService) ResetClientsOnOwnCycle(period string, now time.Time) (i
 		}
 		for _, batch := range chunkStrings(emails, sqliteMaxVars) {
 			// before the counters go to zero: they tell a used-up client from the others
+			recordUsage(tx, "cycle", "email IN ?", batch)
 			changed, err := s.reenableUsedUp(tx, "email IN ?", batch)
 			if err != nil {
 				return err

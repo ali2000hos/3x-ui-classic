@@ -27,7 +27,7 @@ func inboundLoads(binary, template string, old, inbound *model.Inbound) error {
 		}
 		dropLegacyReverse(config)
 		config.LogConfig = confineLogPaths(config.LogConfig)
-		if candidate != nil {
+		if candidate != nil && !candidate.OutsideXray() {
 			generated, err := generatedInbound(*candidate)
 			if err != nil {
 				return err
