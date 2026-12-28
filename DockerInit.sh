@@ -1,4 +1,6 @@
 #!/bin/sh
+# a failed download must fail the build, not produce an image without the core
+set -e
 case $1 in
     amd64)
         ARCH="64"
