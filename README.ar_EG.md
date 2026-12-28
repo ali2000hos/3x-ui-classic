@@ -25,8 +25,10 @@
 ## البدء السريع
 
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+./scripts/package.sh
 ```
+
+[3x-ui-classic 2.9 · Linux · نصب و ارتقا](docs/INSTALL.md)
 
 للحصول على الوثائق الكاملة، يرجى زيارة [ويكي المشروع](https://github.com/MHSanaei/3x-ui/wiki).
 
