@@ -1940,12 +1940,13 @@ Outbound.SocksSettings = class extends CommonClass {
     }
 };
 Outbound.HttpSettings = class extends CommonClass {
-    constructor(address, port, user, pass) {
+    constructor(address, port, user, pass, headers) {
         super();
         this.address = address;
         this.port = port;
         this.user = user;
         this.pass = pass;
+        this.headers = headers; // no form field, but saving must not drop them
     }
 
     static fromJson(json = {}) {
@@ -1956,11 +1957,13 @@ Outbound.HttpSettings = class extends CommonClass {
             servers[0].port,
             account.user ?? '',
             account.pass ?? '',
+            json.headers,
         );
     }
 
     toJson() {
         return {
+            headers: this.headers,
             servers: [{
                 address: this.address,
                 port: this.port,
