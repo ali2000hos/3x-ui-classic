@@ -34,9 +34,9 @@ type RealityScanResult struct {
 	ServerNames []string `json:"serverNames"`
 	LatencyMs   int64    `json:"latencyMs"`
 	// DER bytes of the presented chain; ML-DSA-65 needs at least 3500 to fit its signature
-	CertChainBytes int `json:"certChainBytes"`
-	Reason      string   `json:"reason"`
-	private     bool     // the address is one the scanner does not reach
+	CertChainBytes int    `json:"certChainBytes"`
+	Reason         string `json:"reason"`
+	private        bool   // the address is one the scanner does not reach
 }
 
 // scanBlocked keeps the scanner off the host and its private networks. Tests replace it.
