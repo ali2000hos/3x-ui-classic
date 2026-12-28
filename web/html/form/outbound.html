@@ -1125,6 +1125,12 @@
         <a-form-item label="Penetrate">
           <a-switch v-model="outbound.stream.sockopt.penetrate"></a-switch>
         </a-form-item>
+        <a-form-item label="Mark">
+          <a-input-number v-model.number="outbound.stream.sockopt.mark" :min="0"></a-input-number>
+        </a-form-item>
+        <a-form-item label="Interface">
+          <a-input v-model.trim="outbound.stream.sockopt.interface" placeholder="eth0"></a-input>
+        </a-form-item>
         <a-form-item label="Trusted X-Forwarded-For">
           <a-select mode="tags" v-model="outbound.stream.sockopt.trustedXForwardedFor" :style="{ width: '100%' }"
             :dropdown-class-name="themeSwitcher.currentTheme">
