@@ -126,6 +126,7 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/jshint.js"></script>
@@ -1039,6 +1040,7 @@
           okText: '{{ i18n "delete" }}',
           cancelText: '{{ i18n "cancel" }}',
           onOk: () => {
+            if (plan.template.routing) BalancerLoopback.sync(plan.template);
             this.templateSettings = plan.template;
             this.outboundTestStates = {}; // results are keyed by position
           },
@@ -1154,7 +1156,7 @@
           },
           confirm: (balancer) => {
             balancerModal.loading();
-            newTemplateSettings = this.templateSettings;
+            newTemplateSettings = JSON.parse(this.xraySetting); // a copy, in case it is refused
             if (newTemplateSettings.routing.balancers == undefined) {
               newTemplateSettings.routing.balancers = [];
             }
@@ -1169,7 +1171,7 @@
               };
             }
             newTemplateSettings.routing.balancers.push(tmpBalancer);
-            this.templateSettings = newTemplateSettings;
+            if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
             this.changeObsCode();
@@ -1186,7 +1188,7 @@
           balancer: this.balancersData[index],
           confirm: (balancer) => {
             balancerModal.loading();
-            newTemplateSettings = this.templateSettings;
+            newTemplateSettings = JSON.parse(this.xraySetting); // a copy, in case it is refused
 
             let tmpBalancer = {
               'tag': balancer.tag,
@@ -1218,14 +1220,31 @@
                   rule.balancerTag = balancer.tag;
                 }
               });
+              newTemplateSettings.routing.balancers.forEach((b) => {
+                if (b.fallbackTag === BalancerLoopback.prefix + oldTag) {
+                  b.fallbackTag = BalancerLoopback.prefix + balancer.tag;
+                }
+              });
             }
-            this.templateSettings = newTemplateSettings;
+            if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
             this.changeObsCode();
           },
           isEdit: true
         });
+      },
+      // applyBalancers saves the template once the balancer fallbacks check out.
+      applyBalancers(template) {
+        const error = BalancerLoopback.sync(template);
+        if (error) {
+          balancerModal.loading(false);
+          this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+            : '{{ i18n "pages.xray.balancer.fallbackTaken" }}');
+          return false;
+        }
+        this.templateSettings = template;
+        return true;
       },
       updateObservatorySelectors() {
         newTemplateSettings = this.templateSettings;
@@ -1287,6 +1306,7 @@
             }
           });
         }
+        BalancerLoopback.sync(newTemplateSettings);
         this.templateSettings = newTemplateSettings;
         this.updateObservatorySelectors();
         this.obsSettings = '';

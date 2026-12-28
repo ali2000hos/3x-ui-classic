@@ -680,6 +680,8 @@
 "fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "Fallback ini membentuk lingkaran."
+"fallbackTaken" = "Ada selector atau tag outbound berawalan _bl_, yang dipakai khusus untuk fallback balancer."
 "addBalancer" = "Tambahkan Penyeimbang"
 "editBalancer" = "Sunting Penyeimbang"
 "balancerStrategy" = "Strategi"

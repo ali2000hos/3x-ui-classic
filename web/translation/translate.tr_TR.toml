@@ -680,6 +680,8 @@
 "fetchPin" = "Pin'i sunucudan al (sunucunun şu an gönderdiği alınır; kontrol edin)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "Bu yedekler döngü oluşturuyor."
+"fallbackTaken" = "Bir seçici veya çıkış etiketi, dengeleyici yedekleri için ayrılmış olan _bl_ ile başlıyor."
 "addBalancer" = "Dengeleyici Ekle"
 "editBalancer" = "Dengeleyiciyi Düzenle"
 "balancerStrategy" = "Strateji"

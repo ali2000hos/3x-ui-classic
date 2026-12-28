@@ -680,6 +680,8 @@
 "fetchPin" = "دریافت پین از سرور مقصد (هرچه سرور الان بفرستد ثبت می‌شود؛ آن را بررسی کنید)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "این پشتیبان‌ها حلقه می‌سازند."
+"fallbackTaken" = "یک selector یا تگ خروجی با _bl_ شروع می‌شود که برای پشتیبان بالانسر رزرو شده است."
 "addBalancer" = "افزودن بالانسر"
 "editBalancer" = "ویرایش بالانسر"
 "balancerStrategy" = "استراتژی"

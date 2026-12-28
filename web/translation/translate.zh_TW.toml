@@ -680,6 +680,8 @@
 "fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
+"fallbackCycle" = "這些後備形成了迴圈。"
+"fallbackTaken" = "有選擇器或出站標籤以 _bl_ 開頭，該前綴保留給負載均衡後備使用。"
 "addBalancer" = "新增負載均衡"
 "editBalancer" = "編輯負載均衡"
 "balancerStrategy" = "策略"

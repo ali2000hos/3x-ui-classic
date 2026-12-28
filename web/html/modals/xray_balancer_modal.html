@@ -29,6 +29,9 @@
                 :dropdown-class-name="themeSwitcher.currentTheme">
                 <a-select-option v-for="tag in [ '', ...balancerModal.outboundTags]" :value="tag">[[ tag
                     ]]</a-select-option>
+                <a-select-option v-for="tag in balancerModal.balancerTags" :key="'_bl_' + tag" :value="'_bl_' + tag">
+                    <a-icon type="cluster"></a-icon> [[ tag ]]
+                </a-select-option>
             </a-select>
         </a-form-item>
         </table>
@@ -83,8 +86,8 @@
                 };
             }
             this.balancerTags = balancerTags.filter((tag) => tag != balancer.tag);
-            this.outboundTags = app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag)).map(obj =>
-                obj.tag);
+            this.outboundTags = app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag) &&
+                !BalancerLoopback.target(o.tag)).map(obj => obj.tag);
             this.isEdit = isEdit;
             this.check();
             this.checkSelector();

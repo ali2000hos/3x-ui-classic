@@ -680,6 +680,8 @@
 "fetchPin" = "Obtener el pin del servidor (toma lo que el servidor envía ahora; compruébelo)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "Estos respaldos forman un bucle."
+"fallbackTaken" = "Un selector o una etiqueta de salida empieza por _bl_, reservado para los respaldos de balanceador."
 "addBalancer" = "Agregar equilibrador"
 "editBalancer" = "Editar balanceador"
 "balancerStrategy" = "Estrategia"

@@ -222,8 +222,8 @@
       // traffic leaving a reverse bridge arrives under the bridge's tag
       this.inboundTags.push(...app.templateSettings.outbounds.map(o => o.settings?.reverse?.tag).filter(t => t));
       if (app.enableDNS && !ObjectUtil.isEmpty(app.dnsTag)) this.inboundTags.push(app.dnsTag)
-      this.outboundTags = ["", ...app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag)).map(obj =>
-        obj.tag)];
+      this.outboundTags = ["", ...app.templateSettings.outbounds.filter((o) => !ObjectUtil.isEmpty(o.tag) &&
+        !BalancerLoopback.target(o.tag)).map(obj => obj.tag)];
       if (app.clientReverseTags) {
         app.clientReverseTags.forEach(tag => {
           if (tag && !this.outboundTags.includes(tag)) {

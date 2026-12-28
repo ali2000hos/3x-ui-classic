@@ -680,6 +680,8 @@
 "fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "Các dự phòng này tạo thành vòng lặp."
+"fallbackTaken" = "Có selector hoặc tag outbound bắt đầu bằng _bl_, tiền tố dành riêng cho dự phòng của balancer."
 "addBalancer" = "Thêm cân bằng"
 "editBalancer" = "Chỉnh sửa cân bằng"
 "balancerStrategy" = "Chiến lược"

@@ -680,6 +680,8 @@
 "fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
+"fallbackCycle" = "フォールバックが循環しています。"
+"fallbackTaken" = "セレクターまたはアウトバウンドタグが _bl_ で始まっています。これはバランサーのフォールバック用に予約されています。"
 "addBalancer" = "負荷分散追加"
 "editBalancer" = "負荷分散編集"
 "balancerStrategy" = "戦略"

@@ -680,6 +680,8 @@
 "fetchPin" = "从服务器获取指纹（取服务器当前发送的证书，请核对）"
 
 [pages.xray.balancer]
+"fallbackCycle" = "这些后备形成了循环。"
+"fallbackTaken" = "有选择器或出站标签以 _bl_ 开头，该前缀保留给负载均衡后备使用。"
 "addBalancer" = "添加负载均衡"
 "editBalancer" = "编辑负载均衡"
 "balancerStrategy" = "策略"

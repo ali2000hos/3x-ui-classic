@@ -680,6 +680,8 @@
 "fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
+"fallbackCycle" = "These fallbacks form a loop."
+"fallbackTaken" = "A selector or an outbound tag starts with _bl_, which is reserved for balancer fallbacks."
 "addBalancer" = "Add Balancer"
 "editBalancer" = "Edit Balancer"
 "balancerStrategy" = "Strategy"
