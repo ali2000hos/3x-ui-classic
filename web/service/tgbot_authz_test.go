@@ -6,9 +6,11 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
 	"github.com/mymmrac/telego"
+	"github.com/op/go-logging"
 )
 
 func TestClientMayCall(t *testing.T) {
@@ -46,12 +48,16 @@ func TestAnswersInPrivateChatsAndToAdmins(t *testing.T) {
 		t.Error("others in a group must get nothing")
 	}
 	restrictUnknown = false
+	if answersIn(group, nil) || answersIn(private, nil) {
+		t.Error("messages without a sender cannot be processed")
+	}
 	if !answersIn(group, other) {
 		t.Error("without the restriction a group is answered as before")
 	}
 }
 
 func TestIsStranger(t *testing.T) {
+	logger.InitLogger(logging.CRITICAL)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
 		t.Fatal(err)
 	}
