@@ -13,6 +13,8 @@ services:
     environment:
       XRAY_VMESS_AEAD_FORCED: "false"
       XUI_ENABLE_FAIL2BAN: "true"
+      # XUI_PORT: "2053" # panel port, over the saved one
+      # XUI_INIT_WEB_BASE_PATH: "/panel-path/" # until a path is saved in the settings
     tty: true
     network_mode: host
     restart: unless-stopped

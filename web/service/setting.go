@@ -1,11 +1,13 @@
 package service
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -33,7 +35,8 @@ var defaultValueMap = map[string]string{
 	"webCertFile":                 "",
 	"webKeyFile":                  "",
 	"secret":                      random.Seq(32),
-	"webBasePath":                 "/",
+	// XUI_INIT_WEB_BASE_PATH is the path of an install that has not saved one, like a new container
+	"webBasePath":                 cmp.Or(os.Getenv("XUI_INIT_WEB_BASE_PATH"), "/"),
 	"sessionMaxAge":               "360",
 	"pageSize":                    "25",
 	"expireDiff":                  "0",
