@@ -96,7 +96,6 @@ var defaultValueMap = map[string]string{
 	"externalTrafficInformURI":    "",
 	"externalTrafficInformEvery":  "0",
 	"restartXrayOnClientDisable":  "true",
-	"restartXrayOnClientRemove":   "false",
 	"periodicResetKeepUsage":      "false",
 	"publicIpRefreshMinutes":      "0",
 	"publicIpv6Disabled":          "false",
@@ -694,11 +693,6 @@ func (s *SettingService) GetExternalTrafficInformURI() (string, error) {
 
 func (s *SettingService) SetExternalTrafficInformURI(InformURI string) error {
 	return s.setString("externalTrafficInformURI", InformURI)
-}
-
-// GetRestartXrayOnClientRemove reports whether a manual disable or delete restarts Xray.
-func (s *SettingService) GetRestartXrayOnClientRemove() (bool, error) {
-	return s.getBool("restartXrayOnClientRemove")
 }
 
 // GetPeriodicResetKeepUsage reports whether scheduled inbound resets keep client usage.

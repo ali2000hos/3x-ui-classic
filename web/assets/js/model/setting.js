@@ -50,7 +50,6 @@ class AllSetting {
         this.externalTrafficInformURI = "";
         this.externalTrafficInformEvery = 0;
         this.restartXrayOnClientDisable = true;
-        this.restartXrayOnClientRemove = false;
         this.periodicResetKeepUsage = false;
         this.publicIpRefreshMinutes = 0;
         this.publicIpv6Disabled = false;

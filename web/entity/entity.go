@@ -83,7 +83,6 @@ type AllSetting struct {
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
 	ExternalTrafficInformEvery  int    `json:"externalTrafficInformEvery" form:"externalTrafficInformEvery"`   // Seconds between reports, 0 is every traffic tick
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
-	RestartXrayOnClientRemove   bool   `json:"restartXrayOnClientRemove" form:"restartXrayOnClientRemove"`     // Restart Xray when a client is disabled or deleted by hand
 	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
 	PublicIpRefreshMinutes      int    `json:"publicIpRefreshMinutes" form:"publicIpRefreshMinutes"`           // 0 keeps the first detected public IP
 	PublicIpv6Disabled          bool   `json:"publicIpv6Disabled" form:"publicIpv6Disabled"`                   // Skip public IPv6 detection

@@ -513,8 +513,6 @@
 "externalTrafficInformEveryDesc" = "Jeda minimum antar laporan trafik; pemakaian di antaranya dijumlahkan. 0 melapor pada setiap pembaruan."
 "restartXrayOnClientDisable" = "Nyalakan Ulang Xray Setelah Nonaktif Otomatis"
 "restartXrayOnClientDisableDesc" = "Saat klien otomatis dinonaktifkan karena kedaluwarsa atau batas trafik, mulai ulang Xray."
-"restartXrayOnClientRemove" = "Mulai ulang Xray setelah nonaktifkan atau hapus manual"
-"restartXrayOnClientRemoveDesc" = "Koneksi yang masih terbuka milik klien yang Anda nonaktifkan atau hapus tetap aktif sampai Xray dimulai ulang. Aktifkan untuk memulai ulang otomatis (semua pengguna terputus sebentar)."
 "periodicResetKeepUsage" = "Pertahankan pemakaian klien saat reset berkala"
 "periodicResetKeepUsageDesc" = "Reset trafik terjadwal hanya mengosongkan penghitung inbound; pemakaian dan kuota tiap klien tetap."
 "fragment" = "Fragmentasi"

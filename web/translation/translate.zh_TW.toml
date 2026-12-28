@@ -513,8 +513,6 @@
 "externalTrafficInformEveryDesc" = "兩次流量回報之間的最短時間，期間的用量會累加。0 表示每次流量更新都回報。"
 "restartXrayOnClientDisable" = "用戶自動停用後重新啟動 Xray"
 "restartXrayOnClientDisableDesc" = "當用戶因到期或流量上限而被自動停用時，重新啟動 Xray。"
-"restartXrayOnClientRemove" = "手動停用或刪除後重新啟動 Xray"
-"restartXrayOnClientRemoveDesc" = "被停用或刪除的用戶端現有連線會維持到 Xray 重新啟動。開啟後將自動重新啟動（所有使用者會短暫中斷）。"
 "periodicResetKeepUsage" = "定期重設時保留用戶端用量"
 "periodicResetKeepUsageDesc" = "依排程重設入站流量時僅清零入站本身的計數器，各用戶端的用量與配額保持不變。"
 "fragment" = "分片"
