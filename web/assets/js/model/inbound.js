@@ -503,7 +503,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
         super();
         this.sessionIDTable = sessionIDTable;
         this.sessionIDLength = sessionIDLength;
-        this.h2Params = h2Params;
+        this.h2Params = h2Params || {}; // the core also takes null
         this.path = path;
         this.host = host;
         this.headers = headers;

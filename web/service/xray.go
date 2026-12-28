@@ -185,6 +185,40 @@ func closeDeadBalancers(config *xray.Config, portals []string) {
 	}
 }
 
+// dropRepeatedRuleTags keeps only the first routing rule under each ruleTag: the core
+// does not start with two. The panel shows ruleTag as a free note, and the raw JSON
+// editors let it repeat.
+func dropRepeatedRuleTags(config *xray.Config) {
+	var routing map[string]any
+	if json.Unmarshal(config.RouterConfig, &routing) != nil {
+		return
+	}
+	seen := map[string]bool{}
+	changed := false
+	rules, _ := routing["rules"].([]any)
+	for _, r := range rules {
+		rule, _ := r.(map[string]any)
+		for key, value := range rule {
+			// the core reads keys case-insensitively
+			tag, ok := value.(string)
+			if !ok || tag == "" || !strings.EqualFold(key, "ruleTag") {
+				continue
+			}
+			if seen[tag] {
+				delete(rule, key)
+				changed = true
+			}
+			seen[tag] = true
+		}
+	}
+	if !changed {
+		return
+	}
+	if raw, err := json.Marshal(routing); err == nil {
+		config.RouterConfig = raw
+	}
+}
+
 // confineLogPaths keeps the core, which runs as root, from writing anywhere an admin
 // types: log files always go to the log folder.
 func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
@@ -338,6 +372,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
 	closeDeadBalancers(xrayConfig, portals)
+	dropRepeatedRuleTags(xrayConfig)
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	return xrayConfig, nil
 }

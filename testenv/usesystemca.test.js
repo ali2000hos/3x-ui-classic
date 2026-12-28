@@ -6,4 +6,5 @@ vm.runInContext(read('util/index.js') + read('model/outbound.js') +
   ';globalThis.S = TlsStreamSettings', context);
 assert.strictEqual(context.S.fromJson({ useSystemCA: true }).toJson().useSystemCA, true);
 assert.strictEqual(JSON.parse(JSON.stringify(context.S.fromJson({}).toJson())).useSystemCA, undefined);
+assert.strictEqual(context.S.fromJson({ echConfigList: ' AEX+DQ== \n' }).toJson().echConfigList, 'AEX+DQ==');
 console.log('OK');

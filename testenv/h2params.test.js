@@ -10,4 +10,5 @@ assert.deepStrictEqual({ ...s.toJson().h2Params }, { MaxConcurrentStreams: 5, Ma
 s.maxReadFrameSize = '';
 assert.deepStrictEqual({ ...s.toJson().h2Params }, { MaxConcurrentStreams: 5 });
 assert.strictEqual(context.S.fromJson({}).toJson().h2Params, undefined);
+assert.strictEqual(context.S.fromJson({ h2Params: null }).maxReadFrameSize, undefined);
 console.log('OK');

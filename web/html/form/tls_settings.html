@@ -119,7 +119,7 @@
       <a-input v-model="inbound.stream.tls.echServerKeys"></a-input>
     </a-form-item>
     <a-form-item label='ECH config'>
-      <a-auto-complete v-model="inbound.stream.tls.settings.echConfigList" :data-source="ECH_DOH_PRESETS"
+      <a-auto-complete :default-active-first-option="false" v-model="inbound.stream.tls.settings.echConfigList" :data-source="ECH_DOH_PRESETS"
         :dropdown-class-name="themeSwitcher.currentTheme" :dropdown-match-select-width="false"></a-auto-complete>
       <div class="ant-form-explain">{{ i18n "pages.inbounds.echDynamicHint" }}</div>
     </a-form-item>

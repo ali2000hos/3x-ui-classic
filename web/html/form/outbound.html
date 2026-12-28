@@ -591,7 +591,7 @@
             <a-input v-model.trim="outbound.stream.xhttp.scMinPostsIntervalMs"></a-input>
           </a-form-item>
           <a-form-item label="Session ID Table">
-            <a-auto-complete v-model="outbound.stream.xhttp.sessionIDTable" :dropdown-class-name="themeSwitcher.currentTheme"
+            <a-auto-complete :default-active-first-option="false" v-model="outbound.stream.xhttp.sessionIDTable" :dropdown-class-name="themeSwitcher.currentTheme"
               :data-source="['Base62', 'base36', 'BASE36', 'hex', 'HEX', 'Alphabet', 'alphabet', 'ALPHABET', 'number']"
               placeholder="UUID"></a-auto-complete>
           </a-form-item>
@@ -1082,7 +1082,7 @@
             </a-select>
           </a-form-item>
           <a-form-item label="ECH Config List">
-            <a-auto-complete v-model="outbound.stream.tls.echConfigList" :data-source="ECH_DOH_PRESETS"
+            <a-auto-complete :default-active-first-option="false" v-model="outbound.stream.tls.echConfigList" :data-source="ECH_DOH_PRESETS"
               :dropdown-class-name="themeSwitcher.currentTheme" :dropdown-match-select-width="false"></a-auto-complete>
             <div class="ant-form-explain">{{ i18n "pages.inbounds.echDynamicHint" }}</div>
           </a-form-item>
