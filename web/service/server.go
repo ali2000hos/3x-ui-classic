@@ -827,7 +827,7 @@ func (s *ServerService) GetConfigJson() (any, error) {
 	}
 
 	var jsonData any
-	err = json.Unmarshal(contents, &jsonData)
+	err = json.Unmarshal(redactAWG(contents), &jsonData)
 	if err != nil {
 		return nil, err
 	}

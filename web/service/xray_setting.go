@@ -114,7 +114,11 @@ func testOutbounds(binary string, outbounds []byte) error {
 	if len(outbounds) == 0 {
 		return nil
 	}
-	managed, err := panelOpenVPN.TransformRedacted(outbounds)
+	converted, err := (&awgPlan{}).transform(outbounds)
+	if err != nil {
+		return err
+	}
+	managed, err := panelOpenVPN.TransformRedacted(converted)
 	if err != nil {
 		return err
 	}

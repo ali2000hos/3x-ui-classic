@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgnet"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -321,11 +322,18 @@ func (s *XrayService) exportXrayConfig() (*xray.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg.OutboundConfigs = json_util.RawMessage(out)
+	cfg.OutboundConfigs = json_util.RawMessage(redactAWG(out))
+	for i := range cfg.InboundConfigs {
+		cfg.InboundConfigs[i].Settings = redactAWG(cfg.InboundConfigs[i].Settings)
+	}
 	return cfg, nil
 }
 
 func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
+	return s.buildAWGConfig(&awgPlan{})
+}
+
+func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 	templateConfig, err := s.settingService.GetXrayConfigTemplate()
 	if err != nil {
 		return nil, err
@@ -356,6 +364,17 @@ func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
 				}
 			}
 		}
+		if inbound.Enable && inbound.Protocol == model.AmneziaWG {
+			cfg, d, e := awgInbound(inbound)
+			if e != nil {
+				return nil, e
+			}
+			if cfg != nil && d != nil {
+				xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *cfg)
+				awg.in = append(awg.in, *d)
+			}
+			continue
+		}
 		if !inbound.Enable || inbound.OutsideXray() {
 			continue
 		}
@@ -369,6 +388,10 @@ func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
 	dropRepeatedRuleTags(xrayConfig)
 	allowPrivateDNS(xrayConfig)
 	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
+	xrayConfig.OutboundConfigs, err = awg.transform(xrayConfig.OutboundConfigs)
+	if err != nil {
+		return nil, err
+	}
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	panelOutbound, err := s.settingService.GetPanelOutbound()
 	if err != nil {
@@ -533,7 +556,8 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	logger.Debug("restart Xray, force:", isForce)
 	isManuallyStopped.Store(false)
 
-	xrayConfig, plan, err := s.prepareXrayConfig()
+	awg := &awgPlan{}
+	xrayConfig, plan, err := s.prepareXrayConfig(awg)
 	defer panelOpenVPN.Release(plan)
 	if err != nil {
 		return err
@@ -542,6 +566,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 
 	if s.IsXrayRunning() {
 		if !isForce && p.GetConfig().Equals(xrayConfig) && !isNeedXrayRestart.Load() {
+			awg.apply()
 			refused.Store("") // the change that was refused has been taken back
 			logger.Debug("It does not need to restart Xray")
 			return nil
@@ -558,7 +583,14 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	refused.Store("")
 	p = xray.NewProcess(xrayConfig)
 	result = ""
-	return startWithOpenVPN(plan)
+	err = startWithOpenVPN(plan)
+	if err != nil {
+		stopAWG()
+		return err
+	}
+	awg.apply()
+
+	return nil
 }
 
 // restartReason says in the log why a running core is replaced.
@@ -582,10 +614,14 @@ func (s *XrayService) ApplyLive() error {
 	if !s.IsXrayRunning() {
 		return errors.New("xray is not running")
 	}
-	wanted, plan, err := s.prepareXrayConfig()
+	awg := &awgPlan{}
+	wanted, plan, err := s.prepareXrayConfig(awg)
 	defer panelOpenVPN.Release(plan)
 	if err != nil {
 		return err
+	}
+	if len(awg.in) > 0 || amneziawgnet.GetManager().HasRunning() || len(awg.out) > 0 || amneziawgnet.GetOutboundManager().HasRunning() {
+		return errors.New("restart Xray to apply AmneziaWG settings")
 	}
 	running := p.GetConfig()
 	change, err := xray.PlanLiveChange(running, wanted)
@@ -633,6 +669,7 @@ func (s *XrayService) StopXray() error {
 	defer lock.Unlock()
 	defer panelOpenVPN.Close()
 	isManuallyStopped.Store(true)
+	stopAWG()
 	logger.Debug("Attempting to stop Xray...")
 	if s.IsXrayRunning() {
 		s.saveTrafficBeforeStop()

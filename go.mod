@@ -3,6 +3,7 @@ module github.com/mhsanaei/3x-ui/v2
 go 1.27
 
 require (
+	github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261221
 	github.com/gin-contrib/gzip v1.2.6
 	github.com/gin-contrib/sessions v1.1.0
 	github.com/gin-gonic/gin v1.12.0
