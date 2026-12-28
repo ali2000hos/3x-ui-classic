@@ -82,6 +82,8 @@ func NewSUBController(
 // initRouter registers HTTP routes for subscription links and JSON endpoints
 // on the provided router group.
 func (a *SUBController) initRouter(g *gin.RouterGroup) {
+	// a cached subscription hides quota, expiry and config changes from the client app
+	g = g.Group("", func(c *gin.Context) { c.Header("Cache-Control", "no-store") })
 	gLink := g.Group(a.subPath)
 	gLink.GET(":subid", a.subs)
 	if a.jsonEnabled {
