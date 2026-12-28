@@ -128,6 +128,7 @@ var defaultValueMap = map[string]string{
 	"subJsonMux":                  "",
 	"subJsonRules":                "",
 	"subJsonBalancer":             "",
+	"subSIP022":                   "true",
 	"subJsonProfiles":             "",
 	"subJsonDns":                  "",
 	"subJsonFinalMask":            "",
@@ -784,6 +785,8 @@ func (s *SettingService) GetSubClashRules() (string, error) {
 func (s *SettingService) GetSubJsonFinalMask() (string, error) {
 	return s.getString("subJsonFinalMask")
 }
+
+func (s *SettingService) GetSubSIP022() (bool, error) { return s.getBool("subSIP022") }
 
 func (s *SettingService) GetSubJsonProfiles() (string, error) { return s.getString("subJsonProfiles") }
 

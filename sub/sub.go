@@ -213,6 +213,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	options.ClashRules, _ = s.settingService.GetSubClashRules()
 	options.JsonLocalOnly, _ = s.settingService.GetSubJsonLocalOnly()
 	options.JsonFinalMask, _ = s.settingService.GetSubJsonFinalMask()
+	options.SIP022, _ = s.settingService.GetSubSIP022()
 	options.JsonProfiles, _ = s.settingService.GetSubJsonProfiles()
 	options.JsonDns, _ = s.settingService.GetSubJsonDns()
 	options.JsonBalancer, _ = s.settingService.GetSubJsonBalancer()

@@ -114,6 +114,11 @@
     </a-collapse-panel>
     <a-collapse-panel key="2" header='{{ i18n "pages.settings.information" }}'>
         <a-setting-list-item paddings="small">
+            <template #title>Shadowsocks 2022 · SIP022</template>
+            <template #description>Shadowrocket → Base64URL</template>
+            <template #control><a-switch v-model="allSetting.subSIP022"></a-switch></template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subEncrypt"}}</template>
             <template #description>{{ i18n
                 "pages.settings.subEncryptDesc"}}</template>

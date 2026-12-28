@@ -57,6 +57,7 @@ type SubOptions struct {
 	ThemeFuncs     template.FuncMap
 	ClashRules     string // custom rules or YAML merged into Clash profiles
 	JsonFinalMask  string // finalmask JSON added to every JSON proxy
+	SIP022         bool
 	JsonProfiles   string
 	JsonDns        string             // Xray dns object replacing the JSON default
 	JsonLocalOnly  bool               // the JSON profile's local proxy listens on the device only
@@ -98,6 +99,7 @@ func NewSUBController(
 	options SubOptions,
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
+	sub.sip022 = options.SIP022
 	sub.infoNode = options.InfoNode
 	sub.remarkTemplate, sub.zone = options.RemarkTemplate, options.Zone
 	a := &SUBController{
@@ -316,7 +318,9 @@ func (a *SUBController) subs(c *gin.Context) {
 	}
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
-	subs, _, traffic, err := a.subService.GetSubs(subId, host)
+	requestSub := *a.subService
+	requestSub.sip022 = a.options.SIP022 && !strings.Contains(strings.ToLower(c.GetHeader("User-Agent")), "shadowrocket")
+	subs, _, traffic, err := requestSub.GetSubs(subId, host)
 	if err != nil || len(subs) == 0 {
 		c.String(400, "Error!")
 	} else {

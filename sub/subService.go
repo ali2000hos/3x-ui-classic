@@ -31,6 +31,7 @@ import (
 
 // SubService provides business logic for generating subscription links and managing subscription data.
 type SubService struct {
+	sip022         bool
 	address        string
 	showInfo       bool
 	infoNode       bool // usage and expiry go into a config of their own
@@ -45,13 +46,14 @@ type SubService struct {
 // NewSubService creates a new subscription service with the given configuration.
 func NewSubService(showInfo bool, remarkModel string) *SubService {
 	return &SubService{
+		sip022:      true,
 		showInfo:    showInfo,
 		remarkModel: remarkModel,
 	}
 }
 
 // GetSubs retrieves subscription links for a given subscription ID and host.
-func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.ClientTraffic, error) {
+func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.ClientTraffic, error) {
 	s.address = host
 	var result []string
 	var traffic xray.ClientTraffic
@@ -93,7 +95,7 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 				if client.Enable {
 					hasEnabledClient = true
 				}
-				link := s.getLink(inbound, client.Email)
+				link := s.safeLink(inbound, client.Email)
 				if link != "" {
 					result = append(result, link)
 				}
@@ -451,10 +453,16 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 
 	var settings map[string]any
 	json.Unmarshal([]byte(inbound.Settings), &settings)
-	inboundPassword := settings["password"].(string)
-	method := settings["method"].(string)
+	inboundPassword, _ := settings["password"].(string)
+	method, _ := settings["method"].(string)
 	clientIndex := findClientIndex(clients, email)
-	streamNetwork := stream["network"].(string)
+	if method == "" || (method != "2022-blake3-chacha20-poly1305" && (clientIndex < 0 || clientIndex >= len(clients))) {
+		return ""
+	}
+	streamNetwork, _ := stream["network"].(string)
+	if streamNetwork == "" {
+		streamNetwork = "tcp"
+	}
 	params := make(map[string]string)
 	params["type"] = streamNetwork
 
@@ -472,13 +480,20 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	switch {
 	case method == "2022-blake3-chacha20-poly1305": // single user: the inbound's key only
 		encPart = fmt.Sprintf("%s:%s", method, inboundPassword)
-	case method[0] == '2':
+	case strings.HasPrefix(method, "2022-"):
 		encPart = fmt.Sprintf("%s:%s:%s", method, inboundPassword, clients[clientIndex].Password)
 	default:
 		encPart = fmt.Sprintf("%s:%s", method, clients[clientIndex].Password)
 	}
 	// URL-safe: a "/" of standard base64 would end the host part of the link
+
 	userInfo := base64.RawURLEncoding.EncodeToString([]byte(encPart))
+	if s.sip022 && strings.HasPrefix(method, "2022-") {
+		userInfo = encodeUserinfo(method) + ":" + encodeUserinfo(inboundPassword)
+		if method != "2022-blake3-chacha20-poly1305" {
+			userInfo += ":" + encodeUserinfo(clients[clientIndex].Password)
+		}
+	}
 
 	externalProxies, _ := stream["externalProxy"].([]any)
 
@@ -962,6 +977,19 @@ func (s *SubService) buildVmessExternalProxyLinks(externalProxies []any, baseObj
 	return links.String()
 }
 
+// URL.String re-encodes SIP022's second colon and unescapes + and =.
+// Preserve the already escaped authority while still encoding queries and remarks.
+func serializeShareURL(link string, u *url.URL) string {
+	if strings.HasPrefix(link, "ss://2022-") {
+		if _, user, ok := strings.Cut(link, "@"); ok && user != "" {
+			prefix, _, _ := strings.Cut(link, "@")
+			u.User = nil
+			return prefix + "@" + strings.TrimPrefix(u.String(), "ss://")
+		}
+	}
+	return u.String()
+}
+
 func buildLinkWithParams(link string, params map[string]string, fragment string) string {
 	parsedURL, _ := url.Parse(link)
 	q := parsedURL.Query()
@@ -970,7 +998,7 @@ func buildLinkWithParams(link string, params map[string]string, fragment string)
 	}
 	parsedURL.RawQuery = q.Encode()
 	parsedURL.Fragment = fragment
-	return parsedURL.String()
+	return serializeShareURL(link, parsedURL)
 }
 
 func buildLinkWithParamsAndSecurity(link string, params map[string]string, fragment, security string, omitTLSFields bool) string {
@@ -987,7 +1015,7 @@ func buildLinkWithParamsAndSecurity(link string, params map[string]string, fragm
 	}
 	parsedURL.RawQuery = q.Encode()
 	parsedURL.Fragment = fragment
-	return parsedURL.String()
+	return serializeShareURL(link, parsedURL)
 }
 
 func (s *SubService) buildExternalProxyURLLinks(

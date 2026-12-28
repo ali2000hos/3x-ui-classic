@@ -148,6 +148,7 @@ class AllSetting {
         this.subJsonMux = "";
         this.subJsonRules = "";
         this.subJsonBalancer = "";
+        this.subSIP022 = true;
         this.subJsonProfiles = "";
         this.subJsonDns = "";
         this.subJsonFinalMask = "";

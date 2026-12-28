@@ -126,6 +126,7 @@ type AllSetting struct {
 	SubClashRules               string `json:"subClashRules" form:"subClashRules"`       // Custom Clash/Mihomo rules or YAML, empty keeps MATCH only
 	SubJsonLocalOnly            bool   `json:"subJsonLocalOnly" form:"subJsonLocalOnly"` // JSON subscription local proxy listens on 127.0.0.1 only
 	SubJsonFinalMask            string `json:"subJsonFinalMask" form:"subJsonFinalMask"` // finalmask added to every JSON subscription proxy, empty is off
+	SubSIP022                   bool   `json:"subSIP022" form:"subSIP022"`
 	SubJsonProfiles             string `json:"subJsonProfiles" form:"subJsonProfiles"`
 	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`           // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
 	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"` // load balancing profile of the JSON subscription, empty is off
