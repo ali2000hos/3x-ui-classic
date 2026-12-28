@@ -17,6 +17,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
 	"gorm.io/gorm"
@@ -28,10 +29,14 @@ type IPWithTimestamp struct {
 	Timestamp int64  `json:"timestamp"`
 }
 
-// CheckClientIpJob monitors client IP addresses from access logs and manages IP blocking based on configured limits.
+// CheckClientIpJob limits client IP addresses. It reads them from the core's online
+// statistics, and from the access log when the core does not give them.
 type CheckClientIpJob struct {
 	lastClear     int64
 	disAllowedIps []string
+	xrayService   service.XrayService
+	askedRestart  bool             // for the core to start tracking online IPs
+	banned        map[string]int64 // email and address -> the connection time it was banned for
 }
 
 var job *CheckClientIpJob
@@ -72,29 +77,46 @@ func (j *CheckClientIpJob) Run() {
 	iplimitActive := j.hasLimitIp()
 	// without a limit there is nothing to ban, so do not start fail2ban-client every 10 s
 	f2bInstalled := iplimitActive && j.checkFail2BanInstalled()
-	isAccessLogAvailable := j.checkAccessLogAvailable(iplimitActive)
+	enforce := iplimitActive && (runtime.GOOS == "windows" || f2bInstalled)
+	if iplimitActive && !enforce {
+		logger.Warning("[LimitIP] Fail2Ban is not installed, Please install Fail2Ban from the x-ui bash menu.")
+	}
 
-	if isAccessLogAvailable {
-		if runtime.GOOS == "windows" {
-			if iplimitActive {
-				shouldClearAccessLog = j.processLogFile()
-			}
-		} else {
-			if iplimitActive {
-				if f2bInstalled {
-					shouldClearAccessLog = j.processLogFile()
-				} else {
-					if !f2bInstalled {
-						logger.Warning("[LimitIP] Fail2Ban is not installed, Please install Fail2Ban from the x-ui bash menu.")
-					}
-				}
-			}
-		}
+	fromCore := false
+	if enforce {
+		fromCore = j.processOnline()
+	}
+	isAccessLogAvailable := j.checkAccessLogAvailable(enforce && !fromCore)
+	if isAccessLogAvailable && enforce && !fromCore {
+		shouldClearAccessLog = j.processLogFile()
 	}
 
 	if shouldClearAccessLog || (isAccessLogAvailable && time.Now().Unix()-j.lastClear > 3600) {
 		j.clearAccessLog()
 	}
+}
+
+// processOnline limits by the live connections the core reports; false means the
+// access log has to be used.
+func (j *CheckClientIpJob) processOnline() bool {
+	observed, err := j.xrayService.OnlineClientIPs()
+	if errors.Is(err, service.ErrOnlineIPsNotTracked) {
+		// The first limit was added while the core was running. Without an access log
+		// nothing enforces it until a restart, so ask for one.
+		if path, pathErr := xray.GetAccessLogPath(); !j.askedRestart && (pathErr != nil || path == "" || path == "none") {
+			logger.Info("[LimitIP] restarting Xray so that it tracks online IPs")
+			j.askedRestart = true
+			j.xrayService.SetToNeedRestart()
+		}
+		return false
+	}
+	if err != nil {
+		logger.Debug("[LimitIP] online IPs are not available:", err)
+		return false
+	}
+	j.askedRestart = false
+	j.processObserved(observed, true)
+	return true
 }
 
 func (j *CheckClientIpJob) clearAccessLog() {
@@ -186,7 +208,7 @@ func (j *CheckClientIpJob) processLogFile() bool {
 		j.checkError(err)
 	}
 
-	return j.processObserved(inboundClientIps)
+	return j.processObserved(inboundClientIps, false)
 }
 
 // ipOwner is the inbound that holds a client, with all of its clients.
@@ -224,7 +246,8 @@ type ipBan struct {
 }
 
 // processObserved records one scan (email -> ip -> last seen) and bans what is over a limit.
-func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64) bool {
+// live marks open connections: they count however long ago they were opened.
+func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64, live bool) bool {
 	j.disAllowedIps = []string{}
 	if len(observed) == 0 {
 		return false
@@ -266,9 +289,12 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64)
 				}
 				continue
 			}
-			banned, err := j.updateInboundClientIps(tx, row, owners[email], ipsWithTime)
+			banned, err := j.updateInboundClientIps(tx, row, owners[email], ipsWithTime, live)
 			if err != nil {
 				return err
+			}
+			if live {
+				banned = j.newBans(email, banned)
 			}
 			if len(banned) > 0 {
 				bans = append(bans, ipBan{owner: owners[email], ips: banned})
@@ -285,6 +311,23 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64)
 	}
 	j.applyBans(bans)
 	return true
+}
+
+// newBans leaves out connections already banned: one stays in the core's list until
+// it times out, and must not remove and re-add the client on every scan.
+func (j *CheckClientIpJob) newBans(email string, over []IPWithTimestamp) []IPWithTimestamp {
+	if j.banned == nil {
+		j.banned = map[string]int64{}
+	}
+	fresh := over[:0]
+	for _, ip := range over {
+		key := email + " " + ip.IP
+		if at, done := j.banned[key]; !done || at != ip.Timestamp {
+			j.banned[key] = ip.Timestamp
+			fresh = append(fresh, ip)
+		}
+	}
+	return fresh
 }
 
 // applyBans writes the fail2ban lines and drops the banned clients' connections,
@@ -401,7 +444,7 @@ func (j *CheckClientIpJob) checkError(e error) {
 
 // updateInboundClientIps merges one client's observed IPs into its row and returns
 // the ones over the limit.
-func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.InboundClientIps, owner ipOwner, newIpsWithTime []IPWithTimestamp) ([]IPWithTimestamp, error) {
+func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.InboundClientIps, owner ipOwner, newIpsWithTime []IPWithTimestamp, live bool) ([]IPWithTimestamp, error) {
 	limitIp := owner.client.LimitIP
 	if limitIp <= 0 || !owner.inbound.Enable {
 		// No limit or inbound disabled, just update and return
@@ -416,7 +459,13 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.Inboun
 
 	// Merge old and new IPs, evicting entries that haven't been
 	// re-observed in a while. See mergeClientIps / #4077 for why.
-	ipMap := mergeClientIps(oldIpsWithTime, newIpsWithTime, time.Now().Unix()-ipStaleAfterSeconds)
+	cutoff := time.Now().Unix() - ipStaleAfterSeconds
+	ipMap := mergeClientIps(oldIpsWithTime, newIpsWithTime, cutoff)
+	if live { // an open connection is in use, whenever it was opened
+		for _, ipTime := range newIpsWithTime {
+			ipMap[ipTime.IP] = ipTime.Timestamp
+		}
+	}
 
 	// only ips seen in this scan count toward the limit. see
 	// partitionLiveIps.

@@ -131,7 +131,7 @@
                     </template>
                   </template>
                   <template #actions>
-                    <a-space v-if="ipLimitEnable" direction="horizontal" @click="openXrayLogs()" class="jc-center">
+                    <a-space v-if="accessLogEnable" direction="horizontal" @click="openXrayLogs()" class="jc-center">
                       <a-icon type="bars"></a-icon>
                       <span v-if="!isMobile">{{ i18n "pages.index.logs" }}</span>
                     </a-space>
@@ -1133,7 +1133,7 @@
       loadingTip: '{{ i18n "loading"}}',
       showAlert: false,
       showIp: false,
-      ipLimitEnable: false,
+      accessLogEnable: false,
       customGeoColumns,
       customGeoList: [],
       customGeoLoading: false,
@@ -1534,7 +1534,7 @@
 
       const msg = await HttpUtil.post('/panel/setting/defaultSettings');
       if (msg.success) {
-        this.ipLimitEnable = msg.obj.ipLimitEnable;
+        this.accessLogEnable = msg.obj.accessLogEnable;
       }
 
       // Initial status fetch

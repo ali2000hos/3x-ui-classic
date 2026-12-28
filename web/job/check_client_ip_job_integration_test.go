@@ -150,7 +150,7 @@ func TestUpdateInboundClientIps_LiveIpNotBannedByStillFreshHistoricals(t *testin
 		{IP: "128.71.1.1", Timestamp: now},
 	}
 
-	shouldCleanLog := j.processObserved(observedFrom(email, live))
+	shouldCleanLog := j.processObserved(observedFrom(email, live), false)
 
 	if shouldCleanLog {
 		t.Fatalf("shouldCleanLog must be false, nothing should have been banned with 1 live ip under limit 3")
@@ -198,7 +198,7 @@ func TestUpdateInboundClientIps_ExcessLiveIpIsStillBanned(t *testing.T) {
 		{IP: "192.0.2.9", Timestamp: now},
 	}
 
-	shouldCleanLog := j.processObserved(observedFrom(email, live))
+	shouldCleanLog := j.processObserved(observedFrom(email, live), false)
 
 	if !shouldCleanLog {
 		t.Fatalf("shouldCleanLog must be true when the live set exceeds the limit")
@@ -245,4 +245,27 @@ func contains(haystack, needle string) bool {
 		}
 	}
 	return false
+}
+
+// Open connections from the core count even when they are old, and one that was
+// banned is not banned again while it lingers.
+func TestOnlineIpsOldAndLingering(t *testing.T) {
+	setupIntegrationDB(t)
+	const email = "live"
+	seedInboundWithClient(t, "inbound-live", email, 1)
+	seedClientIps(t, email, nil)
+	hourAgo := time.Now().Unix() - 3600
+	seen := []IPWithTimestamp{{IP: "10.0.0.1", Timestamp: hourAgo}, {IP: "10.0.0.2", Timestamp: hourAgo + 5}}
+
+	j := NewCheckClientIpJob()
+	if !j.processObserved(observedFrom(email, seen), true) || len(j.disAllowedIps) != 1 || j.disAllowedIps[0] != "10.0.0.2" {
+		t.Fatal("banned:", j.disAllowedIps)
+	}
+	if j.processObserved(observedFrom(email, seen), true) || len(j.disAllowedIps) != 0 {
+		t.Fatal("banned twice:", j.disAllowedIps)
+	}
+	seen[1].Timestamp += 60 // it connected again
+	if !j.processObserved(observedFrom(email, seen), true) {
+		t.Fatal("a new connection was not banned")
+	}
 }
