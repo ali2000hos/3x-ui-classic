@@ -1,11 +1,16 @@
 package sub
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	yaml "github.com/goccy/go-yaml"
+
+	"github.com/mhsanaei/3x-ui/v2/logger"
 )
+
+var clashRuleLine = regexp.MustCompile(`^[A-Z][A-Z0-9-]*,`)
 
 // mergeClashRules adds the admin's text to a profile (from upstream v3.13.0). It is
 // either rule lines, a YAML list of rules, or a YAML map: its rules go before
@@ -44,9 +49,16 @@ func mergeClashRules(config map[string]any, text string) {
 	}
 	var lines []any
 	for line := range strings.Lines(text) {
-		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
-			lines = append(lines, line)
+		line, _, _ = strings.Cut(strings.TrimSpace(line), " #")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
+		// broken YAML read as rules would make the client refuse the whole profile
+		if !clashRuleLine.MatchString(line) {
+			logger.Warning("sub: ignoring the Clash rules, neither rules nor valid YAML:", line)
+			return
+		}
+		lines = append(lines, line)
 	}
 	addClashRules(config, lines)
 }
@@ -70,8 +82,9 @@ func addClashRules(config map[string]any, custom []any) {
 func mergeClashGroups(own []map[string]any, custom []any) []any {
 	names := map[any]bool{}
 	for _, group := range custom {
-		if g, ok := group.(map[string]any); ok {
-			names[g["name"]] = true
+		g, _ := group.(map[string]any)
+		if name, ok := g["name"].(string); ok { // other types may not be hashable
+			names[name] = true
 		}
 	}
 	for _, group := range own {
