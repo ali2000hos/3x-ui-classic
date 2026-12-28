@@ -26,3 +26,4 @@ assert.equal(edit.Options.key,'');
 assert.equal(edit.AutoRestart,false);
 assert.equal(CoreManagerMixin.computed.coreFields.call({coreForm:edit,coreBy:()=>def}).some(f=>f.Key==='peer'),false);
 console.log('Core Manager outbound safety, instance form and secret handling passed');
+assert.equal(core.draft({Kind:'aether',Installed:['v2.4.0'],Fields:[{Key:'mode',Options:['masque','psiphon']}]}).Options.mode,'psiphon');
