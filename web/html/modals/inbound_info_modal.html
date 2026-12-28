@@ -433,6 +433,8 @@
             </td>
             <td>
               <a-input-password size="small" :value="account.pass" readonly></a-input-password>
+              <a-button size="small" icon="snippets" :title="'socks5://'"
+                @click="copy('socks5://' + encodeURIComponent(account.user) + ':' + encodeURIComponent(account.pass) + '@' + dbInbound.address + ':' + dbInbound.port)"></a-button>
             </td>
           </tr>
         </template>
@@ -450,6 +452,8 @@
           </td>
           <td>
             <a-input-password size="small" :value="account.pass" readonly></a-input-password>
+            <a-button size="small" icon="snippets" :title="'http://'"
+              @click="copy('http://' + encodeURIComponent(account.user) + ':' + encodeURIComponent(account.pass) + '@' + dbInbound.address + ':' + dbInbound.port)"></a-button>
           </td>
         </tr>
       </table>
