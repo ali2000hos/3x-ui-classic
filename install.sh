@@ -23,12 +23,13 @@ fail() {
 
 usage() {
     cat << USAGE
-Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [PACKAGE.tar.gz | TAG]
+Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [--fail2ban] [PACKAGE.tar.gz | TAG]
 
   --no-ssl        get no certificate on a new install (behind a reverse proxy or an SSH tunnel)
   --listen-all    a new panel without a certificate still listens on every address;
                   without this it listens on 127.0.0.1
   --sandbox       run the panel service with systemd limits (kept by later updates)
+  --fail2ban      install and configure fail2ban, which the per-client IP limit needs
 
   PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
   TAG             a release of github.com/${repo}
@@ -44,6 +45,7 @@ update_only=""
 no_ssl=""
 listen_all=""
 sandbox=""
+fail2ban=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h | --help)
@@ -54,6 +56,7 @@ while [[ $# -gt 0 ]]; do
         --no-ssl) no_ssl=1 ;;
         --listen-all) listen_all=1 ;;
         --sandbox) sandbox=1 ;;
+        --fail2ban) fail2ban=1 ;;
         -*) fail "Unknown option: $1" ;;
         *)
             [[ -z "${source_arg}" ]] || fail "Only one package or tag may be given."
@@ -1156,6 +1159,11 @@ install_x-ui() {
     else
         "${xui_folder}/x-ui" setting -show true
         echo -e "${green}The login, port, path and certificate were not changed.${plain}"
+    fi
+    # after the panel is up: a failure here must not undo a working installation
+    if [[ -n "${fail2ban}" ]]; then
+        bash /usr/bin/x-ui setup-fail2ban \
+            || echo -e "${yellow}Fail2ban was not set up. Try again from the x-ui menu (IP Limit Management).${plain}"
     fi
     echo -e "Run ${blue}x-ui${plain} for the management menu."
 }

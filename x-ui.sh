@@ -2030,7 +2030,14 @@ iplimit_main() {
     esac
 }
 
+# with an argument (setup-fail2ban, install.sh --fail2ban) no menu follows, and a jail that is
+# already configured keeps its ban duration
 install_iplimit() {
+    if [[ -n "$1" && -f /etc/fail2ban/jail.d/3x-ipl.conf ]] && command -v fail2ban-client &> /dev/null; then
+        echo -e "${green}IP Limit is already configured.${plain}"
+        return 0
+    fi
+
     if ! command -v fail2ban-client &> /dev/null; then
         echo -e "${green}Fail2ban is not installed. Installing now...!${plain}\n"
 
@@ -2131,7 +2138,7 @@ install_iplimit() {
     fi
 
     echo -e "${green}IP Limit installed and configured successfully!${plain}\n"
-    before_show_menu
+    [[ -n "$1" ]] || before_show_menu
 }
 
 remove_iplimit() {
@@ -2630,6 +2637,9 @@ if [[ $# > 0 ]]; then
             ;;
         "uninstall")
             check_install 0 && uninstall 0
+            ;;
+        "setup-fail2ban")
+            check_install 0 && install_iplimit 0
             ;;
         "sandbox")
             check_install 0 && sandbox "$2"
