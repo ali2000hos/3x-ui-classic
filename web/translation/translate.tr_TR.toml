@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "Seçili istemciler ve trafik kayıtları silinsin mi?"
 "bulkChanged" = "Değiştirildi"
 "bulkSkipped" = "Atlandı"
+"adjust" = "Gün veya kota ekle"
+"addDays" = "Eklenecek gün"
+"addTraffic" = "Eklenecek kota (GB)"
+"adjustHint" = "Negatif sayı azaltır. Sınırsız istemciler sınırsız kalır."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

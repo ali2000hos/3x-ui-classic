@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "¿Eliminar los clientes seleccionados y sus registros de tráfico?"
 "bulkChanged" = "Modificados"
 "bulkSkipped" = "Omitidos"
+"adjust" = "Añadir días o tráfico"
+"addDays" = "Días a añadir"
+"addTraffic" = "Tráfico a añadir (GB)"
+"adjustHint" = "Un número negativo resta. Los clientes ilimitados siguen ilimitados."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"

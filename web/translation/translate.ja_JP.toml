@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "選択したクライアントと通信量の記録を削除しますか？"
 "bulkChanged" = "変更"
 "bulkSkipped" = "スキップ"
+"adjust" = "日数・通信量を追加"
+"addDays" = "追加する日数"
+"addTraffic" = "追加する通信量 (GB)"
+"adjustHint" = "負の値は減らします。無制限のクライアントは変わりません。"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"

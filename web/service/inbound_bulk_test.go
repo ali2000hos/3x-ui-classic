@@ -1,9 +1,11 @@
 package service
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -66,5 +68,53 @@ func TestBulkClients(t *testing.T) {
 	db.Model(model.Inbound{}).Where("id = 1").Update("settings", `{"clients":[{"id":"1","email":"last"}]}`)
 	if _, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "delete", Emails: []string{"last"}}); err == nil {
 		t.Error("the last client was deleted")
+	}
+}
+
+func TestBulkAdjust(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	db := database.GetDB()
+	s := &InboundService{}
+	day := int64(86400000)
+	later := time.Now().UnixMilli() + 10*day
+	db.Create(&model.Inbound{Id: 1, Port: 1, Protocol: model.VLESS, Tag: "a", Enable: false,
+		Settings: fmt.Sprintf(`{"clients":[{"email":"limited","enable":true,"expiryTime":%d,"totalGB":100},`+
+			`{"email":"delayed","enable":true,"expiryTime":%d,"totalGB":0},`+
+			`{"email":"forever","enable":true,"expiryTime":0,"totalGB":0},`+
+			`{"email":"spent","enable":false,"expiryTime":0,"totalGB":100},`+
+			`{"email":"off","enable":false,"expiryTime":0,"totalGB":100}]}`, later, -day)})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "limited", Enable: true, Total: 100, ExpiryTime: later})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "delayed", Enable: true})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "forever", Enable: true})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "spent", Total: 100, Up: 120})
+	db.Model(xray.ClientTraffic{}).Where("email = ?", "spent").Update("enable", false)
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "off", Total: 100})
+	db.Model(xray.ClientTraffic{}).Where("email = ?", "off").Update("enable", false)
+
+	result, _, err := s.BulkClients(1, &BulkClientsRequest{Action: "adjust", AddDays: 5, AddBytes: 50,
+		Emails: []string{"limited", "delayed", "forever", "spent", "off"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Changed != 4 || len(result.Skipped) != 1 || result.Skipped[0] != "forever" {
+		t.Fatal(result)
+	}
+	rows := map[string]xray.ClientTraffic{}
+	var all []xray.ClientTraffic
+	db.Find(&all)
+	for _, row := range all {
+		rows[row.Email] = row
+	}
+	if r := rows["limited"]; r.Total != 150 || r.ExpiryTime != later+5*day {
+		t.Error("limited", r.Total, r.ExpiryTime)
+	}
+	if r := rows["delayed"]; r.Total != 0 || r.ExpiryTime != -6*day {
+		t.Error("delayed", r.Total, r.ExpiryTime)
+	}
+	if !rows["spent"].Enable || rows["off"].Enable {
+		t.Error("only the used-up client comes back", rows["spent"].Enable, rows["off"].Enable)
 	}
 }

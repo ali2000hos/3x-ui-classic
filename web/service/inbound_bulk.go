@@ -18,8 +18,11 @@ import (
 // BulkClientsRequest is one action on the ticked clients of an inbound.
 type BulkClientsRequest struct {
 	Emails []string `form:"emails" json:"emails"`
-	Action string   `form:"action" json:"action"` // enable, disable, delete or flow
+	Action string   `form:"action" json:"action"` // enable, disable, delete, flow or adjust
 	Flow   string   `form:"flow" json:"flow"`
+	// for adjust; negative values take away
+	AddDays  int   `form:"addDays" json:"addDays"`
+	AddBytes int64 `form:"addBytes" json:"addBytes"`
 }
 
 // BulkClientsResult counts what changed and lists the clients left alone.
@@ -39,6 +42,34 @@ func flowFits(inbound *model.Inbound) bool {
 		(stream.Security == "tls" || stream.Security == "reality")
 }
 
+// adjustLimits moves the expiry and the quota of a client. Unlimited stays unlimited, a
+// delayed start (negative expiry) gets a longer or shorter window, and nothing is
+// reduced to zero, which would mean unlimited.
+func adjustLimits(client map[string]any, req *BulkClientsRequest) bool {
+	changed := false
+	expiry, _ := client["expiryTime"].(float64)
+	if add := float64(req.AddDays) * 86400000; add != 0 {
+		if expiry > 0 && expiry+add > 0 {
+			client["expiryTime"], changed = expiry+add, true
+		} else if expiry < 0 && expiry-add < 0 {
+			client["expiryTime"], changed = expiry-add, true
+		}
+	}
+	total, _ := client["totalGB"].(float64)
+	if add := float64(req.AddBytes); add != 0 && total > 0 && total+add > 0 {
+		client["totalGB"], changed = total+add, true
+	}
+	return changed
+}
+
+// usedUp reports whether the client ran out of time or traffic.
+func usedUp(client map[string]any, stat xray.ClientTraffic) bool {
+	total, _ := client["totalGB"].(float64)
+	expiry, _ := client["expiryTime"].(float64)
+	return (total > 0 && float64(stat.Up+stat.Down) >= total) ||
+		(expiry > 0 && int64(expiry) <= time.Now().UnixMilli())
+}
+
 // editClient applies the action to one stored client and reports whether it changed.
 func editClient(client map[string]any, req *BulkClientsRequest) bool {
 	switch req.Action {
@@ -53,6 +84,8 @@ func editClient(client map[string]any, req *BulkClientsRequest) bool {
 			return false
 		}
 		client["flow"] = req.Flow
+	case "adjust":
+		return adjustLimits(client, req)
 	}
 	return true
 }
@@ -66,6 +99,10 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	}
 	switch req.Action {
 	case "enable", "disable", "delete":
+	case "adjust":
+		if req.AddDays == 0 && req.AddBytes == 0 {
+			return nil, false, common.NewError("nothing to add")
+		}
 	case "flow":
 		if !slices.Contains([]string{"", "xtls-rprx-vision", "xtls-rprx-vision-udp443"}, req.Flow) {
 			return nil, false, common.NewError("unknown flow:", req.Flow)
@@ -105,6 +142,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		email     string
 		wasActive bool
 		client    map[string]any // nil once deleted
+		revived   bool           // switched on again because it has time and traffic once more
 	}
 	result := &BulkClientsResult{Skipped: []string{}}
 	var changes []change
@@ -118,6 +156,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 		}
 		stat, hasStat := statByEmail[email]
 		wasActive := client["enable"] == true && (!hasStat || stat.Enable)
+		blocked := hasStat && !stat.Enable && usedUp(client, stat)
 		if client["reverse"] != nil || !editClient(client, req) {
 			result.Skipped = append(result.Skipped, email)
 			kept = append(kept, entry)
@@ -128,8 +167,12 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 			changes = append(changes, change{email: email, wasActive: wasActive})
 			continue
 		}
+		revived := req.Action == "adjust" && blocked && !usedUp(client, stat)
+		if revived {
+			client["enable"] = true
+		}
 		kept = append(kept, entry)
-		changes = append(changes, change{email, wasActive, client})
+		changes = append(changes, change{email, wasActive, client, revived})
 	}
 	if len(changes) == 0 {
 		return result, false, nil
@@ -154,12 +197,23 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 				}
 				continue
 			}
-			if req.Action == "enable" || req.Action == "disable" {
-				err := tx.Model(xray.ClientTraffic{}).Where("email = ?", c.email).
-					Update("enable", c.client["enable"]).Error
-				if err != nil {
-					return err
+			columns := map[string]any{}
+			switch {
+			case req.Action == "enable" || req.Action == "disable":
+				columns["enable"] = c.client["enable"]
+			case req.Action == "adjust":
+				total, _ := c.client["totalGB"].(float64)
+				expiry, _ := c.client["expiryTime"].(float64)
+				columns["total"], columns["expiry_time"] = int64(total), int64(expiry)
+				if c.revived {
+					columns["enable"] = true
 				}
+			}
+			if len(columns) == 0 {
+				continue
+			}
+			if err := tx.Model(xray.ClientTraffic{}).Where("email = ?", c.email).Updates(columns).Error; err != nil {
+				return err
 			}
 		}
 		return tx.Model(model.Inbound{}).Where("id = ?", inboundId).Update("settings", string(newSettings)).Error
@@ -176,6 +230,10 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	s.xrayApi.Init(p.GetAPIPort())
 	defer s.xrayApi.Close()
 	for _, c := range changes {
+		// new limits alone change nothing in the running core
+		if req.Action == "adjust" && !c.revived {
+			continue
+		}
 		if c.wasActive {
 			err := s.xrayApi.RemoveUser(inbound.Tag, c.email)
 			if err != nil && !strings.Contains(err.Error(), "not found") {

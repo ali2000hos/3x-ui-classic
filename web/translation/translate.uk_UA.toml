@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "Видалити вибраних клієнтів та їхню статистику трафіку?"
 "bulkChanged" = "Змінено"
 "bulkSkipped" = "Пропущено"
+"adjust" = "Додати дні або трафік"
+"addDays" = "Додати днів"
+"addTraffic" = "Додати трафік (GB)"
+"adjustHint" = "Відʼємне число зменшує. Безлімітні клієнти не змінюються."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Ніколи"

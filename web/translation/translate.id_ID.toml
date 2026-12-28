@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "Hapus klien terpilih beserta catatan trafiknya?"
 "bulkChanged" = "Diubah"
 "bulkSkipped" = "Dilewati"
+"adjust" = "Tambah hari atau kuota"
+"addDays" = "Tambahan hari"
+"addTraffic" = "Tambahan kuota (GB)"
+"adjustHint" = "Angka negatif mengurangi. Klien tanpa batas tetap tanpa batas."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "Xóa các máy khách đã chọn và dữ liệu lưu lượng của họ?"
 "bulkChanged" = "Đã thay đổi"
 "bulkSkipped" = "Đã bỏ qua"
+"adjust" = "Thêm ngày hoặc lưu lượng"
+"addDays" = "Số ngày thêm"
+"addTraffic" = "Lưu lượng thêm (GB)"
+"adjustHint" = "Số âm sẽ trừ bớt. Máy khách không giới hạn vẫn giữ nguyên."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

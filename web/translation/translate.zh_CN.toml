@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "删除所选客户端及其流量记录？"
 "bulkChanged" = "已更改"
 "bulkSkipped" = "已跳过"
+"adjust" = "增加天数或流量"
+"addDays" = "增加天数"
+"addTraffic" = "增加流量 (GB)"
+"adjustHint" = "负数表示减少。无限制的客户端保持不变。"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"

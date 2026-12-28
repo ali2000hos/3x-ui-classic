@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "کلاینت‌های انتخاب‌شده و آمار مصرفشان حذف شوند؟"
 "bulkChanged" = "تغییر کرد"
 "bulkSkipped" = "رد شد"
+"adjust" = "افزودن روز یا حجم"
+"addDays" = "روزهای اضافه"
+"addTraffic" = "حجم اضافه (GB)"
+"adjustHint" = "عدد منفی کم می‌کند. کلاینت نامحدود، نامحدود می‌ماند."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"

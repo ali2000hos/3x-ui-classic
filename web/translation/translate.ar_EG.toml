@@ -358,6 +358,10 @@
 "bulkDeleteContent" = "حذف العملاء المحددين وسجلات استهلاكهم؟"
 "bulkChanged" = "تم تغييره"
 "bulkSkipped" = "تم تخطيه"
+"adjust" = "إضافة أيام أو حجم"
+"addDays" = "الأيام المضافة"
+"addTraffic" = "الحجم المضاف (GB)"
+"adjustHint" = "العدد السالب يطرح. العملاء غير المحدودين يبقون كذلك."
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"
