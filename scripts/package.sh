@@ -13,7 +13,7 @@ if [ $# -eq 0 ]; then
     # the image holds the panel and, from DockerInit.sh, Xray and the geo files; link it statically
     # so that one package runs on glibc and musl systems
     docker run --rm -v "$out":/out x-ui-builder sh -c '
-        go build -ldflags "-w -s -linkmode external -extldflags -static" -o /tmp/x-ui main.go &&
+        go build -ldflags "-w -s -linkmode external -extldflags -static" -o /tmp/x-ui . &&
         sh scripts/package.sh "$1" /tmp/x-ui build/bin /out' sh "$arch"
     echo "Built $out/x-ui-linux-$arch.tar.gz"
     exit 0
