@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -41,6 +42,18 @@ func TestRenderTheme(t *testing.T) {
 	}
 	if out, err := render(dir); err == nil || strings.Contains(out, "secret") {
 		t.Errorf("a link out of the folder must be refused: %q %v", out, err)
+	}
+	os.Remove(sub)
+	if err := syscall.Mkfifo(sub, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := render(dir); err == nil {
+		t.Error("a FIFO must be refused without hanging")
+	}
+	os.Remove(sub)
+	write(sub, strings.Repeat("a", maxThemeSize+1))
+	if _, err := render(dir); err == nil {
+		t.Error("an oversized template must be refused")
 	}
 	if _, err := render("relative"); err == nil {
 		t.Error("relative folders are refused")

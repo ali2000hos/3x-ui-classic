@@ -148,6 +148,10 @@ func (a *SUBController) initLegacyClashRoute(g *gin.RouterGroup) {
 // servePage renders the info page for a browser (Accept: text/html) or on ?html=1
 // and ?view=html, and reports whether it answered. Client apps get the raw body.
 func (a *SUBController) servePage(c *gin.Context) bool {
+	// ?view=raw is how a browser downloads the body itself
+	if strings.EqualFold(c.Query("view"), "raw") {
+		return false
+	}
 	accept := c.GetHeader("Accept")
 	if !strings.Contains(strings.ToLower(accept), "text/html") && c.Query("html") != "1" && !strings.EqualFold(c.Query("view"), "html") {
 		return false

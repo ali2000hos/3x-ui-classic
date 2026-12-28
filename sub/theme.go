@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 const maxThemeSize = 1 << 20
@@ -19,30 +21,17 @@ func renderTheme(dir string, funcs template.FuncMap, data any) ([]byte, error) {
 	if !filepath.IsAbs(dir) {
 		return nil, fmt.Errorf("theme directory %q is not an absolute path", dir)
 	}
-	root, err := filepath.EvalSymlinks(dir)
+	// os.Root refuses links that lead outside, including ones swapped in while we read
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
+	defer root.Close()
 	for _, name := range []string{"sub.html", "index.html"} {
-		path, err := filepath.EvalSymlinks(filepath.Join(root, name))
+		text, err := readTheme(root, name)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		if err != nil {
-			return nil, err
-		}
-		if rel, err := filepath.Rel(root, path); err != nil || !filepath.IsLocal(rel) {
-			return nil, fmt.Errorf("%s leads outside the theme directory", name)
-		}
-		// checked before opening: reading a FIFO or a device would hang
-		info, err := os.Stat(path)
-		if err != nil {
-			return nil, err
-		}
-		if !info.Mode().IsRegular() || info.Size() > maxThemeSize {
-			return nil, fmt.Errorf("%s is not a regular file of at most %d bytes", name, maxThemeSize)
-		}
-		text, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
@@ -58,4 +47,26 @@ func renderTheme(dir string, funcs template.FuncMap, data any) ([]byte, error) {
 		return out.Bytes(), nil
 	}
 	return nil, fmt.Errorf("no sub.html or index.html in %s", dir)
+}
+
+// readTheme reads one regular file of at most maxThemeSize from root.
+func readTheme(root *os.Root, name string) ([]byte, error) {
+	// non-blocking, so that opening a FIFO does not hang
+	file, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", name)
+	}
+	text, err := io.ReadAll(io.LimitReader(file, maxThemeSize+1))
+	if err == nil && len(text) > maxThemeSize {
+		err = fmt.Errorf("%s is larger than %d bytes", name, maxThemeSize)
+	}
+	return text, err
 }

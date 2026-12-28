@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -128,6 +129,9 @@ func TestBrowserGetsPageOnEveryURL(t *testing.T) {
 	for _, path := range []string{"/sub/s", "/json/s", "/clash/s", "/old/s"} {
 		if got := get(engine, path, "Accept", "text/html,*/*"); !strings.Contains(got.Body.String(), "subscription-data") {
 			t.Errorf("%s: browser did not get the page: %d", path, got.Code)
+		}
+		if got := get(engine, path+"?view=raw", "Accept", "text/html"); got.Code != 200 || strings.Contains(got.Body.String(), "subscription-data") {
+			t.Errorf("%s: ?view=raw got %d", path, got.Code)
 		}
 		if got := get(engine, path, "Accept", "*/*"); got.Code != 200 || strings.Contains(got.Body.String(), "subscription-data") {
 			t.Errorf("%s: client app got %d", path, got.Code)
@@ -256,5 +260,44 @@ func TestIncy(t *testing.T) {
 	other := get(engine, "/sub/s", "User-Agent", "Happ/1.0")
 	if strings.Contains(other.Body.String(), "incy://") || other.Header().Get("Sort-Order") != "" || other.Header().Get("Routing-Enable") != "false" {
 		t.Errorf("other apps must see no change: %v", other.Header())
+	}
+}
+
+// The stored settings must reach the server, not only SubOptions built by hand.
+func TestSettingsReachTheServer(t *testing.T) {
+	testDB(t)
+	theme := t.TempDir()
+	if err := os.WriteFile(filepath.Join(theme, "sub.html"), []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range map[string]string{
+		"subHideSettings": "true", "subInfoNode": "true", "subClashLegacyPath": "/old/", "subThemeDir": theme,
+		"subClashUserAgentRegex": "mihomo", "subJsonUserAgentRegex": "jsonapp",
+		"subIncyEnableRouting": "true", "subIncyRoutingRules": "incy://routing/onadd/x", "subIncyHeaders": "Sort-Order: ping",
+		"subEncrypt": "false", "subShowInfo": "false", "subJsonEnable": "true",
+	} {
+		if err := database.GetDB().Create(&model.Setting{Key: key, Value: value}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	engine, err := NewServer().initRouter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	incy := get(engine, "/sub/s", "User-Agent", "INCY/1.0")
+	if incy.Header().Get("Hide-Settings") != "1" || incy.Header().Get("Sort-Order") != "ping" ||
+		!strings.Contains(incy.Body.String(), "socks://") || !strings.Contains(incy.Body.String(), "incy://") {
+		t.Errorf("incy: %v %s", incy.Header(), incy.Body)
+	}
+	if got := get(engine, "/old/s"); got.Code != 200 {
+		t.Errorf("legacy path: %d", got.Code)
+	}
+	for agent, want := range map[string]string{"mihomo": "proxies:", "jsonapp": `"outbounds"`} {
+		if body := get(engine, "/sub/s", "User-Agent", agent).Body.String(); !strings.Contains(body, want) {
+			t.Errorf("%s: %.80s", agent, body)
+		}
+	}
+	if got := get(engine, "/sub/s?html=1").Body.String(); got != "mine" {
+		t.Errorf("theme: %.80s", got)
 	}
 }
