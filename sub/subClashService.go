@@ -309,6 +309,9 @@ func (s *SubClashService) buildHysteriaProxy(inbound *model.Inbound, client mode
 			if fp, ok := inner["fingerprint"].(string); ok && fp != "" {
 				proxy["client-fingerprint"] = fp
 			}
+			clientChecks := map[string]any{}
+			clientCertChecks(inner, clientChecks)
+			applyClashCertChecks(proxy, clientChecks)
 		}
 	}
 
@@ -459,6 +462,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 			if fingerprint, ok := tlsSettings["fingerprint"].(string); ok && fingerprint != "" {
 				proxy["client-fingerprint"] = fingerprint
 			}
+			applyClashCertChecks(proxy, tlsSettings)
 		}
 		return true
 	case "reality":

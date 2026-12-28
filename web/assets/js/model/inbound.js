@@ -753,9 +753,11 @@ class TlsStreamSettings extends XrayCommonClass {
         certificates = [new TlsStreamSettings.Cert()],
         alpn = [ALPN_OPTION.H2, ALPN_OPTION.HTTP1],
         echServerKeys = '',
-        settings = new TlsStreamSettings.Settings()
+        settings = new TlsStreamSettings.Settings(),
+        curvePreferences = [],
     ) {
         super();
+        this.curvePreferences = Array.isArray(curvePreferences) ? curvePreferences : [];
         this.sni = serverName;
         this.minVersion = minVersion;
         this.maxVersion = maxVersion;
@@ -785,7 +787,7 @@ class TlsStreamSettings extends XrayCommonClass {
         }
 
         if (!ObjectUtil.isEmpty(json.settings)) {
-            settings = new TlsStreamSettings.Settings(json.settings.fingerprint, json.settings.echConfigList);
+            settings = TlsStreamSettings.Settings.fromJson(json.settings);
         }
         return new TlsStreamSettings(
             json.serverName,
@@ -799,6 +801,7 @@ class TlsStreamSettings extends XrayCommonClass {
             json.alpn,
             json.echServerKeys,
             settings,
+            json.curvePreferences,
         );
     }
 
@@ -814,6 +817,7 @@ class TlsStreamSettings extends XrayCommonClass {
             certificates: TlsStreamSettings.toJsonArray(this.certs),
             alpn: this.alpn,
             echServerKeys: this.echServerKeys,
+            curvePreferences: this.curvePreferences.length > 0 ? this.curvePreferences : undefined,
             settings: this.settings,
         };
     }
@@ -829,8 +833,10 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
         oneTimeLoading = false,
         usage = USAGE_OPTION.ENCIPHERMENT,
         buildChain = false,
+        ocspStapling = 0,
     ) {
         super();
+        this.ocspStapling = ocspStapling;
         this.useFile = useFile;
         this.certFile = certificateFile;
         this.keyFile = keyFile;
@@ -850,6 +856,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 json.oneTimeLoading,
                 json.usage,
                 json.buildChain,
+                json.ocspStapling,
             );
         } else {
             return new TlsStreamSettings.Cert(
@@ -859,6 +866,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 json.oneTimeLoading,
                 json.usage,
                 json.buildChain,
+                json.ocspStapling,
             );
         }
     }
@@ -871,6 +879,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 oneTimeLoading: this.oneTimeLoading,
                 usage: this.usage,
                 buildChain: this.buildChain,
+                ocspStapling: this.ocspStapling > 0 ? this.ocspStapling : undefined,
             };
         } else {
             return {
@@ -879,6 +888,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
                 oneTimeLoading: this.oneTimeLoading,
                 usage: this.usage,
                 buildChain: this.buildChain,
+                ocspStapling: this.ocspStapling > 0 ? this.ocspStapling : undefined,
             };
         }
     }
@@ -888,21 +898,29 @@ TlsStreamSettings.Settings = class extends XrayCommonClass {
     constructor(
         fingerprint = UTLS_FINGERPRINT.UTLS_CHROME,
         echConfigList = '',
+        pinnedPeerCertSha256 = [],
+        verifyPeerCertByName = '',
     ) {
         super();
         this.fingerprint = fingerprint;
         this.echConfigList = echConfigList;
+        this.pinnedPeerCertSha256 = Array.isArray(pinnedPeerCertSha256) ? pinnedPeerCertSha256 : [];
+        this.verifyPeerCertByName = verifyPeerCertByName;
     }
     static fromJson(json = {}) {
         return new TlsStreamSettings.Settings(
             json.fingerprint,
             json.echConfigList,
+            json.pinnedPeerCertSha256,
+            json.verifyPeerCertByName,
         );
     }
     toJson() {
         return {
             fingerprint: this.fingerprint,
-            echConfigList: this.echConfigList
+            echConfigList: this.echConfigList,
+            pinnedPeerCertSha256: this.pinnedPeerCertSha256.length > 0 ? this.pinnedPeerCertSha256 : undefined,
+            verifyPeerCertByName: this.verifyPeerCertByName || undefined,
         };
     }
 };
@@ -920,9 +938,14 @@ class RealityStreamSettings extends XrayCommonClass {
         maxTimediff = 0,
         shortIds = RandomUtil.randomShortIds(),
         mldsa65Seed = '',
-        settings = new RealityStreamSettings.Settings()
+        settings = new RealityStreamSettings.Settings(),
+        limitFallbackUpload = undefined,
+        limitFallbackDownload = undefined,
     ) {
         super();
+        // throttle for connections that fail REALITY and are passed on to the target; 0 = no limit
+        this.limitFallbackUpload = { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0, ...limitFallbackUpload };
+        this.limitFallbackDownload = { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0, ...limitFallbackDownload };
         // If target/serverNames are not provided, use random values
         if (!target && !serverNames) {
             const randomTarget = typeof getRandomRealityTarget !== 'undefined'
@@ -967,6 +990,8 @@ class RealityStreamSettings extends XrayCommonClass {
             json.shortIds,
             json.mldsa65Seed,
             settings,
+            json.limitFallbackUpload,
+            json.limitFallbackDownload,
         );
     }
 
@@ -982,6 +1007,8 @@ class RealityStreamSettings extends XrayCommonClass {
             maxTimediff: this.maxTimediff,
             shortIds: this.shortIds.split(","),
             mldsa65Seed: this.mldsa65Seed,
+            limitFallbackUpload: this.limitFallbackUpload.bytesPerSec > 0 ? this.limitFallbackUpload : undefined,
+            limitFallbackDownload: this.limitFallbackDownload.bytesPerSec > 0 ? this.limitFallbackDownload : undefined,
             settings: this.settings,
         };
     }
@@ -1660,6 +1687,11 @@ class Inbound extends XrayCommonClass {
     // VMess variant: VMess links are a base64-encoded JSON object, so we
     // copy the padding fields directly into the JSON instead of building
     // a query string.
+    static applyCertChecks(settings, set) {
+        if (settings.pinnedPeerCertSha256?.length > 0) set('pcs', settings.pinnedPeerCertSha256.join(','));
+        if (settings.verifyPeerCertByName) set('vcn', settings.verifyPeerCertByName);
+    }
+
     static applyXhttpPaddingToObj(xhttp, obj) {
         if (!xhttp || !obj) return;
         Inbound.XHTTP_PLACEMENT_FIELDS.forEach(k => {
@@ -1976,6 +2008,7 @@ class Inbound extends XrayCommonClass {
             if (this.stream.tls.alpn.length > 0) {
                 obj.alpn = this.stream.tls.alpn.join(',');
             }
+            Inbound.applyCertChecks(this.stream.tls.settings, (k, v) => obj[k] = v);
         }
 
         return 'vmess://' + Base64.encode(JSON.stringify(obj, null, 2));
@@ -2037,6 +2070,7 @@ class Inbound extends XrayCommonClass {
         Inbound.applyFinalMaskToParams(this.stream.finalmask, params);
 
         if (security === 'tls') {
+            Inbound.applyCertChecks(this.stream.tls.settings, (k, v) => params.set(k, v));
             params.set("security", "tls");
             if (this.stream.isTls) {
                 params.set("fp", this.stream.tls.settings.fingerprint);
@@ -2142,6 +2176,7 @@ class Inbound extends XrayCommonClass {
         Inbound.applyFinalMaskToParams(this.stream.finalmask, params);
 
         if (security === 'tls') {
+            Inbound.applyCertChecks(this.stream.tls.settings, (k, v) => params.set(k, v));
             params.set("security", "tls");
             if (this.stream.isTls) {
                 params.set("fp", this.stream.tls.settings.fingerprint);
@@ -2223,6 +2258,7 @@ class Inbound extends XrayCommonClass {
         Inbound.applyFinalMaskToParams(this.stream.finalmask, params);
 
         if (security === 'tls') {
+            Inbound.applyCertChecks(this.stream.tls.settings, (k, v) => params.set(k, v));
             params.set("security", "tls");
             if (this.stream.isTls) {
                 params.set("fp", this.stream.tls.settings.fingerprint);
@@ -2278,6 +2314,7 @@ class Inbound extends XrayCommonClass {
         if (this.stream.tls.settings.allowInsecure) params.set("insecure", "1");
         if (this.stream.tls.settings.echConfigList?.length > 0) params.set("ech", this.stream.tls.settings.echConfigList);
         if (this.stream.tls.sni?.length > 0) params.set("sni", this.stream.tls.sni);
+        Inbound.applyCertChecks(this.stream.tls.settings, (k, v) => params.set(k === 'pcs' ? 'pinSHA256' : k, v));
 
         const udpMasks = this.stream?.finalmask?.udp;
         if (Array.isArray(udpMasks)) {

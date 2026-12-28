@@ -1335,7 +1335,7 @@ class Outbound extends CommonClass {
             stream.tls = new TlsStreamSettings(
                 json.sni,
                 json.alpn ? json.alpn.split(',') : [],
-                json.fp);
+                json.fp, '', json.vcn ?? '', json.pcs ?? '');
         }
 
         const port = json.port * 1;
@@ -1404,7 +1404,8 @@ class Outbound extends CommonClass {
             let alpn = url.searchParams.get('alpn');
             let sni = url.searchParams.get('sni') ?? '';
             let ech = url.searchParams.get('ech') ?? '';
-            stream.tls = new TlsStreamSettings(sni, alpn ? alpn.split(',') : [], fp, ech);
+            stream.tls = new TlsStreamSettings(sni, alpn ? alpn.split(',') : [], fp, ech,
+                url.searchParams.get('vcn') ?? '', url.searchParams.get('pcs') ?? '');
         }
 
         if (security == 'reality') {

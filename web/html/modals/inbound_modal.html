@@ -300,6 +300,13 @@
                 inModal.inbound.stream.tls.settings.echConfigList =
                     msg.obj.echConfigList;
             },
+            async addCertHash(cert) {
+                const msg = await HttpUtil.post("/panel/api/server/certHash",
+                    cert.useFile ? { certFile: cert.certFile } : { cert: cert.cert });
+                if (!msg.success) return;
+                const pins = inModal.inbound.stream.tls.settings.pinnedPeerCertSha256;
+                if (!pins.includes(msg.obj)) pins.push(msg.obj);
+            },
             clearEchCert() {
                 this.inbound.stream.tls.echServerKeys = "";
                 this.inbound.stream.tls.settings.echConfigList = "";

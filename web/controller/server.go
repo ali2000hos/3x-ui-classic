@@ -63,6 +63,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/xraylogs/:count", a.getXrayLogs)
 	g.POST("/importDB", a.importDB)
 	g.POST("/getNewEchCert", a.getNewEchCert)
+	g.POST("/certHash", a.certHash)
 }
 
 // refreshStatus updates the cached server status and collects CPU history.
@@ -334,6 +335,16 @@ func (a *ServerController) getNewmldsa65(c *gin.Context) {
 		return
 	}
 	jsonObj(c, cert, nil)
+}
+
+// certHash returns the pin of an inbound certificate.
+func (a *ServerController) certHash(c *gin.Context) {
+	hash, err := service.CertHash(c.PostForm("certFile"), c.PostForm("cert"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, hash, nil)
 }
 
 // getNewEchCert generates a new ECH certificate for the given SNI.

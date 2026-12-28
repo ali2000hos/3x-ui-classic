@@ -34,6 +34,24 @@
         </template>
         <a-input v-model.trim="inbound.stream.reality.serverNames"></a-input>
     </a-form-item>
+    <a-form-item label='Fallback Upload after (bytes)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackUpload.afterBytes" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
+    <a-form-item label='Fallback Upload limit (bytes/s)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackUpload.bytesPerSec" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
+    <a-form-item label='Fallback Upload burst (bytes/s)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackUpload.burstBytesPerSec" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
+    <a-form-item label='Fallback Download after (bytes)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackDownload.afterBytes" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
+    <a-form-item label='Fallback Download limit (bytes/s)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackDownload.bytesPerSec" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
+    <a-form-item label='Fallback Download burst (bytes/s)'>
+        <a-input-number v-model.number="inbound.stream.reality.limitFallbackDownload.burstBytesPerSec" :min="0" :style="{ width: '100%' }"></a-input-number>
+    </a-form-item>
     <a-form-item label='Max Time Diff (ms)'>
         <a-input-number v-model.number="inbound.stream.reality.maxTimediff" :min="0"></a-input-number>
     </a-form-item>

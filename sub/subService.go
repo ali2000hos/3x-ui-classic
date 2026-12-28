@@ -482,6 +482,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 				params["insecure"] = "1"
 			}
 		}
+		applyCertChecks(tlsSettings, params, "pinSHA256", func(v string) string { return v })
 	}
 
 	// salamander obfs (Hysteria2). The panel-side link generator already
@@ -724,6 +725,7 @@ func applyShareTLSParams(stream map[string]any, params map[string]string) {
 			params["fp"], _ = fpValue.(string)
 		}
 	}
+	applyCertChecks(tlsSettings, params, "pcs", func(v string) string { return v })
 }
 
 func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
@@ -746,6 +748,7 @@ func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
 			obj["fp"], _ = fpValue.(string)
 		}
 	}
+	applyCertChecks(tlsSettings, obj, "pcs", func(v string) any { return v })
 }
 
 // clientSpiderX is a path of the client's own that stays the same on every fetch.
@@ -798,7 +801,7 @@ func buildVmessLink(obj map[string]any) string {
 func cloneVmessShareObj(baseObj map[string]any, newSecurity string) map[string]any {
 	newObj := map[string]any{}
 	for key, value := range baseObj {
-		if !(newSecurity == "none" && (key == "alpn" || key == "sni" || key == "fp")) {
+		if !(newSecurity == "none" && (key == "alpn" || key == "sni" || key == "fp" || key == "pcs" || key == "vcn")) {
 			newObj[key] = value
 		}
 	}
@@ -847,7 +850,7 @@ func buildLinkWithParamsAndSecurity(link string, params map[string]string, fragm
 		if k == "security" {
 			v = security
 		}
-		if omitTLSFields && (k == "alpn" || k == "sni" || k == "fp") {
+		if omitTLSFields && (k == "alpn" || k == "sni" || k == "fp" || k == "pcs" || k == "vcn") {
 			continue
 		}
 		q.Add(k, v)
