@@ -507,6 +507,9 @@ func (s *SubJsonService) genHy(inbound *model.Inbound, newStream map[string]any,
 	newStream["hysteriaSettings"] = outHyStream
 
 	if finalmask, ok := hyStream["finalmask"].(map[string]any); ok {
+		if s.finalMask != nil { // keep the subscription's masks too
+			finalmask = mergeFinalMask(finalmask, s.finalMask)
+		}
 		newStream["finalmask"] = finalmask
 	}
 
