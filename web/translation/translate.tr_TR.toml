@@ -507,6 +507,8 @@
 "subClashUserAgentRegexDesc" = "User-Agent ile eşleştirilen Go RE2 deseni. Eşleşen istemci normal abonelik adresinden Clash YAML alır, ör. (?i)(clash|mihomo). Boşsa kapalıdır. Paneli yeniden başlatın."
 "subJsonUserAgentRegex" = "Xray JSON User-Agent düzenli ifadesi"
 "subJsonUserAgentRegexDesc" = "Standart abonelik URL'sinde Xray JSON biçimini otomatik seçmek için istemcinin User-Agent değeriyle eşleştirilen Go RE2 düzenli ifadesi. Varsayılan olarak boştur; bu nedenle hizmet vermek istediğiniz istemciler için bir desen belirleyene kadar otomatik algılama kapalı kalır. Diğer istemciler ham/Base64 yanıtını almaya devam eder. Değişiklikten sonra paneli yeniden başlatın."
+"subInfoNode" = "Kullanım bilgisi ayrı yapılandırmada"
+"subInfoNodeDesc" = "Kalan trafik ve süre her adda değil, listenin başındaki göstermelik bir yapılandırmada gösterilir. Paneli yeniden başlatın."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

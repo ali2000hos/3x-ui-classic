@@ -152,6 +152,10 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 		}
 	}
 
+	if remark := s.SubService.infoRemark(subId); remark != "" {
+		configArray = append([]json_util.RawMessage{s.infoConfig(remark)}, configArray...)
+	}
+
 	// Combile outbounds
 	var finalJson []byte
 	if len(configArray) == 1 {
@@ -162,6 +166,19 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 
 	header = fmt.Sprintf("upload=%d; download=%d; total=%d; expire=%d", traffic.Up, traffic.Down, traffic.Total, traffic.ExpiryTime/1000)
 	return string(finalJson), header, nil
+}
+
+// infoConfig is a placeholder server; apps only show its name.
+func (s *SubJsonService) infoConfig(remark string) json_util.RawMessage {
+	socks, _ := json.Marshal(map[string]any{
+		"tag": "proxy", "protocol": "socks",
+		"settings": map[string]any{"address": "127.0.0.1", "port": 1080},
+	})
+	config := maps.Clone(s.configJson)
+	config["remarks"] = remark
+	config["outbounds"] = append([]json_util.RawMessage{socks}, s.defaultOutbounds...)
+	out, _ := json.MarshalIndent(config, "", "  ")
+	return out
 }
 
 func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {

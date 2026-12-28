@@ -507,6 +507,8 @@
 "subClashUserAgentRegexDesc" = "User-Agent に照合する Go RE2 正規表現。一致したクライアントには通常の URL で Clash YAML を返します。例: (?i)(clash|mihomo)。空欄で無効。パネルの再起動が必要です。"
 "subJsonUserAgentRegex" = "Xray JSON User-Agent 正規表現"
 "subJsonUserAgentRegexDesc" = "標準サブスクリプション URL で Xray JSON 形式を自動選択するため、クライアントの User-Agent と照合する Go RE2 正規表現です。既定では空欄のため、対象とするクライアント向けのパターンを設定するまで自動判別は無効のままです。その他のクライアントには従来の raw/Base64 応答を返します。変更後にパネルを再起動してください。"
+"subInfoNode" = "使用量を別の設定として表示"
+"subInfoNodeDesc" = "残りの通信量と期間を各設定名ではなく、一覧の先頭のダミー設定に表示します。パネルの再起動が必要です。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"

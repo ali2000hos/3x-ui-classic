@@ -41,6 +41,7 @@ type SUBController struct {
 // SubOptions are the opt-in subscription features; the zero value changes nothing.
 type SubOptions struct {
 	HideSettings    bool   // ask Happ to hide the server settings
+	InfoNode        bool   // usage and expiry as a separate display-only config
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -72,6 +73,7 @@ func NewSUBController(
 	options SubOptions,
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
+	sub.infoNode = options.InfoNode
 	a := &SUBController{
 		options:          options,
 		subTitle:         subTitle,
@@ -236,6 +238,9 @@ func (a *SUBController) subs(c *gin.Context) {
 		c.String(400, "Error!")
 	} else {
 		result := ""
+		if remark := a.subService.infoRemark(subId); remark != "" {
+			result = infoLink(remark) + "\n"
+		}
 		for _, sub := range subs {
 			result += sub + "\n"
 		}

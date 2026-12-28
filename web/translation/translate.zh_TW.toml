@@ -507,6 +507,8 @@
 "subClashUserAgentRegexDesc" = "與 User-Agent 比對的 Go RE2 正規表示式。相符的用戶端存取一般訂閱連結時取得 Clash YAML，例如 (?i)(clash|mihomo)。留空則停用。需重新啟動面板。"
 "subJsonUserAgentRegex" = "Xray JSON User-Agent 正規表示式"
 "subJsonUserAgentRegexDesc" = "用於與用戶端 User-Agent 進行比對，以便在標準訂閱 URL 上自動選擇 Xray JSON 格式的 Go RE2 正規表示式。預設留空，因此在為要服務的用戶端設定規則之前，自動辨識會保持關閉。其他用戶端繼續取得原始/Base64 回應。變更後請重新啟動面板。"
+"subInfoNode" = "以獨立節點顯示用量"
+"subInfoNodeDesc" = "剩餘流量與時間顯示在清單頂端的佔位節點中，而不是每個節點名稱裡。需重新啟動面板。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"

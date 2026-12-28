@@ -191,6 +191,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 
 	var options SubOptions
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
+	options.InfoNode, _ = s.settingService.GetSubInfoNode()
 
 	clashAgent, _ := s.settingService.GetSubClashUserAgentRegex()
 	jsonAgent, _ := s.settingService.GetSubJsonUserAgentRegex()

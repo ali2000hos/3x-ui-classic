@@ -507,6 +507,8 @@
 "subClashUserAgentRegexDesc" = "Padrão Go RE2 comparado ao User-Agent. Um cliente correspondente recebe Clash YAML na URL normal, ex.: (?i)(clash|mihomo). Vazio desativa. Reinicie o painel."
 "subJsonUserAgentRegex" = "Expressão User-Agent do Xray JSON"
 "subJsonUserAgentRegexDesc" = "Expressão regular Go RE2 comparada com o User-Agent do cliente para selecionar automaticamente o formato Xray JSON na URL de assinatura padrão. Vazia por padrão, então a detecção automática permanece desativada até você definir um padrão para os clientes que deseja atender. Os outros clientes mantêm a resposta bruta/Base64. Reinicie o painel após alterá-la."
+"subInfoNode" = "Uso em uma configuração separada"
+"subInfoNodeDesc" = "Mostra o tráfego e o tempo restantes como uma configuração fictícia no topo da lista, e não em cada nome. Reinicie o painel."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."

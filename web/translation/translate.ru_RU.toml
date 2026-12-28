@@ -507,6 +507,8 @@
 "subClashUserAgentRegexDesc" = "Шаблон Go RE2 для User-Agent. Подходящий клиент получает Clash YAML по обычной ссылке, например (?i)(clash|mihomo). Пусто — отключено. Нужен перезапуск панели."
 "subJsonUserAgentRegex" = "Регулярное выражение User-Agent Xray JSON"
 "subJsonUserAgentRegexDesc" = "Регулярное выражение Go RE2, сопоставляемое с User-Agent клиента для автоматического выбора формата Xray JSON на стандартном URL подписки. По умолчанию пустое, поэтому автоопределение отключено, пока вы не зададите шаблон для нужных клиентов. Остальные клиенты получают ответ raw/Base64. После изменения перезапустите панель."
+"subInfoNode" = "Остаток отдельной конфигурацией"
+"subInfoNodeDesc" = "Остаток трафика и времени показывается фиктивной конфигурацией в начале списка, а не в каждом названии. Нужен перезапуск панели."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."

@@ -68,6 +68,7 @@ var defaultValueMap = map[string]string{
 	"subUpdates":                  "12",
 	"subEncrypt":                  "true",
 	"subShowInfo":                 "true",
+	"subInfoNode":                 "false",
 	"subHideSettings":             "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
@@ -599,6 +600,10 @@ func (s *SettingService) GetSubClashUserAgentRegex() (string, error) {
 
 func (s *SettingService) GetSubJsonUserAgentRegex() (string, error) {
 	return s.getString("subJsonUserAgentRegex")
+}
+
+func (s *SettingService) GetSubInfoNode() (bool, error) {
+	return s.getBool("subInfoNode")
 }
 
 func (s *SettingService) GetSubClashURI() (string, error) {

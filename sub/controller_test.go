@@ -11,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/goccy/go-yaml"
 	"github.com/op/go-logging"
+	"github.com/xtls/xray-core/infra/conf/serial"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -178,5 +180,64 @@ func TestInfoAndOnline(t *testing.T) {
 	}
 	if got := get(engine, "/sub/nobody?format=info"); got.Code != 400 {
 		t.Errorf("unknown subscription: %d", got.Code)
+	}
+}
+
+func TestInfoNode(t *testing.T) {
+	testDB(t)
+	off, on := testEngine(SubOptions{}), testEngine(SubOptions{InfoNode: true})
+	lines := strings.Split(strings.TrimSpace(get(on, "/sub/s").Body.String()), "\n")
+	// 2 GiB quota, 2 MiB used, no expiry
+	if len(lines) != 3 || !strings.HasPrefix(lines[0], "socks://127.0.0.1:1080#2.00GB") {
+		t.Fatalf("links: %v", lines)
+	}
+	if strings.Contains(get(off, "/sub/s").Body.String(), "socks://") || strings.Contains(get(on, "/sub/s?html=1").Body.String(), "socks://") {
+		t.Error("the info entry belongs to the on state and to client apps only")
+	}
+
+	var configs []json.RawMessage
+	if err := json.Unmarshal(get(on, "/json/s").Body.Bytes(), &configs); err != nil || len(configs) != 3 {
+		t.Fatalf("json: %d %v", len(configs), err)
+	}
+	decoded, err := serial.DecodeJSONConfig(strings.NewReader(string(configs[0])))
+	if err == nil {
+		_, err = decoded.Build()
+	}
+	if err != nil {
+		t.Errorf("info config does not load in the core: %v", err)
+	}
+
+	var profile struct {
+		Proxies []map[string]any
+		Groups  []struct{ Proxies []string } `yaml:"proxy-groups"`
+	}
+	if err := yaml.Unmarshal(get(on, "/clash/s").Body.Bytes(), &profile); err != nil {
+		t.Fatal(err)
+	}
+	if profile.Proxies[0]["type"] != "socks5" || profile.Groups[0].Proxies[0] == profile.Proxies[0]["name"] {
+		t.Errorf("info entry must lead the list but not be selected: %v %v", profile.Proxies[0], profile.Groups[0].Proxies)
+	}
+}
+
+func TestTimeLeft(t *testing.T) {
+	for expiry, want := range map[int64]string{
+		0: "", 90_000_000: "1D,1H⏳", 3_600_000: "1H⏳", 60_000: "1M⏳", -172_800_000: "2D⏳",
+	} {
+		now := int64(0)
+		if got := timeLeft(expiry, now); got != want {
+			t.Errorf("%d: %q, want %q", expiry, got, want)
+		}
+	}
+}
+
+func TestInfoRemarkBeforeFirstUse(t *testing.T) {
+	testDB(t)
+	if err := database.GetDB().Model(&xray.ClientTraffic{}).Where("1 = 1").Update("expiry_time", -3*3600*1000).Error; err != nil {
+		t.Fatal(err)
+	}
+	s := NewSubService(true, "-ieo")
+	s.infoNode = true
+	if got := s.infoRemark("s"); !strings.HasSuffix(got, "-3H⏳") {
+		t.Errorf("got %q", got)
 	}
 }

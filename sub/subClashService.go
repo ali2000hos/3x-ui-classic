@@ -102,6 +102,11 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		}
 	}
 
+	info := s.SubService.infoRemark(subId)
+	if info != "" {
+		proxies = append([]map[string]any{{"name": info, "type": "socks5", "server": "127.0.0.1", "port": 1080}}, proxies...)
+	}
+
 	uniqueNames(proxies)
 	proxyNames := make([]string, 0, len(proxies)+1)
 	for _, proxy := range proxies {
@@ -110,6 +115,10 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		}
 	}
 	proxyNames = append(proxyNames, "DIRECT")
+	// the first entry of a select group is its default, which must be a real server
+	if info != "" && len(proxyNames) > 1 {
+		proxyNames[0], proxyNames[1] = proxyNames[1], proxyNames[0]
+	}
 
 	config := ClashConfig{
 		Proxies: proxies,
