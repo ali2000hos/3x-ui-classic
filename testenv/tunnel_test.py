@@ -4,7 +4,7 @@
     docker compose -f testenv/docker-compose.yml build a
     python3 testenv/tunnel_test.py
 """
-import http.cookiejar, json, subprocess, threading, time, urllib.parse, urllib.request, uuid
+import http.client, http.cookiejar, json, subprocess, threading, time, urllib.parse, urllib.request, uuid
 
 COMPOSE = ["docker", "compose", "-f", __file__.rsplit("/", 1)[0] + "/docker-compose.yml"]
 A, B, B2 = "11.200.0.10", "11.200.0.11", "11.200.0.12"
@@ -20,6 +20,18 @@ class Panel:
     def __init__(self, port):
         self.base = f"http://127.0.0.1:{port}"
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        # Compose can publish the port before the panel accepts requests.
+        # Probe only the login page, never retry a rejected password.
+        deadline = time.monotonic() + 120
+        while True:
+            try:
+                with self.op.open(self.base + "/", timeout=5) as response:
+                    response.read(1)
+                break
+            except (OSError, http.client.HTTPException):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(2)
         self.call("/login", {"username": "admin", "password": "admin"})
 
     def call(self, path, data=None):
