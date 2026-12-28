@@ -7,6 +7,7 @@ const Protocols = {
     Trojan: "trojan",
     Shadowsocks: "shadowsocks",
     Wireguard: "wireguard",
+    Masque: "masque",
     Hysteria: "hysteria",
     Socks: "socks",
     HTTP: "http",
@@ -1029,9 +1030,11 @@ class StreamSettings extends CommonClass {
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
         xdriveSettings = xdriveForm(),
+        masqueSettings = {},
     ) {
         super();
         this.xdrive = xdriveSettings;
+        this.masque = {path:'', ...masqueSettings};
         this.network = network;
         this.security = security;
         this.tls = tlsSettings;
@@ -1106,6 +1109,7 @@ class StreamSettings extends CommonClass {
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
             xdriveForm(json.xdriveSettings),
+            json.masqueSettings,
         );
     }
 
@@ -1122,6 +1126,7 @@ class StreamSettings extends CommonClass {
             grpcSettings: network === 'grpc' ? this.grpc.toJson() : undefined,
             httpupgradeSettings: network === 'httpupgrade' ? this.httpupgrade.toJson() : undefined,
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
+            masqueSettings: network === 'masque' ? this.masque : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
             xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
@@ -1187,10 +1192,15 @@ class Outbound extends CommonClass {
         this._protocol = protocol;
         this.settings = Outbound.Settings.getSettings(protocol);
         this.stream = new StreamSettings();
+        if (protocol === Protocols.Masque) {
+            this.stream.network = 'masque';
+            this.stream.security = 'tls';
+            this.stream.tls.alpn = ['h3'];
+        }
     }
 
     canEnableTls() {
-        if (this.protocol === Protocols.Hysteria) return true;
+        if ([Protocols.Masque, Protocols.Hysteria].includes(this.protocol)) return true;
         if (![Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].includes(this.protocol)) return false;
         // on XDRIVE, TLS shapes the calls to the storage API
         return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp", "xdrive"].includes(this.stream.network);
@@ -1218,7 +1228,7 @@ class Outbound extends CommonClass {
     }
 
     canEnableStream() {
-        return [Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks, Protocols.Hysteria].includes(this.protocol);
+        return [Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks, Protocols.Masque, Protocols.Hysteria].includes(this.protocol);
     }
 
     canEnableMux() {
@@ -1258,6 +1268,7 @@ class Outbound extends CommonClass {
             Protocols.Shadowsocks,
             Protocols.Socks,
             Protocols.HTTP,
+            Protocols.Masque,
             Protocols.Hysteria
         ].includes(this.protocol);
     }
@@ -1406,6 +1417,7 @@ class Outbound extends CommonClass {
             case Protocols.Trojan:
             case 'ss':
                 return this.fromParamLink(link);
+            case Protocols.Masque: return this.fromMasqueLink(link);
             case 'hysteria2':
             case Protocols.Hysteria:
                 return this.fromHysteriaLink(link);
@@ -1600,6 +1612,42 @@ class Outbound extends CommonClass {
         return new Outbound(remark, protocol, settings, stream);
     }
 
+    setMasqueWarp(enabled) {
+        const {warp, user, pass, headers, ...common} = this.stream.masque;
+        this.stream.masque = enabled ? { ...common, warp: {privateKey:'', publicKey:'', address:['172.16.0.2/32']} } :
+            { ...common, user:'', pass:'' };
+    }
+
+    static fromMasqueLink(link) {
+        try {
+            const url = new URL(link);
+            if (!url.hostname || url.password || url.port === '0') return null;
+            const params = new URLSearchParams(url.search.replaceAll('+', '%2B'));
+            const list = name => (params.get(name) || '').split(',').map(s => s.trim()).filter(Boolean);
+            const stream = new StreamSettings('masque', 'tls');
+            stream.tls.serverName = params.get('sni') || '';
+            stream.tls.fingerprint = params.get('fp') || '';
+            stream.tls.alpn = [params.get('alpn') === 'h2' ? 'h2' : 'h3'];
+            const options = stream.masque;
+            options.path = params.get('path') || '';
+            options.host = params.get('host') || '';
+            if (params.has('headers')) {
+                const headers = JSON.parse(params.get('headers'));
+                if (!headers || typeof headers !== 'object' || Array.isArray(headers) ||
+                    Object.values(headers).some(value => typeof value !== 'string')) return null;
+                options.headers = headers;
+            }
+            if (url.username || params.has('publickey')) {
+                if (!url.username || !params.get('publickey')) return null;
+                const address = list('address');
+                options.warp = { privateKey: decodeURIComponent(url.username), publicKey: params.get('publickey'),
+                    address: address.length ? address : ['172.16.0.2/32'] };
+            }
+            const settings = {address: url.hostname.replace(/^\[|\]$/g, ''), port: Number(url.port || 443), remoteDNS: list('dns')};
+            return new Outbound(decodeURIComponent(url.hash.slice(1)) || 'out-masque', Protocols.Masque, settings, stream);
+        } catch { return null; }
+    }
+
     static fromHysteriaLink(link) {
         // Parse hysteria2://password@address:port[?param1=value1&param2=value2...][#remarks]
         const regex = /^hysteria2?:\/\/([^@]+)@([^:?#]+):(\d+)([^#]*)(#.*)?$/;
@@ -1694,6 +1742,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.Socks: return new Outbound.SocksSettings();
             case Protocols.HTTP: return new Outbound.HttpSettings();
             case Protocols.Wireguard: return new Outbound.WireguardSettings();
+            case Protocols.Masque: return {address:'', port:443, remoteDNS:[]};
             case Protocols.Hysteria: return new Outbound.HysteriaSettings();
             case Protocols.AmneziaWG: return {};
             case Protocols.OpenVPN: return {profile: "", username: "", password: "", serverName: "", disabled: false};
@@ -1714,6 +1763,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.Socks: return Outbound.SocksSettings.fromJson(json);
             case Protocols.HTTP: return Outbound.HttpSettings.fromJson(json);
             case Protocols.Wireguard: return Outbound.WireguardSettings.fromJson(json);
+            case Protocols.Masque: return {address:'', port:443, remoteDNS:[], ...json};
             case Protocols.Hysteria: return Outbound.HysteriaSettings.fromJson(json);
             case Protocols.AmneziaWG: return {...json};
             case Protocols.OpenVPN: return {...Outbound.Settings.getSettings(protocol), ...json};

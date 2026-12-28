@@ -27,6 +27,7 @@ import (
 	_ "github.com/xtls/xray-core/core" // its init registers the transports the config builder looks up (KCP panics without)
 	"github.com/xtls/xray-core/infra/conf"
 	hysteriaAccount "github.com/xtls/xray-core/proxy/hysteria/account"
+	"github.com/xtls/xray-core/proxy/masque"
 	"github.com/xtls/xray-core/proxy/shadowsocks"
 	"github.com/xtls/xray-core/proxy/shadowsocks_2022"
 	"github.com/xtls/xray-core/proxy/trojan"
@@ -221,6 +222,12 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 			}
 		}
 		account = serial.ToTypedMessage(vlessAccount)
+	case "masque":
+		password, err := getRequiredUserString(user, "password")
+		if err != nil {
+			return err
+		}
+		account = serial.ToTypedMessage(&masque.Account{Password: password})
 	case "tuic":
 		account = serial.ToTypedMessage(&trojan.Account{Password: TUICRelayPassword(userEmail)})
 	case "trojan":

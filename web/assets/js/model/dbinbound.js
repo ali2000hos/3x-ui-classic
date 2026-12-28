@@ -154,6 +154,7 @@ class DBInbound {
             case Protocols.HYSTERIA:
             case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
+            case Protocols.MASQUE:
             case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;
@@ -173,6 +174,7 @@ class DBInbound {
             case Protocols.HYSTERIA:
             case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
+            case Protocols.MASQUE:
             case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;

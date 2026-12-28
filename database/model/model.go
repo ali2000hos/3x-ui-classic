@@ -33,6 +33,7 @@ const (
 	// MTProto (Telegram) is served by a separate program, not by Xray.
 	MTProto Protocol = "mtproto"
 	TUIC    Protocol = "tuic"
+	MASQUE  Protocol = "masque"
 )
 
 // mtprotoBridge is the part of an MTProto inbound's settings that concerns Xray.

@@ -517,6 +517,45 @@
         </template>
       </template>
 
+      <template v-if="outbound.protocol === Protocols.Masque">
+        <a-form-item label="Remote DNS">
+          <a-select mode="tags" v-model="outbound.settings.remoteDNS"></a-select>
+        </a-form-item>
+        <a-form-item label="Host">
+          <a-input v-model.trim="outbound.stream.masque.host"></a-input>
+        </a-form-item>
+        <a-form-item label="Path">
+          <a-input v-model.trim="outbound.stream.masque.path"></a-input>
+        </a-form-item>
+        <a-form-item label="WARP">
+          <a-switch :checked="!!outbound.stream.masque.warp"
+            @change="outbound.setMasqueWarp($event)"></a-switch>
+        </a-form-item>
+        <template v-if="outbound.stream.masque.warp">
+          <a-form-item label="WARP private key">
+            <a-input-password v-model.trim="outbound.stream.masque.warp.privateKey"></a-input-password>
+          </a-form-item>
+          <a-form-item label="WARP public key">
+            <a-input v-model.trim="outbound.stream.masque.warp.publicKey"></a-input>
+          </a-form-item>
+          <a-form-item label="WARP address">
+            <a-select mode="tags" v-model="outbound.stream.masque.warp.address"></a-select>
+          </a-form-item>
+        </template>
+        <template v-else-if="outbound.stream.masque.headers && outbound.stream.masque.headers.Authorization">
+          <a-form-item label="Authorization">
+            <a-input-password v-model="outbound.stream.masque.headers.Authorization"></a-input-password>
+          </a-form-item>
+        </template>
+        <template v-else>
+          <a-form-item label='{{ i18n "username" }}'>
+            <a-input v-model.trim="outbound.stream.masque.user"></a-input>
+          </a-form-item>
+          <a-form-item label='{{ i18n "password" }}'>
+            <a-input-password v-model="outbound.stream.masque.pass"></a-input-password>
+          </a-form-item>
+        </template>
+      </template>
       <!-- hysteria settings -->
       <template v-if="outbound.protocol === Protocols.Hysteria">
         <a-form-item label="Version">
@@ -527,8 +566,9 @@
       <!-- stream settings -->
       <template v-if="outbound.canEnableStream()">
         <a-form-item label='{{ i18n "transmission" }}'>
-          <a-select v-model="outbound.stream.network" @change="streamNetworkChange"
+          <a-select :disabled="outbound.protocol === Protocols.Masque" v-model="outbound.stream.network" @change="streamNetworkChange"
             :dropdown-class-name="themeSwitcher.currentTheme">
+            <a-select-option v-if="outbound.protocol === Protocols.Masque" value="masque">MASQUE</a-select-option>
             <a-select-option value="tcp">TCP (RAW)</a-select-option>
             <a-select-option value="kcp">mKCP</a-select-option>
             <a-select-option value="ws">WebSocket</a-select-option>
@@ -1145,7 +1185,7 @@
       <!-- tls settings -->
       <template v-if="outbound.canEnableTls()">
         <a-form-item label='{{ i18n "security" }}'>
-          <a-radio-group v-model="outbound.stream.security" button-style="solid">
+          <a-radio-group :disabled="outbound.protocol === Protocols.Masque" v-model="outbound.stream.security" button-style="solid">
             <a-radio-button value="none">{{ i18n "none" }}</a-radio-button>
             <a-radio-button value="tls">TLS</a-radio-button>
             <a-radio-button v-if="outbound.canEnableReality()" value="reality">Reality</a-radio-button>
@@ -1289,7 +1329,7 @@
   <a-tab-pane key="2" tab="JSON" force-render="true">
     <a-space direction="vertical" :size="10" :style="{ marginTop: '10px' }">
       <a-input addon-before='{{ i18n "pages.xray.outbound.link" }}' v-model.trim="outModal.link"
-        placeholder="vmess:// vless:// trojan:// ss:// hysteria2:// vpn://">
+        placeholder="vmess:// vless:// trojan:// ss:// hysteria2:// vpn:// masque://">
         <a-icon slot="addonAfter" type="form" @click="convertLink"></a-icon>
       </a-input>
       <textarea :style="{ position: 'absolute', left: '-800px' }" id="outboundJson"></textarea>

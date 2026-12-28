@@ -228,6 +228,7 @@
                 case Protocols.AMNEZIAWG:
                 case Protocols.WIREGUARD:
                     return new Inbound.WireguardSettings.Client();
+                case Protocols.MASQUE:
                 case Protocols.TUIC:
                     return new Inbound.TuicSettings.Client();
                 case Protocols.MTPROTO:

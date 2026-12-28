@@ -36,6 +36,15 @@ func InboundSettingsJSON(protocol string, raw []byte) []byte {
 // inboundSettings fixes two things that stop the core, older versions included.
 func inboundSettings(protocol string, settings map[string]any) bool {
 	switch protocol {
+	case "masque":
+		changed := false
+		clients, _ := settings["clients"].([]any)
+		for _, item := range clients {
+			if c, ok := item.(map[string]any); ok {
+				changed = renameKey(c, "password", "pass") || changed
+			}
+		}
+		return changed
 	case "tunnel", "dokodemo-door":
 		// the forms keep the old names; the core's current ones are these
 		changed := renameKey(settings, "network", "allowedNetwork")

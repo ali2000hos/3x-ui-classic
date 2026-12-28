@@ -155,7 +155,7 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 		FROM inbounds,
 			JSON_EACH(JSON_EXTRACT(inbounds.settings, '$.clients')) AS client
 		WHERE
-			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2','wireguard','amneziawg','tuic','mtproto')
+			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2','wireguard','masque','amneziawg','tuic','mtproto')
 			AND JSON_EXTRACT(client.value, '$.subId') = ? AND enable = ?
 	)`, subId, true).Find(&inbounds).Error
 	if err != nil {
@@ -262,6 +262,8 @@ func (s *SubService) getLink(inbound *model.Inbound, email string) string {
 		return s.genAmneziaWGLink(inbound, email)
 	case "wireguard":
 		return s.genWireguardLink(inbound, email)
+	case "masque":
+		return s.genMasqueLink(inbound, email)
 	case "tuic":
 		return s.genTUICLink(inbound, email)
 	case "mtproto":

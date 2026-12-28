@@ -15,7 +15,7 @@
     </template>
     <a-input v-model.trim="client.email"></a-input>
   </a-form-item>
-  <a-form-item v-if="inbound.protocol === Protocols.TROJAN || inbound.protocol === Protocols.SHADOWSOCKS || inbound.protocol === Protocols.TUIC">
+  <a-form-item v-if="inbound.protocol === Protocols.TROJAN || inbound.protocol === Protocols.SHADOWSOCKS || inbound.protocol === Protocols.MASQUE || inbound.protocol === Protocols.TUIC">
     <template slot="label">
       <a-tooltip>
         <template slot="title">

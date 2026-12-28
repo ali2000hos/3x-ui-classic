@@ -10,6 +10,7 @@ const Protocols = {
     HTTP: 'http',
     TUNNEL: 'tunnel',
     TUN: 'tun',
+    MASQUE: 'masque',
     TUIC: 'tuic',
     MTPROTO: 'mtproto',
 };
@@ -1459,9 +1460,11 @@ class StreamSettings extends XrayCommonClass {
         finalmask = new FinalMaskStreamSettings(),
         sockopt = undefined,
         xdriveSettings = xdriveForm(),
+        masqueSettings = {},
     ) {
         super();
         this.xdrive = xdriveSettings;
+        this.masque = {path:'', ...masqueSettings};
         this.network = network;
         this.security = security;
         this.externalProxy = externalProxy;
@@ -1575,6 +1578,7 @@ class StreamSettings extends XrayCommonClass {
             FinalMaskStreamSettings.fromJson(json.finalmask),
             SockoptStreamSettings.fromJson(json.sockopt),
             xdriveForm(json.xdriveSettings),
+            json.masqueSettings,
         );
     }
 
@@ -1592,6 +1596,7 @@ class StreamSettings extends XrayCommonClass {
             grpcSettings: network === 'grpc' ? this.grpc.toJson() : undefined,
             httpupgradeSettings: network === 'httpupgrade' ? this.httpupgrade.toJson() : undefined,
             xhttpSettings: network === 'xhttp' ? this.xhttp.toJson() : undefined,
+            masqueSettings: network === 'masque' ? this.masque : undefined,
             hysteriaSettings: network === 'hysteria' ? this.hysteria.toJson() : undefined,
             finalmask: this.hasFinalMask ? this.finalmask.toJson() : undefined,
             xdriveSettings: network === 'xdrive' ? xdriveJson(this.xdrive) : undefined,
@@ -1682,6 +1687,7 @@ class Inbound extends XrayCommonClass {
             case Protocols.HYSTERIA: return this.settings.hysterias;
             case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD: return this.settings.clients;
+            case Protocols.MASQUE: return this.settings.clients;
             case Protocols.TUIC: return this.settings.tuics;
             case Protocols.MTPROTO: return this.settings.mtprotos;
             default: return null;
@@ -1698,6 +1704,11 @@ class Inbound extends XrayCommonClass {
         this.stream = new StreamSettings();
         if (protocol === Protocols.TROJAN) {
             this.tls = false;
+        }
+        if (protocol === Protocols.MASQUE) {
+            this.stream.network = 'masque';
+            this.stream.security = 'tls';
+            this.stream.tls.alpn = ['h3'];
         }
         if (protocol === Protocols.HYSTERIA) {
             this.stream.network = 'hysteria';
@@ -1806,7 +1817,7 @@ class Inbound extends XrayCommonClass {
     }
 
     canEnableTls() {
-        if (this.protocol === Protocols.HYSTERIA) return true;
+        if ([Protocols.MASQUE, Protocols.HYSTERIA].includes(this.protocol)) return true;
         if (![Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS].includes(this.protocol)) return false;
         return ["tcp", "ws", "http", "grpc", "httpupgrade", "xhttp"].includes(this.network);
     }
@@ -1835,7 +1846,7 @@ class Inbound extends XrayCommonClass {
     }
 
     canEnableStream() {
-        return [Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS, Protocols.HYSTERIA].includes(this.protocol);
+        return [Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS, Protocols.MASQUE, Protocols.HYSTERIA].includes(this.protocol);
     }
 
     reset() {
@@ -1973,6 +1984,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return new Inbound.WireguardSettings(protocol);
             case Protocols.TUN: return new Inbound.TunSettings(protocol);
             case Protocols.HYSTERIA: return new Inbound.HysteriaSettings(protocol);
+            case Protocols.MASQUE: return new Inbound.MasqueSettings();
             case Protocols.TUIC: return new Inbound.TuicSettings(protocol);
             case Protocols.MTPROTO: return new Inbound.MtprotoSettings(protocol);
             default: return null;
@@ -1992,6 +2004,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return Inbound.WireguardSettings.fromJson(json);
             case Protocols.TUN: return Inbound.TunSettings.fromJson(json);
             case Protocols.HYSTERIA: return Inbound.HysteriaSettings.fromJson(json);
+            case Protocols.MASQUE: return new Inbound.MasqueSettings(json);
             case Protocols.TUIC: return Inbound.TuicSettings.fromJson(json);
             case Protocols.MTPROTO: return Inbound.MtprotoSettings.fromJson(json);
             default: return null;
@@ -2562,6 +2575,20 @@ Inbound.TuicSettings.Client = class extends Inbound.ClientBase {
 
     toJson() {
         return { id: this.id, password: this.password, ...this._clientBaseToJson() };
+    }
+};
+
+Inbound.MasqueSettings = class extends Inbound.Settings {
+    constructor(json = {}) {
+        super(Protocols.MASQUE);
+        this.clients = json.clients ? json.clients.map(c => Inbound.TuicSettings.Client.fromJson(c)) :
+            [new Inbound.TuicSettings.Client()];
+        this.address = json.address ?? ['10.14.0.1/24', 'fd14::1/64'];
+        this.mtu = json.mtu;
+    }
+
+    toJson() {
+        return { clients: this.clients.map(c => c.toJson()), address: this.address, mtu: this.mtu || undefined };
     }
 };
 
