@@ -2063,6 +2063,23 @@ func (s *InboundService) GetInboundTags() (string, error) {
 	return string(tags), nil
 }
 
+// GetClientEmails returns every client email as a JSON array, for pickers.
+func (s *InboundService) GetClientEmails() (string, error) {
+	emails := []string{}
+	err := database.GetDB().Raw(`
+		SELECT DISTINCT JSON_EXTRACT(client.value, '$.email') AS email
+		FROM inbounds,
+			JSON_EACH(JSON_EXTRACT(inbounds.settings, '$.clients')) AS client
+		WHERE JSON_EXTRACT(client.value, '$.email') != ''
+		ORDER BY email
+		`).Scan(&emails).Error
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(emails)
+	return string(out), err
+}
+
 func (s *InboundService) GetClientReverseTags() (string, error) {
 	db := database.GetDB()
 	var rawTags []string

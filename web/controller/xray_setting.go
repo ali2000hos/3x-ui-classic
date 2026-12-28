@@ -110,6 +110,10 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	if err != nil {
 		clientReverseTags = "[]"
 	}
+	clientEmails, err := a.InboundService.GetClientEmails()
+	if err != nil {
+		clientEmails = "[]"
+	}
 	outboundTestUrl, _ := a.SettingService.GetXrayOutboundTestUrl()
 	if outboundTestUrl == "" {
 		outboundTestUrl = "https://www.google.com/generate_204"
@@ -118,6 +122,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 		"xraySetting":       json.RawMessage(xraySetting),
 		"inboundTags":       json.RawMessage(inboundTags),
 		"clientReverseTags": json.RawMessage(clientReverseTags),
+		"clientEmails":      json.RawMessage(clientEmails),
 		"outboundTestUrl":   outboundTestUrl,
 	}
 	result, err := json.Marshal(xrayResponse)

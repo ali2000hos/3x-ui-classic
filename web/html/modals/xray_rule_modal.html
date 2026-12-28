@@ -91,7 +91,10 @@
           </template> User <a-icon type="question-circle"></a-icon>
         </a-tooltip>
       </template>
-      <a-input v-model.trim="ruleModal.rule.user" placeholder="e.g. email address"></a-input>
+      <a-select v-model="ruleModal.rule.user" mode="tags" :token-separators="[',']" placeholder="e.g. email address"
+        :dropdown-class-name="themeSwitcher.currentTheme">
+        <a-select-option v-for="email in ruleModal.users" :value="email">[[ email ]]</a-select-option>
+      </a-select>
     </a-form-item>
     <a-form-item>
       <template slot="label">
@@ -145,7 +148,7 @@
       vlessRoute: "",
       network: "",
       sourceIP: "",
-      user: "",
+      user: [],
       inboundTag: [],
       protocol: [],
       attrs: [],
@@ -188,7 +191,7 @@
         this.rule.vlessRoute = rule.vlessRoute;
         this.rule.network = rule.network;
         this.rule.sourceIP = rule.sourceIP ? rule.sourceIP.join(',') : [];
-        this.rule.user = rule.user ? rule.user.join(',') : [];
+        this.rule.user = rule.user ? [...rule.user] : [];
         this.rule.inboundTag = rule.inboundTag;
         this.rule.protocol = rule.protocol;
         this.rule.attrs = rule.attrs ? Object.entries(rule.attrs) : [];
@@ -204,7 +207,7 @@
           vlessRoute: "",
           network: "",
           sourceIP: "",
-          user: "",
+          user: [],
           inboundTag: [],
           protocol: [],
           attrs: [],
@@ -213,6 +216,7 @@
         }
       }
       this.isEdit = isEdit;
+      this.users = app.clientEmails;
       this.inboundTags = app.templateSettings.inbounds.filter((i) => !ObjectUtil.isEmpty(i.tag)).map(obj => obj.tag);
       this.inboundTags.push(...app.inboundTags);
       // traffic leaving a reverse bridge arrives under the bridge's tag
@@ -254,7 +258,7 @@
       rule.vlessRoute = value.vlessRoute;
       rule.network = value.network;
       rule.sourceIP = value.sourceIP.length > 0 ? value.sourceIP.split(',').map(s => s.trim()) : [];
-      rule.user = value.user.length > 0 ? value.user.split(',').map(s => s.trim()) : [];
+      rule.user = value.user.map(s => s.trim()).filter(s => s);
       rule.inboundTag = value.inboundTag;
       rule.protocol = value.protocol;
       rule.attrs = Object.fromEntries(value.attrs);
