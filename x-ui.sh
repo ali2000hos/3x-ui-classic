@@ -875,9 +875,11 @@ delete_ports() {
 }
 
 update_all_geofiles() {
-    update_geofiles "main"
-    update_geofiles "IR"
-    update_geofiles "RU"
+    local failed=
+    update_geofiles "main" || failed=1
+    update_geofiles "IR" || failed=1
+    update_geofiles "RU" || failed=1
+    [[ -z "${failed}" ]]
 }
 
 update_geofiles() {
@@ -936,8 +938,9 @@ update_geo() {
             restart
             ;;
         4)
-            update_all_geofiles
-            echo -e "${green}All geo files have been updated successfully!${plain}"
+            update_all_geofiles \
+                && echo -e "${green}All geo files have been updated successfully!${plain}" \
+                || echo -e "${red}Some geo files could not be downloaded.${plain}"
             restart
             ;;
         *)
@@ -2344,7 +2347,7 @@ if [[ $# > 0 ]]; then
             check_install 0 && uninstall 0
             ;;
         "update-all-geofiles")
-            check_install 0 && update_all_geofiles 0 && restart 0
+            check_install 0 && { update_all_geofiles 0; restart 0; }
             ;;
         *) show_usage ;;
     esac
