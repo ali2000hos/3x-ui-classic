@@ -632,6 +632,8 @@
 "noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
+"piaRegion" = "Bölge"
+"piaDesc" = "PIA'nın ca.rsa.4096.crt dosyasını (resmi manual-connections deposundan) yapıştırın. Parola bir kez kullanılır, saklanmaz. PIA kullanılmayan anahtarı silebilir; yenilemek için bölgeyi yeniden ekleyin."
 "nordKept" = "NordVPN çıkışları korundu: ters tünel veya zincirli bir çıkış onları kullanıyor."
 "testAll" = "Tümünü test et"
 "deleteSelected" = "Seçili çıkışları sil"

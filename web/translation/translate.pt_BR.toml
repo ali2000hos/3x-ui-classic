@@ -632,6 +632,8 @@
 "noteTaken" = "Outra regra já tem esta nota. Ela deve ser única."
 
 [pages.xray.outbound]
+"piaRegion" = "Região"
+"piaDesc" = "Cole o ca.rsa.4096.crt da PIA (do repositório oficial manual-connections). A senha é usada uma vez e não é armazenada. A PIA pode descartar uma chave sem uso; adicione a região novamente para renovar."
 "nordKept" = "As saídas NordVPN foram mantidas: o túnel reverso ou uma saída encadeada as usa."
 "testAll" = "Testar todas"
 "deleteSelected" = "Excluir saídas selecionadas"

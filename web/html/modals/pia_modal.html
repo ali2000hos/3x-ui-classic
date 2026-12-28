@@ -1,0 +1,67 @@
+{{define "modals/piaModal"}}
+<a-modal id="pia-modal" v-model="piaModal.visible" title="Private Internet Access" :confirm-loading="piaModal.loading"
+    @ok="piaModal.add()" ok-text='{{ i18n "pages.xray.outbound.addOutbound" }}' cancel-text='{{ i18n "close" }}'
+    :mask-closable="false" :class="themeSwitcher.currentTheme">
+    <a-form :colon="false" :label-col="{ md: {span:6} }" :wrapper-col="{ md: {span:18} }">
+        <a-form-item label='{{ i18n "username" }}'>
+            <a-input v-model.trim="piaModal.username" autocomplete="off"></a-input>
+        </a-form-item>
+        <a-form-item label='{{ i18n "password" }}'>
+            <a-input-password v-model="piaModal.password" autocomplete="new-password"></a-input-password>
+        </a-form-item>
+        <a-form-item label='{{ i18n "pages.xray.outbound.piaRegion" }}'>
+            <a-select v-model="piaModal.region" show-search option-filter-prop="label"
+                :dropdown-class-name="themeSwitcher.currentTheme">
+                <a-select-option v-for="r in piaModal.regions" :key="r.id" :value="r.id" :label="r.name + ' ' + r.country">
+                    [[ r.name ]] ([[ r.country ]])
+                </a-select-option>
+            </a-select>
+        </a-form-item>
+        <a-form-item label="CA">
+            <a-input type="textarea" v-model="piaModal.ca" :auto-size="{ minRows: 3, maxRows: 6 }"
+                placeholder="-----BEGIN CERTIFICATE-----"></a-input>
+            <div :style="{ opacity: 0.7 }">{{ i18n "pages.xray.outbound.piaDesc" }}</div>
+        </a-form-item>
+    </a-form>
+</a-modal>
+<script data-cfasync="false">
+    const piaModal = {
+        visible: false,
+        loading: false,
+        username: '',
+        password: '',
+        region: undefined,
+        regions: [],
+        ca: '',
+        async show() {
+            this.visible = true;
+            this.password = '';
+            this.loading = true;
+            const msg = await HttpUtil.post('/panel/xray/pia/regions');
+            this.loading = false;
+            if (msg.success) this.regions = msg.obj;
+        },
+        async add() {
+            if (!this.username || !this.password || !this.region || !this.ca.trim()) return;
+            this.loading = true;
+            const msg = await HttpUtil.post('/panel/xray/pia/outbound', {
+                username: this.username, password: this.password, region: this.region, ca: this.ca,
+            });
+            this.loading = false;
+            if (!msg.success) return;
+            const template = app.templateSettings;
+            // a second run for a region renews its key
+            const at = template.outbounds.findIndex(o => o.tag === msg.obj.tag);
+            at >= 0 ? template.outbounds.splice(at, 1, msg.obj) : template.outbounds.push(msg.obj);
+            app.outboundSettings = JSON.stringify(template.outbounds);
+            this.password = '';
+            this.visible = false;
+        },
+    };
+    new Vue({
+        delimiters: ['[[', ']]'],
+        el: '#pia-modal',
+        data: { piaModal: piaModal },
+    });
+</script>
+{{end}}

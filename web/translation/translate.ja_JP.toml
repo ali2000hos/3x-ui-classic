@@ -632,6 +632,8 @@
 "noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
+"piaRegion" = "リージョン"
+"piaDesc" = "PIA の ca.rsa.4096.crt（公式 manual-connections リポジトリ）を貼り付けてください。パスワードは一度だけ使われ保存されません。未使用の鍵は PIA に削除されることがあります。再追加で更新できます。"
 "nordKept" = "NordVPN アウトバウンドは保持されました。リバーストンネルまたは連結アウトバウンドが使用中です。"
 "testAll" = "すべてテスト"
 "deleteSelected" = "選択したアウトバウンドを削除"

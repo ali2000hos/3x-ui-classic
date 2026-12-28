@@ -153,6 +153,7 @@
 {{template "modals/geoModal" .}}
 {{template "modals/warpModal" .}}
 {{template "modals/nordModal" .}}
+{{template "modals/piaModal" .}}
 <script data-cfasync="false">
   // Modernised rules layout — 6 cells (#, source, network, destination,
   // inbound, target). Each criterion renders as a single self-labelled
@@ -1516,6 +1517,9 @@
       },
       showNord() {
         nordModal.show();
+      },
+      showPia() {
+        piaModal.show();
       },
       async loadCustomGeoAliases() {
         try {

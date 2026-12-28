@@ -632,6 +632,8 @@
 "noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
+"piaRegion" = "Wilayah"
+"piaDesc" = "Tempel ca.rsa.4096.crt milik PIA (dari repositori resmi manual-connections). Kata sandi dipakai sekali dan tidak disimpan. PIA dapat membuang kunci yang tak terpakai; tambahkan wilayah lagi untuk memperbarui."
 "nordKept" = "Outbound NordVPN dipertahankan karena dipakai reverse tunnel atau outbound berantai."
 "testAll" = "Uji semua"
 "deleteSelected" = "Hapus outbound terpilih"

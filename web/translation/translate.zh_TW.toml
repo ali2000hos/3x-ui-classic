@@ -632,6 +632,8 @@
 "noteTaken" = "另一條規則已使用此備註，備註必須唯一。"
 
 [pages.xray.outbound]
+"piaRegion" = "地區"
+"piaDesc" = "貼上 PIA 的 ca.rsa.4096.crt（來自其官方 manual-connections 儲存庫）。密碼僅使用一次，不會儲存。PIA 可能刪除未使用的金鑰，重新新增該地區即可更新。"
 "nordKept" = "已保留 NordVPN 出站：反向隧道或鏈式出站正在使用它們。"
 "testAll" = "全部測試"
 "deleteSelected" = "刪除所選出站"

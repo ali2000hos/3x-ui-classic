@@ -632,6 +632,8 @@
 "noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
+"piaRegion" = "Khu vực"
+"piaDesc" = "Dán tệp ca.rsa.4096.crt của PIA (từ kho manual-connections chính thức). Mật khẩu chỉ dùng một lần và không được lưu. PIA có thể xoá khoá không dùng; thêm lại khu vực để làm mới."
 "nordKept" = "Giữ lại các outbound NordVPN vì đường hầm ngược hoặc outbound nối chuỗi đang dùng."
 "testAll" = "Kiểm tra tất cả"
 "deleteSelected" = "Xoá outbound đã chọn"

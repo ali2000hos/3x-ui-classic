@@ -632,6 +632,8 @@
 "noteTaken" = "Another rule already has this note. It must be unique."
 
 [pages.xray.outbound]
+"piaRegion" = "Region"
+"piaDesc" = "Paste PIA's ca.rsa.4096.crt (from PIA's official manual-connections repository). The password is used once and not stored. PIA can drop an unused key; add the region again to renew it."
 "nordKept" = "The NordVPN outbounds were kept: the reverse tunnel or a chained outbound uses them."
 "testAll" = "Test all"
 "deleteSelected" = "Delete selected outbounds"

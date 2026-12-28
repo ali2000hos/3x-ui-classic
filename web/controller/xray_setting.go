@@ -22,6 +22,7 @@ type XraySettingController struct {
 	XrayService        service.XrayService
 	WarpService        service.WarpService
 	NordService        service.NordService
+	PiaService         service.PiaService
 }
 
 // NewXraySettingController creates a new XraySettingController and initializes its routes.
@@ -42,6 +43,7 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)
 	g.POST("/nord/:action", a.nord)
+	g.POST("/pia/:action", a.pia)
 	g.POST("/update", a.updateSetting)
 	g.POST("/resetOutboundsTraffic", a.resetOutboundsTraffic)
 	g.POST("/testOutbound", a.testOutbound)
@@ -251,6 +253,23 @@ func (a *XraySettingController) nord(c *gin.Context) {
 	}
 
 	jsonObj(c, resp, err)
+}
+
+// pia lists PIA's regions, or builds a WireGuard outbound for an account.
+func (a *XraySettingController) pia(c *gin.Context) {
+	var obj any
+	var err error
+	switch c.Param("action") {
+	case "regions":
+		obj, err = a.PiaService.Regions()
+	case "outbound":
+		obj, err = a.PiaService.Outbound(c.PostForm("username"), c.PostForm("password"), c.PostForm("region"), c.PostForm("ca"))
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, obj, nil)
 }
 
 // getOutboundsTraffic retrieves the traffic statistics for outbounds.
