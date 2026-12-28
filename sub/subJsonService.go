@@ -201,9 +201,13 @@ func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, 
 	}
 
 	delete(stream, "externalProxy")
+	ssReality := inbound.Protocol == model.Shadowsocks && isRealityStream(stream)
 
 	for _, ep := range externalProxies {
 		extPrxy := ep.(map[string]any)
+		if force, _ := extPrxy["forceTls"].(string); ssReality && (force == "tls" || force == "none") {
+			continue // would downgrade the protection
+		}
 		inbound.Listen = extPrxy["dest"].(string)
 		inbound.Port = int(extPrxy["port"].(float64))
 		newStream := stream

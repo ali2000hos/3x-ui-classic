@@ -1952,6 +1952,8 @@ class Inbound extends XrayCommonClass {
     }
 
     canEnableReality() {
+        // Shadowsocks: raw TCP only, REALITY would leave its separate UDP port unprotected
+        if (this.protocol === Protocols.SHADOWSOCKS) return this.network === "tcp" && this.settings.network === "tcp";
         if (![Protocols.VLESS, Protocols.TROJAN].includes(this.protocol)) return false;
         return ["tcp", "http", "grpc", "xhttp"].includes(this.network);
     }
@@ -2147,6 +2149,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genSSLink(address = '', port = this.port, forceTls, remark = '', clientPassword) {
+        if (this.stream.security === 'reality') return '';
         let settings = this.settings;
         const type = this.stream.network;
         const security = forceTls == 'same' ? this.stream.security : forceTls;
@@ -2477,7 +2480,7 @@ class Inbound extends XrayCommonClass {
                 });
             });
         }
-        return result;
+        return result.filter(l => l.link !== '');
     }
 
     // an external proxy entry's own SNI, fingerprint and ALPN stand in while its link is built

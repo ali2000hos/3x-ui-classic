@@ -1198,6 +1198,7 @@ class Outbound extends CommonClass {
     }
 
     canEnableReality() {
+        if (this.protocol === Protocols.Shadowsocks) return this.stream.network === "tcp";
         if (![Protocols.VLESS, Protocols.Trojan].includes(this.protocol)) return false;
         return ["tcp", "http", "grpc", "xhttp"].includes(this.stream.network);
     }

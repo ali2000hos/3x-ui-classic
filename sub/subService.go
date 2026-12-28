@@ -88,7 +88,9 @@ func (s *SubService) GetSubs(subId string, host string) ([]string, int64, xray.C
 					hasEnabledClient = true
 				}
 				link := s.getLink(inbound, client.Email)
-				result = append(result, link)
+				if link != "" {
+					result = append(result, link)
+				}
 				ct := s.getClientTraffics(inbound.ClientStats, client.Email)
 				clientTraffics = append(clientTraffics, ct)
 				if ct.LastOnline > lastOnline {
@@ -393,6 +395,9 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	}
 	address := s.resolveInboundAddress(inbound)
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
+	if isRealityStream(stream) { // no ss:// client reads REALITY; the JSON subscription carries it
+		return ""
+	}
 	clients, _ := s.inboundService.GetClients(inbound)
 
 	var settings map[string]any

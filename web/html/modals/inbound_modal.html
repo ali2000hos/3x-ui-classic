@@ -201,8 +201,8 @@
                 if (!inModal.inbound.canEnableTls()) {
                     this.inModal.inbound.stream.security = "none";
                 }
-                if (!inModal.inbound.canEnableReality()) {
-                    this.inModal.inbound.reality = false;
+                if (inModal.inbound.stream.isReality && !inModal.inbound.canEnableReality()) {
+                    this.inModal.inbound.stream.security = "none";
                 }
                 if (
                     this.inModal.inbound.protocol == Protocols.VLESS &&

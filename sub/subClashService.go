@@ -199,6 +199,10 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		"udp":    true,
 	}
 
+	if inbound.Protocol == model.Shadowsocks && isRealityStream(stream) {
+		return nil // mihomo has no REALITY for Shadowsocks
+	}
+
 	network, _ := stream["network"].(string)
 	if network == "xhttp" && inbound.Protocol != model.VLESS { // mihomo has XHTTP for VLESS only
 		return nil

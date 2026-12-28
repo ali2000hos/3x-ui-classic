@@ -129,6 +129,7 @@
           });
         });
       } else {
+        // empty for Shadowsocks+REALITY, which no share link can carry
         this.inbound.genAllLinks(this.dbInbound.remark, app.remarkModel, client).forEach(l => {
           this.qrcodes.push({
             remark: l.remark,
