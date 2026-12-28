@@ -1406,6 +1406,12 @@
       }
     },
     async mounted() {
+      window.addEventListener('beforeunload', (e) => {
+        if (!this.saveBtnDisable) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
       if (window.location.protocol !== "https:") {
         this.showAlert = true;
       }

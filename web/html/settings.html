@@ -705,6 +705,12 @@
       }
     },
     async mounted() {
+      window.addEventListener('beforeunload', (e) => {
+        if (!this.saveBtnDisable) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
       this.entryHost = window.location.hostname;
       this.entryPort = window.location.port;
       this.entryProtocol = window.location.protocol;
