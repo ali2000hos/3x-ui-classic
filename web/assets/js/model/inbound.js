@@ -1498,6 +1498,10 @@ class Sniffing extends XrayCommonClass {
     }
 }
 
+// wildcard, loopback and unix socket listeners are not addresses a client can dial
+const isDialableListen = listen => !!listen && !['0.0.0.0', '::', '::0', '::1', 'localhost'].includes(listen)
+    && !listen.startsWith('127.') && listen[0] !== '/' && listen[0] !== '@';
+
 class Inbound extends XrayCommonClass {
     constructor(
         port = RandomUtil.randomInteger(10000, 60000),
@@ -2242,7 +2246,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genWireguardLinks(remark = '', remarkModel = '-ieo') {
-        const addr = !ObjectUtil.isEmpty(this.listen) && this.listen !== "0.0.0.0" ? this.listen : location.hostname;
+        const addr = isDialableListen(this.listen) ? this.listen : location.hostname;
         const separationChar = remarkModel.charAt(0);
         let links = [];
         this.settings.peers.forEach((p, index) => {
@@ -2252,7 +2256,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genWireguardConfigs(remark = '', remarkModel = '-ieo') {
-        const addr = !ObjectUtil.isEmpty(this.listen) && this.listen !== "0.0.0.0" ? this.listen : location.hostname;
+        const addr = isDialableListen(this.listen) ? this.listen : location.hostname;
         const separationChar = remarkModel.charAt(0);
         let links = [];
         this.settings.peers.forEach((p, index) => {
@@ -2280,7 +2284,7 @@ class Inbound extends XrayCommonClass {
     genAllLinks(remark = '', remarkModel = '-ieo', client) {
         let result = [];
         let email = client ? client.email : '';
-        let addr = !ObjectUtil.isEmpty(this.listen) && this.listen !== "0.0.0.0" ? this.listen : location.hostname;
+        let addr = isDialableListen(this.listen) ? this.listen : location.hostname;
         let port = this.port;
         const separationChar = remarkModel.charAt(0);
         const orderChars = remarkModel.slice(1);
@@ -2309,7 +2313,7 @@ class Inbound extends XrayCommonClass {
     }
 
     genInboundLinks(remark = '', remarkModel = '-ieo') {
-        let addr = !ObjectUtil.isEmpty(this.listen) && this.listen !== "0.0.0.0" ? this.listen : location.hostname;
+        let addr = isDialableListen(this.listen) ? this.listen : location.hostname;
         if (this.clients) {
             let links = [];
             this.clients.forEach((client) => {
