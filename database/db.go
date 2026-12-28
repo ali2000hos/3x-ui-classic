@@ -150,15 +150,11 @@ func walWanted() bool {
 	return strings.EqualFold(strings.TrimSpace(os.Getenv("XUI_DB_JOURNAL_MODE")), "WAL")
 }
 
-// dsn adds the connection options: a writer waits for its turn and, with WAL, a
+// dsn adds the connection options: a writer waits for its turn and a
 // transaction takes the write lock when it starts (one that reads first and
 // writes later fails at once instead of waiting).
 func dsn(dbPath string) string {
-	options := "?_busy_timeout=10000"
-	if walWanted() {
-		options += "&_txlock=immediate"
-	}
-	return dbPath + options
+	return dbPath + "?_busy_timeout=10000&_txlock=immediate"
 }
 
 // SetJournalMode makes InitDB choose the journal mode. Only the panel service sets

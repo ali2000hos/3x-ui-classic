@@ -2207,7 +2207,8 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 		}
 		for _, clientToAdd := range clientsToAdd {
 			err1 = s.xrayApi.AddUser(clientToAdd.protocol, clientToAdd.tag, clientToAdd.client)
-			if err1 != nil {
+			// AmneziaWG peers are applied only when the config is rebuilt
+			if err1 != nil || clientToAdd.protocol == string(model.AmneziaWG) {
 				needRestart = true
 			}
 		}
@@ -3056,6 +3057,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 					logger.Debug("Error in enabling client by api:", err1)
 					needRestart = true
 				}
+				needRestart = needRestart || inbound.Protocol == model.AmneziaWG
 				s.xrayApi.Close()
 				break
 			}

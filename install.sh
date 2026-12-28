@@ -29,10 +29,9 @@ Usage: install.sh [--no-ssl] [--listen-all] [--sandbox] [--fail2ban] [PACKAGE.ta
   --listen-all    a new panel without a certificate still listens on every address;
                   without this it listens on 127.0.0.1
   --sandbox       run the panel service with systemd limits (kept by later updates)
-  --fail2ban      install and maintain fail2ban (default on fresh installs and upgrades)
+  --fail2ban      install and maintain fail2ban (off by default)
   --no-fail2ban   skip setup for this run and preserve configured IP limits
-  If fail2ban cannot be installed and is absent, the update backs up the old
-  database and clears unenforceable IP limits. A stopped service keeps them.
+  Configured IP limits are kept either way; without fail2ban they are only reported.
 
   PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
   TAG             a release of github.com/${repo}
@@ -48,7 +47,7 @@ update_only=""
 no_ssl=""
 listen_all=""
 sandbox=""
-fail2ban=1
+fail2ban=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h | --help)
@@ -1151,16 +1150,11 @@ install_x-ui() {
         fi
         keep_private_without_certificate
     fi
-    # Do not erase policy on a temporarily unavailable service. Only a
-    # definitely absent executable and a verified pre-update copy permit cleanup.
     ./x-ui migrate || fail "Database migration failed."
+    # configured IP limits are never cleared here; without the jail the panel only reports them
     if [[ "${fail2ban}" == 1 ]]; then
         bash /usr/bin/x-ui setup-fail2ban \
             || echo -e "${yellow}Fail2ban is not ready. Check the 3x-ipl jail.${plain}"
-        if ! command -v fail2ban-client >/dev/null && [[ -n "${db_backup}" && -s "${db_backup}/x-ui.db" ]]; then
-            echo -e "${yellow}Fail2ban missing. Resetting IP limits after backup in ${db_backup}.${plain}"
-            ./x-ui clear-unenforced-ip-limits || fail "Could not reset unavailable limits."
-        fi
     fi
 
     panel_service restart > /dev/null 2>&1

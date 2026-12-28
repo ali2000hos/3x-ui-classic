@@ -352,9 +352,11 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 				return nil, e
 			}
 			if d != nil && d.Instance.KernelMode {
+				// skipped, not fatal: every other inbound and the reverse tunnel must still start
 				kernel, err := kernelDesired(d.Instance)
 				if err != nil {
-					return nil, err
+					logger.Warning("AmneziaWG inbound ", inbound.Tag, " skipped: ", err)
+					continue
 				}
 				awg.kernel = append(awg.kernel, kernel)
 			} else if cfg != nil && d != nil {

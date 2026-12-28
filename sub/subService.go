@@ -46,7 +46,7 @@ type SubService struct {
 // NewSubService creates a new subscription service with the given configuration.
 func NewSubService(showInfo bool, remarkModel string) *SubService {
 	return &SubService{
-		sip022:      true,
+		sip022:      false,
 		showInfo:    showInfo,
 		remarkModel: remarkModel,
 	}

@@ -2144,6 +2144,10 @@ install_iplimit() {
     if [[ -z "$1" || ! -f /etc/fail2ban/jail.d/3x-ipl.conf ]]; then
         create_iplimit_jails || return 1
     fi
+    # Debian 12+ ships an sshd jail that needs auth.log, which only rsyslog writes
+    if [[ $release == "debian" && $os_version -ge 12 && ! -f /var/log/auth.log ]]; then
+        printf '[sshd]\nbackend = systemd\n' > /etc/fail2ban/jail.d/3x-sshd-backend.conf
+    fi
     fail2ban-client -t || return 1
 
     # Launching fail2ban
@@ -2278,25 +2282,6 @@ create_iplimit_jails() {
     # Use default bantime if not passed => 30 minutes
     local bantime="${1:-30}"
 
-    cat << EOF > /etc/fail2ban/jail.d/3x-ipl.conf
-[3x-ipl]
-enabled=true
-backend=auto
-filter=3x-ipl
-action=3x-ipl
-logpath=${iplimit_log_path}
-maxretry=1
-findtime=32
-bantime=${bantime}m
-EOF
-
-    cat << EOF > /etc/fail2ban/filter.d/3x-ipl.conf
-[Definition]
-datepattern = ^%%Y/%%m/%%d %%H:%%M:%%S
-failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
-ignoreregex =
-EOF
-
     # SSH and the panel stay reachable from a banned address: an over-limit proxy client
     # must never lock the administrator out. Every other port stays banned.
     local ssh_ports panel_port exempt_ports
@@ -2319,6 +2304,25 @@ EOF
     [[ "${panel_port}" =~ ^[0-9]+$ && "${panel_port}" -ge 1 && "${panel_port}" -le 65535 ]] || return 1
     exempt_ports="${exempt_ports},${panel_port}"
     [[ "${exempt_ports}" != *[!0-9,]* ]] || return 1
+
+    cat << EOF > /etc/fail2ban/jail.d/3x-ipl.conf
+[3x-ipl]
+enabled=true
+backend=auto
+filter=3x-ipl
+action=3x-ipl
+logpath=${iplimit_log_path}
+maxretry=1
+findtime=32
+bantime=${bantime}m
+EOF
+
+    cat << EOF > /etc/fail2ban/filter.d/3x-ipl.conf
+[Definition]
+datepattern = ^%%Y/%%m/%%d %%H:%%M:%%S
+failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
+ignoreregex =
+EOF
 
     cat << EOF > /etc/fail2ban/action.d/3x-ipl.conf
 [INCLUDES]

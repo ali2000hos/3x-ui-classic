@@ -383,6 +383,10 @@ func (m *Manager) Reconcile(desired []Desired) (result error) {
 		if err := m.ensureLocked(d); err != nil {
 			result = errors.Join(result, err)
 			logger.Warning("amneziawgkern: ensure inbound ", d.Instance.Id, ": ", err)
+			// fail closed: a rejected peer update must not leave removed credentials working
+			if err := m.teardown(d.Instance.Id); err != nil {
+				result = errors.Join(result, err)
+			}
 		}
 	}
 	return result

@@ -24,7 +24,9 @@ func (a *APIController) mountMCP(g *gin.RouterGroup) {
 			return full
 		}
 		return read
-	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true,
+		// the route needs a bearer token; this check would refuse a same-host reverse proxy
+		DisableLocalhostProtection: true})
 	g.POST("/panel/api/mcp", func(c *gin.Context) {
 		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		enabled, _ := a.settingService.GetMCPEnabled()

@@ -22,14 +22,10 @@ func setKernelAWG(desired []amneziawgkern.Desired) error {
 	kernelAWG.Lock()
 	defer kernelAWG.Unlock()
 	manager := amneziawgkern.GetManager()
-	if err := manager.Reconcile(desired); err != nil {
-		// Fail closed on a rejected peer update or removed credential.
-		manager.StopAll()
-		kernelAWG.active = nil
-		return err
-	}
+	// Reconcile fails closed per inbound, the healthy ones stay up
+	err := manager.Reconcile(desired)
 	kernelAWG.active = desired
-	return nil
+	return err
 }
 
 func stopKernelAWG() {

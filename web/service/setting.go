@@ -128,7 +128,7 @@ var defaultValueMap = map[string]string{
 	"subJsonMux":                  "",
 	"subJsonRules":                "",
 	"subJsonBalancer":             "",
-	"subSIP022":                   "true",
+	"subSIP022":                   "false",
 	"subJsonProfiles":             "",
 	"subJsonDns":                  "",
 	"subJsonFinalMask":            "",
