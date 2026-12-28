@@ -810,6 +810,7 @@
 "fetchPin" = "Načítať pin zo servera (prevezme to, čo server práve posiela, preto ho skontrolujte)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "Reverzný tunel posiela prevádzku cez tento balancer. Najprv upravte tunel."
 "fallbackRemoved" = "záloha odstránená"
 "obsSubject" = "Sledované výstupy"
 "obsSubjectDesc" = "Tagy alebo predpony tagov na testovanie. Uloženie balancera tento zoznam zostaví nanovo z jeho selektorov."

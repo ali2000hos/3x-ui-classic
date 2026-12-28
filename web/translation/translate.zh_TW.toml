@@ -810,6 +810,7 @@
 "fetchPin" = "從伺服器取得指紋（取伺服器目前傳送的憑證，請核對）"
 
 [pages.xray.balancer]
+"deleteTunnel" = "反向通道的流量經過此負載平衡器。請先修改通道。"
 "fallbackRemoved" = "移除後備"
 "obsSubject" = "觀測的出站"
 "obsSubjectDesc" = "要探測的標籤或標籤前綴。儲存負載均衡器時會依其選擇器重建此清單。"

@@ -810,6 +810,7 @@
 "fetchPin" = "Fetch the pin from the server (it takes whatever the server sends now, so check it)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "The reverse tunnel sends traffic through this balancer. Change the tunnel first."
 "fallbackRemoved" = "fallback removed"
 "obsSubject" = "Watched outbounds"
 "obsSubjectDesc" = "Tags or tag prefixes to probe. Saving a balancer rebuilds this list from its selectors."

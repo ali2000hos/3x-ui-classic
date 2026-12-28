@@ -1070,10 +1070,16 @@
         });
       },
       deleteOutbound(index) {
-        outbounds = this.templateSettings.outbounds;
-        outbounds.splice(index, 1);
-        this.outboundTestStates = {}; // results are keyed by position
-        this.outboundSettings = JSON.stringify(outbounds);
+        const outbounds = this.templateSettings.outbounds;
+        const tag = outbounds[index]?.tag;
+        // nothing can name it, or another outbound keeps the name
+        if (!tag || outbounds.filter(o => o.tag === tag).length > 1) {
+          outbounds.splice(index, 1);
+          this.outboundTestStates = {}; // results are keyed by position
+          this.outboundSettings = JSON.stringify(outbounds);
+          return;
+        }
+        this.deleteOutboundTags([tag], false);
       },
       setFirstOutbound(index) {
         outbounds = this.templateSettings.outbounds;
@@ -1082,9 +1088,11 @@
         this.outboundSettings = JSON.stringify(outbounds);
       },
       deleteSelectedOutbounds() {
-        const template = this.templateSettings;
-        const tags = this.selectedOutbounds.map(i => template.outbounds[i]?.tag).filter(t => t);
-        const plan = OutboundCleanup.plan(template, tags, this.clientReverseTags);
+        const tags = this.selectedOutbounds.map(i => this.templateSettings.outbounds[i]?.tag).filter(t => t);
+        this.deleteOutboundTags(tags, true);
+      },
+      deleteOutboundTags(tags, always) {
+        const plan = OutboundCleanup.plan(this.templateSettings, tags, this.clientReverseTags);
         if (plan.error) {
           return this.$message.error({
             tunnel: '{{ i18n "pages.xray.outbound.deleteTunnel" }}',
@@ -1092,23 +1100,31 @@
             all: '{{ i18n "pages.xray.outbound.deleteAll" }}',
           }[plan.error], 8);
         }
-        const lines = [tags.join(', ')];
+        this.confirmDelete(plan, tags, always, () => {
+          this.outboundTestStates = {}; // results are keyed by position
+        });
+      },
+      // shows what else a deletion changes, then applies it
+      confirmDelete(plan, names, always, done) {
+        const apply = () => {
+          if (plan.template.routing) BalancerLoopback.sync(plan.template);
+          this.templateSettings = plan.template;
+          done();
+        };
+        const lines = [names.join(', ')];
         plan.rules.forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
           (r.keeps ? '→ ' + r.keeps : '{{ i18n "delete" }}')));
         plan.balancers.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "delete" }}'));
         plan.fallbacks.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "pages.xray.balancer.fallbackRemoved" }}'));
         if (plan.newDefault) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + plan.newDefault);
+        if (!always && lines.length === 1) return apply();
         this.$confirm({
-          title: '{{ i18n "pages.xray.outbound.deleteSelected" }}',
+          title: '{{ i18n "delete" }}',
           content: h => h('div', { style: { whiteSpace: 'pre-line' } }, lines.join('\n')),
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete" }}',
           cancelText: '{{ i18n "cancel" }}',
-          onOk: () => {
-            if (plan.template.routing) BalancerLoopback.sync(plan.template);
-            this.templateSettings = plan.template;
-            this.outboundTestStates = {}; // results are keyed by position
-          },
+          onOk: apply,
         });
       },
       // tcpTestable: there is a server to dial, and it is not reached over UDP
@@ -1384,31 +1400,10 @@
         this.templateSettings = newTemplateSettings;
       },
       deleteBalancer(index) {
-        newTemplateSettings = this.templateSettings;
-
-        // Remove from balancers
-        const removedBalancer = this.balancersData.splice(index, 1)[0];
-
-        // Remove from settings
-        let realIndex = newTemplateSettings.routing.balancers.findIndex((b) => b.tag === removedBalancer.tag);
-        newTemplateSettings.routing.balancers.splice(realIndex, 1);
-
-        // Update balancers property to an empty array if there are no more balancers
-        if (newTemplateSettings.routing.balancers.length === 0) {
-          delete newTemplateSettings.routing.balancers;
-        }
-
-        // Remove orphaned balancer references from routing rules
-        if (newTemplateSettings.routing.rules) {
-          newTemplateSettings.routing.rules.forEach((rule) => {
-            if (rule.balancerTag && rule.balancerTag === removedBalancer.tag) {
-              delete rule.balancerTag;
-            }
-          });
-        }
-        BalancerLoopback.sync(newTemplateSettings);
-        this.templateSettings = newTemplateSettings;
-        this.updateObservatorySelectors();
+        const tag = this.balancersData[index].tag;
+        const plan = OutboundCleanup.planBalancer(this.templateSettings, tag);
+        if (plan.error) return this.$message.error('{{ i18n "pages.xray.balancer.deleteTunnel" }}', 8);
+        this.confirmDelete(plan, [tag], false, () => this.updateObservatorySelectors());
       },
       openDNSPresets() {
         dnsPresetsModal.show({

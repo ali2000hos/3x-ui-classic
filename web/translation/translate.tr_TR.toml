@@ -810,6 +810,7 @@
 "fetchPin" = "Pin'i sunucudan al (sunucunun şu an gönderdiği alınır; kontrol edin)"
 
 [pages.xray.balancer]
+"deleteTunnel" = "Ters tünel trafiği bu dengeleyiciden geçiriyor. Önce tüneli değiştirin."
 "fallbackRemoved" = "yedek kaldırılır"
 "obsSubject" = "İzlenen çıkışlar"
 "obsSubjectDesc" = "Yoklanacak etiketler veya ön ekler. Dengeleyici kaydedilince liste seçicilerinden yeniden oluşturulur."
