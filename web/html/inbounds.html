@@ -1596,12 +1596,7 @@
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "reset"}}',
           cancelText: '{{ i18n "cancel"}}',
-          onOk: () => {
-            const inbound = dbInbound.toInbound();
-            dbInbound.up = 0;
-            dbInbound.down = 0;
-            this.updateInbound(inbound, dbInbound);
-          },
+          onOk: () => this.submit(`/panel/api/inbounds/${dbInboundId}/resetTraffic`),
         });
       },
       delInbound(dbInboundId) {
