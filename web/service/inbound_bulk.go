@@ -259,7 +259,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 			needRestart = true
 		}
 	}
-	return result, needRestart, nil
+	return result, needRestart || s.needsLock(database.GetDB(), inboundId), nil
 }
 
 // ImportClients adds the clients of an exported list that this panel does not have yet,

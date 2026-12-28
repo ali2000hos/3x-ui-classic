@@ -889,6 +889,10 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 		finalClients = append(finalClients, c)
 	}
 
+	if inbound.Protocol == model.Shadowsocks && len(clients) > 0 && len(finalClients) == 0 {
+		finalClients = lockShadowsocks2022(settings)
+	}
+
 	settings["clients"] = finalClients
 	modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
@@ -897,6 +901,18 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 	runtimeInbound.Settings = string(modifiedSettings)
 
 	return &runtimeInbound, nil
+}
+
+// needsLock reports a running 2022 inbound left with no client in service. Emptied through
+// the API it accepts its server key, which every old link carries: only a restart, which
+// puts the locked user in, closes it.
+func (s *InboundService) needsLock(db *gorm.DB, inboundId int) bool {
+	var inbound model.Inbound
+	if db.First(&inbound, inboundId).Error != nil || !inbound.Enable || inbound.Protocol != model.Shadowsocks {
+		return false
+	}
+	runtimeInbound, err := s.buildRuntimeInboundForAPI(db, &inbound)
+	return err == nil && strings.Contains(runtimeInbound.Settings, `"`+lockedEmail+`"`)
 }
 
 // updateClientTraffics syncs the ClientTraffic rows with the inbound's clients
@@ -1105,7 +1121,10 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	}
 	s.xrayApi.Close()
 
-	return needRestart, tx.Save(oldInbound).Error
+	if err := tx.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(tx, oldInbound.Id), nil
 }
 
 func (s *InboundService) getClientPrimaryKey(protocol model.Protocol, client model.Client) string {
@@ -1408,7 +1427,10 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 			s.xrayApi.Close()
 		}
 	}
-	return needRestart, db.Save(oldInbound).Error
+	if err := db.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }
 
 // mergeStoredClient fills the keys update does not have (or blanks a credential
@@ -1676,7 +1698,10 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		logger.Debug("Client old email not found")
 		needRestart = true
 	}
-	return needRestart, tx.Save(oldInbound).Error
+	if err := tx.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(tx, oldInbound.Id), nil
 }
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
@@ -2130,6 +2155,9 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 		}
 		if err = tx.Save(inbounds).Error; err != nil {
 			logger.Warning("disableInvalidClients update inbound settings:", err)
+		}
+		for _, inbound := range inbounds {
+			needRestart = needRestart || s.needsLock(tx, inbound.Id)
 		}
 	}
 
@@ -3686,5 +3714,8 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 		}
 	}
 
-	return needRestart, db.Save(oldInbound).Error
+	if err := db.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }

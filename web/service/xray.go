@@ -611,6 +611,9 @@ func (s *XrayService) DidXrayCrash() bool {
 	return !s.IsXrayRunning() && !isManuallyStopped.Load()
 }
 
+// lockedEmail has a slash, which no client name may have.
+const lockedEmail = "/locked"
+
 var lockedKey = sync.OnceValue(func() []byte {
 	key := make([]byte, 32)
 	_, _ = rand.Read(key)
@@ -624,5 +627,5 @@ func lockShadowsocks2022(settings map[string]any) []any {
 	if length == 0 {
 		return []any{}
 	}
-	return []any{map[string]any{"email": "/locked", "password": base64.StdEncoding.EncodeToString(lockedKey()[:length])}}
+	return []any{map[string]any{"email": lockedEmail, "password": base64.StdEncoding.EncodeToString(lockedKey()[:length])}}
 }
