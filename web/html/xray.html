@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{{ .base_path }}assets/codemirror/fold/foldgutter.css">
 <link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .cur_ver }}">
 <link rel="stylesheet" href="{{ .base_path }}assets/codemirror/lint/lint.css">
+<link rel="stylesheet" href="{{ .base_path }}assets/css/core_manager.css?{{ .cur_ver }}">
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -91,6 +92,13 @@
                   </template>
                   {{ template "settings/xray/outbounds" . }}
                 </a-tab-pane>
+                <a-tab-pane key="tpl-cores">
+                  <template #tab>
+                    <a-icon type="control"></a-icon>
+                    <span>[[ct('Core Manager','مدیریت هسته‌ها')]]</span>
+                  </template>
+                  {{ template "settings/xray/cores" . }}
+                </a-tab-pane>
                 <a-tab-pane key="tpl-reverse" :style="{ paddingTop: '20px' }" force-render="true">
                   <template #tab>
                     <a-icon type="import"></a-icon>
@@ -128,6 +136,7 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/core_manager.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
@@ -295,7 +304,7 @@
 
   const app = new Vue({
     delimiters: ['[[', ']]'],
-    mixins: [MediaQueryMixin],
+    mixins: [MediaQueryMixin, CoreManagerMixin],
     el: '#app',
     data: {
       themeSwitcher,
@@ -861,6 +870,7 @@
         }
       },
       changePage(pageKey) {
+        this.coreTab(pageKey === "tpl-cores");
         if (pageKey == 'tpl-advanced') this.changeCode();
       },
       syncRulesWithOutbound(tag, setting) {
