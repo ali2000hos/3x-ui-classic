@@ -7,10 +7,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -164,12 +166,32 @@ func CustomGeoLocalFileNeedsRepair(path string) bool {
 }
 
 func isBlockedIP(ip net.IP) bool {
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || sharedAddressSpace.Contains(ip)
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		return true
+	}
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return false
+	}
+	addr = addr.Unmap()
+	if nat64WellKnown.Contains(addr) { // judged by the IPv4 inside: DNS64 puts every public host here
+		embedded := addr.As16()
+		return isBlockedIP(net.IP(embedded[12:]))
+	}
+	return slices.ContainsFunc(internalPrefixes, func(prefix netip.Prefix) bool { return prefix.Contains(addr) })
 }
 
-// sharedAddressSpace (RFC 6598) is carrier-grade NAT and overlay networks, internal too.
-var sharedAddressSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+// Ranges the net.IP predicates miss: carrier-grade NAT and overlay networks, and the
+// deprecated or local-only IPv6 transition ranges, none of which carries public traffic.
+var internalPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("100.64.0.0/10"),  // RFC 6598
+	netip.MustParsePrefix("2002::/16"),      // 6to4
+	netip.MustParsePrefix("2001::/32"),      // Teredo
+	netip.MustParsePrefix("64:ff9b:1::/48"), // local NAT64
+	netip.MustParsePrefix("fec0::/10"),      // site-local
+}
+
+var nat64WellKnown = netip.MustParsePrefix("64:ff9b::/96")
 
 // checkSSRFDefault validates that the given host does not resolve to a private/internal IP.
 // It is context-aware so that dial context cancellation/deadlines are respected during DNS resolution.

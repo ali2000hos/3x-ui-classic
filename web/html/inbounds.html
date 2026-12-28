@@ -1713,6 +1713,7 @@
       openEditInbound(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         const inbound = dbInbound.toInbound();
+        const clientsAtOpen = JSON.stringify(inbound.settings.toJson().clients);
         inModal.show({
           title: '{{ i18n "pages.inbounds.modifyInbound"}}',
           okText: '{{ i18n "update"}}',
@@ -1720,7 +1721,7 @@
           inbound: inbound,
           dbInbound: dbInbound,
           confirm: async (inbound, dbInbound) => {
-            await this.updateInbound(inbound, dbInbound);
+            await this.updateInbound(inbound, dbInbound, clientsAtOpen);
           },
           isEdit: true
         });
@@ -1752,7 +1753,17 @@
 
         await this.submit('/panel/api/inbounds/add', data, inModal);
       },
-      async updateInbound(inbound, dbInbound) {
+      // The form holds the clients as they were when it opened. Unless it changed them, send
+      // the stored ones, so clients added or switched off meanwhile stay as they are.
+      async inboundSettingsToSave(inbound, id, clientsAtOpen) {
+        const settings = inbound.settings.toString();
+        const clients = inbound.settings.toJson().clients;
+        if (!clients || JSON.stringify(clients) !== clientsAtOpen) return settings;
+        const msg = await HttpUtil.get(`/panel/api/inbounds/get/${id}`);
+        const stored = msg.success && JSON.parse(msg.obj.settings).clients;
+        return stored ? JSON.stringify({ ...JSON.parse(settings), clients: stored }, null, 2) : settings;
+      },
+      async updateInbound(inbound, dbInbound, clientsAtOpen) {
         const data = {
           up: dbInbound.up,
           down: dbInbound.down,
@@ -1766,7 +1777,7 @@
           listen: inbound.listen,
           port: inbound.port,
           protocol: inbound.protocol,
-          settings: inbound.settings.toString(),
+          settings: await this.inboundSettingsToSave(inbound, dbInbound.id, clientsAtOpen),
         };
         if (inbound.canEnableStream()) {
           data.streamSettings = inbound.stream.toString();

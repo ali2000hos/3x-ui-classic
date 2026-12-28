@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,6 +23,11 @@ import (
 
 	"gorm.io/gorm"
 )
+
+// inboundWrites serialises the writers of inbound settings: each reads them, changes them and
+// writes the whole list back, and checks ports and e-mails in between. None of the holders
+// calls another of them or restarts the core.
+var inboundWrites sync.Mutex
 
 // InboundService provides business logic for managing Xray inbound configurations.
 // It handles CRUD operations for inbounds, client management, traffic monitoring,
@@ -262,6 +268,8 @@ func checkPortZero(listen string, port int) error {
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound.Id = 0 // a posted id would overwrite that inbound
 	inbound.Settings = freeTunnelClients(inbound.Settings)
 	if err := checkRealityFinalMask(inbound.StreamSettings); err != nil {
@@ -278,6 +286,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 		return inbound, false, portTakenError(inboundBind(inbound), inbound.Port, 0, inboundTransports(inbound))
 	}
 	if err := checkCertificates("", inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
+	if err := checkObfsPassword("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
@@ -406,6 +417,8 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 // It removes the inbound from the database and the running Xray instance if active.
 // Returns whether Xray needs restart and any error.
 func (s *InboundService) DelInbound(id int) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 
 	var tag string
@@ -480,6 +493,8 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 // could not be re-synced from the cached config and a full restart is
 // required to pick up the change.
 func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound, err := s.GetInbound(id)
 	if err != nil {
 		return false, err
@@ -546,7 +561,22 @@ func freeTunnelClient(client map[string]any) bool {
 	return changed
 }
 
-// freeTunnelClients applies freeTunnelClient to a whole settings object.
+// numericTgID turns a Telegram ID sent as text into the number the panel searches for.
+func numericTgID(client map[string]any) bool {
+	text, ok := client["tgId"].(string)
+	if !ok {
+		return false
+	}
+	text = strings.ReplaceAll(text, " ", "")
+	id, err := strconv.ParseInt(text, 10, 64)
+	if err != nil && text != "" {
+		return false
+	}
+	client["tgId"] = id
+	return true
+}
+
+// freeTunnelClients applies freeTunnelClient and numericTgID to a whole settings object.
 func freeTunnelClients(settings string) string {
 	var parsed map[string]any
 	if json.Unmarshal([]byte(settings), &parsed) != nil {
@@ -557,6 +587,7 @@ func freeTunnelClients(settings string) string {
 	for _, entry := range clients {
 		if client, ok := entry.(map[string]any); ok {
 			changed = freeTunnelClient(client) || changed
+			changed = numericTgID(client) || changed
 		}
 	}
 	if !changed {
@@ -652,6 +683,8 @@ func (s *InboundService) checkCredentialsKept(oldInbound, newInbound *model.Inbo
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	if err := checkRealityFinalMask(inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
@@ -673,6 +706,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 
 	tag := oldInbound.Tag
 	if err := checkCertificates(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
+	if err := checkObfsPassword(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {
@@ -875,6 +911,10 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 		finalClients = append(finalClients, c)
 	}
 
+	if inbound.Protocol == model.Shadowsocks && len(clients) > 0 && len(finalClients) == 0 {
+		finalClients = lockShadowsocks2022(settings)
+	}
+
 	settings["clients"] = finalClients
 	modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
@@ -884,6 +924,18 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 	runtimeInbound.StreamSettings = withoutRealityFinalMask(runtimeInbound.StreamSettings)
 
 	return &runtimeInbound, nil
+}
+
+// needsLock reports a running 2022 inbound left with no client in service. Emptied through
+// the API it accepts its server key, which every old link carries: only a restart, which
+// puts the locked user in, closes it.
+func (s *InboundService) needsLock(db *gorm.DB, inboundId int) bool {
+	var inbound model.Inbound
+	if db.First(&inbound, inboundId).Error != nil || !inbound.Enable || inbound.Protocol != model.Shadowsocks {
+		return false
+	}
+	runtimeInbound, err := s.buildRuntimeInboundForAPI(db, &inbound)
+	return err == nil && strings.Contains(runtimeInbound.Settings, `"`+lockedEmail+`"`)
 }
 
 // updateClientTraffics syncs the ClientTraffic rows with the inbound's clients
@@ -958,6 +1010,8 @@ func checkClientName(what, value string) error {
 }
 
 func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	data.Settings = freeTunnelClients(data.Settings)
 	clients, err := s.GetClients(data)
 	if err != nil {
@@ -1103,7 +1157,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	}
 	s.xrayApi.Close()
 
-	return needRestart, nil
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }
 
 func (s *InboundService) getClientPrimaryKey(protocol model.Protocol, client model.Client) string {
@@ -1312,6 +1366,8 @@ func (s *InboundService) CopyInboundClients(targetInboundID int, sourceInboundID
 }
 
 func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	oldInbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		logger.Error("Load Old Data Error")
@@ -1404,7 +1460,10 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 			s.xrayApi.Close()
 		}
 	}
-	return needRestart, db.Save(oldInbound).Error
+	if err := db.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }
 
 // mergeStoredClient fills the keys update does not have (or blanks a credential
@@ -1437,6 +1496,8 @@ func mergeStoredClient(settings string, index int, update map[string]any) (model
 }
 
 func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	// TODO: check if TrafficReset field is updating
 	clients, err := s.GetClients(data)
 	if err != nil {
@@ -1540,7 +1601,8 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 	}
 
-	if len(clients[0].Email) > 0 && clients[0].Email != oldEmail {
+	// a change of letter case alone is not a clash with itself
+	if len(clients[0].Email) > 0 && !strings.EqualFold(clients[0].Email, oldEmail) {
 		existEmail, err := s.checkEmailsExistForClients(clients)
 		if err != nil {
 			return false, err
@@ -1563,6 +1625,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && freeTunnelClient(newMap) {
 			clients[0].TotalGB, clients[0].ExpiryTime, clients[0].LimitIP, clients[0].Reset = 0, 0, 0, 0
+		}
+		if newMap, ok := interfaceClients[0].(map[string]any); ok {
+			numericTgID(newMap)
 		}
 	}
 	// Preserve created_at and set updated_at for the replacing client
@@ -1679,19 +1744,28 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		logger.Debug("Client old email not found")
 		needRestart = true
 	}
-	return needRestart, nil
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
+	// the core's counters are reset when read, so a sample that cannot be written is kept
+	inboundTraffics, clientTraffics = pendingTraffic.merge(inboundTraffics, clientTraffics)
 	var err error
 	db := database.GetDB()
 	tx := db.Begin()
 
 	defer func() {
+		if err == nil {
+			err = tx.Commit().Error
+		}
 		if err != nil {
 			tx.Rollback()
+			logger.Warning("traffic not saved, trying again with the next sample:", err)
+			pendingTraffic = trafficSample{inboundTraffics, clientTraffics}
 		} else {
-			tx.Commit()
+			pendingTraffic = trafficSample{}
 		}
 	}()
 	err = s.addInboundTraffic(tx, inboundTraffics)
@@ -1809,12 +1883,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 	// Set onlineUsers
 	p.SetOnlineClients(onlineClients)
 
-	err = tx.Save(dbClientTraffics).Error
-	if err != nil {
-		logger.Warning("AddClientTraffic update data ", err)
-	}
-
-	return nil
+	return tx.Save(dbClientTraffics).Error
 }
 
 func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.ClientTraffic) ([]*xray.ClientTraffic, error) {
@@ -2132,6 +2201,9 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 		if err = tx.Save(inbounds).Error; err != nil {
 			logger.Warning("disableInvalidClients update inbound settings:", err)
 		}
+		for _, inbound := range inbounds {
+			needRestart = needRestart || s.needsLock(tx, inbound.Id)
+		}
 	}
 
 	return needRestart, count, nil
@@ -2377,6 +2449,30 @@ func (s *InboundService) checkIsEnabledByEmail(clientEmail string) (bool, error)
 	}
 
 	return isEnable, err
+}
+
+// enabledByEmail is checkIsEnabledByEmail for many clients, reading each inbound once.
+func (s *InboundService) enabledByEmail(traffics []*xray.ClientTraffic) map[string]bool {
+	enabled := map[string]bool{}
+	read := map[int]bool{}
+	for _, traffic := range traffics {
+		if read[traffic.InboundId] {
+			continue
+		}
+		read[traffic.InboundId] = true
+		inbound, err := s.GetInbound(traffic.InboundId)
+		if err != nil {
+			continue
+		}
+		clients, err := s.GetClients(inbound)
+		if err != nil {
+			continue
+		}
+		for _, client := range clients {
+			enabled[client.Email] = client.Enable
+		}
+	}
+	return enabled
 }
 
 func (s *InboundService) ToggleClientEnableByEmail(clientEmail string) (bool, bool, error) {
@@ -2711,6 +2807,8 @@ func enableClients(settings string, emails []string) (string, bool) {
 }
 
 func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 
 	changed, err := s.reenableUsedUp(db, "email = ?", clientEmail)
@@ -2735,6 +2833,8 @@ func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
 }
 
 func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	needRestart := false
 
 	// before the settings are read below, so a used-up client counts as enabled again
@@ -2804,6 +2904,8 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 }
 
 func (s *InboundService) ResetAllClientTraffics(id int) error {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 	now := time.Now().Unix() * 1000
 
@@ -2927,62 +3029,66 @@ func (s *InboundService) DelDepletedClients(id int) error {
 	}
 
 	var emptied []int
-	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
-		// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
-		now := time.Now().Unix() * 1000
-		depletedClients := []xray.ClientTraffic{}
-		err := tx.Model(xray.ClientTraffic{}).
-			Where(whereText+clause, id, now).
-			Select("inbound_id, GROUP_CONCAT(email) as email").
-			Group("inbound_id").
-			Find(&depletedClients).Error
-		if err != nil {
-			return err
-		}
+	err = func() error { // the lock ends before DelInbound below, which takes it itself
+		inboundWrites.Lock()
+		defer inboundWrites.Unlock()
+		return database.GetDB().Transaction(func(tx *gorm.DB) error {
+			// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
+			now := time.Now().Unix() * 1000
+			depletedClients := []xray.ClientTraffic{}
+			err := tx.Model(xray.ClientTraffic{}).
+				Where(whereText+clause, id, now).
+				Select("inbound_id, GROUP_CONCAT(email) as email").
+				Group("inbound_id").
+				Find(&depletedClients).Error
+			if err != nil {
+				return err
+			}
 
-		for _, depletedClient := range depletedClients {
-			emails := strings.Split(depletedClient.Email, ",")
-			oldInbound := &model.Inbound{}
-			if err := tx.First(oldInbound, depletedClient.InboundId).Error; err != nil {
-				return err
-			}
-			var oldSettings map[string]any
-			if err := json.Unmarshal([]byte(oldInbound.Settings), &oldSettings); err != nil {
-				return err
-			}
-			oldClients, ok := oldSettings["clients"].([]any)
-			if !ok { // never save over settings that have no readable client list
-				continue
-			}
-			var newClients []any
-			for _, client := range oldClients {
-				c, _ := client.(map[string]any)
-				email, _ := c["email"].(string)
-				if !slices.Contains(emails, email) {
-					newClients = append(newClients, client)
+			for _, depletedClient := range depletedClients {
+				emails := strings.Split(depletedClient.Email, ",")
+				oldInbound := &model.Inbound{}
+				if err := tx.First(oldInbound, depletedClient.InboundId).Error; err != nil {
+					return err
+				}
+				var oldSettings map[string]any
+				if err := json.Unmarshal([]byte(oldInbound.Settings), &oldSettings); err != nil {
+					return err
+				}
+				oldClients, ok := oldSettings["clients"].([]any)
+				if !ok { // never save over settings that have no readable client list
+					continue
+				}
+				var newClients []any
+				for _, client := range oldClients {
+					c, _ := client.(map[string]any)
+					email, _ := c["email"].(string)
+					if !slices.Contains(emails, email) {
+						newClients = append(newClients, client)
+					}
+				}
+				if len(newClients) == 0 {
+					emptied = append(emptied, oldInbound.Id)
+					continue
+				}
+				oldSettings["clients"] = newClients
+				newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
+				if err != nil {
+					return err
+				}
+				oldInbound.Settings = string(newSettings)
+				if err := tx.Save(oldInbound).Error; err != nil {
+					return err
+				}
+				// statistics go only for the clients removed here
+				err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
+				if err != nil {
+					return err
 				}
 			}
-			if len(newClients) == 0 {
-				emptied = append(emptied, oldInbound.Id)
-				continue
-			}
-			oldSettings["clients"] = newClients
-			newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
-			if err != nil {
-				return err
-			}
-			oldInbound.Settings = string(newSettings)
-			if err := tx.Save(oldInbound).Error; err != nil {
-				return err
-			}
-			// statistics go only for the clients removed here
-			err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+			return nil
+		})
+	}()
 	if err != nil {
 		return err
 	}
@@ -3598,6 +3704,8 @@ func (s *InboundService) FilterAndSortClientEmails(emails []string) ([]string, [
 	return validEmails, extraEmails, nil
 }
 func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	oldInbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		logger.Error("Load Old Data Error")
@@ -3687,5 +3795,8 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 		}
 	}
 
-	return needRestart, db.Save(oldInbound).Error
+	if err := db.Save(oldInbound).Error; err != nil {
+		return needRestart, err
+	}
+	return needRestart || s.needsLock(db, oldInbound.Id), nil
 }

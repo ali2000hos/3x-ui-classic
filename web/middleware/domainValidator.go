@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
 // DomainValidatorMiddleware returns a Gin middleware that validates the request domain.
@@ -22,6 +23,7 @@ func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 		}
 
 		if !strings.EqualFold(host, domain) { // host names are case-insensitive
+			logger.Infof("403: request for host %q refused, the configured domain is %q", host, domain)
 			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}

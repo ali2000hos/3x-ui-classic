@@ -294,7 +294,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	// Xray status
 	if s.xrayService.IsXrayRunning() {
 		status.Xray.State = Running
-		status.Xray.ErrorMsg = ""
+		status.Xray.ErrorMsg = s.xrayService.RefusedConfig()
 	} else {
 		err := s.xrayService.GetXrayErr()
 		if err != nil {

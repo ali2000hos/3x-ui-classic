@@ -28,6 +28,7 @@ var (
 	isNeedXrayRestart atomic.Bool // Indicates that restart was requested for Xray
 	isManuallyStopped atomic.Bool // Indicates that Xray was stopped manually from the panel
 	result            string
+	refused           atomic.String // why the running core was not replaced
 )
 
 // XrayService provides business logic for Xray process management.
@@ -41,6 +42,11 @@ type XrayService struct {
 // IsXrayRunning checks if the Xray process is currently running.
 func (s *XrayService) IsXrayRunning() bool {
 	return p != nil && p.IsRunning()
+}
+
+// RefusedConfig is why the saved configuration is not the one running, or "".
+func (s *XrayService) RefusedConfig() string {
+	return refused.Load()
 }
 
 // GetXrayErr returns the error from the Xray process, if any.
@@ -509,16 +515,20 @@ func (s *XrayService) RestartXray(isForce bool) error {
 
 	if s.IsXrayRunning() {
 		if !isForce && p.GetConfig().Equals(xrayConfig) && !isNeedXrayRestart.Load() {
+			refused.Store("") // the change that was refused has been taken back
 			logger.Debug("It does not need to restart Xray")
 			return nil
 		}
 		if err := xray.Validate(xrayConfig); err != nil {
+			refused.Store(err.Error())
 			return err // the running core keeps serving
 		}
+		logger.Info("restarting Xray:", restartReason(isForce, p.GetConfig().Equals(xrayConfig)))
 		s.saveTrafficBeforeStop()
 		p.Stop()
 	}
 
+	refused.Store("")
 	p = xray.NewProcess(xrayConfig)
 	result = ""
 	err = p.Start()
@@ -527,6 +537,18 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 
 	return nil
+}
+
+// restartReason says in the log why a running core is replaced.
+func restartReason(isForce, sameConfig bool) string {
+	switch {
+	case !sameConfig:
+		return "the configuration changed"
+	case isForce:
+		return "it was asked for"
+	default:
+		return "a change needs it"
+	}
 }
 
 // ApplyLive pushes outbound and routing rule changes into the running core. It refuses,
@@ -588,6 +610,7 @@ func (s *XrayService) StopXray() error {
 	isManuallyStopped.Store(true)
 	logger.Debug("Attempting to stop Xray...")
 	if s.IsXrayRunning() {
+		s.saveTrafficBeforeStop()
 		return p.Stop()
 	}
 	return errors.New("xray is not running")
@@ -621,6 +644,9 @@ func (s *XrayService) DidXrayCrash() bool {
 	return !s.IsXrayRunning() && !isManuallyStopped.Load()
 }
 
+// lockedEmail has a slash, which no client name may have.
+const lockedEmail = "/locked"
+
 var lockedKey = sync.OnceValue(func() []byte {
 	key := make([]byte, 32)
 	_, _ = rand.Read(key)
@@ -634,5 +660,5 @@ func lockShadowsocks2022(settings map[string]any) []any {
 	if length == 0 {
 		return []any{}
 	}
-	return []any{map[string]any{"email": "/locked", "password": base64.StdEncoding.EncodeToString(lockedKey()[:length])}}
+	return []any{map[string]any{"email": lockedEmail, "password": base64.StdEncoding.EncodeToString(lockedKey()[:length])}}
 }

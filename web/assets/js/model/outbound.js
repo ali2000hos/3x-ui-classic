@@ -737,7 +737,7 @@ class UdpMask extends CommonClass {
             case 'xdns':
                 return { resolvers: Array.isArray(settings.resolvers) ? settings.resolvers : [] };
             case 'xicmp':
-                return { ip: settings.ip || '', id: settings.id ?? 0 };
+                return { dgram: settings.dgram === true, ips: Array.isArray(settings.ips) ? settings.ips : [] };
             case 'mkcp-original':
             case 'header-dtls':
             case 'header-srtp':
@@ -823,7 +823,7 @@ class TcpMask extends CommonClass {
             case 'fragment':
                 return {
                     packets: settings.packets ?? 'tlshello',
-                    length: settings.length ?? '',
+                    length: settings.length ?? '100-200',
                     delay: settings.delay ?? '',
                     maxSplit: settings.maxSplit ?? '',
                     lengths: Array.isArray(settings.lengths) ? settings.lengths : [],
@@ -879,6 +879,8 @@ class TcpMask extends CommonClass {
 
         if (this.type === 'fragment') {
             settings = { ...settings };
+            // the core refuses a zero length
+            if (!(settings.lengths?.length > 0) && !(parseInt(settings.length) > 0)) settings.length = '100-200';
             for (const key of ['lengths', 'delays']) {
                 if (!(settings[key]?.length > 0)) delete settings[key];
             }
@@ -1678,7 +1680,7 @@ Outbound.FreedomSettings = class extends CommonClass {
         return {
             domainStrategy: ObjectUtil.isEmpty(this.domainStrategy) ? undefined : this.domainStrategy,
             redirect: ObjectUtil.isEmpty(this.redirect) ? undefined : this.redirect,
-            fragment: Object.keys(this.fragment).length === 0 ? undefined : this.fragment,
+            fragment: Object.keys(this.fragment).length === 0 ? undefined : this.fragment.toJson(),
             noises: this.noises.length === 0 ? undefined : Outbound.FreedomSettings.Noise.toJsonArray(this.noises),
             finalRules: this.finalRules.length === 0 ? undefined : Outbound.FreedomSettings.FinalRule.toJsonArray(this.finalRules),
         };
@@ -1688,8 +1690,8 @@ Outbound.FreedomSettings = class extends CommonClass {
 Outbound.FreedomSettings.Fragment = class extends CommonClass {
     constructor(
         packets = '1-3',
-        length = '',
-        interval = '',
+        length = '100-200',
+        interval = '10-20',
         maxSplit = ''
     ) {
         super();
@@ -1706,6 +1708,15 @@ Outbound.FreedomSettings.Fragment = class extends CommonClass {
             json.interval,
             json.maxSplit
         );
+    }
+
+    // the core does not start with an empty or zero length, nor without an interval
+    toJson() {
+        return {
+            ...this,
+            length: parseInt(this.length) > 0 ? this.length : '100-200',
+            interval: this.interval === '' ? '10-20' : this.interval,
+        };
     }
 };
 

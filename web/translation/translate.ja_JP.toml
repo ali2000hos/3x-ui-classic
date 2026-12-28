@@ -868,6 +868,8 @@
 "wfpDesc" = "Windows のみ: TUN を迂回する通信漏れを遮断。自動ルーティングテーブルが必要。DNS フィルターは DNS サーバーも必要"
 
 [pages.xray.dns]
+"moveUp" = "上へ移動"
+"moveDown" = "下へ移動"
 "script" = "Lua スクリプト"
 "scriptDesc" = "DNS クエリに応答する、パネルの bin フォルダー内の .lua ファイル名。ファイルは自分で配置します。fallback や並列クエリの設定、サーバーのドメインとは併用できません。"
 "hostValues" = "IP アドレスまたはドメイン"

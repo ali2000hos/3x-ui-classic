@@ -16,6 +16,8 @@ services:
       # login of a new database instead of admin/admin (both or neither; ignored later)
       # XUI_INIT_USERNAME: ""
       # XUI_INIT_PASSWORD: ""
+      # XUI_PORT: "2053" # panel port, over the saved one
+      # XUI_INIT_WEB_BASE_PATH: "/panel-path/" # until a path is saved in the settings
     tty: true
     network_mode: host
     restart: unless-stopped

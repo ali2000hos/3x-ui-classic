@@ -417,7 +417,6 @@
         if (!msg.success) return;
 
         this.loading(true);
-        await PromiseUtil.sleep(5000);
 
         const {
           webDomain,
@@ -435,7 +434,7 @@
           const url = new URL(window.location.href);
           url.pathname = `/${base}panel/settings`;
           url.protocol = newProtocol;
-          window.location.replace(url.toString());
+          await this.openWhenUp(url);
           return;
         }
 
@@ -454,6 +453,22 @@
         if (finalPort) url.port = finalPort;
         url.pathname = `/${base}panel/settings`;
 
+        await this.openWhenUp(url);
+      },
+      // loads url once the restarted panel answers there, so no browser error page shows
+      async openWhenUp(url) {
+        // the old instance still answers while it shuts down, 3 s after the request
+        await PromiseUtil.sleep(5000);
+        // an https page may not probe http, so it can only wait
+        const canProbe = window.location.protocol !== 'https:' || url.protocol === 'https:';
+        for (let i = 0; canProbe && i < 20; i++) {
+          try {
+            await fetch(url.toString(), { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(2000) });
+            break;
+          } catch (_) {
+            await PromiseUtil.sleep(1000);
+          }
+        }
         window.location.replace(url.toString());
       },
       toggleTwoFactor(newValue) {

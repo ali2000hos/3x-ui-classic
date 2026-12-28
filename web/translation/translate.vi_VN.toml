@@ -868,6 +868,8 @@
 "wfpDesc" = "Chỉ Windows: chặn rò rỉ lưu lượng ngoài TUN. Cần bảng định tuyến tự động; bộ lọc DNS cần thêm máy chủ DNS"
 
 [pages.xray.dns]
+"moveUp" = "Di chuyển lên"
+"moveDown" = "Di chuyển xuống"
 "script" = "Tập lệnh Lua"
 "scriptDesc" = "Tên tệp .lua trong thư mục bin của panel dùng để trả lời truy vấn DNS. Bạn tự đặt tệp vào đó. Không dùng cùng tuỳ chọn fallback, truy vấn song song hay tên miền của máy chủ."
 "hostValues" = "Địa chỉ IP hoặc tên miền"

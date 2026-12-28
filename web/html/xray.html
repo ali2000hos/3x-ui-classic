@@ -624,6 +624,11 @@
         const msg = await HttpUtil.get("/panel/api/inbounds/list");
         if (msg.success) this.reverseInbounds = msg.obj || [];
       },
+      // a routing rule names inbounds by tag; the name the admin gave stands beside it
+      inboundLabel(tag) {
+        const inbound = this.reverseInbounds.find(i => i.tag === tag);
+        return inbound?.remark ? `${tag} (${inbound.remark})` : tag;
+      },
       addReverse() {
         this.showReverseModal('{{ i18n "pages.xray.outbound.addReverse" }}', null);
       },
@@ -1439,6 +1444,12 @@
           },
           isEdit: true
         });
+      },
+      // the core asks the servers in this order
+      moveDNSServer(index, step) {
+        const servers = this.dnsServers;
+        servers.splice(index + step, 0, ...servers.splice(index, 1));
+        this.dnsServers = servers;
       },
       deleteDNSServer(index) {
         newDnsServers = this.dnsServers;

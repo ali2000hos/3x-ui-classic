@@ -2232,6 +2232,22 @@ failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnect
 ignoreregex =
 EOF
 
+    # SSH and the panel stay reachable from a banned address: an over-limit proxy client
+    # must never lock the administrator out. Every other port stays banned.
+    local ssh_ports panel_port exempt_ports
+    ssh_ports=$({
+        sshd -T 2> /dev/null | awk '$1 == "port" {print $2}'
+        grep -ohiP '^[[:space:]]*Port[[:space:]=]+\K[0-9]+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null
+    } | sort -un | paste -sd, -)
+    [[ -z "${ssh_ports}" ]] && ssh_ports="22"
+    # the service takes XUI_PORT from its environment file, which this shell does not have
+    local env_port
+    env_port=$(sed -n 's/^XUI_PORT=["'\'']\{0,1\}\([0-9]*\).*/\1/p' /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui 2> /dev/null | tail -1)
+    panel_port="${env_port:-${XUI_PORT}}"
+    panel_port="${panel_port:-$(${xui_folder}/x-ui setting -show 2> /dev/null | awk -F': ' '/^port:/ {print $2}')}"
+    exempt_ports="${ssh_ports}"
+    [[ "${panel_port}" =~ ^[0-9]+$ ]] && exempt_ports="${exempt_ports},${panel_port}"
+
     cat << EOF > /etc/fail2ban/action.d/3x-ipl.conf
 [INCLUDES]
 before = iptables-allports.conf
@@ -2239,26 +2255,26 @@ before = iptables-allports.conf
 [Definition]
 actionstart = <iptables> -N f2b-<name>
               <iptables> -A f2b-<name> -j <returntype>
-              <iptables> -I <chain> -p <protocol> -j f2b-<name>
-              <iptables> -I <chain> -p udp -j f2b-<name>
+              <iptables> -I <chain> -j f2b-<name>
 
-actionstop = <iptables> -D <chain> -p <protocol> -j f2b-<name>
-             <iptables> -D <chain> -p udp -j f2b-<name>
+actionstop = <iptables> -D <chain> -j f2b-<name>
              <actionflush>
              <iptables> -X f2b-<name>
 
 actioncheck = <iptables> -n -L <chain> | grep -q 'f2b-<name>[ \t]'
 
-actionban = <iptables> -I f2b-<name> 1 -s <ip> -j <blocktype>
+actionban = <iptables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
+            <iptables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
             echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   BAN   [Email] = <F-USER> [IP] = <ip> banned for <bantime> seconds." >> ${iplimit_banned_log_path}
 
-actionunban = <iptables> -D f2b-<name> -s <ip> -j <blocktype>
+actionunban = <iptables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
+              <iptables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
               echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   UNBAN   [Email] = <F-USER> [IP] = <ip> unbanned." >> ${iplimit_banned_log_path}
 
 [Init]
 name = default
-protocol = tcp
 chain = INPUT
+exemptports = ${exempt_ports}
 EOF
 
     echo -e "${green}Ip Limit jail files created with a bantime of ${bantime} minutes.${plain}"

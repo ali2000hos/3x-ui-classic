@@ -13,6 +13,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/sub"
 	"github.com/mhsanaei/3x-ui/v2/util/crypto"
@@ -150,7 +151,24 @@ func resetSetting() error {
 	} else {
 		fmt.Println("Settings successfully reset.")
 	}
+	warnInboundsOnPanelPort(settingService)
 	return nil
+}
+
+// warnInboundsOnPanelPort lists the inbounds that would keep the panel from starting.
+func warnInboundsOnPanelPort(settingService service.SettingService) {
+	port, err := settingService.GetPort()
+	if err != nil {
+		return
+	}
+	var inbounds []model.Inbound
+	if err := database.GetDB().Where("port = ? AND enable = ?", port, true).Find(&inbounds).Error; err != nil {
+		return
+	}
+	for _, inbound := range inbounds {
+		fmt.Printf("Warning: inbound %q (#%d, %s) also uses the panel port %d; change one of the two.\n",
+			inbound.Remark, inbound.Id, inbound.Protocol, port)
+	}
 }
 
 // showSetting displays the current panel settings if show is true.

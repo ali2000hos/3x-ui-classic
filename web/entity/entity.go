@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/mail"
 	"net/netip"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -222,6 +223,13 @@ func (s *AllSetting) CheckValid() error {
 
 	if s.SubRateLimit < 0 || s.SubRateLimit > 100000 {
 		return common.NewError("subscription request limit must be 0 to 100000:", s.SubRateLimit)
+	}
+
+	// only while reporting is on: an old stored value must not block every other save
+	if uri := s.ExternalTrafficInformURI; s.ExternalTrafficInformEnable && uri != "" {
+		if u, err := url.Parse(uri); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return common.NewError("external traffic report address must be an http or https URL:", uri)
+		}
 	}
 
 	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {

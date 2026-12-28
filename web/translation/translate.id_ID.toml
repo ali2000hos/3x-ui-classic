@@ -868,6 +868,8 @@
 "wfpDesc" = "Khusus Windows: cegah trafik bocor di luar TUN. Memerlukan tabel routing otomatis; filter DNS juga memerlukan server DNS"
 
 [pages.xray.dns]
+"moveUp" = "Pindah ke atas"
+"moveDown" = "Pindah ke bawah"
 "script" = "Skrip Lua"
 "scriptDesc" = "Nama berkas .lua di folder bin panel yang menjawab kueri DNS. Letakkan sendiri di sana. Tidak dapat digabung dengan opsi fallback atau kueri paralel, maupun domain server."
 "hostValues" = "Alamat IP atau domain"

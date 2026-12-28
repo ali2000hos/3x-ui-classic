@@ -110,6 +110,8 @@ func editClient(client map[string]any, req *BulkClientsRequest) bool {
 // BulkClients changes several clients of one inbound with a single save. Clients that
 // carry a reverse tunnel are skipped: one wrong tick would cut everyone behind them.
 func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*BulkClientsResult, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		return nil, false, err
@@ -274,7 +276,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 			needRestart = true
 		}
 	}
-	return result, needRestart, nil
+	return result, needRestart || s.needsLock(database.GetDB(), inboundId), nil
 }
 
 // ImportClients adds the clients of an exported list that this panel does not have yet,

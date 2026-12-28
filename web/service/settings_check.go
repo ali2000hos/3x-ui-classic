@@ -22,6 +22,32 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 	return nil
 }
 
+// checkObfsPassword: a salamander password under 4 bytes passes "xray run -test" but fails
+// when the listener starts.
+func checkObfsPassword(oldStream, newStream string) error {
+	short := func(stream string) bool {
+		var parsed struct {
+			FinalMask struct {
+				UDP []struct {
+					Type     string
+					Settings struct{ Password any }
+				}
+			}
+		}
+		_ = json.Unmarshal([]byte(stream), &parsed)
+		for _, mask := range parsed.FinalMask.UDP {
+			if password, _ := mask.Settings.Password.(string); mask.Type == "salamander" && len(password) < 4 {
+				return true
+			}
+		}
+		return false
+	}
+	if short(newStream) && !short(oldStream) {
+		return common.NewError("the obfuscation password needs at least 4 characters")
+	}
+	return nil
+}
+
 // checkShadowsocksKey: a 2022 server key of the wrong length stops the whole core.
 func checkShadowsocksKey(oldSettings, newSettings string) error {
 	type server struct{ Method, Password string }

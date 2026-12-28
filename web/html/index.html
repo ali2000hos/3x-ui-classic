@@ -105,6 +105,14 @@
                   </template>
                   <template #extra>
                     <template v-if="status.xray.state != 'error'">
+                      <!-- the core runs on, but not on what was saved last -->
+                      <a-popover v-if="status.xray.state == 'running' && status.xray.errorMsg"
+                        :overlay-class-name="themeSwitcher.currentTheme">
+                        <template slot="content">
+                          <span class="max-w-400">[[ status.xray.errorMsg ]]</span>
+                        </template>
+                        <a-icon type="warning" :style="{ color: '#FF4D4F', marginRight: '8px' }"></a-icon>
+                      </a-popover>
                       <a-badge status="processing"
                         :class="({ green: 'xray-running-animation', orange: 'xray-stop-animation' }[status.xray.color]) || 'xray-processing-animation'"
                         :text="status.xray.stateMsg" :color="status.xray.color" />

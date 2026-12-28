@@ -868,6 +868,8 @@
 "userLevelDesc" = "Všetky spojenia cez tento vstup použijú túto úroveň používateľa. Predvolená je 0"
 
 [pages.xray.dns]
+"moveUp" = "Posunúť hore"
+"moveDown" = "Posunúť dole"
 "script" = "Skript Lua"
 "scriptDesc" = "Názov súboru .lua v priečinku bin panela, ktorý odpovedá na dotazy DNS. Umiestnite ho tam sami. Nedá sa kombinovať s prepínačmi záložných alebo paralelných dotazov ani s doménami serverov."
 "hostValues" = "IP adresy alebo doména"

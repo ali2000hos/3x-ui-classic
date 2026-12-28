@@ -114,7 +114,7 @@
     </a-form-item>
     <a-form-item label='Inbound Tags'>
       <a-select v-model="ruleModal.rule.inboundTag" mode="multiple" :dropdown-class-name="themeSwitcher.currentTheme">
-        <a-select-option v-for="tag in ruleModal.inboundTags" :value="tag">[[ tag ]]</a-select-option>
+        <a-select-option v-for="tag in ruleModal.inboundTags" :value="tag">[[ ruleModal.label(tag) ]]</a-select-option>
       </a-select>
     </a-form-item>
     <a-form-item label='Outbound Tag'>
@@ -162,6 +162,7 @@
       balancerTag: "",
     },
     inboundTags: [],
+    label: tag => app.inboundLabel(tag),
     outboundTags: [],
     users: [],
     balancerTags: [],

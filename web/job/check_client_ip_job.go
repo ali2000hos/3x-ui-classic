@@ -84,8 +84,9 @@ func (j *CheckClientIpJob) Run() {
 		logger.Warning("[LimitIP] Fail2Ban is not installed, Please install Fail2Ban from the x-ui bash menu.")
 	}
 
+	// without any limit the core's live connections are still recorded, for the IP list
 	fromCore := false
-	if enforce {
+	if enforce || !iplimitActive {
 		fromCore = j.processOnline()
 	}
 	isAccessLogAvailable := j.checkAccessLogAvailable(enforce && !fromCore)
@@ -587,7 +588,7 @@ func (j *CheckClientIpJob) disconnectClientTemporarily(inbound *model.Inbound, c
 	// Only perform remove/re-add for protocols supported by XrayAPI.AddUser
 	protocol := string(inbound.Protocol)
 	switch protocol {
-	case "vmess", "vless", "trojan", "shadowsocks":
+	case "vmess", "vless", "trojan", "shadowsocks", "hysteria", "hysteria2":
 		// supported protocols, continue
 	default:
 		logger.Warningf("[LIMIT_IP] Temporary disconnect is not supported for protocol %s on inbound %s", protocol, inbound.Tag)
