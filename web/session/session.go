@@ -15,6 +15,8 @@ import (
 
 const (
 	loginUserKey = "LOGIN_USER"
+	// CookieName is the name of the panel's session cookie.
+	CookieName = "3x-ui"
 )
 
 func init() {
@@ -75,5 +77,18 @@ func ClearSession(c *gin.Context) error {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	return s.Save()
+	if err := s.Save(); err != nil {
+		return err
+	}
+	// a cookie left from before the base path was changed would keep the login alive
+	if cookiePath != "/" {
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     CookieName,
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
+	return nil
 }
