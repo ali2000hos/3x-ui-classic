@@ -4,21 +4,21 @@ case $1 in
         ARCH="64"
         FNAME="amd64"
         ;;
-    i386)
+    i386 | 386)
         ARCH="32"
-        FNAME="i386"
+        FNAME="386"
         ;;
-    armv8 | arm64 | aarch64)
+    armv8 | arm64 | aarch64 | arm64v8)
         ARCH="arm64-v8a"
         FNAME="arm64"
         ;;
     armv7 | arm | arm32)
         ARCH="arm32-v7a"
-        FNAME="arm32"
+        FNAME="arm"
         ;;
     armv6)
         ARCH="arm32-v6"
-        FNAME="armv6"
+        FNAME="arm"
         ;;
     *)
         ARCH="64"
