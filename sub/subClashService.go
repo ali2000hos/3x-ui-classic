@@ -202,10 +202,6 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	if network == "xhttp" && inbound.Protocol != model.VLESS { // mihomo has XHTTP for VLESS only
 		return nil
 	}
-	if !s.applyTransport(proxy, network, stream) {
-		return nil
-	}
-
 	switch inbound.Protocol {
 	case model.VMESS:
 		proxy["type"] = "vmess"
@@ -246,6 +242,10 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 			}
 		}
 	default:
+		return nil
+	}
+
+	if !s.applyTransport(proxy, network, stream) {
 		return nil
 	}
 
@@ -383,9 +383,9 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 			proxy["grpc-opts"] = grpcOpts
 		}
 		return true
-	case "httpupgrade", "xhttp":
-		settings, _ := stream[network+"Settings"].(map[string]any)
-		opts := map[string]any{}
+	case "httpupgrade": // mihomo runs it as a websocket variant
+		settings, _ := stream["httpupgradeSettings"].(map[string]any)
+		opts := map[string]any{"v2ray-http-upgrade": true}
 		if path, _ := settings["path"].(string); path != "" {
 			opts["path"] = path
 		}
@@ -393,25 +393,81 @@ func (s *SubClashService) applyTransport(proxy map[string]any, network string, s
 		if host == "" {
 			host = searchHost(settings["headers"])
 		}
-		if network == "httpupgrade" { // mihomo runs it as a websocket variant
-			opts["v2ray-http-upgrade"] = true
-			if host != "" {
-				opts["headers"] = map[string]any{"Host": host}
-			}
-			proxy["network"], proxy["ws-opts"] = "ws", opts
-			return true
-		}
 		if host != "" {
-			opts["host"] = host
+			opts["headers"] = map[string]any{"Host": host}
 		}
-		if mode, _ := settings["mode"].(string); mode != "" {
-			opts["mode"] = mode
-		}
-		proxy["network"], proxy["xhttp-opts"] = "xhttp", opts
+		proxy["network"], proxy["ws-opts"] = "ws", opts
+		return true
+	case "xhttp":
+		settings, _ := stream["xhttpSettings"].(map[string]any)
+		proxy["network"], proxy["xhttp-opts"] = "xhttp", xhttpClashOpts(settings)
 		return true
 	default:
 		return false
 	}
+}
+
+// xhttpClashOpts maps the client-side xhttpSettings to mihomo's xhttp-opts
+// (from upstream v3.13.0). Server-only fields are left out on purpose.
+func xhttpClashOpts(xhttp map[string]any) map[string]any {
+	opts := map[string]any{}
+	// the old session names are what the 2.9 forms save
+	for _, f := range []struct{ src, dst, skip string }{
+		{"path", "path", ""},
+		{"mode", "mode", ""},
+		{"host", "host", ""},
+		{"xPaddingBytes", "x-padding-bytes", ""},
+		{"uplinkHTTPMethod", "uplink-http-method", ""},
+		{"sessionPlacement", "session-placement", ""},
+		{"sessionKey", "session-key", ""},
+		{"sessionIDPlacement", "session-placement", ""},
+		{"sessionIDKey", "session-key", ""},
+		{"sessionIDTable", "session-table", ""},
+		{"sessionIDLength", "session-length", ""},
+		{"seqPlacement", "seq-placement", ""},
+		{"seqKey", "seq-key", ""},
+		{"uplinkDataPlacement", "uplink-data-placement", ""},
+		{"uplinkDataKey", "uplink-data-key", ""},
+		{"scMaxEachPostBytes", "sc-max-each-post-bytes", "1000000"},
+		{"scMinPostsIntervalMs", "sc-min-posts-interval-ms", "30"},
+	} {
+		if v, _ := xhttp[f.src].(string); v != "" && v != f.skip {
+			opts[f.dst] = v
+		}
+	}
+	headers, _ := xhttp["headers"].(map[string]any)
+	if opts["host"] == nil {
+		if host := searchHost(headers); host != "" {
+			opts["host"] = host
+		}
+	}
+	others := map[string]any{}
+	for k, v := range headers {
+		if !strings.EqualFold(k, "host") {
+			others[k] = v
+		}
+	}
+	if len(others) > 0 {
+		opts["headers"] = others
+	}
+	if v, _ := xhttp["noGRPCHeader"].(bool); v {
+		opts["no-grpc-header"] = true
+	}
+	if v, _ := xhttp["xPaddingObfsMode"].(bool); v {
+		opts["x-padding-obfs-mode"] = true
+		for src, dst := range map[string]string{
+			"xPaddingKey": "x-padding-key", "xPaddingHeader": "x-padding-header",
+			"xPaddingPlacement": "x-padding-placement", "xPaddingMethod": "x-padding-method",
+		} {
+			if v, _ := xhttp[src].(string); v != "" {
+				opts[dst] = v
+			}
+		}
+	}
+	if v, ok := xhttp["uplinkChunkSize"].(float64); ok && v > 0 {
+		opts["uplink-chunk-size"] = int(v)
+	}
+	return opts
 }
 
 // uniqueNames numbers repeated names: a Clash client rejects the whole file otherwise.

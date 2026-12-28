@@ -1,6 +1,9 @@
 package sub
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestClashTransportsAndNames(t *testing.T) {
 	s := &SubClashService{}
@@ -18,5 +21,21 @@ func TestClashTransportsAndNames(t *testing.T) {
 	uniqueNames(proxies)
 	if proxies[1]["name"] != "a 2" || proxies[2]["name"] != "DIRECT 2" {
 		t.Error("names:", proxies)
+	}
+}
+
+func TestXhttpClashOpts(t *testing.T) {
+	opts := xhttpClashOpts(map[string]any{
+		"path": "/x", "headers": map[string]any{"Host": "h", "X-A": "1"},
+		"sessionPlacement": "cookie", "sessionKey": "sid", "scMinPostsIntervalMs": "30",
+		"xPaddingObfsMode": true, "xPaddingKey": "k", "noSSEHeader": true,
+	})
+	want := map[string]any{
+		"path": "/x", "host": "h", "headers": map[string]any{"X-A": "1"},
+		"session-placement": "cookie", "session-key": "sid",
+		"x-padding-obfs-mode": true, "x-padding-key": "k",
+	}
+	if !reflect.DeepEqual(opts, want) {
+		t.Error(opts)
 	}
 }
