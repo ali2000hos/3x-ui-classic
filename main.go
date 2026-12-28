@@ -46,6 +46,7 @@ func runWebServer() {
 
 	godotenv.Load()
 
+	database.SetJournalMode = true
 	err := database.InitDB(config.GetDBPath())
 	if err != nil {
 		log.Fatalf("Error initializing database: %v", err)
@@ -123,6 +124,10 @@ func runWebServer() {
 
 			server.Stop()
 			subServer.Stop()
+			// closing folds the write-ahead log back, leaving the database in one file
+			if err := database.CloseDB(); err != nil {
+				logger.Warning("Error closing the database:", err)
+			}
 			log.Println("Shutting down servers.")
 			return
 		}
@@ -408,6 +413,9 @@ func migrateDb() {
 // main is the entry point of the 3x-ui application.
 // It parses command-line arguments to run the web server, migrate database, or update settings.
 func main() {
+	// the commands below leave the database open; closing it keeps it in one file
+	defer database.CloseDB()
+
 	if len(os.Args) < 2 {
 		runWebServer()
 		return

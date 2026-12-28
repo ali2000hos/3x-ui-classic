@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -119,6 +120,44 @@ func isTableEmpty(tableName string) (bool, error) {
 	return count == 0, err
 }
 
+// dsn adds the connection options that keep concurrent jobs from failing with
+// "database is locked": a writer waits for its turn, and a transaction takes the
+// write lock when it starts (one that reads first and writes later fails at once
+// instead of waiting).
+func dsn(dbPath string) string {
+	return dbPath + "?_busy_timeout=10000&_txlock=immediate"
+}
+
+// SetJournalMode makes InitDB choose the journal mode. Only the panel service sets
+// it: the mode is stored in the file, and the command line tools, which do not see
+// the service's environment, must leave it as it is.
+var SetJournalMode bool
+
+// applyJournalMode switches to WAL, where readers and the writer do not block each
+// other. XUI_DB_JOURNAL_MODE=DELETE goes back to a single file. A filesystem that
+// cannot do WAL keeps the mode it has, so the panel still starts.
+func applyJournalMode() {
+	journal := "WAL"
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("XUI_DB_JOURNAL_MODE")), "DELETE") {
+		journal = "DELETE"
+	}
+	var mode string
+	if err := db.Raw("PRAGMA journal_mode=" + journal).Scan(&mode).Error; err != nil || !strings.EqualFold(mode, journal) {
+		log.Printf("could not set the database journal mode to %s (now %q): %v", journal, mode, err)
+	}
+}
+
+// RemoveWAL deletes the write-ahead log beside a closed database file, so that it
+// is not applied to another file put in its place.
+func RemoveWAL(dbPath string) error {
+	for _, file := range []string{dbPath + "-wal", dbPath + "-shm"} {
+		if err := os.Remove(file); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}
+
 // dbFile is where InitDB opened the database.
 var dbFile string
 
@@ -142,9 +181,12 @@ func InitDB(dbPath string) error {
 	c := &gorm.Config{
 		Logger: gormLogger,
 	}
-	db, err = gorm.Open(sqlite.Open(dbPath), c)
+	db, err = gorm.Open(sqlite.Open(dsn(dbPath)), c)
 	if err != nil {
 		return err
+	}
+	if SetJournalMode {
+		applyJournalMode()
 	}
 
 	if err := initModels(); err != nil {
@@ -160,8 +202,10 @@ func InitDB(dbPath string) error {
 		return err
 	}
 	// the database holds every password and key; older installs created it world-readable
-	if err := os.Chmod(dbPath, 0o600); err != nil {
-		log.Printf("could not restrict access to the database: %v", err)
+	for _, file := range []string{dbPath, dbPath + "-wal", dbPath + "-shm"} {
+		if err := os.Chmod(file, 0o600); err != nil && !os.IsNotExist(err) {
+			log.Printf("could not restrict access to the database: %v", err)
+		}
 	}
 	return runSeeders(isUsersEmpty)
 }
@@ -212,10 +256,9 @@ func Snapshot() ([]byte, error) {
 	return os.ReadFile(copyPath)
 }
 
-// Checkpoint performs a WAL checkpoint on the SQLite database to ensure data consistency.
+// Checkpoint moves the write-ahead log into the database file and empties it.
 func Checkpoint() error {
-	// Update WAL
-	err := db.Exec("PRAGMA wal_checkpoint;").Error
+	err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
 	if err != nil {
 		return err
 	}

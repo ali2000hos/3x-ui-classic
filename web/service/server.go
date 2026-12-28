@@ -915,6 +915,11 @@ func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) err
 		logger.Warningf("Failed to stop Xray before DB import: %v", errStop)
 	}
 
+	// the file kept as a fallback must hold everything on its own
+	if errCheckpoint := database.Checkpoint(); errCheckpoint != nil {
+		logger.Warningf("Failed to checkpoint DB before replacement: %v", errCheckpoint)
+	}
+
 	// Close existing DB to release file locks (especially on Windows)
 	if errClose := database.CloseDB(); errClose != nil {
 		logger.Warningf("Failed to close existing DB before replacement: %v", errClose)
@@ -944,19 +949,41 @@ func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) err
 		}
 	}()
 
+	// restore puts the current database back and reopens it; without this the
+	// deferred cleanup above would delete the only copy
+	restore := func() error {
+		if errRename := os.Rename(fallbackPath, config.GetDBPath()); errRename != nil {
+			return errRename
+		}
+		return database.InitDB(config.GetDBPath())
+	}
+
+	if err = database.RemoveWAL(config.GetDBPath()); err != nil {
+		if errRestore := restore(); errRestore != nil {
+			return common.NewErrorf("Error removing the write-ahead log and restoring fallback: %v", errRestore)
+		}
+		return common.NewErrorf("Error removing the old write-ahead log: %v", err)
+	}
+
 	// Move temp to DB path
 	if err = os.Rename(tempPath, config.GetDBPath()); err != nil {
-		// Restore from fallback
-		if errRename := os.Rename(fallbackPath, config.GetDBPath()); errRename != nil {
-			return common.NewErrorf("Error moving db file and restoring fallback: %v", errRename)
+		if errRestore := restore(); errRestore != nil {
+			return common.NewErrorf("Error moving db file and restoring fallback: %v", errRestore)
 		}
 		return common.NewErrorf("Error moving db file: %v", err)
 	}
 
 	// Open & migrate new DB
 	if err = database.InitDB(config.GetDBPath()); err != nil {
-		if errRename := os.Rename(fallbackPath, config.GetDBPath()); errRename != nil {
-			return common.NewErrorf("Error migrating db and restoring fallback: %v", errRename)
+		// close the imported file first, its log must not reach the restored one
+		if errClose := database.CloseDB(); errClose != nil {
+			logger.Warningf("Failed to close the imported DB: %v", errClose)
+		}
+		if errRemove := database.RemoveWAL(config.GetDBPath()); errRemove != nil {
+			logger.Warningf("Failed to remove the imported DB's log: %v", errRemove)
+		}
+		if errRestore := restore(); errRestore != nil {
+			return common.NewErrorf("Error migrating db and restoring fallback: %v", errRestore)
 		}
 		return common.NewErrorf("Error migrating db: %v", err)
 	}
