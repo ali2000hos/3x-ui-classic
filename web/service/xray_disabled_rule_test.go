@@ -24,3 +24,24 @@ func TestDropDisabledRules(t *testing.T) {
 		t.Fatalf("rewritten: %s", config.RouterConfig)
 	}
 }
+
+func TestCheckObservatories(t *testing.T) {
+	ok := &xray.Config{
+		Observatory:      json_util.RawMessage(`{"probeInterval":"1m30s"}`),
+		BurstObservatory: json_util.RawMessage(`{"pingConfig":{"interval":"10s","timeout":"5s"}}`),
+	}
+	if err := checkObservatories(ok); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkObservatories(&xray.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	bad := &xray.Config{BurstObservatory: json_util.RawMessage(`{"pingConfig":{"timeout":"5"}}`)}
+	if checkObservatories(bad) == nil {
+		t.Fatal("a duration without a unit passed")
+	}
+	// only the observatory changed: the core must still be restarted
+	if (&xray.Config{}).Equals(ok) {
+		t.Fatal("observatory not compared")
+	}
+}

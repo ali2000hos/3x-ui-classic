@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
@@ -38,7 +39,35 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
 	}
+	if err := checkObservatories(xrayConfig); err != nil {
+		return err
+	}
 	return testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs)
+}
+
+// checkObservatories refuses a duration the core cannot read, which would keep it from starting.
+func checkObservatories(config *xray.Config) error {
+	var plain struct{ ProbeInterval string }
+	var burst struct {
+		PingConfig struct{ Interval, Timeout string }
+	}
+	for _, section := range []struct {
+		raw  []byte
+		into any
+	}{{config.Observatory, &plain}, {config.BurstObservatory, &burst}} {
+		if len(section.raw) == 0 {
+			continue
+		}
+		if err := json.Unmarshal(section.raw, section.into); err != nil {
+			return common.NewError("observatory settings invalid:", err)
+		}
+	}
+	for _, value := range []string{plain.ProbeInterval, burst.PingConfig.Interval, burst.PingConfig.Timeout} {
+		if _, err := time.ParseDuration(value); value != "" && err != nil {
+			return common.NewError("observatory settings invalid:", err)
+		}
+	}
+	return nil
 }
 
 // testOutbounds asks the core itself whether it loads the outbounds, so that one

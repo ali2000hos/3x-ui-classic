@@ -323,7 +323,6 @@
       showAlert: false,
       customGeoAliasLabelSuffix: '{{ i18n "pages.index.customGeoAliasLabelSuffix" }}',
       advSettings: 'xraySetting',
-      obsSettings: '',
       cm: null,
       cmOptions: {
         lineNumbers: true,
@@ -775,7 +774,6 @@
       },
       changePage(pageKey) {
         if (pageKey == 'tpl-advanced') this.changeCode();
-        if (pageKey == 'tpl-balancer') this.changeObsCode();
       },
       syncRulesWithOutbound(tag, setting) {
         const newTemplateSettings = this.templateSettings;
@@ -866,24 +864,6 @@
           value = editor.getValue();
           if (this.isJsonString(value)) {
             this[this.advSettings] = value;
-          }
-        });
-      },
-      changeObsCode() {
-        if (this.cm != null) {
-          this.cm.toTextArea();
-        }
-        if (this.obsSettings == '') {
-          this.cm = null;
-          return
-        }
-        textAreaObj = document.getElementById('obsSetting');
-        textAreaObj.value = this[this.obsSettings];
-        this.cm = CodeMirror.fromTextArea(textAreaObj, this.cmOptions);
-        this.cm.on('change', editor => {
-          value = editor.getValue();
-          if (this.isJsonString(value)) {
-            this[this.obsSettings] = value;
           }
         });
       },
@@ -1183,7 +1163,6 @@
             if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
-            this.changeObsCode();
           },
           isEdit: false
         });
@@ -1238,7 +1217,6 @@
             if (!this.applyBalancers(newTemplateSettings)) return;
             this.updateObservatorySelectors();
             balancerModal.close();
-            this.changeObsCode();
           },
           isEdit: true
         });
@@ -1254,6 +1232,18 @@
         }
         this.templateSettings = template;
         return true;
+      },
+      obsValue(section, path) {
+        return path.split('.').reduce((value, key) => value?.[key], this.templateSettings?.[section]);
+      },
+      setObs(section, path, value) {
+        const template = JSON.parse(this.xraySetting);
+        const keys = path.split('.');
+        const last = keys.pop();
+        const target = keys.reduce((object, key) => object[key] = object[key] || {}, template[section]);
+        if (value === '' || value === null || value === undefined) delete target[last];
+        else target[last] = value;
+        this.templateSettings = template;
       },
       updateObservatorySelectors() {
         newTemplateSettings = this.templateSettings;
@@ -1290,7 +1280,6 @@
           delete newTemplateSettings.burstObservatory
         }
         this.templateSettings = newTemplateSettings;
-        this.changeObsCode();
       },
       deleteBalancer(index) {
         newTemplateSettings = this.templateSettings;
@@ -1318,8 +1307,6 @@
         BalancerLoopback.sync(newTemplateSettings);
         this.templateSettings = newTemplateSettings;
         this.updateObservatorySelectors();
-        this.obsSettings = '';
-        this.changeObsCode()
       },
       openDNSPresets() {
         dnsPresetsModal.show({
@@ -1662,28 +1649,6 @@
           }
           return data;
         }
-      },
-      observatory: {
-        get: function() {
-          return this.templateSettings?.observatory ? JSON.stringify(this.templateSettings.observatory, null, 2) :
-            null;
-        },
-        set: function(newValue) {
-          newTemplateSettings = this.templateSettings;
-          newTemplateSettings.observatory = JSON.parse(newValue);
-          this.templateSettings = newTemplateSettings;
-        },
-      },
-      burstObservatory: {
-        get: function() {
-          return this.templateSettings?.burstObservatory ? JSON.stringify(this.templateSettings.burstObservatory,
-            null, 2) : null;
-        },
-        set: function(newValue) {
-          newTemplateSettings = this.templateSettings;
-          newTemplateSettings.burstObservatory = JSON.parse(newValue);
-          this.templateSettings = newTemplateSettings;
-        },
       },
       observatoryEnable: function() {
         return this.templateSettings != null && this.templateSettings.observatory != undefined

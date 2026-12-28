@@ -37,12 +37,101 @@
                     ]]</a-tag>
             </template>
         </a-table>
-        <a-radio-group v-if="observatoryEnable || burstObservatoryEnable" v-model="obsSettings" @change="changeObsCode"
-            button-style="solid" :size="isMobile ? 'small' : ''">
-            <a-radio-button value="observatory" v-if="observatoryEnable">Observatory</a-radio-button>
-            <a-radio-button value="burstObservatory" v-if="burstObservatoryEnable">Burst Observatory</a-radio-button>
-        </a-radio-group>
-        <textarea :style="{ position: 'absolute', left: '-800px' }" id="obsSetting"></textarea>
+        <a-collapse v-if="observatoryEnable || burstObservatoryEnable">
+            <a-collapse-panel v-if="observatoryEnable" key="observatory" header="Observatory">
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsSubject" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsSubjectDesc" }}</template>
+                    <template #control>
+                        <a-select mode="tags" :style="{ width: '100%' }" :value="obsValue('observatory', 'subjectSelector') || []"
+                            :dropdown-class-name="themeSwitcher.currentTheme" @change="v => setObs('observatory', 'subjectSelector', v)">
+                            <a-select-option v-for="o in outboundData.filter(o => o.tag)" :key="o.tag" :value="o.tag">[[ o.tag ]]</a-select-option>
+                        </a-select>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsUrl" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsUrlDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('observatory', 'probeURL')" placeholder="https://www.google.com/generate_204" @change="e => setObs('observatory', 'probeURL', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsInterval" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsIntervalDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('observatory', 'probeInterval')" placeholder="1m" @change="e => setObs('observatory', 'probeInterval', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsConcurrency" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsConcurrencyDesc" }}</template>
+                    <template #control>
+                        <a-switch :checked="!!obsValue('observatory', 'enableConcurrency')"
+                            @change="v => setObs('observatory', 'enableConcurrency', v)"></a-switch>
+                    </template>
+                </a-setting-list-item>
+            </a-collapse-panel>
+            <a-collapse-panel v-if="burstObservatoryEnable" key="burstObservatory" header="Burst Observatory">
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsSubject" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsSubjectDesc" }}</template>
+                    <template #control>
+                        <a-select mode="tags" :style="{ width: '100%' }" :value="obsValue('burstObservatory', 'subjectSelector') || []"
+                            :dropdown-class-name="themeSwitcher.currentTheme" @change="v => setObs('burstObservatory', 'subjectSelector', v)">
+                            <a-select-option v-for="o in outboundData.filter(o => o.tag)" :key="o.tag" :value="o.tag">[[ o.tag ]]</a-select-option>
+                        </a-select>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsUrl" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsUrlDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('burstObservatory', 'pingConfig.destination')" placeholder="https://www.google.com/generate_204" @change="e => setObs('burstObservatory', 'pingConfig.destination', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsConnectivity" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsConnectivityDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('burstObservatory', 'pingConfig.connectivity')" placeholder="" @change="e => setObs('burstObservatory', 'pingConfig.connectivity', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsInterval" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsIntervalDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('burstObservatory', 'pingConfig.interval')" placeholder="1m" @change="e => setObs('burstObservatory', 'pingConfig.interval', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsSampling" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsSamplingDesc" }}</template>
+                    <template #control>
+                        <a-input-number :min="1" :value="obsValue('burstObservatory', 'pingConfig.sampling')"
+                            @change="v => setObs('burstObservatory', 'pingConfig.sampling', v)"></a-input-number>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsTimeout" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsTimeoutDesc" }}</template>
+                    <template #control>
+                        <a-input :value="obsValue('burstObservatory', 'pingConfig.timeout')" placeholder="5s" @change="e => setObs('burstObservatory', 'pingConfig.timeout', e.target.value.trim())"></a-input>
+                    </template>
+                </a-setting-list-item>
+                <a-setting-list-item paddings="small">
+                    <template #title>{{ i18n "pages.xray.balancer.obsMethod" }}</template>
+                    <template #description>{{ i18n "pages.xray.balancer.obsMethodDesc" }}</template>
+                    <template #control>
+                        <a-select :style="{ width: '100%' }" :value="obsValue('burstObservatory', 'pingConfig.httpMethod') || 'HEAD'"
+                            :dropdown-class-name="themeSwitcher.currentTheme" @change="v => setObs('burstObservatory', 'pingConfig.httpMethod', v)">
+                            <a-select-option value="HEAD">HEAD</a-select-option>
+                            <a-select-option value="GET">GET</a-select-option>
+                        </a-select>
+                    </template>
+                </a-setting-list-item>
+            </a-collapse-panel>
+        </a-collapse>
     </a-space>
 </template>
 <template v-else>
