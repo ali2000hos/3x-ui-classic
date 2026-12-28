@@ -833,6 +833,7 @@
 "usageDesc" = "Ver el uso del cliente: /usage correo"
 "inboundDesc" = "Buscar entradas: /inbound nombre (admin)"
 "restartDesc" = "Reiniciar el núcleo de Xray (admin)"
+"broadcastDesc" = "Mensaje a todos los clientes (admin)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 El uso de CPU {{ .Percent }}% es mayor que el umbral {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ Demasiados intentos de invitación. Inténtalo más tarde.\r\n"
 "inviteRateLimitedAdmin" = "⚠️ Intentos de invitación bloqueados para {{ .User }} (<code>{{ .ID }}</code>): más de {{ .Limit }} intentos en una hora. Alguien podría estar adivinando IDs de suscripción."
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📤 Difusión: envíame el mensaje para entregarlo a tus clientes — texto, foto, vídeo, archivo o un álbum completo."
+"broadcastAlreadyRunning" = "❗ Ya hay una difusión en curso, espera a que termine."
+"broadcastNoRecipients" = "❗ No hay clientes con un ID de Telegram vinculado."
+"broadcastPreview" = "📤 Este mensaje se enviará a {{ .Count }} destinatarios. ¿Enviar?"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} destinatarios nunca iniciaron el bot (o lo bloquearon) y no se les puede escribir; pídeles que pulsen Start."
+"broadcastProgress" = "📤 Enviados {{ .Sent }} de {{ .Total }} (fallidos: {{ .Failed }})\r\n"
+"broadcastFinished" = "✅ Difusión terminada.\r\n👥 Destinatarios: {{ .Total }}\r\n📨 Entregados: {{ .Sent }}\r\n🚫 Fallidos: {{ .Failed }}\r\n⏭ Omitidos: {{ .Skipped }}\r\n⏱ Tiempo: {{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 Difusión cancelada.\r\n👥 Destinatarios: {{ .Total }}\r\n📨 Entregados: {{ .Sent }}\r\n🚫 Fallidos: {{ .Failed }}\r\n⏭ Omitidos: {{ .Skipped }}\r\n⏱ Tiempo: {{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Cerrar Teclado"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "Reiniciar todo el tráfico"
 "SortedTrafficUsageReport" = "Informe de uso de tráfico ordenado"
 "inviteLink" = "🔗 Enlace de invitación"
+"broadcastSend" = "📤 Enviar"
 
 [tgbot.answers]
 "successfulOperation" = "✅ ¡Exitosa!"
@@ -979,3 +989,5 @@
 "chooseClient" = "Elige un Cliente para Inbound {{ .Inbound }}"
 "chooseInbound" = "Elige un Inbound"
 "qrCodeForClient" = "Código QR para el cliente {{ .Email }}:"
+"broadcastCanceling" = "🛑 La difusión se detendrá tras el destinatario actual."
+"broadcastCanceled" = "❌ Difusión cancelada."

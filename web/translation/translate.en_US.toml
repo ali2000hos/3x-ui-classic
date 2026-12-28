@@ -833,6 +833,7 @@
 "usageDesc" = "Show client usage: /usage email"
 "inboundDesc" = "Search inbounds: /inbound remark (admin)"
 "restartDesc" = "Restart Xray core (admin)"
+"broadcastDesc" = "Message all clients (admin)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU Load {{ .Percent }}% exceeds the threshold of {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ Too many invite attempts. Please try again later.\r\n"
 "inviteRateLimitedAdmin" = "⚠️ Invite attempts blocked for {{ .User }} (<code>{{ .ID }}</code>): more than {{ .Limit }} tries in an hour. Someone may be guessing Subscription IDs."
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📤 Broadcast: send me the message to deliver to your clients — text, photo, video, file or a whole album."
+"broadcastAlreadyRunning" = "❗ A broadcast is already running, please wait for it to finish."
+"broadcastNoRecipients" = "❗ No clients with a linked Telegram ID to deliver to."
+"broadcastPreview" = "📤 This message will go to {{ .Count }} recipients. Send it?"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} recipients never started the bot (or blocked it) and cannot be messaged — ask them to press Start."
+"broadcastProgress" = "📤 Sent {{ .Sent }} of {{ .Total }} (failed: {{ .Failed }})\r\n"
+"broadcastFinished" = "✅ Broadcast finished.\r\n👥 Recipients: {{ .Total }}\r\n📨 Delivered: {{ .Sent }}\r\n🚫 Failed: {{ .Failed }}\r\n⏭ Skipped: {{ .Skipped }}\r\n⏱ Time: {{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 Broadcast canceled.\r\n👥 Recipients: {{ .Total }}\r\n📨 Delivered: {{ .Sent }}\r\n🚫 Failed: {{ .Failed }}\r\n⏭ Skipped: {{ .Skipped }}\r\n⏱ Time: {{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Close Keyboard"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "Reset All Traffics"
 "SortedTrafficUsageReport" = "Sorted Traffic Usage Report"
 "inviteLink" = "🔗 Invite Link"
+"broadcastSend" = "📤 Send now"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Operation successful!"
@@ -979,3 +989,5 @@
 "chooseClient" = "Choose a Client for Inbound {{ .Inbound }}"
 "chooseInbound" = "Choose an Inbound"
 "qrCodeForClient" = "QRCode for client {{ .Email }}:"
+"broadcastCanceling" = "🛑 The broadcast will stop after the current recipient."
+"broadcastCanceled" = "❌ Broadcast canceled."

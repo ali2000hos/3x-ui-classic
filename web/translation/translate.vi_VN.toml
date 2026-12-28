@@ -833,6 +833,7 @@
 "usageDesc" = "Xem mức dùng của khách: /usage email"
 "inboundDesc" = "Tìm inbound: /inbound tên (quản trị)"
 "restartDesc" = "Khởi động lại lõi Xray (quản trị)"
+"broadcastDesc" = "Gửi tin cho mọi client (quản trị)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Sử dụng CPU {{ .Percent }}% vượt quá ngưỡng {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ Quá nhiều lần thử lời mời. Vui lòng thử lại sau.\r\n"
 "inviteRateLimitedAdmin" = "⚠️ Đã chặn các lần thử lời mời của {{ .User }} (<code>{{ .ID }}</code>): hơn {{ .Limit }} lần trong một giờ. Có thể ai đó đang đoán ID đăng ký."
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📤 Phát tin: gửi cho tôi tin nhắn để chuyển tới khách hàng của bạn — văn bản, ảnh, video, tệp hoặc cả bộ ảnh."
+"broadcastAlreadyRunning" = "❗ Một bản phát đang chạy, hãy đợi nó hoàn tất."
+"broadcastNoRecipients" = "❗ Không có khách hàng nào gắn Telegram ID."
+"broadcastPreview" = "📤 Tin nhắn này sẽ được gửi tới {{ .Count }} người nhận. Gửi chứ?"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} người nhận chưa từng bắt đầu bot (hoặc đã chặn nó) nên không thể nhắn tin — hãy đề nghị họ nhấn Start."
+"broadcastProgress" = "📤 Đã gửi {{ .Sent }}/{{ .Total }} (thất bại: {{ .Failed }})\r\n"
+"broadcastFinished" = "✅ Phát tin hoàn tất.\r\n👥 Người nhận: {{ .Total }}\r\n📨 Đã gửi: {{ .Sent }}\r\n🚫 Thất bại: {{ .Failed }}\r\n⏭ Bỏ qua: {{ .Skipped }}\r\n⏱ Thời gian: {{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 Đã hủy phát tin.\r\n👥 Người nhận: {{ .Total }}\r\n📨 Đã gửi: {{ .Sent }}\r\n🚫 Thất bại: {{ .Failed }}\r\n⏭ Bỏ qua: {{ .Skipped }}\r\n⏱ Thời gian: {{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Đóng Bàn Phím"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "Đặt lại tất cả lưu lượng"
 "SortedTrafficUsageReport" = "Báo cáo sử dụng lưu lượng đã sắp xếp"
 "inviteLink" = "🔗 Liên kết mời"
+"broadcastSend" = "📤 Gửi ngay"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Thành công!"
@@ -979,3 +989,5 @@
 "chooseClient" = "Chọn một Khách hàng cho Inbound {{ .Inbound }}"
 "chooseInbound" = "Chọn một Inbound"
 "qrCodeForClient" = "Mã QR cho khách hàng {{ .Email }}:"
+"broadcastCanceling" = "🛑 Bản phát sẽ dừng sau người nhận hiện tại."
+"broadcastCanceled" = "❌ Đã hủy phát tin."

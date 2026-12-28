@@ -833,6 +833,7 @@
 "usageDesc" = "Показати трафік клієнта: /usage email"
 "inboundDesc" = "Пошук вхідних: /inbound назва (адмін)"
 "restartDesc" = "Перезапустити ядро Xray (адмін)"
+"broadcastDesc" = "Повідомлення всім клієнтам (адмін)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Навантаження ЦП  {{ .Percent }}% перевищує порогове значення {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ Забагато спроб запрошення. Спробуйте пізніше.\r\n"
 "inviteRateLimitedAdmin" = "⚠️ Спроби запрошення заблоковано для {{ .User }} (<code>{{ .ID }}</code>): понад {{ .Limit }} спроб за годину. Можливо, хтось підбирає ID підписок."
 "inviteHint" = "Надішліть це посилання клієнту: перший обліковий запис Telegram, який його відкриє, буде прив'язано до клієнта."
+"broadcastAskText" = "📤 Розсилка: надішліть повідомлення для ваших клієнтів — текст, фото, відео, файл або цілий альбом."
+"broadcastAlreadyRunning" = "❗ Розсилка вже триває, зачекайте її завершення."
+"broadcastNoRecipients" = "❗ Немає клієнтів із прив'язаним Telegram ID."
+"broadcastPreview" = "📤 Це повідомлення отримають {{ .Count }} отримувачів. Надіслати?"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} отримувачів жодного разу не починали діалог із ботом (або заблокували його) — їм не можна написати. Попросіть їх натиснути Start."
+"broadcastProgress" = "📤 Надіслано {{ .Sent }} із {{ .Total }} (не доставлено: {{ .Failed }})\r\n"
+"broadcastFinished" = "✅ Розсилку завершено.\r\n👥 Отримувачів: {{ .Total }}\r\n📨 Доставлено: {{ .Sent }}\r\n🚫 Не доставлено: {{ .Failed }}\r\n⏭ Пропущено: {{ .Skipped }}\r\n⏱ Час: {{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 Розсилку скасовано.\r\n👥 Отримувачів: {{ .Total }}\r\n📨 Доставлено: {{ .Sent }}\r\n🚫 Не доставлено: {{ .Failed }}\r\n⏭ Пропущено: {{ .Skipped }}\r\n⏱ Час: {{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Закрити клавіатуру"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "Скинути весь трафік"
 "SortedTrafficUsageReport" = "Відсортований звіт про використання трафіку"
 "inviteLink" = "🔗 Посилання-запрошення"
+"broadcastSend" = "📤 Надіслати"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Операція успішна!"
@@ -979,3 +989,5 @@
 "chooseClient" = "Виберіть клієнта для Вхідного {{ .Inbound }}"
 "chooseInbound" = "Виберіть Вхідний"
 "qrCodeForClient" = "QR-код для клієнта {{ .Email }}:"
+"broadcastCanceling" = "🛑 Розсилка зупиниться після поточного отримувача."
+"broadcastCanceled" = "❌ Розсилку скасовано."

@@ -312,6 +312,7 @@ func (t *Tgbot) trySetBotCommands(bot *telego.Bot) {
 			{Command: "usage", Description: t.I18nBot("tgbot.commands.usageDesc")},
 			{Command: "inbound", Description: t.I18nBot("tgbot.commands.inboundDesc")},
 			{Command: "restart", Description: t.I18nBot("tgbot.commands.restartDesc")},
+			{Command: "broadcast", Description: t.I18nBot("tgbot.commands.broadcastDesc")},
 		},
 	})
 	if err != nil {
@@ -603,6 +604,11 @@ func (t *Tgbot) OnReceive() {
 				// only an admin starts these steps; in a group others must not finish them
 				if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
 					switch userState {
+					case broadcastAwaiting:
+						if message.Chat.Type == telego.ChatTypePrivate {
+							delete(userStates, message.Chat.ID)
+							t.previewBroadcast(&message)
+						}
 					case "awaiting_id":
 						if client_Id == strings.TrimSpace(message.Text) {
 							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
@@ -784,6 +790,13 @@ func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin boo
 	case "status":
 		onlyMessage = true
 		msg += t.I18nBot("tgbot.commands.status")
+	case "broadcast":
+		onlyMessage = true
+		if isAdmin {
+			t.askBroadcast(message)
+		} else {
+			handleUnknownCommand()
+		}
 	case "id":
 		onlyMessage = true
 		msg += t.I18nBot("tgbot.commands.getID", "ID=="+strconv.FormatInt(message.From.ID, 10))
@@ -947,6 +960,20 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 					return
 				}
 				t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.chooseClient", "Inbound=="+inbound.Remark), clientsKB)
+			case "broadcast_send":
+				t.startBroadcast(chatId, dataArray[1])
+				t.editMessageCallbackTgBot(chatId, callbackQuery.Message.GetMessageID(), tu.InlineKeyboard())
+				return
+			case "broadcast_drop":
+				if _, ok := takeBroadcastDraft(chatId, dataArray[1]); ok {
+					t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.broadcastCanceled"))
+				}
+				t.deleteMessageTgBot(chatId, callbackQuery.Message.GetMessageID())
+				return
+			case "broadcast_stop":
+				broadcastStop.Store(true)
+				t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.answers.broadcastCanceling"))
+				return
 			case "client_invite":
 				t.sendInviteLink(chatId, email)
 				return

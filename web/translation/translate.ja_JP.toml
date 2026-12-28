@@ -833,6 +833,7 @@
 "usageDesc" = "クライアント使用量を表示: /usage メール"
 "inboundDesc" = "インバウンド検索: /inbound 備考（管理者）"
 "restartDesc" = "Xray コアを再起動（管理者）"
+"broadcastDesc" = "全クライアントに送信（管理者）"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU使用率は{{ .Percent }}%、しきい値{{ .Threshold }}%を超えました"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ 招待の試行回数が多すぎます。しばらくしてからもう一度お試しください。\r\n"
 "inviteRateLimitedAdmin" = "⚠️ {{ .User }} (<code>{{ .ID }}</code>) の招待の試行をブロックしました：1 時間に {{ .Limit }} 回を超えました。誰かがサブスクリプション ID を推測している可能性があります。"
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📤 一括送信：クライアントに配信するメッセージを送ってください — テキスト、写真、動画、ファイル、アルバム全体も OK。"
+"broadcastAlreadyRunning" = "❗ 一括送信はすでに実行中です。完了までお待ちください。"
+"broadcastNoRecipients" = "❗ Telegram ID が紐付いたクライアントがいません。"
+"broadcastPreview" = "📤 このメッセージは {{ .Count }} 人の受信者に送信されます。送信しますか？"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} 人の受信者はボットとの会話を開始していない（またはブロックしている）ため送信できません — Start を押すよう案内してください。"
+"broadcastProgress" = "📤 {{ .Total }} 人中 {{ .Sent }} 人に送信済み（失敗：{{ .Failed }}）\r\n"
+"broadcastFinished" = "✅ 一括送信が完了しました。\r\n👥 受信者：{{ .Total }}\r\n📨 送信済み：{{ .Sent }}\r\n🚫 失敗：{{ .Failed }}\r\n⏭ スキップ：{{ .Skipped }}\r\n⏱ 時間：{{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 一括送信をキャンセルしました。\r\n👥 受信者：{{ .Total }}\r\n📨 送信済み：{{ .Sent }}\r\n🚫 失敗：{{ .Failed }}\r\n⏭ スキップ：{{ .Skipped }}\r\n⏱ 時間：{{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ キーボードを閉じる"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "すべてのトラフィックをリセット"
 "SortedTrafficUsageReport" = "ソートされたトラフィック使用レポート"
 "inviteLink" = "🔗 招待リンク"
+"broadcastSend" = "📤 送信"
 
 [tgbot.answers]
 "successfulOperation" = "✅ 成功！"
@@ -979,3 +989,5 @@
 "chooseClient" = "インバウンド {{ .Inbound }} のクライアントを選択"
 "chooseInbound" = "インバウンドを選択"
 "qrCodeForClient" = "クライアント {{ .Email }} のQRコード:"
+"broadcastCanceling" = "🛑 現在の受信者の後に一括送信を停止します。"
+"broadcastCanceled" = "❌ 一括送信をキャンセルしました。"

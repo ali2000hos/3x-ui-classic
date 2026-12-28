@@ -833,6 +833,7 @@
 "usageDesc" = "Lihat pemakaian klien: /usage email"
 "inboundDesc" = "Cari inbound: /inbound nama (admin)"
 "restartDesc" = "Mulai ulang inti Xray (admin)"
+"broadcastDesc" = "Pesan ke semua klien (admin)"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 Beban CPU {{ .Percent }}% melebihi batas {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ Terlalu banyak percobaan undangan. Silakan coba lagi nanti.\r\n"
 "inviteRateLimitedAdmin" = "⚠️ Percobaan undangan diblokir untuk {{ .User }} (<code>{{ .ID }}</code>): lebih dari {{ .Limit }} percobaan dalam satu jam. Seseorang mungkin sedang menebak ID langganan."
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📡 Siaran: kirimkan pesan untuk dikirimkan ke klien Anda — teks, foto, video, file, atau satu album lengkap."
+"broadcastAlreadyRunning" = "❗ Siaran sedang berjalan, tunggu hingga selesai."
+"broadcastNoRecipients" = "❗ Tidak ada klien dengan ID Telegram yang terhubung."
+"broadcastPreview" = "📤 Pesan ini akan dikirim ke {{ .Count }} penerima. Kirim?"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} penerima belum pernah memulai bot (atau memblokirnya) dan tidak bisa dikirimi pesan — minta mereka menekan Start."
+"broadcastProgress" = "📤 Terkirim {{ .Sent }} dari {{ .Total }} (gagal: {{ .Failed }})\r\n"
+"broadcastFinished" = "✅ Siaran selesai.\r\n👥 Penerima: {{ .Total }}\r\n📨 Terkirim: {{ .Sent }}\r\n🚫 Gagal: {{ .Failed }}\r\n⏭ Dilewati: {{ .Skipped }}\r\n⏱ Waktu: {{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 Siaran dibatalkan.\r\n👥 Penerima: {{ .Total }}\r\n📨 Terkirim: {{ .Sent }}\r\n🚫 Gagal: {{ .Failed }}\r\n⏭ Dilewati: {{ .Skipped }}\r\n⏱ Waktu: {{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Tutup Papan Ketik"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "Reset Semua Lalu Lintas"
 "SortedTrafficUsageReport" = "Laporan Penggunaan Lalu Lintas yang Terurut"
 "inviteLink" = "🔗 Tautan Undangan"
+"broadcastSend" = "📤 Kirim"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Operasi berhasil!"
@@ -979,3 +989,5 @@
 "chooseClient" = "Pilih Klien untuk Inbound {{ .Inbound }}"
 "chooseInbound" = "Pilih Inbound"
 "qrCodeForClient" = "Kode QR untuk klien {{ .Email }}:"
+"broadcastCanceling" = "🛑 Siaran akan berhenti setelah penerima saat ini."
+"broadcastCanceled" = "❌ Siaran dibatalkan."

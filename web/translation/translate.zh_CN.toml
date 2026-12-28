@@ -833,6 +833,7 @@
 "usageDesc" = "查看客户端用量：/usage 邮箱"
 "inboundDesc" = "搜索入站：/inbound 备注（管理员）"
 "restartDesc" = "重启 Xray 内核（管理员）"
+"broadcastDesc" = "群发消息给所有客户端（管理员）"
 
 [tgbot.messages]
 "cpuThreshold" = "🔴 CPU 使用率为 {{ .Percent }}%，超过阈值 {{ .Threshold }}%"
@@ -910,6 +911,14 @@
 "inviteRateLimited" = "⏳ 邀请尝试次数过多，请稍后再试。\r\n"
 "inviteRateLimitedAdmin" = "⚠️ 已阻止 {{ .User }}（<code>{{ .ID }}</code>）的邀请尝试：一小时内超过 {{ .Limit }} 次。可能有人在猜测订阅 ID。"
 "inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
+"broadcastAskText" = "📤 群发：请把要发给客户的消息发给我 — 文本、照片、视频、文件或整个相册都可以。"
+"broadcastAlreadyRunning" = "❗ 已有群发正在进行，请等待其完成。"
+"broadcastNoRecipients" = "❗ 没有绑定 Telegram ID 的客户端。"
+"broadcastPreview" = "📤 该消息将发送给 {{ .Count }} 位接收者。发送吗？"
+"broadcastUnreachable" = "ℹ️ {{ .Count }} 位接收者从未启动过机器人（或已将其拉黑），无法发送消息 — 请让他们点击 Start。"
+"broadcastProgress" = "📤 已发送 {{ .Sent }}/{{ .Total }}（失败：{{ .Failed }}）\r\n"
+"broadcastFinished" = "✅ 群发完成。\r\n👥 接收者：{{ .Total }}\r\n📨 已送达：{{ .Sent }}\r\n🚫 失败：{{ .Failed }}\r\n⏭ 已跳过：{{ .Skipped }}\r\n⏱ 耗时：{{ .Time }}\r\n"
+"broadcastCanceled" = "🛑 群发已取消。\r\n👥 接收者：{{ .Total }}\r\n📨 已送达：{{ .Sent }}\r\n🚫 失败：{{ .Failed }}\r\n⏭ 已跳过：{{ .Skipped }}\r\n⏱ 耗时：{{ .Time }}\r\n"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ 关闭键盘"
@@ -955,6 +964,7 @@
 "ResetAllTraffics" = "重置所有流量"
 "SortedTrafficUsageReport" = "排序的流量使用报告"
 "inviteLink" = "🔗 邀请链接"
+"broadcastSend" = "📤 立即发送"
 
 [tgbot.answers]
 "successfulOperation" = "✅ 成功！"
@@ -979,3 +989,5 @@
 "chooseClient" = "为入站 {{ .Inbound }} 选择一个客户"
 "chooseInbound" = "选择一个入站"
 "qrCodeForClient" = "客户端 {{ .Email }} 的二维码："
+"broadcastCanceling" = "🛑 群发将在当前接收者之后停止。"
+"broadcastCanceled" = "❌ 群发已取消。"
