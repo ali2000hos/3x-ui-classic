@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
@@ -21,7 +22,7 @@ const (
 
 var (
 	logger  *logging.Logger
-	logFile *os.File
+	logFile *cappedFile
 
 	// logBuffer maintains recent log entries in memory for web UI retrieval
 	logBuffer []struct {
@@ -91,7 +92,7 @@ func initFileBackend() logging.Backend {
 	}
 
 	logPath := filepath.Join(logDir, logFileName)
-	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o660)
+	file, err := openCapped(logPath, maxLogFileSize)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to open log file %s: %v\n", logPath, err)
 		return nil
@@ -105,6 +106,48 @@ func initFileBackend() logging.Backend {
 
 	backend := logging.NewLogBackend(file, "", 0)
 	return logging.NewBackendFormatter(backend, newFormatter(true))
+}
+
+const maxLogFileSize = 10 << 20
+
+// cappedFile keeps the panel log from filling the disk: at the cap the file is moved
+// to "<name>.1", replacing the one before, and a new one is started.
+type cappedFile struct {
+	mu        sync.Mutex
+	path      string
+	file      *os.File
+	size, max int64
+}
+
+func openCapped(path string, max int64) (*cappedFile, error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o660)
+	if err != nil {
+		return nil, err
+	}
+	return &cappedFile{path: path, file: file, max: max}, nil
+}
+
+func (c *cappedFile) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.size+int64(len(p)) > c.max {
+		_ = c.file.Close()
+		_ = os.Rename(c.path, c.path+".1")
+		file, err := os.OpenFile(c.path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o660)
+		if err != nil {
+			return 0, err
+		}
+		c.file, c.size = file, 0
+	}
+	n, err := c.file.Write(p)
+	c.size += int64(n)
+	return n, err
+}
+
+func (c *cappedFile) Close() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.file.Close()
 }
 
 // newFormatter creates a log formatter with optional timestamp.
