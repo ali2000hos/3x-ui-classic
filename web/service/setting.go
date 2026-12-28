@@ -95,6 +95,7 @@ var defaultValueMap = map[string]string{
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
 	"restartXrayOnClientDisable":  "true",
+	"restartXrayOnClientRemove":   "false",
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 
 	// LDAP defaults
@@ -686,6 +687,11 @@ func (s *SettingService) GetExternalTrafficInformURI() (string, error) {
 
 func (s *SettingService) SetExternalTrafficInformURI(InformURI string) error {
 	return s.setString("externalTrafficInformURI", InformURI)
+}
+
+// GetRestartXrayOnClientRemove reports whether a manual disable or delete restarts Xray.
+func (s *SettingService) GetRestartXrayOnClientRemove() (bool, error) {
+	return s.getBool("restartXrayOnClientRemove")
 }
 
 func (s *SettingService) GetRestartXrayOnClientDisable() (bool, error) {

@@ -501,6 +501,8 @@
 "externalTrafficInformURIDesc" = "As atualizações de tráfego são enviadas para este URI."
 "restartXrayOnClientDisable" = "Reiniciar Xray Após Desativação Automática"
 "restartXrayOnClientDisableDesc" = "Quando um cliente for desativado automaticamente por expiração ou limite de tráfego, reinicie o Xray."
+"restartXrayOnClientRemove" = "Reiniciar o Xray após desativar ou excluir manualmente"
+"restartXrayOnClientRemoveDesc" = "As conexões abertas de um cliente desativado ou excluído permanecem até o Xray reiniciar. Ative para reiniciá-lo automaticamente (interrompe todos por um instante)."
 "fragment" = "Fragmentação"
 "fragmentDesc" = "Ativa a fragmentação para o pacote TLS hello."
 "fragmentSett" = "Configurações de Fragmentação"

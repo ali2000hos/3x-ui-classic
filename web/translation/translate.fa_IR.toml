@@ -501,6 +501,8 @@
 "externalTrafficInformURIDesc" = "ترافیک های مصرفی به این لینک هم ارسال می شود"
 "restartXrayOnClientDisable" = "ری‌استارت Xray بعد از غیرفعال‌سازی خودکار"
 "restartXrayOnClientDisableDesc" = "وقتی کاربر به‌صورت خودکار به‌دلیل اتمام زمان یا ترافیک غیرفعال می‌شود، Xray ری‌استارت شود."
+"restartXrayOnClientRemove" = "ری‌استارت Xray بعد از غیرفعال‌سازی یا حذف دستی"
+"restartXrayOnClientRemoveDesc" = "اتصال‌های باز کاربری که دستی غیرفعال یا حذف می‌کنید تا ری‌استارت Xray برقرار می‌مانند. با روشن کردن این گزینه، Xray خودکار ری‌استارت می‌شود (اتصال همه برای لحظه‌ای قطع می‌شود)."
 "fragment" = "فرگمنت"
 "fragmentDesc" = "فعال کردن فرگمنت برای بسته‌ی نخست تی‌ال‌اس"
 "fragmentSett" = "تنظیمات فرگمنت"

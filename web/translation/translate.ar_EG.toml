@@ -501,6 +501,8 @@
 "externalTrafficInformURIDesc" = "تحديثات الترافيك هتتبعت للمسار ده."
 "restartXrayOnClientDisable" = "إعادة تشغيل Xray بعد التعطيل التلقائي"
 "restartXrayOnClientDisableDesc" = "عند تعطيل العميل تلقائيا بسبب انتهاء الصلاحية أو حد حركة المرور، أعد تشغيل Xray."
+"restartXrayOnClientRemove" = "إعادة تشغيل Xray بعد التعطيل أو الحذف اليدوي"
+"restartXrayOnClientRemoveDesc" = "تبقى الاتصالات المفتوحة للعميل الذي تعطله أو تحذفه قائمة حتى تتم إعادة تشغيل Xray. فعّل هذا الخيار لإعادة تشغيله تلقائيا (ينقطع اتصال الجميع لفترة وجيزة)."
 "fragment" = "تجزئة"
 "fragmentDesc" = "يفعل تجزئة لحزمة TLS hello."
 "fragmentSett" = "إعدادات التجزئة"

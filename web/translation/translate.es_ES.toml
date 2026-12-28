@@ -500,6 +500,8 @@
 "externalTrafficInformURIDesc" = "Las actualizaciones de tráfico se envían a este URI."
 "restartXrayOnClientDisable" = "Reiniciar Xray tras desactivación automática"
 "restartXrayOnClientDisableDesc" = "Cuando un cliente se desactive automáticamente por vencimiento o límite de tráfico, reiniciar Xray."
+"restartXrayOnClientRemove" = "Reiniciar Xray tras desactivar o eliminar manualmente"
+"restartXrayOnClientRemoveDesc" = "Las conexiones abiertas de un cliente que desactive o elimine siguen activas hasta que Xray se reinicia. Active esta opción para reiniciarlo automáticamente (interrumpe brevemente a todos)."
 "subURIDesc" = "Cambiar el URI base de la URL de suscripción para usar detrás de los servidores proxy"
 "fragment" = "Fragmentación"
 "fragmentDesc" = "Habilitar la fragmentación para el paquete de saludo de TLS"

@@ -501,6 +501,8 @@
 "externalTrafficInformURIDesc" = "Cập nhật lưu lượng truy cập được gửi tới URI này."
 "restartXrayOnClientDisable" = "Khởi Động Lại Xray Sau Khi Tự Động Vô Hiệu Hóa"
 "restartXrayOnClientDisableDesc" = "Khi người dùng bị vô hiệu hóa tự động do hết hạn hoặc chạm giới hạn lưu lượng, hãy khởi động lại Xray."
+"restartXrayOnClientRemove" = "Khởi động lại Xray sau khi tắt hoặc xóa thủ công"
+"restartXrayOnClientRemoveDesc" = "Các kết nối đang mở của người dùng bạn tắt hoặc xóa vẫn duy trì cho đến khi Xray khởi động lại. Bật để tự động khởi động lại (mọi người bị gián đoạn trong giây lát)."
 "fragment" = "Sự phân mảnh"
 "fragmentDesc" = "Kích hoạt phân mảnh cho gói TLS hello"
 "fragmentSett" = "Cài đặt phân mảnh"

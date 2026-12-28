@@ -1349,6 +1349,7 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 				}
 			}
 			s.xrayApi.Close()
+			needRestart = needRestart || s.restartOnClientRemove()
 		}
 	}
 	return needRestart, db.Save(oldInbound).Error
@@ -1540,6 +1541,8 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	}
 
 	oldInbound.Settings = string(newSettings)
+	// read before the transaction takes the write lock
+	restartAfter := clientIndex >= 0 && oldClients[clientIndex].Enable && !clients[0].Enable && s.restartOnClientRemove()
 	db := database.GetDB()
 	tx := db.Begin()
 
@@ -1617,6 +1620,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		logger.Debug("Client old email not found")
 		needRestart = true
 	}
+	needRestart = needRestart || restartAfter
 	return needRestart, tx.Save(oldInbound).Error
 }
 
@@ -3588,6 +3592,7 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 				}
 			}
 			s.xrayApi.Close()
+			needRestart = needRestart || ((traffic == nil || traffic.Enable) && s.restartOnClientRemove())
 		}
 	}
 

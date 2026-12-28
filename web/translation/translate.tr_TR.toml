@@ -501,6 +501,8 @@
 "externalTrafficInformURIDesc" = "Trafik güncellemeleri bu URI'ye gönderildi."
 "restartXrayOnClientDisable" = "Otomatik Devre Dışı Sonrası Xray'i Yeniden Başlat"
 "restartXrayOnClientDisableDesc" = "Bir istemci süre dolumu veya trafik limiti nedeniyle otomatik devre dışı bırakıldığında Xray'i yeniden başlat."
+"restartXrayOnClientRemove" = "Elle devre dışı bırakma veya silme sonrası Xray'i yeniden başlat"
+"restartXrayOnClientRemoveDesc" = "Devre dışı bıraktığınız veya sildiğiniz istemcinin açık bağlantıları Xray yeniden başlayana kadar sürer. Otomatik yeniden başlatmak için açın (herkesin bağlantısı kısa süreliğine kesilir)."
 "fragment" = "Parçalama"
 "fragmentDesc" = "TLS merhaba paketinin parçalanmasını etkinleştir."
 "fragmentSett" = "Parçalama Ayarları"
