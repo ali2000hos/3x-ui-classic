@@ -53,6 +53,7 @@ var (
 
 	botHandler  *th.BotHandler
 	adminIds    []int64
+	adminTopics map[int64]int // admin chat -> forum topic, guarded by tgBotMutex
 	isRunning   bool
 	hostname    string
 	hashStorage *global.HashStorage
@@ -252,20 +253,14 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		return err
 	}
 
-	parsedAdminIds := make([]int64, 0)
-	// Parse admin IDs from comma-separated string
-	if tgBotID != "" {
-		for _, adminID := range strings.Split(tgBotID, ",") {
-			id, err := strconv.ParseInt(adminID, 10, 64)
-			if err != nil {
-				logger.Warning("Failed to parse admin ID from Telegram bot chat ID:", err)
-				return err
-			}
-			parsedAdminIds = append(parsedAdminIds, int64(id))
-		}
+	parsedAdminIds, parsedAdminTopics, err := parseAdminChats(tgBotID)
+	if err != nil {
+		logger.Warning("Failed to parse admin ID from Telegram bot chat ID:", err)
+		return err
 	}
 	tgBotMutex.Lock()
 	adminIds = parsedAdminIds
+	adminTopics = parsedAdminTopics
 	tgBotMutex.Unlock()
 
 	// Get Telegram bot proxy URL
@@ -402,6 +397,53 @@ func (t *Tgbot) IsRunning() bool {
 	return isRunning
 }
 
+// parseAdminChats reads "chatId[:topicId],..."; the optional topic targets a
+// forum topic of a supergroup, e.g. "123456789,-1001234567890:42".
+func parseAdminChats(raw string) ([]int64, map[int64]int, error) {
+	ids := make([]int64, 0)
+	topics := make(map[int64]int)
+	if strings.TrimSpace(raw) == "" {
+		return ids, topics, nil
+	}
+	for _, entry := range strings.Split(raw, ",") {
+		chatPart, topicPart, hasTopic := strings.Cut(strings.TrimSpace(entry), ":")
+		id, err := strconv.ParseInt(strings.TrimSpace(chatPart), 10, 64)
+		if err != nil {
+			return nil, nil, err
+		}
+		if hasTopic {
+			topic, err := strconv.Atoi(strings.TrimSpace(topicPart))
+			if err != nil || topic <= 0 {
+				return nil, nil, fmt.Errorf("invalid topic ID %q for chat %d", topicPart, id)
+			}
+			// The General topic is thread 1, but is only reachable with no thread id.
+			if topic != 1 {
+				if prev, ok := topics[id]; ok && prev != topic {
+					return nil, nil, fmt.Errorf("chat %d has more than one topic configured", id)
+				}
+				topics[id] = topic
+			}
+		}
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, topics, nil
+}
+
+// adminTopic returns the forum topic configured for chatId, or 0 for none.
+func adminTopic(chatId int64) int {
+	tgBotMutex.Lock()
+	defer tgBotMutex.Unlock()
+	return adminTopics[chatId]
+}
+
+// inAdminTopic routes a document to the forum topic configured for its chat.
+func inAdminTopic(document *telego.SendDocumentParams) *telego.SendDocumentParams {
+	document.MessageThreadID = adminTopic(document.ChatID.ID)
+	return document
+}
+
 // SetHostname sets the hostname for the bot.
 func (t *Tgbot) SetHostname() {
 	host, err := os.Hostname()
@@ -420,6 +462,7 @@ func (t *Tgbot) Stop() {
 	logger.Info("Stop Telegram receiver ...")
 	tgBotMutex.Lock()
 	adminIds = nil
+	adminTopics = nil
 	tgBotMutex.Unlock()
 }
 
@@ -2462,9 +2505,10 @@ func (t *Tgbot) SendMsgToTgbot(chatId int64, msg string, replyMarkup ...telego.R
 	allMessages := splitMessage(msg, 2000)
 	for n, message := range allMessages {
 		params := telego.SendMessageParams{
-			ChatID:    tu.ID(chatId),
-			Text:      message,
-			ParseMode: "HTML",
+			ChatID:          tu.ID(chatId),
+			MessageThreadID: adminTopic(chatId),
+			Text:            message,
+			ParseMode:       "HTML",
 		}
 		// only add replyMarkup to last message
 		if len(replyMarkup) > 0 && n == (len(allMessages)-1) {
@@ -2724,7 +2768,7 @@ func (t *Tgbot) sendClientQRLinks(chatId int64, email string) {
 			tu.ID(chatId),
 			tu.FileFromBytes(png, "sub.png"),
 		)
-		_, _ = bot.SendDocument(context.Background(), document)
+		_, _ = bot.SendDocument(context.Background(), inAdminTopic(document))
 	} else {
 		t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
 	}
@@ -2736,7 +2780,7 @@ func (t *Tgbot) sendClientQRLinks(chatId int64, email string) {
 				tu.ID(chatId),
 				tu.FileFromBytes(png, "subjson.png"),
 			)
-			_, _ = bot.SendDocument(context.Background(), document)
+			_, _ = bot.SendDocument(context.Background(), inAdminTopic(document))
 		} else {
 			t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.errorOperation")+"\r\n"+err.Error())
 		}
@@ -2782,7 +2826,7 @@ func (t *Tgbot) sendClientQRLinks(chatId int64, email string) {
 							tu.ID(chatId),
 							tu.FileFromBytes(png, filename),
 						)
-						_, _ = bot.SendDocument(context.Background(), document)
+						_, _ = bot.SendDocument(context.Background(), inAdminTopic(document))
 						// Reduced delay for better performance
 						if i < max-1 { // Only delay between documents, not after the last one
 							time.Sleep(50 * time.Millisecond)
@@ -3858,7 +3902,7 @@ func (t *Tgbot) sendBackup(chatId int64) {
 			tu.ID(chatId),
 			tu.FileFromBytes(data, filepath.Base(config.GetDBPath())),
 		)
-		_, err = bot.SendDocument(ctx, document)
+		_, err = bot.SendDocument(ctx, inAdminTopic(document))
 		if err != nil {
 			logger.Error("Error in uploading backup: ", err)
 		}
@@ -3879,7 +3923,7 @@ func (t *Tgbot) sendBackup(chatId int64) {
 			tu.ID(chatId),
 			tu.File(file),
 		)
-		_, err = bot.SendDocument(ctx, document)
+		_, err = bot.SendDocument(ctx, inAdminTopic(document))
 		if err != nil {
 			logger.Error("Error in uploading config.json: ", err)
 		}
@@ -3904,7 +3948,7 @@ func (t *Tgbot) sendBanLogs(chatId int64, dt bool) {
 				tu.ID(chatId),
 				tu.File(file),
 			)
-			_, err = bot.SendDocument(context.Background(), document)
+			_, err = bot.SendDocument(context.Background(), inAdminTopic(document))
 			if err != nil {
 				logger.Error("Error in uploading IPLimitBannedPrevLog: ", err)
 			}
@@ -3925,7 +3969,7 @@ func (t *Tgbot) sendBanLogs(chatId int64, dt bool) {
 				tu.ID(chatId),
 				tu.File(file),
 			)
-			_, err = bot.SendDocument(context.Background(), document)
+			_, err = bot.SendDocument(context.Background(), inAdminTopic(document))
 			if err != nil {
 				logger.Error("Error in uploading IPLimitBannedLog: ", err)
 			}
@@ -3987,9 +4031,10 @@ func (t *Tgbot) SendMsgToTgbotDeleteAfter(chatId int64, msg string, delayInSecon
 
 	// Send the message
 	sentMsg, err := bot.SendMessage(context.Background(), &telego.SendMessageParams{
-		ChatID:      tu.ID(chatId),
-		Text:        msg,
-		ReplyMarkup: replyMarkupParam, // Use the correct replyMarkup value
+		ChatID:          tu.ID(chatId),
+		MessageThreadID: adminTopic(chatId),
+		Text:            msg,
+		ReplyMarkup:     replyMarkupParam, // Use the correct replyMarkup value
 	})
 	if err != nil {
 		logger.Warning("Failed to send message:", err)

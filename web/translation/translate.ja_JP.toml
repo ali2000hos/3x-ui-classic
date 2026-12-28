@@ -421,7 +421,7 @@
 "telegramAPIServer" = "Telegram APIサーバー"
 "telegramAPIServerDesc" = "使用するTelegram APIサーバー。空白の場合はデフォルトサーバーを使用する"
 "telegramChatId" = "管理者チャットID"
-"telegramChatIdDesc" = "Telegram管理者チャットID（複数の場合はカンマで区切る）@userinfobotで取得するか、ボットで'/id'コマンドを使用して取得する"
+"telegramChatIdDesc" = "Telegram管理者チャットID（複数の場合はカンマで区切る）@userinfobotで取得するか、ボットで'/id'コマンドを使用して取得する. フォーラムのトピックに投稿するには ':topicId' を追加します（例: -1001234567890:42）"
 "telegramNotifyTime" = "通知時間"
 "telegramNotifyTimeDesc" = "定期的なTelegramボット通知時間を設定する（crontab時間形式を使用）"
 "tgNotifyBackup" = "データベースバックアップ"

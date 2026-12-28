@@ -421,7 +421,7 @@
 "telegramAPIServer" = "Telegram API Server"
 "telegramAPIServerDesc" = "要使用的 Telegram API 伺服器。留空以使用預設伺服器。"
 "telegramChatId" = "管理員聊天 ID"
-"telegramChatIdDesc" = "Telegram 管理員聊天 ID (多個以逗號分隔)（可通過 @userinfobot 獲取，或在機器人中使用 '/id' 命令獲取）"
+"telegramChatIdDesc" = "Telegram 管理員聊天 ID (多個以逗號分隔)（可通過 @userinfobot 獲取，或在機器人中使用 '/id' 命令獲取）. 如需傳送到論壇話題，請附加 ':topicId'，例如 -1001234567890:42"
 "telegramNotifyTime" = "通知時間"
 "telegramNotifyTimeDesc" = "設定週期性的 Telegram 機器人通知時間（使用 crontab 時間格式）"
 "tgNotifyBackup" = "資料庫備份"

@@ -421,7 +421,7 @@
 "telegramAPIServer" = "سيرفر Telegram API"
 "telegramAPIServerDesc" = "سيرفر Telegram API المستخدم. سيبه فاضي لاستخدام الافتراضي."
 "telegramChatId" = "ID شات الأدمن"
-"telegramChatIdDesc" = "ID شات الأدمن في Telegram. (مفصول بفواصل)(تقدر تجيبه من @userinfobot) أو (استخدم '/id' في البوت)"
+"telegramChatIdDesc" = "ID شات الأدمن في Telegram. (مفصول بفواصل)(تقدر تجيبه من @userinfobot) أو (استخدم '/id' في البوت). للإرسال إلى موضوع في منتدى أضف ':topicId'، مثلاً -1001234567890:42"
 "telegramNotifyTime" = "وقت الإشعار"
 "telegramNotifyTimeDesc" = "وقت إشعار البوت للتقارير الدورية. (استخدم صيغة وقت crontab)"
 "tgNotifyBackup" = "نسخة احتياطية لقاعدة البيانات"
