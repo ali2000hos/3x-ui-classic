@@ -31,6 +31,30 @@ const SubJsonRules = {
     },
 };
 
+// The one balancer of subJsonBalancer, edited field by field. No strategy is off.
+const SubJsonBalancer = {
+    parse(text) {
+        return text ? JSON.parse(text) : {};
+    },
+    set(text, key, value) {
+        const balancer = { ...this.parse(text), [key]: value };
+        return balancer.strategy ? JSON.stringify(balancer) : "";
+    },
+    // "remark=weight" tags to the weights map and back
+    weights(text) {
+        return Object.entries(this.parse(text).weights || {}).map(([k, v]) => `${k}=${v}`);
+    },
+    setWeights(text, tags) {
+        const weights = {};
+        tags.forEach(tag => {
+            const at = tag.lastIndexOf("=");
+            const value = Number(tag.slice(at + 1));
+            if (at > 0 && value > 0) weights[tag.slice(0, at).trim()] = value;
+        });
+        return this.set(text, "weights", weights);
+    },
+};
+
 class AllSetting {
 
     constructor(data) {
@@ -99,6 +123,7 @@ class AllSetting {
         this.subJsonNoises = "";
         this.subJsonMux = "";
         this.subJsonRules = "";
+        this.subJsonBalancer = "";
         this.subJsonDns = "";
         this.subJsonFinalMask = "";
         this.subClashRules = "";

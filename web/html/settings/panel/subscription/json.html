@@ -254,6 +254,35 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="8" header='{{ i18n "pages.settings.subJsonBalancer" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subJsonBalancer"}}</template>
+            <template #description>{{ i18n "pages.settings.subJsonBalancerDesc"}}</template>
+            <template #control>
+                <a-select v-model="balancerStrategy" :style="{ width: '100%' }"
+                    :dropdown-class-name="themeSwitcher.currentTheme">
+                    <a-select-option value="">{{ i18n "none" }}</a-select-option>
+                    <a-select-option :value="p" v-for="p in ['random', 'roundRobin', 'leastPing', 'leastLoad']" :key="p">
+                        <span>[[ p ]]</span>
+                    </a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="balancerStrategy">
+            <template #title>{{ i18n "remark" }}</template>
+            <template #control>
+                <a-input v-model.trim="balancerName" placeholder="Balancer"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small" v-if="balancerStrategy === 'leastLoad'">
+            <template #title>{{ i18n "pages.settings.subJsonWeights"}}</template>
+            <template #description>{{ i18n "pages.settings.subJsonWeightsDesc"}}</template>
+            <template #control>
+                <a-select mode="tags" v-model="balancerWeights" :style="{ width: '100%' }"
+                    :dropdown-class-name="themeSwitcher.currentTheme"></a-select>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
     <a-collapse-panel key="5" header='{{ i18n "pages.settings.direct" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.direct"}}</template>

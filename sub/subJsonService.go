@@ -27,6 +27,7 @@ type SubJsonService struct {
 	fragmentOrNoises bool
 	mux              string
 	finalMask        map[string]any // added to every proxy, nil is off
+	balancer         *jsonBalancer  // nil is off
 
 	inboundService service.InboundService
 	SubService     *SubService
@@ -91,6 +92,7 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 // setOptions applies the opt-in JSON features; empty or invalid values change nothing.
 func (s *SubJsonService) setOptions(options SubOptions) {
 	s.finalMask = jsonObject(options.JsonFinalMask)
+	s.balancer = parseJsonBalancer(options.JsonBalancer)
 	if dns := jsonObject(options.JsonDns); dns != nil {
 		s.configJson["dns"] = dns
 	}
@@ -115,6 +117,7 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 	var traffic xray.ClientTraffic
 	var clientTraffics []xray.ClientTraffic
 	var configArray []json_util.RawMessage
+	var members []balancerMember
 
 	// Prepare Inbounds
 	for _, inbound := range inbounds {
@@ -139,6 +142,9 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 				clientTraffics = append(clientTraffics, s.SubService.getClientTraffics(inbound.ClientStats, client.Email))
 				newConfigs := s.getConfig(inbound, client, host)
 				configArray = append(configArray, newConfigs...)
+				for _, config := range newConfigs {
+					members = append(members, balancerMember{inbound.Remark, config})
+				}
 			}
 		}
 	}
@@ -168,6 +174,10 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 				traffic.ExpiryTime = 0
 			}
 		}
+	}
+
+	if config := s.balancerConfig(members); config != nil {
+		configArray = append([]json_util.RawMessage{config}, configArray...)
 	}
 
 	if remark := s.SubService.infoRemark(subId); remark != "" {

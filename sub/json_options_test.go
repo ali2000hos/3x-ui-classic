@@ -105,3 +105,24 @@ func TestJsonExternalProxyMeta(t *testing.T) {
 		t.Error("leaked to the next entry", configs[1])
 	}
 }
+
+func TestJsonBalancer(t *testing.T) {
+	for _, strategy := range []string{"random", "roundRobin", "leastPing", "leastLoad"} {
+		t.Run(strategy, func(t *testing.T) {
+			configs := jsonConfigs(t, plainStream, SubOptions{
+				JsonBalancer: `{"strategy":"` + strategy + `","remarks":"Auto","weights":{"two":3}}`,
+			})
+			if len(configs) != 3 || configs[0]["remarks"] != "Auto" || dig(configs[0], "outbounds", 1, "tag") != "proxy-2" ||
+				dig(configs[0], "routing", "rules", 0, "balancerTag") != "balancer" {
+				t.Fatal(configs[0])
+			}
+			if strategy == "leastLoad" && dig(configs[0], "routing", "balancers", 0, "strategy", "settings", "costs", 1, "value") != 3.0 {
+				t.Error(dig(configs[0], "routing", "balancers"))
+			}
+			// the single profiles keep their own routing
+			if dig(configs[1], "routing", "rules", 0, "outboundTag") != "proxy" {
+				t.Error(configs[1]["routing"])
+			}
+		})
+	}
+}

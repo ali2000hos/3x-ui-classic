@@ -679,6 +679,30 @@
           this.allSetting.subJsonRules = SubJsonRules.set(this.allSetting.subJsonRules, "block", "domain", v);
         }
       },
+      balancerStrategy: {
+        get: function() {
+          return SubJsonBalancer.parse(this.allSetting?.subJsonBalancer).strategy || "";
+        },
+        set: function(v) {
+          this.allSetting.subJsonBalancer = SubJsonBalancer.set(this.allSetting.subJsonBalancer, "strategy", v);
+        }
+      },
+      balancerName: {
+        get: function() {
+          return SubJsonBalancer.parse(this.allSetting?.subJsonBalancer).remarks || "";
+        },
+        set: function(v) {
+          this.allSetting.subJsonBalancer = SubJsonBalancer.set(this.allSetting.subJsonBalancer, "remarks", v);
+        }
+      },
+      balancerWeights: {
+        get: function() {
+          return SubJsonBalancer.weights(this.allSetting?.subJsonBalancer);
+        },
+        set: function(v) {
+          this.allSetting.subJsonBalancer = SubJsonBalancer.setWeights(this.allSetting.subJsonBalancer, v);
+        }
+      },
       confAlerts: {
         get: function() {
           if (!this.allSetting) return [];
