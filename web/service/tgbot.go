@@ -496,7 +496,8 @@ func (t *Tgbot) OnReceive() {
 		}, th.AnyCallbackQueryWithMessage())
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
-			if userState, exists := userStates[message.Chat.ID]; exists {
+			// only an admin starts these steps; in a group others must not finish them
+			if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
 				switch userState {
 				case "awaiting_id":
 					if client_Id == strings.TrimSpace(message.Text) {
@@ -755,6 +756,18 @@ func (t *Tgbot) randomShadowSocksPassword() string {
 func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool) {
 	chatId := callbackQuery.Message.GetChat().ID
 
+	// Buttons outlive the chat they were sent to and their data can be forged, so
+	// everyone but an admin is held to an allow-list before any action is looked at.
+	if !isAdmin {
+		if decoded, err := t.decodeQuery(callbackQuery.Data); err == nil {
+			callbackQuery.Data = decoded // long emails arrive hashed
+		}
+		if !clientMayCall(callbackQuery.Data, func(email string) bool { return t.ownsClient(callbackQuery.From.ID, email) }) {
+			t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.noResult"))
+			return
+		}
+	}
+
 	if isAdmin {
 		// get query from hash storage
 		decodedQuery, err := t.decodeQuery(callbackQuery.Data)
@@ -779,7 +792,11 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
 					return
 				}
-				inbound, _ := t.inboundService.GetInbound(inboundIdInt)
+				inbound, err := t.inboundService.GetInbound(inboundIdInt)
+				if err != nil { // deleted meanwhile
+					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
+					return
+				}
 				t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.chooseClient", "Inbound=="+inbound.Remark), clientsKB)
 			case "get_clients_for_individual":
 				inboundId := dataArray[1]
@@ -793,7 +810,11 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
 					return
 				}
-				inbound, _ := t.inboundService.GetInbound(inboundIdInt)
+				inbound, err := t.inboundService.GetInbound(inboundIdInt)
+				if err != nil { // deleted meanwhile
+					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
+					return
+				}
 				t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.chooseClient", "Inbound=="+inbound.Remark), clientsKB)
 			case "get_clients_for_qr":
 				inboundId := dataArray[1]
@@ -807,7 +828,11 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
 					return
 				}
-				inbound, _ := t.inboundService.GetInbound(inboundIdInt)
+				inbound, err := t.inboundService.GetInbound(inboundIdInt)
+				if err != nil { // deleted meanwhile
+					t.sendCallbackAnswerTgBot(callbackQuery.ID, err.Error())
+					return
+				}
 				t.SendMsgToTgbot(chatId, t.I18nBot("tgbot.answers.chooseClient", "Inbound=="+inbound.Remark), clientsKB)
 			case "client_sub_links":
 				t.sendClientSubLinks(chatId, email)
@@ -2036,6 +2061,35 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 			return
 		}
 	}
+}
+
+// clientMayCall is everything a Telegram user who is not an admin may trigger:
+// their own menu, and links of clients they own.
+func clientMayCall(data string, owns func(string) bool) bool {
+	switch data {
+	case "client_traffic", "client_commands", "client_sub_links", "client_individual_links", "client_qr_links":
+		return true
+	}
+	action, email, ok := strings.Cut(data, " ")
+	switch action {
+	case "client_sub_links", "client_individual_links", "client_qr_links":
+		return ok && owns(email)
+	}
+	return false
+}
+
+// ownsClient reports whether the client is bound to this Telegram account.
+func (t *Tgbot) ownsClient(tgUserID int64, email string) bool {
+	traffics, err := t.inboundService.GetClientTrafficTgBot(tgUserID)
+	if err != nil {
+		return false
+	}
+	for _, traffic := range traffics {
+		if traffic.Email == email {
+			return true
+		}
+	}
+	return false
 }
 
 // BuildInboundClientDataMessage builds a message with client data for the given inbound and protocol.
