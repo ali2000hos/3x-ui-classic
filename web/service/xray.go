@@ -373,6 +373,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 	closeDeadBalancers(xrayConfig, portals)
 	dropRepeatedRuleTags(xrayConfig)
+	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	panelOutbound, err := s.settingService.GetPanelOutbound()
 	if err != nil {
@@ -433,6 +434,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	if err != nil {
 		return err
 	}
+	s.fetchMissingGeofiles(xrayConfig)
 
 	if s.IsXrayRunning() {
 		if !isForce && p.GetConfig().Equals(xrayConfig) && !isNeedXrayRestart.Load() {

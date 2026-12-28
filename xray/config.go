@@ -23,6 +23,7 @@ type Config struct {
 	Observatory      json_util.RawMessage `json:"observatory"`
 	BurstObservatory json_util.RawMessage `json:"burstObservatory"`
 	Metrics          json_util.RawMessage `json:"metrics"`
+	Geodata          json_util.RawMessage `json:"geodata,omitempty"` // the core's own scheduled geo file update
 }
 
 // Equals compares two Config instances for deep equality.
@@ -63,6 +64,9 @@ func (c *Config) Equals(other *Config) bool {
 		return false
 	}
 	if !bytes.Equal(c.FakeDNS, other.FakeDNS) {
+		return false
+	}
+	if !bytes.Equal(c.Geodata, other.Geodata) {
 		return false
 	}
 	if !bytes.Equal(c.Metrics, other.Metrics) {

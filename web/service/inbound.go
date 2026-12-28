@@ -1777,9 +1777,11 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 
 func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.ClientTraffic) ([]*xray.ClientTraffic, error) {
 	inboundIds := make([]int, 0, len(dbClientTraffics))
+	waiting := map[string]*xray.ClientTraffic{} // not started yet: expiry counts from first use
 	for _, dbClientTraffic := range dbClientTraffics {
 		if dbClientTraffic.ExpiryTime < 0 {
 			inboundIds = append(inboundIds, dbClientTraffic.InboundId)
+			waiting[dbClientTraffic.Email] = dbClientTraffic
 		}
 	}
 
@@ -1797,15 +1799,13 @@ func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.Cl
 				var newClients []any
 				for client_index := range clients {
 					c := clients[client_index].(map[string]any)
-					for traffic_index := range dbClientTraffics {
-						if dbClientTraffics[traffic_index].ExpiryTime < 0 && c["email"] == dbClientTraffics[traffic_index].Email {
-							oldExpiryTime := c["expiryTime"].(float64)
-							newExpiryTime := (time.Now().Unix() * 1000) - int64(oldExpiryTime)
-							c["expiryTime"] = newExpiryTime
-							c["updated_at"] = time.Now().Unix() * 1000
-							dbClientTraffics[traffic_index].ExpiryTime = newExpiryTime
-							break
-						}
+					email, _ := c["email"].(string)
+					if traffic := waiting[email]; traffic != nil && traffic.ExpiryTime < 0 {
+						oldExpiryTime := c["expiryTime"].(float64)
+						newExpiryTime := (time.Now().Unix() * 1000) - int64(oldExpiryTime)
+						c["expiryTime"] = newExpiryTime
+						c["updated_at"] = time.Now().Unix() * 1000
+						traffic.ExpiryTime = newExpiryTime
 					}
 					// Backfill created_at and updated_at
 					if _, ok := c["created_at"]; !ok {
@@ -1864,8 +1864,10 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 		client   map[string]any
 	}
 
+	byEmail := make(map[string]*xray.ClientTraffic, len(traffics))
 	for _, traffic := range traffics {
 		inbound_ids = append(inbound_ids, traffic.InboundId)
+		byEmail[traffic.Email] = traffic
 	}
 	// Dedupe so an inbound hosting N expired clients is fetched and saved once
 	// per tick instead of N times across chunk boundaries.
@@ -1888,33 +1890,32 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 		}
 		for client_index := range clients {
 			c := clients[client_index].(map[string]any)
-			for traffic_index, traffic := range traffics {
-				if traffic.Email == c["email"].(string) {
-					newExpiryTime := traffic.ExpiryTime
-					for newExpiryTime < now {
-						newExpiryTime += (int64(traffic.Reset) * 86400000)
-					}
-					c["expiryTime"] = newExpiryTime
-					traffics[traffic_index].ExpiryTime = newExpiryTime
-					traffics[traffic_index].Down = 0
-					traffics[traffic_index].Up = 0
-					if !traffic.Enable {
-						traffics[traffic_index].Enable = true
-						c["enable"] = true // or the next config generation drops the client again
-						clientsToAdd = append(clientsToAdd,
-							struct {
-								protocol string
-								tag      string
-								client   map[string]any
-							}{
-								protocol: string(inbounds[inbound_index].Protocol),
-								tag:      inbounds[inbound_index].Tag,
-								client:   withCipher(c, settings), // a copy: c is stored
-							})
-					}
-					clients[client_index] = any(c)
-					break
-				}
+			email, _ := c["email"].(string)
+			traffic, expired := byEmail[email]
+			if !expired {
+				continue
+			}
+			newExpiryTime := traffic.ExpiryTime
+			for newExpiryTime < now {
+				newExpiryTime += (int64(traffic.Reset) * 86400000)
+			}
+			c["expiryTime"] = newExpiryTime
+			traffic.ExpiryTime = newExpiryTime
+			traffic.Down = 0
+			traffic.Up = 0
+			if !traffic.Enable {
+				traffic.Enable = true
+				c["enable"] = true // or the next config generation drops the client again
+				clientsToAdd = append(clientsToAdd,
+					struct {
+						protocol string
+						tag      string
+						client   map[string]any
+					}{
+						protocol: string(inbounds[inbound_index].Protocol),
+						tag:      inbounds[inbound_index].Tag,
+						client:   withCipher(c, settings), // a copy: c is stored
+					})
 			}
 		}
 		settings["clients"] = clients
@@ -1952,15 +1953,16 @@ func (s *InboundService) disableInvalidInbounds(tx *gorm.DB) (bool, int64, error
 	now := time.Now().Unix() * 1000
 	needRestart := false
 
+	var tags []string
+	err := tx.Table("inbounds").
+		Select("inbounds.tag").
+		Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
+		Scan(&tags).Error
+	if err != nil || len(tags) == 0 {
+		return false, 0, err
+	}
+
 	if p != nil {
-		var tags []string
-		err := tx.Table("inbounds").
-			Select("inbounds.tag").
-			Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
-			Scan(&tags).Error
-		if err != nil {
-			return false, 0, err
-		}
 		s.xrayApi.Init(p.GetAPIPort())
 		for _, tag := range tags {
 			err1 := s.xrayApi.DelInbound(tag)
@@ -1977,7 +1979,7 @@ func (s *InboundService) disableInvalidInbounds(tx *gorm.DB) (bool, int64, error
 	result := tx.Model(model.Inbound{}).
 		Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
 		Update("enable", false)
-	err := result.Error
+	err = result.Error
 	count := result.RowsAffected
 	return needRestart, count, err
 }
@@ -2001,7 +2003,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 		return false, 0, err
 	}
 
-	if p != nil {
+	if p != nil && len(clientsToDisable) > 0 {
 		s.xrayApi.Init(p.GetAPIPort())
 		for _, client := range clientsToDisable {
 			err1 := s.xrayApi.RemoveUser(client.Tag, client.Email)
@@ -2017,6 +2019,10 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 			}
 		}
 		s.xrayApi.Close()
+	}
+
+	if len(clientsToDisable) == 0 {
+		return needRestart, 0, nil
 	}
 
 	result := tx.Model(xray.ClientTraffic{}).

@@ -234,6 +234,7 @@
 "logFrom" = "Откуда"
 "logTo" = "Куда"
 "logEvent" = "Событие"
+"keepHostSettings" = "Сохранить адреса, порты, пути и сертификаты этого сервера"
 
 [pages.inbounds]
 "allTimeTraffic" = "Общий трафик"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "Включает сбор статистики для исходящего трафика всех исходящих прокси."
 "statsOutboundDownlink" = "Статистика исходящего даунлинка"
 "statsOutboundDownlinkDesc" = "Включает сбор статистики для входящего трафика всех исходящих прокси."
+"geodata" = "Автообновление geo-файлов"
+"geodataCron" = "Расписание (cron)"
+"geodataCronDesc" = "Пять полей cron; ядро само скачивает и перезагружает файлы. Пусто — выключено."
+"geodataOutbound" = "Скачивать через исходящий"
+"geodataOutboundDesc" = "Пусто — решают правила маршрутизации."
+"geodataAddStandard" = "Добавить стандартные источники"
+"geodataAddFile" = "Добавить файл"
+"statsUserOnline" = "Лимит IP без журнала доступа"
+"statsUserOnlineDesc" = "Ядро хранит адреса активных соединений (statsUserOnline), и лимит IP читает их. Он начинает действовать и на клиентов, у которых лимит уже задан."
 
 [pages.xray.rules]
 "first" = "Первый"

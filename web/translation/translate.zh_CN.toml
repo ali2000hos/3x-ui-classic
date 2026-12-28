@@ -234,6 +234,7 @@
 "logFrom" = "来源"
 "logTo" = "目标"
 "logEvent" = "事件"
+"keepHostSettings" = "保留本服务器的地址、端口、路径和证书"
 
 [pages.inbounds]
 "allTimeTraffic" = "累计总流量"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "启用所有出站代理的上行流量统计收集。"
 "statsOutboundDownlink" = "出站下载统计"
 "statsOutboundDownlinkDesc" = "启用所有出站代理的下行流量统计收集。"
+"geodata" = "geo 文件自动更新"
+"geodataCron" = "计划任务 (cron)"
+"geodataCronDesc" = "五段 cron 表达式；由核心自行下载并重新加载文件。留空表示关闭。"
+"geodataOutbound" = "下载使用的出站"
+"geodataOutboundDesc" = "留空则由路由规则决定。"
+"geodataAddStandard" = "添加标准来源"
+"geodataAddFile" = "添加文件"
+"statsUserOnline" = "无需访问日志的 IP 限制"
+"statsUserOnlineDesc" = "核心记录在线连接的地址（statsUserOnline），IP 限制据此执行。已设置限制的客户端随即生效。"
 
 [pages.xray.rules]
 "first" = "置顶"

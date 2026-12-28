@@ -234,6 +234,7 @@
 "logFrom" = "Dari"
 "logTo" = "Ke"
 "logEvent" = "Peristiwa"
+"keepHostSettings" = "Pertahankan alamat, port, path, dan sertifikat server ini"
 
 [pages.inbounds]
 "allTimeTraffic" = "Total Lalu Lintas"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "Mengaktifkan pengumpulan statistik untuk lalu lintas unggah dari semua proxy keluar."
 "statsOutboundDownlink" = "Statistik Unduh Keluar"
 "statsOutboundDownlinkDesc" = "Mengaktifkan pengumpulan statistik untuk lalu lintas unduh dari semua proxy keluar."
+"geodata" = "Pembaruan otomatis file geo"
+"geodataCron" = "Jadwal (cron)"
+"geodataCronDesc" = "Lima kolom cron; core mengunduh dan memuat ulang file sendiri. Kosong berarti nonaktif."
+"geodataOutbound" = "Unduh melalui outbound"
+"geodataOutboundDesc" = "Kosong berarti ditentukan oleh aturan routing."
+"geodataAddStandard" = "Tambah sumber standar"
+"geodataAddFile" = "Tambah file"
+"statsUserOnline" = "Batas IP tanpa log akses"
+"statsUserOnlineDesc" = "Core menyimpan alamat koneksi aktif (statsUserOnline) dan batas IP membacanya. Klien yang sudah punya batas lalu diberlakukan."
 
 [pages.xray.rules]
 "first" = "Pertama"

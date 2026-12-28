@@ -234,6 +234,7 @@
 "logFrom" = "Origem"
 "logTo" = "Destino"
 "logEvent" = "Evento"
+"keepHostSettings" = "Manter os endereços, portas, caminhos e certificados deste servidor"
 
 [pages.inbounds]
 "allTimeTraffic" = "Tráfego Total"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "Habilita a coleta de estatísticas para o tráfego de upload de todos os proxies de saída."
 "statsOutboundDownlink" = "Estatísticas de Download de Saída"
 "statsOutboundDownlinkDesc" = "Habilita a coleta de estatísticas para o tráfego de download de todos os proxies de saída."
+"geodata" = "Atualização automática dos arquivos geo"
+"geodataCron" = "Agendamento (cron)"
+"geodataCronDesc" = "Cinco campos cron; o núcleo baixa e recarrega os arquivos. Vazio significa desativado."
+"geodataOutbound" = "Baixar pela saída"
+"geodataOutboundDesc" = "Vazio significa que as regras de roteamento decidem."
+"geodataAddStandard" = "Adicionar fontes padrão"
+"geodataAddFile" = "Adicionar arquivo"
+"statsUserOnline" = "Limite de IP sem log de acesso"
+"statsUserOnlineDesc" = "O núcleo mantém os endereços das conexões ativas (statsUserOnline) e o limite de IP os lê. Clientes que já têm limite passam a ser limitados."
 
 [pages.xray.rules]
 "first" = "Primeiro"

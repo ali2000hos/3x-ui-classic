@@ -234,6 +234,7 @@
 "logFrom" = "來源"
 "logTo" = "目標"
 "logEvent" = "事件"
+"keepHostSettings" = "保留本伺服器的位址、連接埠、路徑與憑證"
 
 [pages.inbounds]
 "allTimeTraffic" = "累計總流量"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "啟用所有出站代理的上行流量統計收集。"
 "statsOutboundDownlink" = "出站下載統計"
 "statsOutboundDownlinkDesc" = "啟用所有出站代理的下行流量統計收集。"
+"geodata" = "geo 檔案自動更新"
+"geodataCron" = "排程 (cron)"
+"geodataCronDesc" = "五段 cron 表示式；由核心自行下載並重新載入檔案。留空表示關閉。"
+"geodataOutbound" = "下載使用的出站"
+"geodataOutboundDesc" = "留空則由路由規則決定。"
+"geodataAddStandard" = "新增標準來源"
+"geodataAddFile" = "新增檔案"
+"statsUserOnline" = "無需存取日誌的 IP 限制"
+"statsUserOnlineDesc" = "核心記錄線上連線的位址（statsUserOnline），IP 限制據此執行。已設定限制的用戶端隨即生效。"
 
 [pages.xray.rules]
 "first" = "置頂"

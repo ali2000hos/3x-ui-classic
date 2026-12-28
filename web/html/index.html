@@ -131,7 +131,7 @@
                     </template>
                   </template>
                   <template #actions>
-                    <a-space v-if="ipLimitEnable" direction="horizontal" @click="openXrayLogs()" class="jc-center">
+                    <a-space v-if="accessLogEnable" direction="horizontal" @click="openXrayLogs()" class="jc-center">
                       <a-icon type="bars"></a-icon>
                       <span v-if="!isMobile">{{ i18n "pages.index.logs" }}</span>
                     </a-space>
@@ -222,10 +222,14 @@
               </a-col>
               <a-col :sm="24" :lg="12">
                 <a-card title='{{ i18n "pages.index.overallSpeed" }}' hoverable>
+                  <a-radio-group slot="extra" size="small" :value="speedInBits" @change="e => setSpeedInBits(e.target.value)">
+                    <a-radio-button :value="false">B/s</a-radio-button>
+                    <a-radio-button :value="true">bit/s</a-radio-button>
+                  </a-radio-group>
                   <a-row :gutter="isMobile ? [8,8] : 0">
                     <a-col :span="12">
                       <a-custom-statistic title='{{ i18n "pages.index.upload" }}'
-                        :value="SizeFormatter.sizeFormat(status.netIO.up)">
+                        :value="speedText(status.netIO.up)">
                         <template #prefix>
                           <a-icon type="arrow-up" />
                         </template>
@@ -236,7 +240,7 @@
                     </a-col>
                     <a-col :span="12">
                       <a-custom-statistic title='{{ i18n "pages.index.download" }}'
-                        :value="SizeFormatter.sizeFormat(status.netIO.down)">
+                        :value="speedText(status.netIO.down)">
                         <template #prefix>
                           <a-icon type="arrow-down" />
                         </template>
@@ -513,6 +517,9 @@
         </a-list-item-meta>
         <a-button @click="importDatabase()" type="primary" icon="upload" />
       </a-list-item>
+      <a-list-item class="ant-backup-list-item">
+        <a-checkbox v-model="backupModal.keepHostSettings">{{ i18n "pages.index.keepHostSettings" }}</a-checkbox>
+      </a-list-item>
     </a-list>
   </a-modal>
   <!-- CPU History Modal -->
@@ -521,13 +528,17 @@
     <template slot="title">
       CPU History
       <a-select size="small" v-model="cpuHistoryModal.bucket" class="ml-10" style="width: 80px"
-        @change="fetchCpuHistoryBucket">
+        @change="cpuHistoryBucketChanged">
         <a-select-option :value="2">2m</a-select-option>
         <a-select-option :value="30">30m</a-select-option>
         <a-select-option :value="60">1h</a-select-option>
         <a-select-option :value="120">2h</a-select-option>
         <a-select-option :value="180">3h</a-select-option>
         <a-select-option :value="300">5h</a-select-option>
+        <a-select-option :value="720">12h</a-select-option>
+        <a-select-option :value="1440">24h</a-select-option>
+        <a-select-option :value="2880">2d</a-select-option>
+        <a-select-option :value="10080">7d</a-select-option>
       </a-select>
     </template>
     <div style="padding:16px">
@@ -1069,6 +1080,7 @@
   };
   const backupModal = {
     visible: false,
+    keepHostSettings: false,
     show() {
       this.visible = true;
     },
@@ -1120,8 +1132,10 @@
       cpuHistoryLabels: [],
       cpuHistoryModal: {
         visible: false,
-        bucket: 2
+        bucket: [2, 30, 60, 120, 180, 300, 720, 1440, 2880, 10080].find(
+          b => b === Number(localStorage.getItem('cpuHistoryBucket'))) || 2
       },
+      speedInBits: localStorage.getItem('speedInBits') === 'true',
       versionModal,
       logModal,
       xraylogModal,
@@ -1129,7 +1143,7 @@
       loadingTip: '{{ i18n "loading"}}',
       showAlert: false,
       showIp: false,
-      ipLimitEnable: false,
+      accessLogEnable: false,
       customGeoColumns,
       customGeoList: [],
       customGeoLoading: false,
@@ -1183,6 +1197,17 @@
           this.fetchCpuHistoryBucket()
         }
       },
+      cpuHistoryBucketChanged(bucket) {
+        localStorage.setItem('cpuHistoryBucket', bucket)
+        this.fetchCpuHistoryBucket()
+      },
+      speedText(bytes) {
+        return this.speedInBits ? SizeFormatter.bitFormat(bytes) : SizeFormatter.sizeFormat(bytes)
+      },
+      setSpeedInBits(bits) {
+        this.speedInBits = bits
+        localStorage.setItem('speedInBits', bits)
+      },
       openCpuHistory() {
         this.cpuHistoryModal.visible = true
         this.fetchCpuHistoryBucket()
@@ -1199,7 +1224,8 @@
               const hh = String(d.getHours()).padStart(2, '0')
               const mm = String(d.getMinutes()).padStart(2, '0')
               const ss = String(d.getSeconds()).padStart(2, '0')
-              labels.push(bucket >= 60 ? `${hh}:${mm}` : `${hh}:${mm}:${ss}`)
+              const day = `${d.getMonth() + 1}/${d.getDate()} `
+              labels.push(bucket >= 1440 ? day + `${hh}:${mm}` : bucket >= 60 ? `${hh}:${mm}` : `${hh}:${mm}:${ss}`)
               vals.push(Math.max(0, Math.min(100, p.cpu)))
             }
             this.cpuHistoryLabels = labels
@@ -1485,6 +1511,7 @@
           if (dbFile) {
             const formData = new FormData();
             formData.append('db', dbFile);
+            formData.append('keepHostSettings', backupModal.keepHostSettings);
             backupModal.hide();
             this.loading(true);
             const uploadMsg = await HttpUtil.post('/panel/api/server/importDB', formData, {
@@ -1535,7 +1562,7 @@
 
       const msg = await HttpUtil.post('/panel/setting/defaultSettings');
       if (msg.success) {
-        this.ipLimitEnable = msg.obj.ipLimitEnable;
+        this.accessLogEnable = msg.obj.accessLogEnable;
       }
 
       // Initial status fetch

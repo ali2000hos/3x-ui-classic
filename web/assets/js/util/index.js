@@ -597,6 +597,19 @@ class SizeFormatter {
         if (size < this.ONE_PB) return (size / this.ONE_TB).toFixed(2) + " TB";
         return (size / this.ONE_PB).toFixed(2) + " PB";
     }
+
+    // bytes (per second) written as bits, as line speeds are
+    static bitFormat(bytes) {
+        let bits = bytes > 0 ? bytes * 8 : 0;
+        if (bits < 1000) return bits.toFixed(0) + " bit";
+        const units = ["Kbit", "Mbit", "Gbit", "Tbit"];
+        let i = -1;
+        do {
+            bits /= 1000;
+            i++;
+        } while (bits >= 1000 && i < units.length - 1);
+        return bits.toFixed(2) + " " + units[i];
+    }
 }
 
 class CPUFormatter {

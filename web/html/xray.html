@@ -562,6 +562,46 @@
       }
     },
     methods: {
+      changeGeodata(change) {
+        const settings = this.templateSettings;
+        if (!settings) return;
+        const geodata = Object.assign({ assets: [] }, settings.geodata);
+        change(geodata);
+        if (!geodata.cron) delete geodata.cron;
+        if (!geodata.outbound) delete geodata.outbound;
+        if (!geodata.cron && !geodata.outbound && !(geodata.assets || []).length) {
+          delete settings.geodata;
+        } else {
+          settings.geodata = geodata;
+        }
+        this.templateSettings = settings;
+      },
+      addGeodataAsset() {
+        this.changeGeodata(g => g.assets = [...(g.assets || []), { url: '', file: '' }]);
+      },
+      setGeodataAsset(index, key, value) {
+        this.changeGeodata(g => g.assets[index][key] = value);
+      },
+      removeGeodataAsset(index) {
+        this.changeGeodata(g => g.assets.splice(index, 1));
+      },
+      addStandardGeodata() {
+        const sources = {
+          '': 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/',
+          '_IR': 'https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/',
+          '_RU': 'https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/',
+        };
+        this.changeGeodata(g => {
+          g.cron = g.cron || '0 4 * * *';
+          g.assets = g.assets || [];
+          for (const [region, base] of Object.entries(sources)) {
+            for (const name of ['geoip', 'geosite']) {
+              const file = name + region + '.dat';
+              if (!g.assets.some(a => a.file === file)) g.assets.push({ url: base + name + '.dat', file });
+            }
+          }
+        });
+      },
       loading(spinning = true) {
         this.loadingStates.spinning = spinning;
       },
@@ -1671,6 +1711,28 @@
           this.templateSettings = newTemplateSettings;
         }
       },
+      // the core's own scheduled update of geo files; no section means off
+      geodataCron: {
+        get: function() {
+          return this.templateSettings?.geodata?.cron || '';
+        },
+        set: function(newValue) {
+          this.changeGeodata(g => g.cron = (newValue || '').trim());
+        }
+      },
+      geodataOutbound: {
+        get: function() {
+          return this.templateSettings?.geodata?.outbound || '';
+        },
+        set: function(newValue) {
+          this.changeGeodata(g => g.outbound = newValue);
+        }
+      },
+      geodataAssets: {
+        get: function() {
+          return this.templateSettings?.geodata?.assets || [];
+        }
+      },
       statsInboundUplink: {
         get: function() {
           if (!this.templateSettings || !this.templateSettings.policy.system || !this.templateSettings.policy
@@ -1717,6 +1779,25 @@
           newTemplateSettings = this.templateSettings;
           newTemplateSettings.policy.system.statsOutboundDownlink = newValue;
           this.templateSettings = newTemplateSettings;
+        }
+      },
+      // the core keeps the addresses of live connections, for the IP limit
+      statsUserOnline: {
+        get: function() {
+          return !!this.templateSettings?.policy?.levels?.['0']?.statsUserOnline;
+        },
+        set: function(newValue) {
+          const settings = this.templateSettings;
+          const policy = settings.policy = settings.policy || {};
+          policy.levels = policy.levels || {};
+          const level = policy.levels['0'] = policy.levels['0'] || {};
+          if (newValue) {
+            level.statsUserOnline = true;
+          } else {
+            delete level.statsUserOnline;
+          }
+          if (newValue) settings.stats = settings.stats || {};
+          this.templateSettings = settings;
         }
       },
       maskAddressLog: {

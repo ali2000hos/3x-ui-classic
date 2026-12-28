@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -38,7 +39,22 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
 	}
-	return testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs)
+	if err := testOutbounds(xray.GetBinaryPath(), xrayConfig.OutboundConfigs); err != nil {
+		return err
+	}
+	// a file that is not there yet is left out when the config is built, so check the same
+	return testGeodata(xray.GetBinaryPath(), dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath()))
+}
+
+// testGeodata refuses a geodata section the core would not start with.
+func testGeodata(binary string, geodata []byte) error {
+	if len(geodata) == 0 {
+		return nil
+	}
+	if err := xray.TestConfig(binary, fmt.Appendf(nil, `{"geodata":%s}`, geodata)); err != nil {
+		return common.NewError("xray refuses the geodata settings:", err)
+	}
+	return nil
 }
 
 // testOutbounds asks the core itself whether it loads the outbounds, so that one

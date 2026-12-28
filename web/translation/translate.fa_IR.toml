@@ -234,6 +234,7 @@
 "logFrom" = "از"
 "logTo" = "به"
 "logEvent" = "رویداد"
+"keepHostSettings" = "آدرس‌ها، پورت‌ها، مسیرها و گواهی‌های همین سرور حفظ شوند"
 
 [pages.inbounds]
 "allTimeTraffic" = "کل ترافیک"
@@ -702,6 +703,15 @@
 "statsOutboundUplinkDesc" = "جمع‌آوری آمار برای ترافیک بالارو (آپلود) تمام پروکسی‌های خروجی را فعال می‌کند."
 "statsOutboundDownlink" = "آمار دانلود خروجی"
 "statsOutboundDownlinkDesc" = "جمع‌آوری آمار برای ترافیک پایین‌رو (دانلود) تمام پروکسی‌های خروجی را فعال می‌کند."
+"geodata" = "به‌روزرسانی خودکار فایل‌های geo"
+"geodataCron" = "زمان‌بندی (cron)"
+"geodataCronDesc" = "پنج فیلد cron؛ خود هسته فایل‌ها را دانلود و دوباره بارگذاری می‌کند. خالی یعنی خاموش."
+"geodataOutbound" = "دانلود از راه خروجی"
+"geodataOutboundDesc" = "خالی یعنی قوانین مسیریابی تصمیم می‌گیرند."
+"geodataAddStandard" = "افزودن منابع استاندارد"
+"geodataAddFile" = "افزودن فایل"
+"statsUserOnline" = "محدودیت IP بدون access log"
+"statsUserOnlineDesc" = "هسته آدرس اتصال‌های زنده را نگه می‌دارد (statsUserOnline) و محدودیت IP از آن می‌خواند. از آن پس برای کلاینت‌هایی که محدودیت دارند اعمال می‌شود."
 
 [pages.xray.rules]
 "first" = "اولین"

@@ -240,6 +240,9 @@ func (p *process) Start() (err error) {
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
+	if p.configPath == "" { // a test process for outbounds does not replace the running core
+		resetAPIConn()
+	}
 
 	defer func() {
 		if err != nil {
