@@ -27,3 +27,5 @@ assert.equal(edit.AutoRestart,false);
 assert.equal(CoreManagerMixin.computed.coreFields.call({coreForm:edit,coreBy:()=>def}).some(f=>f.Key==='peer'),false);
 console.log('Core Manager outbound safety, instance form and secret handling passed');
 assert.equal(core.draft({Kind:'aether',Installed:['v2.4.0'],Fields:[{Key:'mode',Options:['masque','psiphon']}]}).Options.mode,'psiphon');
+// apply and remove post the preview argument back: a bare name is refused as a stale preview
+assert(require('fs').readFileSync(`${__dirname}/../web/html/settings/xray/cores.html`, 'utf8').includes("coreSend('preview',i)"));
