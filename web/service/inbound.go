@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -315,7 +316,13 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	needRestart := false
 	if inbound.Enable {
 		s.xrayApi.Init(p.GetAPIPort())
-		inboundJson, err1 := json.MarshalIndent(inbound.GenXrayInboundConfig(), "", "  ")
+		// the runtime form leaves disabled clients out
+		runtimeInbound, err1 := s.buildRuntimeInboundForAPI(tx, inbound)
+		if err1 != nil {
+			runtimeInbound = &model.Inbound{Enable: true}
+			logger.Debug("Unable to prepare inbound config:", err1)
+		}
+		inboundJson, err1 := json.MarshalIndent(runtimeInbound.GenXrayInboundConfig(), "", "  ")
 		if err1 != nil {
 			logger.Debug("Unable to marshal inbound config:", err1)
 		}
@@ -1700,6 +1707,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 					traffics[traffic_index].Up = 0
 					if !traffic.Enable {
 						traffics[traffic_index].Enable = true
+						c["enable"] = true // or the next config generation drops the client again
 						clientsToAdd = append(clientsToAdd,
 							struct {
 								protocol string
@@ -2370,15 +2378,78 @@ func (s *InboundService) ResetClientTrafficLimitByEmail(clientEmail string, tota
 	return needRestart, err
 }
 
+// reenableUsedUp turns clients back on in the inbound settings when a traffic reset is
+// about to give them their quota back. disableInvalidClients switched them off there,
+// and the generated config skips them until the settings say otherwise.
+func (s *InboundService) reenableUsedUp(tx *gorm.DB, where string, args ...any) (bool, error) {
+	var rows []xray.ClientTraffic
+	err := tx.Where("total > 0 and up + down >= total and (expiry_time <= 0 or expiry_time > ?)", time.Now().UnixMilli()).
+		Where(where, args...).Find(&rows).Error
+	if err != nil {
+		return false, err
+	}
+	emails := map[int][]string{}
+	for _, row := range rows {
+		emails[row.InboundId] = append(emails[row.InboundId], row.Email)
+	}
+	changed := false
+	for inboundId, wanted := range emails {
+		var inbound model.Inbound
+		if err := tx.First(&inbound, inboundId).Error; err != nil {
+			return false, err
+		}
+		settings, ok := enableClients(inbound.Settings, wanted)
+		if !ok {
+			continue
+		}
+		if err := tx.Model(model.Inbound{}).Where("id = ?", inboundId).Update("settings", settings).Error; err != nil {
+			return false, err
+		}
+		changed = true
+	}
+	return changed, nil
+}
+
+// enableClients sets "enable": true on the named clients and reports whether anything changed.
+func enableClients(settings string, emails []string) (string, bool) {
+	var parsed map[string]any
+	if json.Unmarshal([]byte(settings), &parsed) != nil {
+		return settings, false
+	}
+	changed := false
+	clients, _ := parsed["clients"].([]any)
+	for _, entry := range clients {
+		client, _ := entry.(map[string]any)
+		email, _ := client["email"].(string)
+		if client["enable"] == false && slices.Contains(emails, email) {
+			client["enable"] = true
+			changed = true
+		}
+	}
+	out, err := json.MarshalIndent(parsed, "", "  ")
+	if !changed || err != nil {
+		return settings, false
+	}
+	return string(out), true
+}
+
 func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
 	db := database.GetDB()
+
+	changed, err := s.reenableUsedUp(db, "email = ?", clientEmail)
+	if err != nil {
+		return err
+	}
+	if changed {
+		isNeedXrayRestart.Store(true)
+	}
 
 	// Reset traffic stats in ClientTraffic table
 	result := db.Model(xray.ClientTraffic{}).
 		Where("email = ?", clientEmail).
 		Updates(map[string]any{"enable": true, "up": 0, "down": 0})
 
-	err := result.Error
+	err = result.Error
 	if err != nil {
 		return err
 	}
@@ -2388,6 +2459,11 @@ func (s *InboundService) ResetClientTrafficByEmail(clientEmail string) error {
 
 func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, error) {
 	needRestart := false
+
+	// before the settings are read below, so a used-up client counts as enabled again
+	if _, err := s.reenableUsedUp(database.GetDB(), "email = ?", clientEmail); err != nil {
+		return false, err
+	}
 
 	traffic, err := s.GetClientTrafficByEmail(clientEmail)
 	if err != nil {
@@ -2460,6 +2536,14 @@ func (s *InboundService) ResetAllClientTraffics(id int) error {
 			whereText += " > ?"
 		} else {
 			whereText += " = ?"
+		}
+
+		changed, err := s.reenableUsedUp(tx, whereText, id)
+		if err != nil {
+			return err
+		}
+		if changed {
+			isNeedXrayRestart.Store(true) // applied by the 30s job, after this commits
 		}
 
 		// Reset client traffics

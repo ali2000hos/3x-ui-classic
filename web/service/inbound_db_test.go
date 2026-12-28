@@ -2,6 +2,7 @@ package service
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
@@ -41,5 +42,17 @@ func TestInboundStorageSafety(t *testing.T) {
 	}
 	if len(emails) != 1 || emails[0] != "gone" {
 		t.Error("depleted:", emails)
+	}
+
+	// resetting traffic switches a used-up client back on in the settings too
+	db.Model(model.Inbound{}).Where("id = 2").Update("settings", `{"clients":[{"email":"waits","enable":false}]}`)
+	db.Model(xray.ClientTraffic{}).Where("email = ?", "waits").Update("enable", false)
+	if err := s.ResetAllClientTraffics(2); err != nil {
+		t.Fatal(err)
+	}
+	var reset model.Inbound
+	db.First(&reset, 2)
+	if !strings.Contains(reset.Settings, `"enable": true`) {
+		t.Error("settings after reset:", reset.Settings)
 	}
 }
