@@ -117,3 +117,16 @@ func TestLegacyClashProxy(t *testing.T) {
 		}
 	}
 }
+
+func TestBrowserGetsPageOnEveryURL(t *testing.T) {
+	testDB(t)
+	engine := testEngine(SubOptions{ClashLegacyPath: "/old/"})
+	for _, path := range []string{"/sub/s", "/json/s", "/clash/s", "/old/s"} {
+		if got := get(engine, path, "Accept", "text/html,*/*"); !strings.Contains(got.Body.String(), "subscription-data") {
+			t.Errorf("%s: browser did not get the page: %d", path, got.Code)
+		}
+		if got := get(engine, path, "Accept", "*/*"); got.Code != 200 || strings.Contains(got.Body.String(), "subscription-data") {
+			t.Errorf("%s: client app got %d", path, got.Code)
+		}
+	}
+}
