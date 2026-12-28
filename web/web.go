@@ -369,6 +369,10 @@ func (s *Server) startTask() {
 		s.cron.AddJob("@every "+health.Interval.String(), health)
 	}
 
+	if err := service.OpenCores(); err != nil {
+		logger.Warning("Core Manager unavailable: ", err)
+	}
+	s.cron.AddFunc("@every 5s", service.CheckCores)
 	service.OpenTUIC()
 	s.cron.AddFunc("@every 10s", service.ReconcileTUIC)
 	mtproto.Default.Open()
@@ -544,6 +548,7 @@ func (s *Server) Start() (err error) {
 func (s *Server) Stop() error {
 	s.cancel()
 	s.xrayService.StopXray()
+	service.StopCores()
 	service.StopTUIC()
 	mtproto.Default.StopAll()
 	if s.cron != nil {

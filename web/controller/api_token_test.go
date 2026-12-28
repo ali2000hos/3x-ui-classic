@@ -4,9 +4,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/session"
 
@@ -16,6 +18,7 @@ import (
 )
 
 func TestAPITokenScopes(t *testing.T) {
+	logger.InitLogger(0)
 	gin.SetMode(gin.TestMode)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
 		t.Fatal(err)
@@ -33,6 +36,20 @@ func TestAPITokenScopes(t *testing.T) {
 	}
 	api.GET("/inbounds/list", ok)
 	api.GET("/server/getDb", ok)
+	mountCores(api)
+	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	if err := service.OpenCores(); err != nil {
+		t.Fatal(err)
+	}
+	defer service.StopCores()
+	command := func(token, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/x/panel/api/cores", strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+token)
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		engine.ServeHTTP(w, r)
+		return w
+	}
 	call := func(path, token string) int {
 		r := httptest.NewRequest("GET", "/x/panel/api/"+path, nil)
 		if token != "" {
@@ -53,9 +70,21 @@ func TestAPITokenScopes(t *testing.T) {
 	if call("inbounds/list", read) != http.StatusOK || call("server/getDb", read) != http.StatusForbidden {
 		t.Error("read scope")
 	}
+	if call("cores", "") != 404 || call("cores", read) != 403 || command(read, "{}").Code != 403 {
+		t.Fatal("core access must require full scope")
+	}
 	full, err := settings.NewAPIToken(service.APITokenFull, 0)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if call("cores", full) != 200 {
+		t.Fatal("missing catalog")
+	}
+	for _, a := range []string{"apply", "removeRules", "install", "uninstall", "switch", "rollback", "delete"} {
+		w := command(full, `{"Action":"`+a+`"}`)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "confirmation required") {
+			t.Fatalf("unguarded %s: %s", a, w.Body.String())
+		}
 	}
 	if call("server/getDb", full) != http.StatusOK {
 		t.Error("full scope")

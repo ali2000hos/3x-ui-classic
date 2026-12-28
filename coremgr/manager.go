@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,10 +21,10 @@ import (
 )
 
 type Instance struct {
-	Name, Kind, Version, Previous string
-	Port                          int
-	Enabled, AutoRestart          bool
-	Options                       map[string]string
+	Name, Kind, Version, Previous      string
+	Port                               int
+	Enabled, AutoRestart, RulesApplied bool
+	Options                            map[string]string
 }
 type State struct {
 	Instance
@@ -164,7 +165,7 @@ func (c *child) alive() bool {
 	}
 }
 func (c *child) stop() {
-	if c.cmd != nil {
+	if c.alive() {
 		terminate(c.cmd, c.done)
 		c.event("stopped")
 	}
@@ -237,7 +238,7 @@ func (m *Manager) start(i Instance, c *child) error {
 	c.attempted = true
 	c.monitor, _ = process.NewProcess(int32(cmd.Process.Pid))
 	c.event("started " + i.Version)
-	go func(done chan struct{}) { cmd.Wait(); close(done) }(c.done)
+	go func(done chan struct{}) { cmd.Wait(); reapGroup(cmd); close(done) }(c.done)
 	return nil
 }
 func (c *child) failed(reason string) {
@@ -273,9 +274,9 @@ func (m *Manager) Tick() {
 			continue
 		}
 		if c.cmd != nil {
-			terminate(c.cmd, c.done)
+			code := c.cmd.ProcessState.ExitCode()
 			c.cmd = nil
-			c.failed("exited unexpectedly")
+			c.failed(fmt.Sprintf("exited unexpectedly (code %d)", code))
 			continue
 		}
 		if c.attempted && (!i.AutoRestart || time.Now().Before(c.retry)) {
@@ -352,5 +353,7 @@ func (m *Manager) Snapshot() Snapshot {
 		}
 		s.Instances = append(s.Instances, st)
 	}
+	slices.SortFunc(s.Cores, func(a, b Catalog) int { return strings.Compare(a.Kind, b.Kind) })
+	slices.SortFunc(s.Instances, func(a, b State) int { return strings.Compare(a.Name, b.Name) })
 	return s
 }

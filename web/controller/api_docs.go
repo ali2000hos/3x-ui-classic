@@ -11,6 +11,8 @@ import (
 // the base path. The page lists the routes the server really has, and a test keeps
 // this table complete.
 var apiDocs = map[string]string{
+	"GET /panel/api/cores":                    "Core Manager (admin/full): installed releases, instance state and redacted events",
+	"POST /panel/api/cores":                   "Core Manager (admin/full): JSON Action, Instance, Confirm. Explicit confirmation for installation, removal, version changes and firewall changes.",
 	"POST /panel/api/mcp":                     "MCP Streamable HTTP (opt-in). Bearer read: list clients and inbounds, view Xray status. Bearer full: also toggle inbounds and reset client traffic.",
 	"GET /":                                   "Login page, or a redirect to the panel",
 	"POST /login":                             "Log in: username, password, twoFactorCode. Sets the session cookie",

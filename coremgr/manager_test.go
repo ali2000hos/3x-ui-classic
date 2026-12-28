@@ -29,7 +29,7 @@ func TestLifecycle(t *testing.T) {
 	r := Release{Version: "1", Files: map[string]string{"tool": "core"}, SHA256: fmt.Sprintf("%x", sha256.Sum256(buf.Bytes()))}
 	r2 := r
 	r2.Version = "2"
-	Register(Driver{Kind: "fake", Fields: []Field{{Key: "key", Secret: true}}, Releases: []Release{r, r2}, Validate: func(Instance) error { return nil }, Proxy: func(Instance) bool { return false }, Prepare: func(i Instance, dir, bin string) (Launch, error) { return Launch{}, nil }})
+	Register(Driver{Kind: "fake", Fields: []Field{{Key: "key", Secret: true}}, Releases: []Release{r, r2}, Validate: func(Instance) error { return nil }, Proxy: func(Instance) bool { return true }, Prepare: func(i Instance, dir, bin string) (Launch, error) { return Launch{}, nil }})
 	defer delete(drivers, "fake")
 	root := t.TempDir()
 	m, _ := New(root)

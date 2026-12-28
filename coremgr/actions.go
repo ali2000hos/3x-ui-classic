@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 func (m *Manager) Action(action string, x Instance) (string, error) {
@@ -28,6 +29,9 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 			return "", errors.New("kind, port and version cannot be edited here")
 		}
 		if !exists && x.Port == 0 {
+			if !m.IsProxy(x) {
+				return "", errors.New("explicit server port required")
+			}
 			l, e := net.Listen("tcp", "127.0.0.1:0")
 			if e != nil {
 				return "", e
@@ -43,6 +47,10 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 				x.Options[f.Key] = old.Options[f.Key]
 			}
 		}
+		if old.RulesApplied {
+			return "", errors.New("remove managed network rules before editing")
+		}
+		x.RulesApplied = old.RulesApplied
 		x.Previous = old.Previous
 		x.Enabled = old.Enabled
 		i = x
@@ -60,6 +68,9 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 		}
 		i.Previous, i.Version = i.Version, v
 	case "delete":
+		if i.RulesApplied {
+			return "", errors.New("remove managed network rules before deletion")
+		}
 		if i.Enabled {
 			return "", errors.New("stop instance before deletion")
 		}
@@ -75,7 +86,26 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 		if d.Network == nil {
 			return "", errors.New("no network rules")
 		}
-		return d.Network(i, action)
+		// Record intent before touching the host so interrupted applies remain removable.
+		if action == "apply" && !i.RulesApplied {
+			i.RulesApplied = true
+			if e := m.persist(i, false); e != nil {
+				return "", e
+			}
+			m.instances[i.Name] = i
+		}
+		result, e := d.Network(i, action)
+		if e == nil && action == "removeRules" {
+			i.RulesApplied = false
+			if e = m.persist(i, false); e != nil {
+				return "", e
+			}
+			m.instances[i.Name] = i
+		}
+		if e == nil {
+			c.event(action)
+		}
+		return result, e
 	default:
 		return "", errors.New("unknown operation")
 	}
@@ -100,7 +130,18 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 	m.instances[i.Name] = i
 	c.event(action + " " + i.Version)
 	if i.Enabled {
-		if e := m.start(i, c); e != nil {
+		e := m.start(i, c)
+		// A child rejecting a config usually exits immediately. Preserve the old working
+		// assignment for a failed hot change, not just a failed exec.
+		if e == nil && old.Enabled && (action == "edit" || action == "switch" || action == "rollback") {
+			select {
+			case <-c.done:
+				e = errors.New("new process exited during startup")
+				c.cmd = nil
+			case <-time.After(750 * time.Millisecond):
+			}
+		}
+		if e != nil {
 			c.failed("start failed: " + e.Error())
 			if exists && old.Enabled && (action == "edit" || action == "switch" || action == "rollback") {
 				if err := m.persist(old, false); err != nil {
