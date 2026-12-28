@@ -64,3 +64,16 @@ func TestXrayMetricsHistory(t *testing.T) {
 		t.Error("no listener")
 	}
 }
+
+func TestLXCUnavailableMetricsAreNotHostSamples(t *testing.T) {
+	var s ServerService
+	s.AppendStatusSample(time.Unix(1, 0), &Status{Cpu: 50})
+	s.AppendStatusSample(time.Unix(2, 0), &Status{ResourceScope: "lxc", UnavailableMetrics: []string{"cpu", "swap"}})
+	if s.history["cpu"] != nil || s.history["swap"] != nil {
+		t.Fatal("host data in container history")
+	}
+	s.AppendStatusSample(time.Unix(3, 0), &Status{ResourceScope: "lxc", Cpu: 42})
+	if s.history["cpu"].raw[0].V != 42 {
+		t.Fatal("container sample missing")
+	}
+}

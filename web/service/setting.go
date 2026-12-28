@@ -140,7 +140,7 @@ var defaultValueMap = map[string]string{
 	"externalTrafficInformEvery":  "0",
 	"restartXrayOnClientDisable":  "true",
 	"periodicResetKeepUsage":      "false",
-	"publicIpRefreshMinutes":      "0",
+	"publicIpRefreshMinutes":      "5",
 	"publicIpv6Disabled":          "false",
 	"publicIpv4Override":          "",
 	"publicIpv6Override":          "",
