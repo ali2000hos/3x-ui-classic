@@ -20,7 +20,7 @@ func TestInboundStorageSafety(t *testing.T) {
 
 	// a posted id must not overwrite an existing inbound
 	for port := 1001; port <= 1002; port++ {
-		in := &model.Inbound{Id: 1, Port: port, Protocol: model.VLESS, Tag: "in-" + string(rune(port)), Settings: `{"clients":[]}`}
+		in := &model.Inbound{Id: 1, UserId: 1, Port: port, Protocol: model.VLESS, Tag: "in-" + string(rune(port)), Settings: `{"clients":[]}`}
 		if _, _, err := s.AddInbound(in); err != nil {
 			t.Fatal(err)
 		}
@@ -54,5 +54,17 @@ func TestInboundStorageSafety(t *testing.T) {
 	db.First(&reset, 2)
 	if !strings.Contains(reset.Settings, `"enable": true`) {
 		t.Error("settings after reset:", reset.Settings)
+	}
+
+	// the same for an inbound its own cap switched off, but not a hand-disabled one
+	db.Model(model.Inbound{}).Where("id = 1").Updates(map[string]any{"enable": false, "total": 1, "up": 2})
+	db.Model(model.Inbound{}).Where("id = 2").Updates(map[string]any{"enable": false, "total": 0})
+	if err := s.ResetAllTraffics(); err != nil {
+		t.Fatal(err)
+	}
+	var enabled []int
+	db.Model(model.Inbound{}).Where("enable = ?", true).Pluck("id", &enabled)
+	if len(enabled) != 1 || enabled[0] != 1 {
+		t.Error("enabled after reset:", enabled)
 	}
 }

@@ -2571,8 +2571,24 @@ func (s *InboundService) ResetAllClientTraffics(id int) error {
 	})
 }
 
+// reenableUsedUpInbounds turns back on the inbounds their own traffic cap switched off,
+// before a reset zeroes the counters that tell them from hand-disabled ones.
+func reenableUsedUpInbounds(db *gorm.DB, where string, arg any) error {
+	result := db.Model(model.Inbound{}).
+		Where(where, arg).
+		Where("enable = ? and total > 0 and up + down >= total and (expiry_time <= 0 or expiry_time > ?)", false, time.Now().UnixMilli()).
+		Update("enable", true)
+	if result.RowsAffected > 0 {
+		isNeedXrayRestart.Store(true)
+	}
+	return result.Error
+}
+
 func (s *InboundService) ResetAllTraffics() error {
 	db := database.GetDB()
+	if err := reenableUsedUpInbounds(db, "user_id > ?", 0); err != nil {
+		return err
+	}
 
 	result := db.Model(model.Inbound{}).
 		Where("user_id > ?", 0).
@@ -2584,6 +2600,9 @@ func (s *InboundService) ResetAllTraffics() error {
 
 func (s *InboundService) ResetInboundTraffic(id int) error {
 	db := database.GetDB()
+	if err := reenableUsedUpInbounds(db, "id = ?", id); err != nil {
+		return err
+	}
 
 	result := db.Model(model.Inbound{}).
 		Where("id = ?", id).
