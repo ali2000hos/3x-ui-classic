@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "すべてのアウトバウンドプロキシのアップストリームトラフィックの統計収集を有効にします。"
 "statsOutboundDownlink" = "アウトバウンドダウンロード統計"
 "statsOutboundDownlinkDesc" = "すべてのアウトバウンドプロキシのダウンストリームトラフィックの統計収集を有効にします。"
+"geodata" = "geo ファイルの自動更新"
+"geodataCron" = "スケジュール (cron)"
+"geodataCronDesc" = "cron の 5 フィールド。コアがファイルをダウンロードして再読み込みします。空欄は無効です。"
+"geodataOutbound" = "ダウンロードに使うアウトバウンド"
+"geodataOutboundDesc" = "空欄の場合はルーティングルールに従います。"
+"geodataAddStandard" = "標準ソースを追加"
+"geodataAddFile" = "ファイルを追加"
 
 [pages.xray.rules]
 "first" = "最初"

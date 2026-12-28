@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "啟用所有出站代理的上行流量統計收集。"
 "statsOutboundDownlink" = "出站下載統計"
 "statsOutboundDownlinkDesc" = "啟用所有出站代理的下行流量統計收集。"
+"geodata" = "geo 檔案自動更新"
+"geodataCron" = "排程 (cron)"
+"geodataCronDesc" = "五段 cron 表示式；由核心自行下載並重新載入檔案。留空表示關閉。"
+"geodataOutbound" = "下載使用的出站"
+"geodataOutboundDesc" = "留空則由路由規則決定。"
+"geodataAddStandard" = "新增標準來源"
+"geodataAddFile" = "新增檔案"
 
 [pages.xray.rules]
 "first" = "置頂"

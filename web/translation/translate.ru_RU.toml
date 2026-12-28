@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Включает сбор статистики для исходящего трафика всех исходящих прокси."
 "statsOutboundDownlink" = "Статистика исходящего даунлинка"
 "statsOutboundDownlinkDesc" = "Включает сбор статистики для входящего трафика всех исходящих прокси."
+"geodata" = "Автообновление geo-файлов"
+"geodataCron" = "Расписание (cron)"
+"geodataCronDesc" = "Пять полей cron; ядро само скачивает и перезагружает файлы. Пусто — выключено."
+"geodataOutbound" = "Скачивать через исходящий"
+"geodataOutboundDesc" = "Пусто — решают правила маршрутизации."
+"geodataAddStandard" = "Добавить стандартные источники"
+"geodataAddFile" = "Добавить файл"
 
 [pages.xray.rules]
 "first" = "Первый"

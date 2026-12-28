@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Enables the statistics collection for upstream traffic of all outbound proxies."
 "statsOutboundDownlink" = "Outbound Download Statistics"
 "statsOutboundDownlinkDesc" = "Enables the statistics collection for downstream traffic of all outbound proxies."
+"geodata" = "Geo files auto update"
+"geodataCron" = "Schedule (cron)"
+"geodataCronDesc" = "Five cron fields; the core downloads and reloads the files itself. Empty means off."
+"geodataOutbound" = "Download through outbound"
+"geodataOutboundDesc" = "Empty means the routing rules decide."
+"geodataAddStandard" = "Add standard sources"
+"geodataAddFile" = "Add file"
 
 [pages.xray.rules]
 "first" = "First"

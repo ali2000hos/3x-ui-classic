@@ -299,6 +299,40 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="7" header='{{ i18n "pages.xray.geodata" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.xray.geodataCron" }}</template>
+            <template #description>{{ i18n "pages.xray.geodataCronDesc" }}</template>
+            <template #control>
+                <a-input v-model.lazy="geodataCron" placeholder="0 4 * * *"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.xray.geodataOutbound" }}</template>
+            <template #description>{{ i18n "pages.xray.geodataOutboundDesc" }}</template>
+            <template #control>
+                <a-select v-model="geodataOutbound" :dropdown-class-name="themeSwitcher.currentTheme"
+                    :style="{ width: '100%' }">
+                    <a-select-option value="">-</a-select-option>
+                    <a-select-option v-for="o in (templateSettings && templateSettings.outbounds) || []" :key="o.tag"
+                        :value="o.tag">[[ o.tag ]]</a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+        <div :style="{ padding: '10px 20px' }">
+            <a-input-group compact v-for="(asset, index) in geodataAssets" :key="index" :style="{ marginBottom: '8px' }">
+                <a-input :style="{ width: 'calc(70% - 32px)' }" :value="asset.url" placeholder="https://..."
+                    @change="e => setGeodataAsset(index, 'url', e.target.value.trim())"></a-input>
+                <a-input :style="{ width: '30%' }" :value="asset.file" placeholder="geoip.dat"
+                    @change="e => setGeodataAsset(index, 'file', e.target.value.trim())"></a-input>
+                <a-button icon="delete" @click="removeGeodataAsset(index)"></a-button>
+            </a-input-group>
+            <a-space>
+                <a-button type="primary" icon="plus" @click="addStandardGeodata">{{ i18n "pages.xray.geodataAddStandard" }}</a-button>
+                <a-button icon="plus" @click="addGeodataAsset">{{ i18n "pages.xray.geodataAddFile" }}</a-button>
+            </a-space>
+        </div>
+    </a-collapse-panel>
     <a-collapse-panel key="6" header='{{ i18n "pages.settings.resetDefaultConfig"}}'>
         <a-space direction="horizontal" :style="{ padding: '0 20px' }">
             <a-button type="danger" @click="resetXrayConfigToDefault">

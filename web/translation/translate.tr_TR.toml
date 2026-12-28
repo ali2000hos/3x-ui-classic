@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Tüm giden proxy'lerin yükleme trafiği için istatistik toplamayı etkinleştirir."
 "statsOutboundDownlink" = "Giden İndirme İstatistikleri"
 "statsOutboundDownlinkDesc" = "Tüm giden proxy'lerin indirme trafiği için istatistik toplamayı etkinleştirir."
+"geodata" = "Geo dosyalarını otomatik güncelleme"
+"geodataCron" = "Zamanlama (cron)"
+"geodataCronDesc" = "Beş cron alanı; çekirdek dosyaları kendisi indirip yeniden yükler. Boş ise kapalı."
+"geodataOutbound" = "Giden bağlantı üzerinden indir"
+"geodataOutboundDesc" = "Boş ise yönlendirme kuralları belirler."
+"geodataAddStandard" = "Standart kaynakları ekle"
+"geodataAddFile" = "Dosya ekle"
 
 [pages.xray.rules]
 "first" = "İlk"

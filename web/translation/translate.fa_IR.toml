@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "جمع‌آوری آمار برای ترافیک بالارو (آپلود) تمام پروکسی‌های خروجی را فعال می‌کند."
 "statsOutboundDownlink" = "آمار دانلود خروجی"
 "statsOutboundDownlinkDesc" = "جمع‌آوری آمار برای ترافیک پایین‌رو (دانلود) تمام پروکسی‌های خروجی را فعال می‌کند."
+"geodata" = "به‌روزرسانی خودکار فایل‌های geo"
+"geodataCron" = "زمان‌بندی (cron)"
+"geodataCronDesc" = "پنج فیلد cron؛ خود هسته فایل‌ها را دانلود و دوباره بارگذاری می‌کند. خالی یعنی خاموش."
+"geodataOutbound" = "دانلود از راه خروجی"
+"geodataOutboundDesc" = "خالی یعنی قوانین مسیریابی تصمیم می‌گیرند."
+"geodataAddStandard" = "افزودن منابع استاندارد"
+"geodataAddFile" = "افزودن فایل"
 
 [pages.xray.rules]
 "first" = "اولین"

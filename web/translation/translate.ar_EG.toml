@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "تفعيل جمع الإحصائيات لترافيك الرفع لكل بروكسي من المخرجات."
 "statsOutboundDownlink" = "إحصائيات تنزيل المخرجات"
 "statsOutboundDownlinkDesc" = "تفعيل جمع الإحصائيات لترافيك التنزيل لكل بروكسي من المخرجات."
+"geodata" = "التحديث التلقائي لملفات geo"
+"geodataCron" = "الجدولة (cron)"
+"geodataCronDesc" = "خمسة حقول cron؛ تقوم النواة بتنزيل الملفات وإعادة تحميلها. الفراغ يعني الإيقاف."
+"geodataOutbound" = "التنزيل عبر المخرج"
+"geodataOutboundDesc" = "الفراغ يعني أن قواعد التوجيه هي التي تقرر."
+"geodataAddStandard" = "إضافة المصادر القياسية"
+"geodataAddFile" = "إضافة ملف"
 
 [pages.xray.rules]
 "first" = "أول"

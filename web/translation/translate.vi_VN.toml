@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Kích hoạt thu thập thống kê cho lưu lượng tải lên của tất cả các proxy đầu ra."
 "statsOutboundDownlink" = "Thống kê tải xuống đầu ra"
 "statsOutboundDownlinkDesc" = "Kích hoạt thu thập thống kê cho lưu lượng tải xuống của tất cả các proxy đầu ra."
+"geodata" = "Tự động cập nhật tệp geo"
+"geodataCron" = "Lịch (cron)"
+"geodataCronDesc" = "Năm trường cron; lõi tự tải và nạp lại tệp. Để trống là tắt."
+"geodataOutbound" = "Tải qua outbound"
+"geodataOutboundDesc" = "Để trống thì do quy tắc định tuyến quyết định."
+"geodataAddStandard" = "Thêm nguồn tiêu chuẩn"
+"geodataAddFile" = "Thêm tệp"
 
 [pages.xray.rules]
 "first" = "Đầu tiên"

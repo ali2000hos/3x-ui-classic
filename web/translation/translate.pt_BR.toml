@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Habilita a coleta de estatísticas para o tráfego de upload de todos os proxies de saída."
 "statsOutboundDownlink" = "Estatísticas de Download de Saída"
 "statsOutboundDownlinkDesc" = "Habilita a coleta de estatísticas para o tráfego de download de todos os proxies de saída."
+"geodata" = "Atualização automática dos arquivos geo"
+"geodataCron" = "Agendamento (cron)"
+"geodataCronDesc" = "Cinco campos cron; o núcleo baixa e recarrega os arquivos. Vazio significa desativado."
+"geodataOutbound" = "Baixar pela saída"
+"geodataOutboundDesc" = "Vazio significa que as regras de roteamento decidem."
+"geodataAddStandard" = "Adicionar fontes padrão"
+"geodataAddFile" = "Adicionar arquivo"
 
 [pages.xray.rules]
 "first" = "Primeiro"

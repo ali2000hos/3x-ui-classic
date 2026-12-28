@@ -606,6 +606,13 @@
 "statsOutboundUplinkDesc" = "Увімкнення збору статистики для вхідного трафіку всіх вихідних проксі."
 "statsOutboundDownlink" = "Статистика вихідного даунлінку"
 "statsOutboundDownlinkDesc" = "Увімкнення збору статистики для вихідного трафіку всіх вихідних проксі."
+"geodata" = "Автооновлення geo-файлів"
+"geodataCron" = "Розклад (cron)"
+"geodataCronDesc" = "П’ять полів cron; ядро саме завантажує та перечитує файли. Порожньо — вимкнено."
+"geodataOutbound" = "Завантажувати через вихідний"
+"geodataOutboundDesc" = "Порожньо — вирішують правила маршрутизації."
+"geodataAddStandard" = "Додати стандартні джерела"
+"geodataAddFile" = "Додати файл"
 
 [pages.xray.rules]
 "first" = "Перший"
