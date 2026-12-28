@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -74,8 +75,12 @@ func injectPanelEgress(config *xray.Config, tag string) {
 	}
 	config.RouterConfig = json_util.RawMessage(data)
 
+	// a port held by another process would keep the whole core from starting; the
+	// running core's own bridge counts as free, so the config stays the same
+	running := panelEgressAddress()
 	port := panelEgressPort
-	for slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Port == port }) {
+	for slices.ContainsFunc(config.InboundConfigs, func(i xray.InboundConfig) bool { return i.Port == port }) ||
+		(running != loopback(port) && !canListen(loopback(port))) {
 		port++
 	}
 	config.InboundConfigs = append(config.InboundConfigs, xray.InboundConfig{
@@ -85,6 +90,19 @@ func injectPanelEgress(config *xray.Config, tag string) {
 		Settings: json_util.RawMessage(`{"auth":"noauth","udp":false}`),
 		Tag:      panelEgressTag,
 	})
+}
+
+func loopback(port int) string {
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+}
+
+func canListen(address string) bool {
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return false
+	}
+	_ = listener.Close()
+	return true
 }
 
 // panelEgressAddress is the address of the bridge in the running core, empty
@@ -100,7 +118,7 @@ func panelEgressAddress() string {
 	}
 	for _, inbound := range process.GetConfig().InboundConfigs {
 		if inbound.Tag == panelEgressTag {
-			return net.JoinHostPort("127.0.0.1", strconv.Itoa(inbound.Port))
+			return loopback(inbound.Port)
 		}
 	}
 	return ""
@@ -123,10 +141,28 @@ func panelHTTPClient(timeout time.Duration) *http.Client {
 	return &http.Client{Timeout: timeout, Transport: egressTransport}
 }
 
+var (
+	bridgeDialMu      sync.Mutex
+	bridgeDialAddress string
+	bridgeDial        fasthttp.DialFunc
+)
+
+// bridgeDialer keeps one dialer per bridge address: every new one leaves a
+// goroutine behind that never stops.
+func bridgeDialer(bridge string) fasthttp.DialFunc {
+	bridgeDialMu.Lock()
+	defer bridgeDialMu.Unlock()
+	if bridgeDial == nil || bridgeDialAddress != bridge {
+		// without the scheme the dialer would speak HTTP CONNECT
+		bridgeDialAddress, bridgeDial = bridge, fasthttpproxy.FasthttpSocksDialer("socks5://"+bridge)
+	}
+	return bridgeDial
+}
+
 // panelEgressDial is the same choice for the Telegram client.
 func panelEgressDial(address string) (net.Conn, error) {
 	if bridge := panelEgressAddress(); bridge != "" {
-		return fasthttpproxy.FasthttpSocksDialer(bridge)(address)
+		return bridgeDialer(bridge)(address)
 	}
 	return fasthttp.Dial(address)
 }

@@ -1,12 +1,44 @@
 package service
 
 import (
+	"net"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
+
+func TestBridgeDialerIsReused(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if canListen(listener.Addr().String()) {
+		t.Fatal("a taken port is not free")
+	}
+	first := make(chan byte, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		b := make([]byte, 1)
+		_, _ = conn.Read(b)
+		first <- b[0]
+	}()
+	dial := bridgeDialer(listener.Addr().String())
+	go func() { _, _ = dial("example.com:443") }()
+	if got := <-first; got != 5 {
+		t.Fatalf("not a SOCKS5 greeting: %q", got)
+	}
+	if reflect.ValueOf(bridgeDialer(listener.Addr().String())).Pointer() != reflect.ValueOf(dial).Pointer() {
+		t.Fatal("one dialer per address")
+	}
+}
 
 func TestInjectPanelEgress(t *testing.T) {
 	newConfig := func() *xray.Config {
@@ -26,7 +58,7 @@ func TestInjectPanelEgress(t *testing.T) {
 	for tag, key := range map[string]string{"warp": "outboundTag", "bal": "balancerTag"} {
 		config := newConfig()
 		injectPanelEgress(config, tag)
-		if len(config.InboundConfigs) != 2 || config.InboundConfigs[1].Port != panelEgressPort+1 {
+		if len(config.InboundConfigs) != 2 || config.InboundConfigs[1].Port <= panelEgressPort {
 			t.Fatal(tag, config.InboundConfigs)
 		}
 		want := `"rules":[{"` // the panel rule comes first

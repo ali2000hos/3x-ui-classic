@@ -73,7 +73,7 @@ func sendEmail(s *SettingService, subject, text string) error {
 		return err
 	}
 	defer client.Close()
-	if mode == "starttls" {
+	if mode != "tls" && mode != "none" { // anything unknown is encrypted too
 		if err := client.StartTLS(tlsConfig); err != nil {
 			return err
 		}
