@@ -42,3 +42,15 @@ func TestShareTLSExtras(t *testing.T) {
 		t.Fatalf("json %v", client)
 	}
 }
+
+func TestHysteriaHopPorts(t *testing.T) {
+	for raw, want := range map[string]string{
+		`{}`: "",
+		`{"finalmask":{"quicParams":{"udpHop":{"ports":" 20000-50000 "}}}}`:               "20000-50000",
+		`{"finalmask":{"udp":[{"type":"udphop","settings":{"remotePorts":"443,8443"}}]}}`: "443,8443",
+	} {
+		if got := hysteriaHopPorts(unmarshalStreamSettings(raw)); got != want {
+			t.Errorf("%s: got %q want %q", raw, got, want)
+		}
+	}
+}

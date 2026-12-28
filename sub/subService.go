@@ -509,6 +509,11 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		}
 	}
 
+	// for apps that do not read fm
+	if ports := hysteriaHopPorts(stream); ports != "" {
+		params["mport"] = ports
+	}
+
 	var settings map[string]any
 	json.Unmarshal([]byte(inbound.Settings), &settings)
 	version, _ := settings["version"].(float64)
@@ -560,6 +565,27 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	url.RawQuery = q.Encode()
 	url.Fragment = s.genRemark(inbound, email, "")
 	return url.String()
+}
+
+// hysteriaHopPorts returns the UDP port hopping range, "" when hopping is off. A udphop
+// mask is where current cores keep it; the panel's form writes quicParams.udpHop.
+func hysteriaHopPorts(stream map[string]any) string {
+	finalmask, _ := stream["finalmask"].(map[string]any)
+	masks, _ := finalmask["udp"].([]any)
+	for _, raw := range masks {
+		mask, _ := raw.(map[string]any)
+		if mask["type"] != "udphop" {
+			continue
+		}
+		settings, _ := mask["settings"].(map[string]any)
+		if ports, _ := settings["remotePorts"].(string); strings.TrimSpace(ports) != "" {
+			return strings.TrimSpace(ports)
+		}
+	}
+	quic, _ := finalmask["quicParams"].(map[string]any)
+	hop, _ := quic["udpHop"].(map[string]any)
+	ports, _ := hop["ports"].(string)
+	return strings.TrimSpace(ports)
 }
 
 // hostPort brackets IPv6 addresses; without that the link cannot be parsed.
