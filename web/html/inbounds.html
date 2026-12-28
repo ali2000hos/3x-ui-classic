@@ -669,6 +669,10 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .cur_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .cur_ver }}">
+<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/uri/URI.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .cur_ver }}"></script>
@@ -2013,6 +2017,7 @@
           type: 'textarea',
           value: '',
           okText: '{{ i18n "pages.inbounds.import" }}',
+          json: true,
           confirm: async (dbInboundText) => {
             await this.submit('/panel/api/inbounds/import', {
               data: dbInboundText
@@ -2046,7 +2051,7 @@
       },
       copy(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
-        txtModal.show('{{ i18n "pages.inbounds.inboundData" }}', JSON.stringify(dbInbound, null, 2));
+        txtModal.show('{{ i18n "pages.inbounds.inboundData" }}', JSON.stringify(dbInbound, null, 2), '', true);
       },
       async startDataRefreshLoop() {
         while (this.isRefreshEnabled) {
