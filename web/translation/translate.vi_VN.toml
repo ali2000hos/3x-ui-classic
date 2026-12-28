@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Liên kết hỗ trợ kỹ thuật hiển thị trong ứng dụng VPN"
 "subProfileUrl" = "URL Hồ sơ"
 "subProfileUrlDesc" = "Liên kết đến trang web của bạn hiển thị trong ứng dụng VPN"
+"subHideProfileUrl" = "Không công bố trang người dùng"
+"subHideProfileUrlDesc" = "Khi URL Hồ sơ trống, liên kết đến trang đăng ký của người dùng không được gửi cho ứng dụng."
 "ldapInsecureTLS" = "Bỏ qua kiểm tra chứng chỉ LDAP"
 "ldapInsecureTLSDesc" = "Chứng chỉ của máy chủ LDAPS không được xác minh. Kẻ giả mạo có thể đọc mật khẩu, chỉ dùng khi bạn không thể sửa chứng chỉ."
 "subAnnounce" = "Thông báo"

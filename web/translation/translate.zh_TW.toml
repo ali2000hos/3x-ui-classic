@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN 用戶端中顯示的技術支援連結"
 "subProfileUrl" = "個人資料連結"
 "subProfileUrlDesc" = "VPN 用戶端中顯示的網站連結"
+"subHideProfileUrl" = "不公開使用者頁面"
+"subHideProfileUrlDesc" = "個人資料連結為空時，不向用戶端傳送使用者訂閱頁面的連結。"
 "ldapInsecureTLS" = "略過 LDAP 憑證驗證"
 "ldapInsecureTLSDesc" = "不驗證 LDAPS 伺服器的憑證。冒充者可能讀取密碼，僅用於無法修正的憑證。"
 "subAnnounce" = "公告"

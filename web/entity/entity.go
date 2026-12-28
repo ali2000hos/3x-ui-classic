@@ -98,6 +98,7 @@ type AllSetting struct {
 	SubHappHeaders              string `json:"subHappHeaders" form:"subHappHeaders"`                           // "Name: value" lines sent to Happ
 	HappLinkEnable              bool   `json:"happLinkEnable" form:"happLinkEnable"`                           // Offer Happ crypt5 links of the subscription
 	SubHideSettings             bool   `json:"subHideSettings" form:"subHideSettings"`                         // Ask Happ to hide the server settings
+	SubHideProfileUrl           bool   `json:"subHideProfileUrl" form:"subHideProfileUrl"`                     // With no profile URL, announce none
 	SubURI                      string `json:"subURI" form:"subURI"`                                           // Subscription server URI
 	SubJsonPath                 string `json:"subJsonPath" form:"subJsonPath"`                                 // Path for JSON subscription endpoint
 	SubJsonURI                  string `json:"subJsonURI" form:"subJsonURI"`                                   // JSON subscription server URI

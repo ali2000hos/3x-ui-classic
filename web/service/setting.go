@@ -98,6 +98,7 @@ var defaultValueMap = map[string]string{
 	"subHappHeaders":              "",
 	"happLinkEnable":              "false",
 	"subHideSettings":             "false",
+	"subHideProfileUrl":           "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
 	"subJsonURI":                  "",
@@ -606,6 +607,10 @@ func (s *SettingService) GetSubUpdates() (string, error) {
 
 func (s *SettingService) GetSubEncrypt() (bool, error) {
 	return s.getBool("subEncrypt")
+}
+
+func (s *SettingService) GetSubHideProfileUrl() (bool, error) {
+	return s.getBool("subHideProfileUrl")
 }
 
 func (s *SettingService) GetSubHideSettings() (bool, error) {

@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPNクライアントに表示されるテクニカルサポートへのリンク"
 "subProfileUrl" = "プロフィールURL"
 "subProfileUrlDesc" = "VPNクライアントに表示されるWebサイトへのリンク"
+"subHideProfileUrl" = "ユーザーページを通知しない"
+"subHideProfileUrlDesc" = "プロフィール URL が空の場合、ユーザーのサブスクリプションページへのリンクをアプリに送りません。"
 "ldapInsecureTLS" = "LDAP 証明書の検証を省略"
 "ldapInsecureTLSDesc" = "LDAPS サーバーの証明書を検証しません。なりすましにパスワードを読まれる恐れがあるため、修正できない証明書にのみ使用してください。"
 "subAnnounce" = "お知らせ"

@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Link de suporte técnico exibido no cliente VPN"
 "subProfileUrl" = "URL de Perfil"
 "subProfileUrlDesc" = "Um link para o seu site exibido no cliente VPN"
+"subHideProfileUrl" = "Não anunciar a página do usuário"
+"subHideProfileUrlDesc" = "Com a URL de Perfil vazia, o link da página de assinatura do usuário não é enviado aos aplicativos."
 "ldapInsecureTLS" = "Ignorar verificação do certificado LDAP"
 "ldapInsecureTLSDesc" = "O certificado do servidor LDAPS não é verificado. Um impostor poderia ler as senhas; use apenas para um certificado que você não consegue corrigir."
 "subAnnounce" = "Anúncio"

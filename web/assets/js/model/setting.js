@@ -124,6 +124,7 @@ class AllSetting {
         this.subHappHeaders = "";
         this.happLinkEnable = false;
         this.subHideSettings = false;
+        this.subHideProfileUrl = false;
         this.subURI = "";
         this.subJsonURI = "";
         this.subClashURI = "";

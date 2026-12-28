@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN 客户端中显示的技术支持链接"
 "subProfileUrl" = "个人资料链接"
 "subProfileUrlDesc" = "VPN 客户端中显示的网站链接"
+"subHideProfileUrl" = "不公开用户页面"
+"subHideProfileUrlDesc" = "个人资料链接为空时，不向客户端发送用户订阅页面的链接。"
 "ldapInsecureTLS" = "跳过 LDAP 证书校验"
 "ldapInsecureTLSDesc" = "不校验 LDAPS 服务器的证书。冒充者可能读取密码，仅用于无法修复的证书。"
 "subAnnounce" = "公告"
