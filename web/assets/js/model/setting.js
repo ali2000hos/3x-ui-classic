@@ -34,6 +34,9 @@ class AllSetting {
         this.subAnnounce = "";
         this.subEnableRouting = true;
         this.subRoutingRules = "";
+        this.subIncyEnableRouting = false;
+        this.subIncyRoutingRules = "";
+        this.subIncyHeaders = "";
         this.subListen = "";
         this.subPort = 2096;
         this.subPath = "/sub/";

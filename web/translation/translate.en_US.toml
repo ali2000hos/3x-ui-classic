@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "Go RE2 regular expression matched against the client's User-Agent to auto-select the Xray JSON format on the standard subscription URL. Empty by default, so auto-detection stays off until you set a pattern for the clients you want to serve. Other clients keep the raw/base64 response. Restart the panel after changes."
 "subInfoNode" = "Usage info as a separate config"
 "subInfoNodeDesc" = "Show remaining traffic and time as a dummy config at the top of the list instead of in every config name. Restart the panel to apply."
+"subIncyEnableRouting" = "Enable routing"
+"subIncyEnableRoutingDesc" = "Inject a routing profile into the subscription body for the Incy client. (Only for Incy)"
+"subIncyRoutingRules" = "Routing rules"
+"subIncyRoutingRulesDesc" = "Paste a ready incy:// routing deeplink. (Only for Incy)"
+"subIncyHeaders" = "Incy headers"
+"subIncyHeadersDesc" = "One header per line as Name: value (e.g. Sort-Order: ping). Sent to the Incy app only; unknown names are ignored."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."

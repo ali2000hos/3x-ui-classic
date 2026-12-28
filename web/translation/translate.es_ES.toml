@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "Expresión regular Go RE2 que se compara con el User-Agent del cliente para seleccionar automáticamente el formato Xray JSON en la URL de suscripción estándar. Vacía de forma predeterminada, por lo que la detección automática permanece desactivada hasta que definas un patrón para los clientes que quieras atender. Los demás clientes conservan la respuesta sin procesar/Base64. Reinicia el panel después de cambiarla."
 "subInfoNode" = "Uso en una configuración aparte"
 "subInfoNodeDesc" = "Muestra el tráfico y tiempo restantes como una configuración ficticia al inicio de la lista, no en cada nombre. Reinicia el panel."
+"subIncyEnableRouting" = "Habilitar enrutamiento"
+"subIncyEnableRoutingDesc" = "Inyectar un perfil de enrutamiento en el cuerpo de la suscripción para el cliente Incy. (Solo para Incy)"
+"subIncyRoutingRules" = "Reglas de enrutamiento"
+"subIncyRoutingRulesDesc" = "Pega un enlace de enrutamiento incy:// ya preparado. (Solo para Incy)"
+"subIncyHeaders" = "Cabeceras de Incy"
+"subIncyHeadersDesc" = "Una cabecera por línea como Name: value (p. ej. Sort-Order: ping). Solo se envían a Incy; los nombres desconocidos se ignoran."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Créelo de nuevo en la pestaña Reverse."

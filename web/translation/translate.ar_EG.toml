@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "تعبير Go RE2 منتظم يُطابَق مع وكيل المستخدم (User-Agent) لاختيار صيغة Xray JSON تلقائيًا على رابط الاشتراك القياسي. فارغ افتراضيًا، لذا يبقى الاكتشاف التلقائي معطلاً حتى تحدد نمطًا للعملاء الذين تريد خدمتهم. يحصل العملاء الآخرون على الاستجابة الخام/Base64. أعد تشغيل اللوحة بعد التغيير."
 "subInfoNode" = "معلومات الاستخدام في إعداد منفصل"
 "subInfoNodeDesc" = "يعرض الحجم والوقت المتبقيين كإعداد وهمي منفصل في أعلى القائمة بدلًا من أسماء الإعدادات. يتطلب إعادة تشغيل اللوحة."
+"subIncyEnableRouting" = "تفعيل التوجيه"
+"subIncyEnableRoutingDesc" = "حقن ملف تعريف التوجيه في محتوى الاشتراك لعميل Incy. (فقط لـ Incy)"
+"subIncyRoutingRules" = "قواعد التوجيه"
+"subIncyRoutingRulesDesc" = "الصق رابط توجيه incy:// جاهزًا. (لتطبيق Incy فقط)"
+"subIncyHeaders" = "ترويسات Incy"
+"subIncyHeadersDesc" = "سطر لكل ترويسة بصيغة Name: value (مثل Sort-Order: ping). تُرسل لتطبيق Incy فقط، وتُتجاهل الأسماء غير المعروفة."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. أنشئه من جديد في تبويب العكسي."

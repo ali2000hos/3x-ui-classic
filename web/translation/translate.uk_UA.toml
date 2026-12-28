@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "Регулярний вираз Go RE2, який зіставляється з User-Agent клієнта для автоматичного вибору формату Xray JSON на стандартній URL-адресі підписки. Типово порожнє, тому автоматичне визначення вимкнено, доки ви не задасте шаблон для потрібних клієнтів. Інші клієнти отримують відповідь raw/Base64. Після зміни перезапустіть панель."
 "subInfoNode" = "Залишок окремою конфігурацією"
 "subInfoNodeDesc" = "Залишок трафіку та часу показується фіктивною конфігурацією на початку списку, а не в кожній назві. Потрібен перезапуск панелі."
+"subIncyEnableRouting" = "Увімкнути маршрутизацію"
+"subIncyEnableRoutingDesc" = "Вставляти профіль маршрутизації в тіло підписки для клієнта Incy. (Тільки для Incy)"
+"subIncyRoutingRules" = "Правила маршрутизації"
+"subIncyRoutingRulesDesc" = "Вставте готове посилання маршрутизації incy://. (Лише для Incy)"
+"subIncyHeaders" = "Заголовки Incy"
+"subIncyHeadersDesc" = "Один заголовок на рядок: Name: value (напр. Sort-Order: ping). Надсилаються лише застосунку Incy; невідомі назви ігноруються."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Створіть його знову на вкладці реверсу."

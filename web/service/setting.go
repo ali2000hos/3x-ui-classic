@@ -59,6 +59,9 @@ var defaultValueMap = map[string]string{
 	"subAnnounce":                 "",
 	"subEnableRouting":            "true",
 	"subRoutingRules":             "",
+	"subIncyEnableRouting":        "false",
+	"subIncyRoutingRules":         "",
+	"subIncyHeaders":              "",
 	"subListen":                   "",
 	"subPort":                     "2096",
 	"subPath":                     "/sub/",
@@ -604,6 +607,18 @@ func (s *SettingService) GetSubJsonUserAgentRegex() (string, error) {
 
 func (s *SettingService) GetSubInfoNode() (bool, error) {
 	return s.getBool("subInfoNode")
+}
+
+func (s *SettingService) GetSubIncyEnableRouting() (bool, error) {
+	return s.getBool("subIncyEnableRouting")
+}
+
+func (s *SettingService) GetSubIncyRoutingRules() (string, error) {
+	return s.getString("subIncyRoutingRules")
+}
+
+func (s *SettingService) GetSubIncyHeaders() (string, error) {
+	return s.getString("subIncyHeaders")
 }
 
 func (s *SettingService) GetSubClashURI() (string, error) {

@@ -156,6 +156,31 @@
                 <a-switch v-model="allSetting.subHideSettings"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-divider>Incy</a-divider>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyEnableRouting"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyEnableRoutingDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subIncyEnableRouting"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyRoutingRules"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyRoutingRulesDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subIncyRoutingRules" placeholder="incy://routing/onadd/..."></a-textarea>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subIncyHeaders"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subIncyHeadersDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subIncyHeaders" placeholder="Sort-Order: ping" :auto-size="{ minRows: 2, maxRows: 8 }"></a-textarea>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
     <a-collapse-panel key="3" header='{{ i18n "pages.settings.certs" }}'>
         <a-setting-list-item paddings="small">

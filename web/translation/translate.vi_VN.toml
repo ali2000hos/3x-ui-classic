@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "Biểu thức chính quy Go RE2 được so khớp với User-Agent của ứng dụng để tự động chọn định dạng Xray JSON trên URL đăng ký tiêu chuẩn. Mặc định để trống, nên tính năng tự động nhận diện vẫn tắt cho đến khi bạn đặt mẫu cho các ứng dụng muốn phục vụ. Các ứng dụng khác tiếp tục nhận phản hồi thô/Base64. Khởi động lại bảng điều khiển sau khi thay đổi."
 "subInfoNode" = "Thông tin sử dụng ở cấu hình riêng"
 "subInfoNodeDesc" = "Hiển thị dung lượng và thời gian còn lại bằng một cấu hình giả ở đầu danh sách thay vì trong mỗi tên. Khởi động lại bảng điều khiển."
+"subIncyEnableRouting" = "Bật định tuyến"
+"subIncyEnableRoutingDesc" = "Chèn hồ sơ định tuyến vào nội dung đăng ký cho ứng dụng Incy. (Chỉ dành cho Incy)"
+"subIncyRoutingRules" = "Quy tắc định tuyến"
+"subIncyRoutingRulesDesc" = "Dán liên kết định tuyến incy:// có sẵn. (Chỉ cho Incy)"
+"subIncyHeaders" = "Header Incy"
+"subIncyHeadersDesc" = "Mỗi dòng một header dạng Name: value (ví dụ Sort-Order: ping). Chỉ gửi cho ứng dụng Incy; tên không xác định bị bỏ qua."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."

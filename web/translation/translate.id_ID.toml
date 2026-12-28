@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "Ekspresi reguler Go RE2 yang dicocokkan dengan User-Agent klien untuk memilih format Xray JSON secara otomatis pada URL langganan standar. Kosong secara bawaan, sehingga deteksi otomatis tetap nonaktif hingga Anda menetapkan pola untuk klien yang ingin dilayani. Klien lain tetap menerima respons mentah/Base64. Mulai ulang panel setelah mengubahnya."
 "subInfoNode" = "Info pemakaian sebagai konfigurasi terpisah"
 "subInfoNodeDesc" = "Tampilkan sisa kuota dan waktu sebagai konfigurasi semu di atas daftar, bukan di setiap nama. Mulai ulang panel."
+"subIncyEnableRouting" = "Aktifkan perutean"
+"subIncyEnableRoutingDesc" = "Menyuntikkan profil perutean ke dalam body langganan untuk klien Incy. (Hanya untuk Incy)"
+"subIncyRoutingRules" = "Aturan routing"
+"subIncyRoutingRulesDesc" = "Tempel deeplink perutean incy:// yang sudah jadi. (Hanya untuk Incy)"
+"subIncyHeaders" = "Header Incy"
+"subIncyHeadersDesc" = "Satu header per baris berbentuk Name: value (mis. Sort-Order: ping). Hanya dikirim ke Incy; nama yang tidak dikenal diabaikan."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

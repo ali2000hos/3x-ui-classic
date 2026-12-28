@@ -241,3 +241,20 @@ func TestInfoRemarkBeforeFirstUse(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestIncy(t *testing.T) {
+	testDB(t)
+	engine := testEngine(SubOptions{IncyRouting: "incy://routing/onadd/x", IncyHeaders: "sort-order: ping\r\nBanner-Text: سلام\nX-Evil: 1\n"})
+	incy := get(engine, "/sub/s", "User-Agent", "INCY/1.0/ios")
+	if !strings.HasSuffix(incy.Body.String(), "incy://routing/onadd/x\n") {
+		t.Errorf("routing line: %s", incy.Body)
+	}
+	h := incy.Header()
+	if h.Get("Sort-Order") != "ping" || !strings.HasPrefix(h.Get("Banner-Text"), "base64:") || h.Get("X-Evil") != "" || h.Get("Routing-Enable") != "" {
+		t.Errorf("headers: %v", h)
+	}
+	other := get(engine, "/sub/s", "User-Agent", "Happ/1.0")
+	if strings.Contains(other.Body.String(), "incy://") || other.Header().Get("Sort-Order") != "" || other.Header().Get("Routing-Enable") != "false" {
+		t.Errorf("other apps must see no change: %v", other.Header())
+	}
+}

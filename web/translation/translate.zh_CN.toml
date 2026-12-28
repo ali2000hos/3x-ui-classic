@@ -509,6 +509,12 @@
 "subJsonUserAgentRegexDesc" = "用于与客户端 User-Agent 进行匹配，从而在标准订阅 URL 上自动选择 Xray JSON 格式的 Go RE2 正则表达式。默认留空，因此在为需要服务的客户端设置规则之前，自动识别保持关闭。其他客户端继续获得原始/Base64 响应。更改后请重启面板。"
 "subInfoNode" = "用独立节点显示用量"
 "subInfoNodeDesc" = "剩余流量和时间显示在列表顶部的占位节点中，而不是每个节点名称里。需重启面板。"
+"subIncyEnableRouting" = "启用路由"
+"subIncyEnableRoutingDesc" = "为 Incy 客户端将路由配置注入订阅内容中。（仅限 Incy）"
+"subIncyRoutingRules" = "路由规则"
+"subIncyRoutingRulesDesc" = "粘贴现成的 incy:// 路由链接。（仅适用于 Incy）"
+"subIncyHeaders" = "Incy 响应头"
+"subIncyHeadersDesc" = "每行一个，格式为 Name: value（如 Sort-Order: ping）。仅发送给 Incy 应用，未知名称将被忽略。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"

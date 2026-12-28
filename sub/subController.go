@@ -42,6 +42,8 @@ type SUBController struct {
 type SubOptions struct {
 	HideSettings    bool   // ask Happ to hide the server settings
 	InfoNode        bool   // usage and expiry as a separate display-only config
+	IncyRouting     string // incy:// line added to Incy's links
+	IncyHeaders     string // "Name: value" lines sent to Incy
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -253,6 +255,13 @@ func (a *SUBController) subs(c *gin.Context) {
 		}
 		a.ApplyCommonHeaders(c, header, a.updateInterval, a.subTitle, a.subSupportUrl, profileUrl, a.subAnnounce, a.subEnableRouting, a.subRoutingRules)
 
+		// Incy takes its routing profile from the body, and would rank a Routing header above it
+		if a.options.IncyRouting != "" && incyAgent.MatchString(c.GetHeader("User-Agent")) {
+			result += a.options.IncyRouting + "\n"
+			c.Writer.Header().Del("Routing")
+			c.Writer.Header().Del("Routing-Enable")
+		}
+
 		if a.subEncrypt {
 			c.String(200, base64.StdEncoding.EncodeToString([]byte(result)))
 		} else {
@@ -381,6 +390,9 @@ func (a *SUBController) ApplyCommonHeaders(
 	//Advanced (Happ)
 	if a.options.HideSettings {
 		c.Writer.Header().Set("Hide-Settings", "1")
+	}
+	if incyAgent.MatchString(c.GetHeader("User-Agent")) {
+		setIncyHeaders(c.Writer.Header(), a.options.IncyHeaders)
 	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {
