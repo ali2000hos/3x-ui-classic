@@ -368,7 +368,9 @@ func (s *Server) Start() (err error) {
 	}
 
 	go func() {
-		s.httpServer.Serve(listener)
+		if err := s.httpServer.Serve(listener); err != nil && err != http.ErrServerClosed {
+			logger.Error("subscription server stopped:", err)
+		}
 	}()
 
 	return nil

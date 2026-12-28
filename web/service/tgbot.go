@@ -2331,6 +2331,39 @@ func (t *Tgbot) SendAnswer(chatId int64, msg string, isAdmin bool) {
 }
 
 // SendMsgToTgbot sends a message to the Telegram bot with optional reply markup.
+// splitMessage cuts a long message into parts Telegram accepts, at blank lines
+// where possible and at line ends inside an oversized block.
+func splitMessage(msg string, limit int) []string {
+	if len(msg) <= limit {
+		return []string{msg}
+	}
+	var parts []string
+	var current string
+	add := func(piece, separator string) {
+		if current != "" && len(current)+len(separator)+len(piece) > limit {
+			parts = append(parts, current)
+			current = ""
+		}
+		if current != "" {
+			current += separator
+		}
+		current += piece
+	}
+	for _, block := range strings.Split(msg, "\r\n\r\n") {
+		if len(block) <= limit {
+			add(block, "\r\n\r\n")
+			continue
+		}
+		for _, line := range strings.Split(block, "\n") {
+			add(line, "\n")
+		}
+	}
+	if strings.TrimSpace(current) != "" {
+		parts = append(parts, current)
+	}
+	return parts
+}
+
 func (t *Tgbot) SendMsgToTgbot(chatId int64, msg string, replyMarkup ...telego.ReplyMarkup) {
 	if !isRunning {
 		return
@@ -2341,28 +2374,7 @@ func (t *Tgbot) SendMsgToTgbot(chatId int64, msg string, replyMarkup ...telego.R
 		return
 	}
 
-	var allMessages []string
-	limit := 2000
-
-	// paging message if it is big
-	if len(msg) > limit {
-		messages := strings.Split(msg, "\r\n\r\n")
-		lastIndex := -1
-
-		for _, message := range messages {
-			if (len(allMessages) == 0) || (len(allMessages[lastIndex])+len(message) > limit) {
-				allMessages = append(allMessages, message)
-				lastIndex++
-			} else {
-				allMessages[lastIndex] += "\r\n\r\n" + message
-			}
-		}
-		if strings.TrimSpace(allMessages[len(allMessages)-1]) == "" {
-			allMessages = allMessages[:len(allMessages)-1]
-		}
-	} else {
-		allMessages = append(allMessages, msg)
-	}
+	allMessages := splitMessage(msg, 2000)
 	for n, message := range allMessages {
 		params := telego.SendMessageParams{
 			ChatID:    tu.ID(chatId),
