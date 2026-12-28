@@ -309,7 +309,20 @@ func confineDNSScript(dnsConfig json_util.RawMessage) (json_util.RawMessage, boo
 // GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
-	return s.buildXrayConfig()
+	return s.exportXrayConfig()
+}
+
+func (s *XrayService) exportXrayConfig() (*xray.Config, error) {
+	cfg, err := s.buildXrayConfig()
+	if err != nil {
+		return nil, err
+	}
+	out, err := panelOpenVPN.TransformRedacted(json.RawMessage(cfg.OutboundConfigs))
+	if err != nil {
+		return nil, err
+	}
+	cfg.OutboundConfigs = json_util.RawMessage(out)
+	return cfg, nil
 }
 
 func (s *XrayService) buildXrayConfig() (*xray.Config, error) {
@@ -513,7 +526,8 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	logger.Debug("restart Xray, force:", isForce)
 	isManuallyStopped.Store(false)
 
-	xrayConfig, err := s.GetXrayConfig()
+	xrayConfig, plan, err := s.prepareXrayConfig()
+	defer panelOpenVPN.Release(plan)
 	if err != nil {
 		return err
 	}
@@ -537,12 +551,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	refused.Store("")
 	p = xray.NewProcess(xrayConfig)
 	result = ""
-	err = p.Start()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return startWithOpenVPN(plan)
 }
 
 // restartReason says in the log why a running core is replaced.
@@ -566,7 +575,8 @@ func (s *XrayService) ApplyLive() error {
 	if !s.IsXrayRunning() {
 		return errors.New("xray is not running")
 	}
-	wanted, err := s.GetXrayConfig()
+	wanted, plan, err := s.prepareXrayConfig()
+	defer panelOpenVPN.Release(plan)
 	if err != nil {
 		return err
 	}
@@ -596,8 +606,9 @@ func (s *XrayService) ApplyLive() error {
 		p.Stop()
 		p = xray.NewProcess(wanted)
 		result = ""
-		return p.Start()
+		return startWithOpenVPN(plan)
 	}
+	panelOpenVPN.Apply(plan)
 	applied := *wanted
 	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
 	if err := p.Applied(&applied); err != nil || isNeedXrayRestart.Load() {
@@ -613,6 +624,7 @@ func (s *XrayService) ApplyLive() error {
 func (s *XrayService) StopXray() error {
 	lock.Lock()
 	defer lock.Unlock()
+	defer panelOpenVPN.Close()
 	isManuallyStopped.Store(true)
 	logger.Debug("Attempting to stop Xray...")
 	if s.IsXrayRunning() {

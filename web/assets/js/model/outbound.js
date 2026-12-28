@@ -11,6 +11,7 @@ const Protocols = {
     Socks: "socks",
     HTTP: "http",
     Loopback: "loopback",
+    OpenVPN: "openvpn",
 };
 
 const SSMethods = {
@@ -1277,6 +1278,9 @@ class Outbound extends CommonClass {
     }
 
     toJson() {
+        if (this.protocol === Protocols.OpenVPN) {
+            return {protocol: this.protocol, tag: this.tag, settings: {...this.settings}};
+        }
         var stream;
         if (this.canEnableStream()) {
             stream = this.stream.toJson();
@@ -1596,6 +1600,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.HTTP: return new Outbound.HttpSettings();
             case Protocols.Wireguard: return new Outbound.WireguardSettings();
             case Protocols.Hysteria: return new Outbound.HysteriaSettings();
+            case Protocols.OpenVPN: return {profile: "", username: "", password: "", serverName: "", disabled: false};
             case Protocols.Loopback: return new Outbound.LoopbackSettings();
             default: return null;
         }
@@ -1614,6 +1619,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.HTTP: return Outbound.HttpSettings.fromJson(json);
             case Protocols.Wireguard: return Outbound.WireguardSettings.fromJson(json);
             case Protocols.Hysteria: return Outbound.HysteriaSettings.fromJson(json);
+            case Protocols.OpenVPN: return {...Outbound.Settings.getSettings(protocol), ...json};
             case Protocols.Loopback: return Outbound.LoopbackSettings.fromJson(json);
             default: return null;
         }

@@ -309,3 +309,5 @@ layeh.com/gopher-luar v1.0.11 h1:8zJudpKI6HWkoh9eyyNFaTM79PY6CAPcIr6X/KTiliw=
 layeh.com/gopher-luar v1.0.11/go.mod h1:TPnIVCZ2RJBndm7ohXyaqfhzjlZ+OA2SZR/YwL8tECk=
 lukechampine.com/blake3 v1.5.3 h1:q4Ru9Zisjt/knP3KQYuk63VDPnREbSOA6cuL6UwrDlI=
 lukechampine.com/blake3 v1.5.3/go.mod h1:+mObCTICmKFFJzAZ+4qqw23+LrWOuO+Zfj3DQiNQFXs=
+github.com/hamedsanaei/openvpn-go v0.2.0 h1:j2332wUmJ88at9JfFjparZaZiI/RUbpHLh15NfdP3ac=
+github.com/hamedsanaei/openvpn-go v0.2.0/go.mod h1:MVshotvJJKndxzp0TlRVhqv5FXb2RpfyBgn6o+mZsfw=

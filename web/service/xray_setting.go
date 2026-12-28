@@ -114,7 +114,11 @@ func testOutbounds(binary string, outbounds []byte) error {
 	if len(outbounds) == 0 {
 		return nil
 	}
-	err := xray.TestConfig(binary, fmt.Appendf(nil, `{"outbounds":%s}`, xraycompat.Outbounds(outbounds)))
+	managed, err := panelOpenVPN.TransformRedacted(outbounds)
+	if err != nil {
+		return err
+	}
+	err = xray.TestConfig(binary, fmt.Appendf(nil, `{"outbounds":%s}`, xraycompat.Outbounds(managed)))
 	if err != nil {
 		return common.NewError("xray refuses the outbounds:", err)
 	}
