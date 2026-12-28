@@ -113,6 +113,7 @@
 "emptyPassword" = "Vui lòng nhập mật khẩu."
 "wrongUsernameOrPassword" = "Tên người dùng, mật khẩu hoặc mã xác thực hai yếu tố không hợp lệ."
 "successLogin" = "Bạn đã đăng nhập vào tài khoản thành công."
+"tooManyAttempts" = "Đăng nhập sai quá nhiều lần. Thử lại sau 15 phút."
 
 [pages.index]
 "history" = "Lịch sử"
@@ -917,6 +918,8 @@
 "protection" = "Bảo vệ"
 "trustedProxies" = "Proxy tin cậy"
 "trustedProxiesDesc" = "IP hoặc CIDR của reverse proxy, cách nhau bằng dấu phẩy. Khi đó header IP khách và X-Forwarded chỉ được nhận từ chúng. Để trống là nhận từ mọi nơi. Khởi động lại bảng điều khiển."
+"loginMaxFailures" = "Giới hạn số lần đăng nhập"
+"loginMaxFailuresDesc" = "Số lần đăng nhập sai cho mỗi địa chỉ và tên người dùng trong 15 phút, 0 là tắt. Sau reverse proxy hãy đặt proxy tin cậy trước, nếu không mọi người chung một địa chỉ. Khởi động lại bảng điều khiển."
 
 [pages.settings.toasts]
 "modifySettings" = "Các tham số đã được thay đổi."

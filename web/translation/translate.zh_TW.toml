@@ -113,6 +113,7 @@
 "emptyPassword" = "請輸入密碼"
 "wrongUsernameOrPassword" = "用戶名、密碼或雙重驗證碼無效。"
 "successLogin" = "您已成功登入您的帳戶。"
+"tooManyAttempts" = "登入失敗次數過多，請 15 分鐘後再試。"
 
 [pages.index]
 "history" = "歷史記錄"
@@ -917,6 +918,8 @@
 "protection" = "防護"
 "trustedProxies" = "受信任的代理"
 "trustedProxiesDesc" = "反向代理的 IP 或 CIDR，以逗號分隔。之後僅接受來自它們的用戶端 IP 與 X-Forwarded 標頭。留空則接受任何來源。重新啟動面板後生效。"
+"loginMaxFailures" = "登入嘗試上限"
+"loginMaxFailuresDesc" = "每個位址與使用者名稱在 15 分鐘內允許的失敗登入次數，0 為關閉。使用反向代理時請先設定受信任的代理，否則所有人共用一個位址。重新啟動面板後生效。"
 
 [pages.settings.toasts]
 "modifySettings" = "參數已更改。"

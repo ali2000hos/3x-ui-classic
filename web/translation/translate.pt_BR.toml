@@ -113,6 +113,7 @@
 "emptyPassword" = "Senha é obrigatória"
 "wrongUsernameOrPassword" = "Nome de usuário, senha ou código de dois fatores inválido."
 "successLogin" = "Você entrou na sua conta com sucesso."
+"tooManyAttempts" = "Muitas falhas de login. Tente novamente em 15 minutos."
 
 [pages.index]
 "history" = "Histórico"
@@ -917,6 +918,8 @@
 "protection" = "Proteção"
 "trustedProxies" = "Proxies confiáveis"
 "trustedProxiesDesc" = "IPs ou CIDRs dos seus proxies reversos, separados por vírgula. O IP do cliente e os cabeçalhos X-Forwarded só são aceitos deles. Vazio aceita de qualquer um. Reinicie o painel."
+"loginMaxFailures" = "Limite de tentativas de login"
+"loginMaxFailuresDesc" = "Falhas de login permitidas por endereço e usuário em 15 minutos, 0 desativa. Atrás de um proxy reverso, defina antes os proxies confiáveis, ou todos compartilham um endereço. Reinicie o painel."
 
 [pages.settings.toasts]
 "modifySettings" = "Os parâmetros foram alterados."

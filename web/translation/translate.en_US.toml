@@ -113,6 +113,7 @@
 "emptyPassword" = "Password is required"
 "wrongUsernameOrPassword" = "Invalid username or password or two-factor code."
 "successLogin" = " You have successfully logged into your account."
+"tooManyAttempts" = "Too many failed logins. Try again in 15 minutes."
 
 [pages.index]
 "history" = "History"
@@ -917,6 +918,8 @@
 "protection" = "Protection"
 "trustedProxies" = "Trusted proxies"
 "trustedProxiesDesc" = "Comma-separated IPs or CIDRs of your reverse proxies. Client IP and X-Forwarded headers are then accepted only from them. Empty accepts them from anyone. Restart the panel to apply."
+"loginMaxFailures" = "Login attempt limit"
+"loginMaxFailuresDesc" = "Failed logins allowed per address and username in 15 minutes, 0 is off. Behind a reverse proxy, set Trusted proxies first, or everyone shares one address. Restart the panel to apply."
 
 [pages.settings.toasts]
 "modifySettings" = "The parameters have been changed."

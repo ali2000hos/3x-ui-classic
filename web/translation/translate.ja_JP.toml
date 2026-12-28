@@ -113,6 +113,7 @@
 "emptyPassword" = "パスワードを入力してください"
 "wrongUsernameOrPassword" = "ユーザー名、パスワード、または二段階認証コードが無効です。"
 "successLogin" = "アカウントに正常にログインしました。"
+"tooManyAttempts" = "ログインの失敗が多すぎます。15 分後に再試行してください。"
 
 [pages.index]
 "history" = "履歴"
@@ -917,6 +918,8 @@
 "protection" = "保護"
 "trustedProxies" = "信頼するプロキシ"
 "trustedProxiesDesc" = "リバースプロキシの IP または CIDR（カンマ区切り）。指定すると、クライアント IP と X-Forwarded ヘッダーはそこからのみ受け付けます。空欄はすべて許可。パネルの再起動で反映されます。"
+"loginMaxFailures" = "ログイン試行の上限"
+"loginMaxFailuresDesc" = "15 分間にアドレスとユーザー名ごとに許可する失敗回数。0 で無効。リバースプロキシの背後では先に信頼するプロキシを設定してください。パネルの再起動で反映されます。"
 
 [pages.settings.toasts]
 "modifySettings" = "パラメーターが変更されました。"

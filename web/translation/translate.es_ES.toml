@@ -113,6 +113,7 @@
 "emptyPassword" = "Por favor ingresa la contraseña."
 "wrongUsernameOrPassword" = "Nombre de usuario, contraseña o código de dos factores incorrecto."
 "successLogin" = "Has iniciado sesión en tu cuenta correctamente."
+"tooManyAttempts" = "Demasiados accesos fallidos. Inténtelo en 15 minutos."
 
 [pages.index]
 "history" = "Historial"
@@ -917,6 +918,8 @@
 "protection" = "Protección"
 "trustedProxies" = "Proxies de confianza"
 "trustedProxiesDesc" = "IP o CIDR de sus proxies inversos, separados por comas. La IP del cliente y las cabeceras X-Forwarded solo se aceptan de ellos. Vacío: de cualquiera. Reinicie el panel."
+"loginMaxFailures" = "Límite de intentos de acceso"
+"loginMaxFailuresDesc" = "Accesos fallidos permitidos por dirección y usuario en 15 minutos, 0 desactiva. Tras un proxy inverso configure antes los proxies de confianza, o todos comparten una dirección. Reinicie el panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Los parámetros han sido modificados."

@@ -56,10 +56,11 @@ type AllSetting struct {
 	TgLang           string `json:"tgLang" form:"tgLang"`                     // Telegram bot language
 
 	// Security settings
-	TrustedProxies  string `json:"trustedProxies" form:"trustedProxies"`   // Proxies whose forwarded headers count, empty is anyone
-	TimeLocation    string `json:"timeLocation" form:"timeLocation"`       // Time zone location
-	TwoFactorEnable bool   `json:"twoFactorEnable" form:"twoFactorEnable"` // Enable two-factor authentication
-	TwoFactorToken  string `json:"twoFactorToken" form:"twoFactorToken"`   // Two-factor authentication token
+	LoginMaxFailures int    `json:"loginMaxFailures" form:"loginMaxFailures"` // Failed logins of one address and username allowed per 15 minutes, 0 is off
+	TrustedProxies   string `json:"trustedProxies" form:"trustedProxies"`     // Proxies whose forwarded headers count, empty is anyone
+	TimeLocation     string `json:"timeLocation" form:"timeLocation"`         // Time zone location
+	TwoFactorEnable  bool   `json:"twoFactorEnable" form:"twoFactorEnable"`   // Enable two-factor authentication
+	TwoFactorToken   string `json:"twoFactorToken" form:"twoFactorToken"`     // Two-factor authentication token
 
 	// Subscription server settings
 	SubEnable                   bool   `json:"subEnable" form:"subEnable"`                                     // Enable subscription server
@@ -193,6 +194,10 @@ func (s *AllSetting) CheckValid() error {
 		if _, err := netip.ParseAddr(proxy); err != nil {
 			return common.NewError("trusted proxy is not an IP or CIDR:", proxy)
 		}
+	}
+
+	if s.LoginMaxFailures < 0 || s.LoginMaxFailures > 1000 {
+		return common.NewError("login attempt limit must be 0 to 1000:", s.LoginMaxFailures)
 	}
 
 	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {

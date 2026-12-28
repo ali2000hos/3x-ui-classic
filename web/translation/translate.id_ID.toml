@@ -113,6 +113,7 @@
 "emptyPassword" = "Kata Sandi diperlukan"
 "wrongUsernameOrPassword" = "Username, kata sandi, atau kode dua faktor tidak valid."
 "successLogin" = "Anda telah berhasil masuk ke akun Anda."
+"tooManyAttempts" = "Terlalu banyak gagal masuk. Coba lagi dalam 15 menit."
 
 [pages.index]
 "history" = "Riwayat"
@@ -917,6 +918,8 @@
 "protection" = "Perlindungan"
 "trustedProxies" = "Proksi tepercaya"
 "trustedProxiesDesc" = "IP atau CIDR reverse proxy Anda, dipisah koma. Header IP klien dan X-Forwarded lalu hanya diterima dari mereka. Kosong berarti dari siapa pun. Mulai ulang panel."
+"loginMaxFailures" = "Batas percobaan masuk"
+"loginMaxFailuresDesc" = "Jumlah gagal masuk per alamat dan nama pengguna dalam 15 menit, 0 nonaktif. Di balik reverse proxy, isi proksi tepercaya dulu, jika tidak semua berbagi satu alamat. Mulai ulang panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Parameter telah diubah."

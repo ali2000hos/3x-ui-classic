@@ -82,6 +82,7 @@ class AllSetting {
         this.tgMemory = 0;
         this.tgLang = "en-US";
         this.trustedProxies = "";
+        this.loginMaxFailures = 0;
         this.twoFactorEnable = false;
         this.twoFactorToken = "";
         this.xrayTemplateConfig = "";

@@ -113,6 +113,7 @@
 "emptyPassword" = "Zadajte heslo"
 "wrongUsernameOrPassword" = "Nesprávne používateľské meno, heslo alebo kód dvojfaktorového overenia."
 "successLogin" = "Úspešne ste sa prihlásili."
+"tooManyAttempts" = "Príliš veľa neúspešných prihlásení. Skúste o 15 minút."
 
 [pages.index]
 "history" = "História"
@@ -917,6 +918,8 @@
 "protection" = "Ochrana"
 "trustedProxies" = "Dôveryhodné proxy"
 "trustedProxiesDesc" = "IP alebo CIDR vašich reverzných proxy oddelené čiarkou. IP klienta a hlavičky X-Forwarded sa potom prijímajú len od nich. Prázdne znamená od kohokoľvek. Reštartujte panel."
+"loginMaxFailures" = "Limit pokusov o prihlásenie"
+"loginMaxFailuresDesc" = "Povolené neúspešné prihlásenia na adresu a meno za 15 minút, 0 vypne. Za reverzným proxy najprv nastavte dôveryhodné proxy, inak majú všetci jednu adresu. Reštartujte panel."
 
 [pages.settings.toasts]
 "modifySettings" = "Nastavenia boli zmenené."

@@ -70,6 +70,7 @@ var defaultValueMap = map[string]string{
 	"panelOutbound":               "",
 	"tgLang":                      "en-US",
 	"trustedProxies":              "",
+	"loginMaxFailures":            "0",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",
@@ -425,6 +426,11 @@ func (s *SettingService) GetTgLang() (string, error) {
 // GetTrustedProxies is the list of reverse proxies whose forwarded headers are believed.
 func (s *SettingService) GetTrustedProxies() (string, error) {
 	return s.getString("trustedProxies")
+}
+
+// GetLoginMaxFailures is failed logins of one address and username allowed per 15 minutes, 0 is off.
+func (s *SettingService) GetLoginMaxFailures() (int, error) {
+	return s.getInt("loginMaxFailures")
 }
 
 func (s *SettingService) GetTwoFactorEnable() (bool, error) {

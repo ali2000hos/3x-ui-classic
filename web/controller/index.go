@@ -3,10 +3,13 @@ package controller
 import (
 	"fmt"
 	"net/http"
+	"sync"
 	"text/template"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/util/ratelimit"
+	"github.com/mhsanaei/3x-ui/v2/web/middleware"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/session"
 
@@ -27,11 +30,20 @@ type IndexController struct {
 	settingService service.SettingService
 	userService    service.UserService
 	tgbot          service.Tgbot
+	logins         func() *ratelimit.Limiter // nil when the limit is off
 }
 
 // NewIndexController creates a new IndexController and initializes its routes.
 func NewIndexController(g *gin.RouterGroup) *IndexController {
 	a := &IndexController{}
+	// read at the first login, like the other settings only a restart rereads
+	a.logins = sync.OnceValue(func() *ratelimit.Limiter {
+		limit, err := a.settingService.GetLoginMaxFailures()
+		if err != nil {
+			logger.Warning("login limit is off, its setting cannot be read:", err)
+		}
+		return ratelimit.New(limit, 15*time.Minute)
+	})
 	a.initRouter(g)
 	return a
 }
@@ -75,15 +87,22 @@ func (a *IndexController) login(c *gin.Context) {
 		return
 	}
 
+	// counted before the check, so a burst cannot outrun it; a success clears the count
+	attempt := c.GetString(middleware.ClientIPKey) + "\x00" + form.Username
+	if !a.logins().Allow(attempt) {
+		logger.Warningf("login limit reached for \"%s\", IP: \"%s\"", template.HTMLEscapeString(form.Username), getRemoteIp(c))
+		pureJsonMsg(c, http.StatusOK, false, I18nWeb(c, "pages.login.toasts.tooManyAttempts"))
+		return
+	}
+
 	user, checkErr := a.userService.CheckUser(form.Username, form.Password, form.TwoFactorCode)
 	timeStr := time.Now().Format("2006-01-02 15:04:05")
 	safeUser := template.HTMLEscapeString(form.Username)
-	safePass := template.HTMLEscapeString(form.Password)
 
 	if user == nil {
 		logger.Warningf("wrong username or password for \"%s\", IP: \"%s\"", safeUser, getRemoteIp(c))
 
-		notifyPass := safePass
+		notifyPass := "***" // a mistyped password is nearly the password
 
 		if checkErr != nil && checkErr.Error() == "invalid 2fa code" {
 			translatedError := a.tgbot.I18nBot("tgbot.messages.2faFailed")
@@ -95,6 +114,7 @@ func (a *IndexController) login(c *gin.Context) {
 		return
 	}
 
+	a.logins().Reset(attempt)
 	logger.Infof("%s logged in successfully, Ip Address: %s\n", safeUser, getRemoteIp(c))
 	a.tgbot.UserLoginNotify(safeUser, ``, getRemoteIp(c), timeStr, 1)
 
