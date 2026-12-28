@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"errors"
 	"net"
 	"strconv"
@@ -30,14 +31,28 @@ var (
 
 // linkHost is the address put into links of inbounds that listen on any address.
 func linkHost(c *gin.Context) string {
-	if host := c.Query("host"); host != "" {
+	host := c.Query("host")
+	if host == "" {
+		var err error
+		if host, _, err = net.SplitHostPort(c.Request.Host); err != nil {
+			host = c.Request.Host
+		}
+	}
+	host = strings.Trim(host, "[]")
+	settings := service.SettingService{}
+	subDomain, _ := settings.GetSubDomain()
+	webDomain, _ := settings.GetWebDomain()
+	return publicHost(host, subDomain, webDomain)
+}
+
+// publicHost swaps the address of a panel opened through a tunnel, which no client can
+// dial, for a configured domain.
+func publicHost(host, subDomain, webDomain string) string {
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	if !strings.EqualFold(host, "localhost") && (ip == nil || !ip.IsLoopback()) {
 		return host
 	}
-	host, _, err := net.SplitHostPort(c.Request.Host)
-	if err != nil {
-		host = c.Request.Host
-	}
-	return strings.Trim(host, "[]")
+	return cmp.Or(subDomain, webDomain, host)
 }
 
 // getShareLinks is what the panel shows and copies: the links of the inbound "id",

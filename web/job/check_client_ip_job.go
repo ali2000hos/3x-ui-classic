@@ -81,8 +81,9 @@ func (j *CheckClientIpJob) Run() {
 		logger.Warning("[LimitIP] Fail2Ban is not installed, Please install Fail2Ban from the x-ui bash menu.")
 	}
 
+	// without any limit the core's live connections are still recorded, for the IP list
 	fromCore := false
-	if enforce {
+	if enforce || !iplimitActive {
 		fromCore = j.processOnline()
 	}
 	isAccessLogAvailable := j.checkAccessLogAvailable(enforce && !fromCore)
