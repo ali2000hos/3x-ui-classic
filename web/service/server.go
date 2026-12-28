@@ -1152,17 +1152,20 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 	var errorMessages []string
 
 	if fileName == "" {
-		// Download all geofiles
+		// Only refresh regional datasets that have been installed.
 		for _, entry := range geofileAllowlist {
+			if !bundledOrInstalled(config.GetBinFolderPath(), entry.FileName) {
+				continue
+			}
 			destPath := filepath.Join(config.GetBinFolderPath(), entry.FileName)
-			if err := downloadGeofile(entry.URL, destPath); err != nil {
+			if err := downloadGeofile(geoURL(entry), destPath); err != nil {
 				errorMessages = append(errorMessages, fmt.Sprintf("Error downloading Geofile '%s': %v", entry.FileName, err))
 			}
 		}
 	} else {
 		entry := geofileAllowlist[fileName]
 		destPath := filepath.Join(config.GetBinFolderPath(), entry.FileName)
-		if err := downloadGeofile(entry.URL, destPath); err != nil {
+		if err := downloadGeofile(geoURL(entry), destPath); err != nil {
 			errorMessages = append(errorMessages, fmt.Sprintf("Error downloading Geofile '%s': %v", entry.FileName, err))
 		}
 	}
