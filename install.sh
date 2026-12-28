@@ -23,7 +23,11 @@ fail() {
 
 usage() {
     cat << USAGE
-Usage: install.sh [PACKAGE.tar.gz | TAG]
+Usage: install.sh [--no-ssl] [--listen-all] [PACKAGE.tar.gz | TAG]
+
+  --no-ssl        get no certificate on a new install (behind a reverse proxy or an SSH tunnel)
+  --listen-all    a new panel without a certificate still listens on every address;
+                  without this it listens on 127.0.0.1
 
   PACKAGE.tar.gz  a release package on this machine; PACKAGE.tar.gz.sha256 must be beside it
   TAG             a release of github.com/${repo}
@@ -36,6 +40,8 @@ USAGE
 
 source_arg=""
 update_only=""
+no_ssl=""
+listen_all=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h | --help)
@@ -43,6 +49,8 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         --update) update_only=1 ;;
+        --no-ssl) no_ssl=1 ;;
+        --listen-all) listen_all=1 ;;
         -*) fail "Unknown option: $1" ;;
         *)
             [[ -z "${source_arg}" ]] || fail "Only one package or tag may be given."
@@ -574,12 +582,13 @@ prompt_and_setup_ssl() {
     echo -e "${green}1.${plain} Let's Encrypt for Domain (90-day validity, auto-renews)"
     echo -e "${green}2.${plain} Let's Encrypt for IP Address (6-day validity, auto-renews)"
     echo -e "${green}3.${plain} Custom SSL Certificate (Path to existing files)"
+    echo -e "${green}4.${plain} Skip SSL (behind a reverse proxy, or reached through an SSH tunnel)"
     echo -e "${blue}Note:${plain} Options 1 & 2 require port 80 open. Option 3 requires manual paths."
     read -rp "Choose an option (default 2 for IP): " ssl_choice
     ssl_choice="${ssl_choice// /}" # Trim whitespace
 
-    # Default to 2 (IP cert) if input is empty or invalid (not 1 or 3)
-    if [[ "$ssl_choice" != "1" && "$ssl_choice" != "3" ]]; then
+    # Default to 2 (IP cert) if input is empty or invalid
+    if [[ "$ssl_choice" != "1" && "$ssl_choice" != "3" && "$ssl_choice" != "4" ]]; then
         ssl_choice="2"
     fi
 
@@ -691,7 +700,7 @@ prompt_and_setup_ssl() {
             systemctl restart x-ui > /dev/null 2>&1 || rc-service x-ui restart > /dev/null 2>&1
             ;;
         *)
-            echo -e "${red}Invalid option. Skipping SSL setup.${plain}"
+            echo -e "${yellow}Skipping SSL setup.${plain}"
             SSL_HOST="${server_ip}"
             ;;
     esac
@@ -988,6 +997,25 @@ url_host() {
     if is_ipv6 "$1"; then echo "[$1]"; else echo "$1"; fi
 }
 
+# A new panel that got no certificate must not be served in the clear to the whole internet.
+keep_private_without_certificate() {
+    local cert answer
+    cert=$("${xui_folder}/x-ui" setting -getCert true | awk -F': ' '/^cert:/ {print $2}')
+    [[ -z "${cert}" && -z "${listen_all}" ]] || return 0
+    if [[ -t 0 ]]; then
+        read -rp "No certificate. Listen on 127.0.0.1 only (SSH tunnel or reverse proxy on this server)? [Y/n]: " answer
+        [[ "${answer}" != "n" && "${answer}" != "N" ]] || return 0
+    fi
+    "${xui_folder}/x-ui" setting -listenIP 127.0.0.1 > /dev/null
+    "${xui_folder}/x-ui" setting -getListen true | grep -qx "listenIP: 127.0.0.1" \
+        || fail "Could not set the panel to listen on 127.0.0.1."
+    echo -e "${yellow}The panel listens on 127.0.0.1 only. From your computer:${plain}"
+    echo -e "  ssh -L ${new_port}:127.0.0.1:${new_port} root@${SSL_HOST:-SERVER-ADDRESS}"
+    echo -e "  then open http://127.0.0.1:${new_port}/${new_path}"
+    echo -e "To open it to every address instead: ${xui_folder}/x-ui setting -listenIP 0.0.0.0, then x-ui restart"
+    SSL_HOST="127.0.0.1"
+}
+
 show_login() {
     local scheme=http cert
     cert=$("${xui_folder}/x-ui" setting -getCert true | awk -F': ' '/^cert:/ {print $2}')
@@ -1061,9 +1089,10 @@ install_x-ui() {
         configure_new_panel
         server_ip=$(server_address)
         SSL_HOST="${server_ip}"
-        if [[ -t 0 && -n "${server_ip}" ]]; then
+        if [[ -z "${no_ssl}" && -t 0 && -n "${server_ip}" ]]; then
             prompt_and_setup_ssl "${new_port}" "${new_path}" "${server_ip}"
         fi
+        keep_private_without_certificate
     fi
     ./x-ui migrate || fail "Database migration failed."
 
