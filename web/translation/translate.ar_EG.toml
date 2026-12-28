@@ -365,6 +365,7 @@
 "adjustHint" = "العدد السالب يطرح. العملاء غير المحدودين يبقون كذلك."
 "exportList" = "تصدير قائمة العملاء"
 "importList" = "استيراد قائمة العملاء"
+"columns" = "الأعمدة"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "أبداً"

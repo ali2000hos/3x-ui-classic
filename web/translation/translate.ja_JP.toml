@@ -365,6 +365,7 @@
 "adjustHint" = "負の値は減らします。無制限のクライアントは変わりません。"
 "exportList" = "クライアント一覧を書き出す"
 "importList" = "クライアント一覧を読み込む"
+"columns" = "列"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"

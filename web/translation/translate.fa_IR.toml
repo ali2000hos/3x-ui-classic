@@ -365,6 +365,7 @@
 "adjustHint" = "عدد منفی کم می‌کند. کلاینت نامحدود، نامحدود می‌ماند."
 "exportList" = "خروجی فهرست کلاینت‌ها"
 "importList" = "ورود فهرست کلاینت‌ها"
+"columns" = "ستون‌ها"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "هرگز"

@@ -161,6 +161,18 @@
                 </template>
                 <template #extra>
                   <a-button-group>
+                    <a-popover v-if="!isMobile" placement="bottomRight" trigger="click"
+                      :overlay-class-name="themeSwitcher.currentTheme">
+                      <template #content>
+                        <a-checkbox-group :value="shownColumns" @change="setShownColumns">
+                          <div v-for="column in pickableColumns" :key="column.key">
+                            <a-checkbox :value="column.key">[[ column.title ]]</a-checkbox>
+                          </div>
+                        </a-checkbox-group>
+                      </template>
+                      <a-button icon="table" title='{{ i18n "pages.client.columns" }}'
+                        aria-label='{{ i18n "pages.client.columns" }}'></a-button>
+                    </a-popover>
                     <a-button icon="sync" @click="manualRefresh" :loading="refreshing"></a-button>
                     <a-popover placement="bottomRight" trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
                       <template #title>
@@ -1168,6 +1180,8 @@
       speeds: { inbounds: {}, clients: {} },
       inboundSort: JSON.parse(localStorage.getItem('inboundSort')) || {},
       clientSort: JSON.parse(localStorage.getItem('clientSort')) || {},
+      hiddenColumns: JSON.parse(localStorage.getItem('hiddenClientColumns')) || [],
+      pickableColumns: innerColumns.filter(c => c.key !== 'client'),
       adjust: { days: 0, gb: 0 },
     },
     methods: {
@@ -1229,13 +1243,19 @@
         localStorage.setItem(name, JSON.stringify(this[name]));
       },
       clientColumns(record) {
-        return sortableColumns(this.isMobile ? innerMobileColumns : innerColumns, {
+        const shown = this.isMobile ? innerMobileColumns
+          : innerColumns.filter(c => !this.hiddenColumns.includes(c.key));
+        return sortableColumns(shown, {
           client: c => c.email,
           online: c => this.isClientOnline(c.email) ? Number.MAX_SAFE_INTEGER : this.getLastOnline(c.email) || 0,
           traffic: c => this.getSumStats(record, c.email),
           allTime: c => this.getAllTimeClient(record, c.email),
           expiryTime: c => expiryRank(c.expiryTime, Date.now()),
         }, this.clientSort);
+      },
+      setShownColumns(keys) {
+        this.hiddenColumns = this.pickableColumns.map(c => c.key).filter(key => !keys.includes(key));
+        localStorage.setItem('hiddenClientColumns', JSON.stringify(this.hiddenColumns));
       },
       // the traffic job sends what moved since its last tick
       updateSpeeds(payload) {
@@ -2476,6 +2496,9 @@
       });
     },
     computed: {
+      shownColumns() {
+        return this.pickableColumns.map(c => c.key).filter(key => !this.hiddenColumns.includes(key));
+      },
       inboundColumns() {
         return sortableColumns(this.isMobile ? mobileColumns : columns, {
           id: r => r.id,

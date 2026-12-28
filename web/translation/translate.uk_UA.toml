@@ -365,6 +365,7 @@
 "adjustHint" = "Відʼємне число зменшує. Безлімітні клієнти не змінюються."
 "exportList" = "Експорт списку клієнтів"
 "importList" = "Імпорт списку клієнтів"
+"columns" = "Стовпці"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Ніколи"

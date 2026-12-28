@@ -365,6 +365,7 @@
 "adjustHint" = "Negatif sayı azaltır. Sınırsız istemciler sınırsız kalır."
 "exportList" = "İstemci listesini dışa aktar"
 "importList" = "İstemci listesini içe aktar"
+"columns" = "Sütunlar"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"

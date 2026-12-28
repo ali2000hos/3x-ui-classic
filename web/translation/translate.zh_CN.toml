@@ -365,6 +365,7 @@
 "adjustHint" = "负数表示减少。无限制的客户端保持不变。"
 "exportList" = "导出客户端列表"
 "importList" = "导入客户端列表"
+"columns" = "列"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"

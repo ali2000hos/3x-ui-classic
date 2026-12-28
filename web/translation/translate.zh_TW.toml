@@ -365,6 +365,7 @@
 "adjustHint" = "負數表示減少。無限制的客戶端保持不變。"
 "exportList" = "匯出客戶端清單"
 "importList" = "匯入客戶端清單"
+"columns" = "欄位"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"

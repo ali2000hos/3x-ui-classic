@@ -365,6 +365,7 @@
 "adjustHint" = "Số âm sẽ trừ bớt. Máy khách không giới hạn vẫn giữ nguyên."
 "exportList" = "Xuất danh sách máy khách"
 "importList" = "Nhập danh sách máy khách"
+"columns" = "Cột"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"

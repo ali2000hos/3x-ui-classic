@@ -365,6 +365,7 @@
 "adjustHint" = "Angka negatif mengurangi. Klien tanpa batas tetap tanpa batas."
 "exportList" = "Ekspor daftar klien"
 "importList" = "Impor daftar klien"
+"columns" = "Kolom"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"

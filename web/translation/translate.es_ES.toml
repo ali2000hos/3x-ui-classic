@@ -365,6 +365,7 @@
 "adjustHint" = "Un número negativo resta. Los clientes ilimitados siguen ilimitados."
 "exportList" = "Exportar lista de clientes"
 "importList" = "Importar lista de clientes"
+"columns" = "Columnas"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"
