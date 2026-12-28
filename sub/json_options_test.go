@@ -15,7 +15,7 @@ import (
 
 // jsonConfigs renders the JSON subscription of two VLESS inbounds with options
 // and loads every config in the pinned core.
-func jsonConfigs(t *testing.T, stream string, options SubOptions) []map[string]any {
+func jsonConfigs(t *testing.T, stream string, options SubOptions, rules ...string) []map[string]any {
 	t.Helper()
 	logger.InitLogger(logging.ERROR)
 	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
@@ -32,7 +32,7 @@ func jsonConfigs(t *testing.T, stream string, options SubOptions) []map[string]a
 			t.Fatal(err)
 		}
 	}
-	service := NewSubJsonService("", "", "", "", NewSubService(false, "-ieo"))
+	service := NewSubJsonService("", "", "", strings.Join(rules, ""), NewSubService(false, "-ieo"))
 	service.setOptions(options)
 	body, _, err := service.GetJson("s", "server.example.com")
 	if err != nil {
@@ -88,8 +88,9 @@ func TestJsonFinalMask(t *testing.T) {
 }
 
 func TestJsonDnsAndBlockRules(t *testing.T) {
-	config := jsonConfigs(t, plainStream, SubOptions{JsonDns: `{"queryStrategy":"UseIPv4","servers":["1.1.1.1"]}`})[0]
-	if dig(config, "dns", "servers", 0) != "1.1.1.1" {
+	config := jsonConfigs(t, plainStream, SubOptions{JsonDns: `{"queryStrategy":"UseIPv4","servers":["1.1.1.1"]}`},
+		`[{"type":"field","outboundTag":"block","domain":["domain:ads.example"]},{"type":"field","outboundTag":"block","ip":["10.0.0.0/8"]}]`)[0]
+	if dig(config, "dns", "servers", 0) != "1.1.1.1" || dig(config, "routing", "rules", 0, "outboundTag") != "block" {
 		t.Error(config["dns"])
 	}
 }
