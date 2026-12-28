@@ -1174,7 +1174,7 @@ class UdpMask extends XrayCommonClass {
             case 'xdns':
                 return { domains: Array.isArray(settings.domains) ? settings.domains : [] };
             case 'xicmp':
-                return { ip: settings.ip || '', id: settings.id ?? 0 };
+                return { dgram: settings.dgram === true, ips: Array.isArray(settings.ips) ? settings.ips : [] };
             case 'mkcp-original':
             case 'header-dtls':
             case 'header-srtp':
