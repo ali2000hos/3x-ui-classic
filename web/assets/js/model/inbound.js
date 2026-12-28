@@ -478,7 +478,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
         host = '',
         headers = [],
         scMaxBufferedPosts = 30,
-        scMaxEachPostBytes = "1000000",
+        scMaxEachPostBytes = '', // empty: the core's own default
         scStreamUpServerSecs = "20-80",
         noSSEHeader = false,
         xPaddingBytes = "100-1000",
@@ -617,7 +617,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             host: this.host,
             headers: XrayCommonClass.toV2Headers(this.headers, false),
             scMaxBufferedPosts: this.scMaxBufferedPosts,
-            scMaxEachPostBytes: this.scMaxEachPostBytes,
+            scMaxEachPostBytes: this.scMaxEachPostBytes || undefined,
             scStreamUpServerSecs: this.scStreamUpServerSecs,
             noSSEHeader: this.noSSEHeader,
             xPaddingBytes: this.xPaddingBytes,

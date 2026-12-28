@@ -409,7 +409,8 @@ class xHTTPStreamSettings extends CommonClass {
         host = '',
         mode = '',
         noGRPCHeader = false,
-        scMinPostsIntervalMs = "30",
+        // empty: the core's own default. A literal "30" on every client is a fingerprint.
+        scMinPostsIntervalMs = '',
         xmux = {
             maxConcurrency: "16-32",
             maxConnections: 0,
@@ -454,7 +455,7 @@ class xHTTPStreamSettings extends CommonClass {
             host: this.host,
             mode: this.mode,
             noGRPCHeader: this.noGRPCHeader,
-            scMinPostsIntervalMs: this.scMinPostsIntervalMs,
+            scMinPostsIntervalMs: this.scMinPostsIntervalMs || undefined,
             xmux: {
                 maxConcurrency: this.xmux.maxConcurrency,
                 maxConnections: this.xmux.maxConnections,
@@ -659,8 +660,10 @@ class SockoptStreamSettings extends CommonClass {
         trustedXForwardedFor = [],
         mark = 0,
         iface = '',
+        domainStrategy = '',
     ) {
         super();
+        this.domainStrategy = domainStrategy;
         this.mark = mark;
         this.interface = iface;
         this.dialerProxy = dialerProxy;
@@ -683,7 +686,8 @@ class SockoptStreamSettings extends CommonClass {
             json.addressPortStrategy,
             json.trustedXForwardedFor || [],
             json.mark,
-            json.interface
+            json.interface,
+            json.domainStrategy,
         );
     }
 
@@ -698,6 +702,7 @@ class SockoptStreamSettings extends CommonClass {
         };
         if (this.mark) result.mark = this.mark;
         if (this.interface) result.interface = this.interface;
+        if (this.domainStrategy) result.domainStrategy = this.domainStrategy;
         if (this.trustedXForwardedFor && this.trustedXForwardedFor.length > 0) {
             result.trustedXForwardedFor = this.trustedXForwardedFor;
         }
