@@ -245,6 +245,7 @@
 "keepHostSettings" = "Conservar las direcciones, puertos, rutas y certificados de este servidor"
 
 [pages.inbounds]
+"scanChainTooSmall" = "la cadena de certificados no llega a los 3500 bytes que necesita ML-DSA-65; las conexiones fallarían. Elige otro destino o quita ML-DSA-65."
 "allTimeTraffic" = "Tráfico Total"
 "allTimeTrafficUsage" = "Uso de datos histórico"
 "title" = "Entradas"

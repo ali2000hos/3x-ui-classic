@@ -31,7 +31,7 @@ func TestScanReality(t *testing.T) {
 	scanRoots = x509.NewCertPool()
 	scanRoots.AddCert(server.Certificate())
 	results, _ = ScanReality(context.Background(), address)
-	if !results[0].Feasible || len(results[0].ServerNames) != 1 {
+	if !results[0].Feasible || len(results[0].ServerNames) != 1 || results[0].CertChainBytes != len(server.Certificate().Raw) {
 		t.Fatal(results[0])
 	}
 

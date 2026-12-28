@@ -245,6 +245,7 @@
 "keepHostSettings" = "保留本服务器的地址、端口、路径和证书"
 
 [pages.inbounds]
+"scanChainTooSmall" = "证书链小于 ML-DSA-65 所需的 3500 字节，连接会失败。请更换目标或清除 ML-DSA-65。"
 "allTimeTraffic" = "累计总流量"
 "allTimeTrafficUsage" = "所有时间总使用量"
 "title" = "入站列表"

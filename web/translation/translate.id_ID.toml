@@ -245,6 +245,7 @@
 "keepHostSettings" = "Pertahankan alamat, port, path, dan sertifikat server ini"
 
 [pages.inbounds]
+"scanChainTooSmall" = "rantai sertifikat di bawah 3500 byte yang dibutuhkan ML-DSA-65; koneksi akan gagal. Pilih target lain atau hapus ML-DSA-65."
 "allTimeTraffic" = "Total Lalu Lintas"
 "allTimeTrafficUsage" = "Total Penggunaan Sepanjang Waktu"
 "title" = "Masuk"

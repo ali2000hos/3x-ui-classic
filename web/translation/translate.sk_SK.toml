@@ -245,6 +245,7 @@
 "keepHostSettings" = "Ponechať adresy, porty, cesty a certifikáty tohto servera"
 
 [pages.inbounds]
+"scanChainTooSmall" = "reťazec certifikátov je menší ako 3500 bajtov potrebných pre ML-DSA-65; spojenia by zlyhali. Vyberte iný cieľ alebo odstráňte ML-DSA-65."
 "allTimeTraffic" = "Spotreba za celý čas"
 "allTimeTrafficUsage" = "Celková spotreba za celý čas"
 "title" = "Vstupy"

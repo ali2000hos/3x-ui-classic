@@ -245,6 +245,7 @@
 "keepHostSettings" = "保留本伺服器的位址、連接埠、路徑與憑證"
 
 [pages.inbounds]
+"scanChainTooSmall" = "憑證鏈小於 ML-DSA-65 所需的 3500 位元組，連線會失敗。請更換目標或清除 ML-DSA-65。"
 "allTimeTraffic" = "累計總流量"
 "allTimeTrafficUsage" = "所有时间总使用量"
 "title" = "入站列表"

@@ -245,6 +245,7 @@
 "keepHostSettings" = "Giữ địa chỉ, cổng, đường dẫn và chứng chỉ của máy chủ này"
 
 [pages.inbounds]
+"scanChainTooSmall" = "chuỗi chứng chỉ nhỏ hơn 3500 byte mà ML-DSA-65 yêu cầu; kết nối sẽ thất bại. Hãy chọn đích khác hoặc xóa ML-DSA-65."
 "allTimeTraffic" = "Tổng Lưu Lượng"
 "allTimeTrafficUsage" = "Tổng mức sử dụng mọi lúc"
 "title" = "Điểm vào (Inbounds)"

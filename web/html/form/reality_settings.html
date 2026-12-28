@@ -51,6 +51,8 @@
                     @click="useRealityTarget(r)">[[ r.target ]]</a-button>
                 <span v-if="r.feasible">[[ r.serverNames[0] ]], [[ r.latencyMs ]] ms</span>
                 <span v-else>[[ r.reason ]]</span>
+                <div v-if="r.certChainBytes > 0 && r.certChainBytes < 3500 && (inbound.stream.reality.mldsa65Seed || inbound.stream.reality.settings.mldsa65Verify)"
+                    :style="{ color: '#faad14' }">[[ r.certChainBytes ]] B: {{ i18n "pages.inbounds.scanChainTooSmall" }}</div>
             </div>
         </div>
     </a-form-item>

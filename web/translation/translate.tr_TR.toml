@@ -245,6 +245,7 @@
 "keepHostSettings" = "Bu sunucunun adreslerini, portlarını, yollarını ve sertifikalarını koru"
 
 [pages.inbounds]
+"scanChainTooSmall" = "sertifika zinciri ML-DSA-65 için gereken 3500 baytın altında; bağlantılar başarısız olur. Başka bir hedef seçin veya ML-DSA-65 ayarını temizleyin."
 "allTimeTraffic" = "Toplam Trafik"
 "allTimeTrafficUsage" = "Tüm Zamanların Toplam Kullanımı"
 "title" = "Gelenler"
