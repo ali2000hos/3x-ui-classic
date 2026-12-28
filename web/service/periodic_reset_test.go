@@ -52,3 +52,23 @@ func TestPeriodicResetCanKeepClientUsage(t *testing.T) {
 		t.Fatal("usage not reset", up(), err)
 	}
 }
+
+func TestPeriodicResetKeepsUsagePerInbound(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	db := database.GetDB()
+	db.Create(&model.Inbound{Tag: "p", Port: 5000, TrafficReset: "daily", KeepClientUsage: true, Settings: `{"clients":[]}`})
+	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "a", Up: 7, Total: 5, Enable: true})
+	s := &InboundService{}
+	if err := s.ResetPeriodicClientTraffics(1); err != nil {
+		t.Fatal(err)
+	}
+	var up, depleted int64
+	db.Model(xray.ClientTraffic{}).Where("email = ?", "a").Select("up").Scan(&up)
+	db.Model(xray.ClientTraffic{}).Where("inbound_id > ?"+depletedClause, -1, 1).Count(&depleted)
+	if up != 7 || depleted != 1 {
+		t.Fatal(up, depleted)
+	}
+}

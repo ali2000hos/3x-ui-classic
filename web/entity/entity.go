@@ -90,6 +90,7 @@ type AllSetting struct {
 	SubKeyFile                  string `json:"subKeyFile" form:"subKeyFile"`                                   // SSL private key file for subscription server
 	SubUpdates                  int    `json:"subUpdates" form:"subUpdates"`                                   // Subscription update interval in minutes
 	SubExcludeInbounds          string `json:"subExcludeInbounds" form:"subExcludeInbounds"`                   // Inbound IDs left out of subscriptions, comma separated
+	SubTrackLastFetch           bool   `json:"subTrackLastFetch" form:"subTrackLastFetch"`                     // Record when each client last fetched its subscription
 	ExternalTrafficInformEnable bool   `json:"externalTrafficInformEnable" form:"externalTrafficInformEnable"` // Enable external traffic reporting
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
 	ExternalTrafficInformEvery  int    `json:"externalTrafficInformEvery" form:"externalTrafficInformEvery"`   // Seconds between reports, 0 is every traffic tick

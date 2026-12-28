@@ -195,5 +195,37 @@
     </template>
     <a-input-number v-model.number="client.reset" :min="0"></a-input-number>
   </a-form-item>
+  <a-form-item label='{{ i18n "pages.inbounds.periodicTrafficResetTitle" }}'>
+    <a-select v-model="client.trafficReset" :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option value="">{{ i18n "pages.inbounds.periodicTrafficReset.never" }}</a-select-option>
+      <a-select-option value="hourly">{{ i18n "pages.inbounds.periodicTrafficReset.hourly" }}</a-select-option>
+      <a-select-option value="daily">{{ i18n "pages.inbounds.periodicTrafficReset.daily" }}</a-select-option>
+      <a-select-option value="weekly">{{ i18n "pages.inbounds.periodicTrafficReset.weekly" }}</a-select-option>
+      <a-select-option value="monthly">{{ i18n "pages.inbounds.periodicTrafficReset.monthly" }}</a-select-option>
+    </a-select>
+  </a-form-item>
+  <a-form-item v-if="client.trafficReset === 'monthly'" label='{{ i18n "pages.inbounds.trafficResetDay" }}'>
+    <a-input-number v-model.number="client.trafficResetDay" :min="1" :max="31"></a-input-number>
+  </a-form-item>
+  <a-form-item v-if="client.expiryTime > 0">
+    <template slot="label">
+      <a-tooltip>
+        <template slot="title">{{ i18n "pages.client.renewCalendarDesc" }}</template>
+        {{ i18n "pages.client.renewDay" }}
+        <a-icon type="question-circle"></a-icon>
+      </a-tooltip>
+    </template>
+    <a-input-number v-model.number="client.resetDay" :min="0" :max="31"></a-input-number>
+  </a-form-item>
+  <a-form-item v-if="client.expiryTime > 0 && !client.resetDay" label='{{ i18n "pages.client.renewWeekday" }}'>
+    <a-select v-model="client.resetWeekday" :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option :value="0">{{ i18n "none" }}</a-select-option>
+      <a-select-option v-for="day in 7" :key="day" :value="day">[[ new Date(2024, 0, day).toLocaleDateString(undefined, { weekday: 'long' }) ]]</a-select-option>
+    </a-select>
+  </a-form-item>
+  <a-form-item v-if="client.expiryTime != 0 && (client.reset > 0 || client.resetDay > 0 || client.resetWeekday > 0)" label='{{ i18n "pages.client.renewMax" }}'>
+    <a-input-number v-model.number="client.resetMax" :min="0"></a-input-number>
+    <a-tag v-if="isEdit && clientStats && clientStats.resetCount > 0">[[ clientStats.resetCount ]]</a-tag>
+  </a-form-item>
 </a-form>
 {{end}}

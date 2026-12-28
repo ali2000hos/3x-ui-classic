@@ -336,6 +336,11 @@
 "echDynamicHint" = "base64 の ECH 設定、または「ドメイン+DoH の URL」（クライアントが DNS で取得）。CDN の背後では後者を使ってください。ここで生成した鍵は使えません。"
 "speed" = "速度"
 "refresh" = "更新"
+"trafficResetDay" = "毎月のリセット日"
+"keepClientUsage" = "リセット時にクライアント使用量を保持"
+"excludeFromSub" = "サブスクリプションから除外"
+"subSortIndex" = "サブスクリプション内の順序"
+"subSortIndexDesc" = "小さい番号のリンクが先になります。同じ番号は作成順です。"
 
 [pages.client]
 "add" = "クライアント追加"
@@ -381,6 +386,11 @@
 "importList" = "クライアント一覧を読み込む"
 "columns" = "列"
 "enable" = "有効にする"
+"renewMax" = "最大更新回数 (0 = 無制限)"
+"renewDay" = "毎月の更新日"
+"renewWeekday" = "毎週の更新曜日"
+"renewCalendarDesc" = "N日ごとではなく、この日の午前0時に更新します。有効期限が必要です。0 = 無効。"
+"lastSubFetch" = "サブスクリプション最終取得"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "なし"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "管理者でもクライアントでもないアカウントは /start と /id のみ使え、グループでは管理者にのみ応答します。適用するにはパネルを再起動してください。"
 "panelOutbound" = "パネルトラフィックのアウトバウンド"
 "panelOutboundDesc" = "パネル自身の通信に使う Xray のアウトバウンドまたはバランサーのタグ：Xray のバージョン確認と取得、geo ファイル、Telegram（専用プロキシがない場合）、Discord。空欄は直接接続。変更後はパネルを再起動してください。"
+"subTrackLastFetch" = "サブスクリプション取得を記録"
+"subTrackLastFetchDesc" = "アプリが最後にサブスクリプションを取得した日時をクライアント情報に表示します。"
 
 [pages.xray]
 "connIdle" = "接続のアイドルタイムアウト（秒）"

@@ -370,8 +370,8 @@ func (s *Server) startTask() {
 	s.cron.AddJob("@daily", job.NewPeriodicTrafficResetJob("daily"))
 	// Run once a week, midnight between Sat/Sun
 	s.cron.AddJob("@weekly", job.NewPeriodicTrafficResetJob("weekly"))
-	// Run once a month, midnight, first of month
-	s.cron.AddJob("@monthly", job.NewPeriodicTrafficResetJob("monthly"))
+	// Checked daily, each inbound has its own day of the month
+	s.cron.AddJob("@daily", job.NewPeriodicTrafficResetJob("monthly"))
 
 	s.cron.AddJob("@hourly", job.NewWarpRotateJob())
 

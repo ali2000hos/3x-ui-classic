@@ -552,7 +552,7 @@ func freeTunnelClient(client map[string]any) bool {
 		return false
 	}
 	changed := false
-	for _, limit := range []string{"totalGB", "expiryTime", "limitIp", "reset"} {
+	for _, limit := range []string{"totalGB", "expiryTime", "limitIp", "reset", "resetMax", "resetDay", "resetWeekday"} {
 		if value, ok := client[limit].(float64); ok && value != 0 {
 			client[limit] = 0
 			changed = true
@@ -805,6 +805,10 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldInbound.Enable = inbound.Enable
 	oldInbound.ExpiryTime = inbound.ExpiryTime
 	oldInbound.TrafficReset = inbound.TrafficReset
+	oldInbound.TrafficResetDay = inbound.TrafficResetDay
+	oldInbound.KeepClientUsage = inbound.KeepClientUsage
+	oldInbound.ExcludeFromSub = inbound.ExcludeFromSub
+	oldInbound.SubSortIndex = inbound.SubSortIndex
 	oldInbound.Listen = inbound.Listen
 	oldInbound.Port = inbound.Port
 	oldInbound.Protocol = inbound.Protocol
@@ -1625,6 +1629,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && freeTunnelClient(newMap) {
 			clients[0].TotalGB, clients[0].ExpiryTime, clients[0].LimitIP, clients[0].Reset = 0, 0, 0, 0
+			clients[0].ResetMax, clients[0].ResetDay, clients[0].ResetWeekday = 0, 0, 0
 		}
 		if newMap, ok := interfaceClients[0].(map[string]any); ok {
 			numericTgID(newMap)
@@ -1959,13 +1964,20 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	now := time.Now().Unix() * 1000
 	var err, err1 error
 
-	err = tx.Model(xray.ClientTraffic{}).Where("reset > 0 and expiry_time > 0 and expiry_time <= ?", now).Find(&traffics).Error
+	err = tx.Model(xray.ClientTraffic{}).Where(autoRenews+" and expiry_time > 0 and expiry_time <= ?", now).
+		Where(renewalsLeft).Find(&traffics).Error
 	if err != nil {
 		return false, 0, err
 	}
 	// return if there is no client to renew
 	if len(traffics) == 0 {
 		return false, 0, nil
+	}
+
+	location, err := (&SettingService{}).GetTimeLocation()
+	if err != nil || location == nil {
+		logger.Warning("renewing by UTC, the panel time zone could not be read:", err)
+		location = time.UTC
 	}
 
 	var inbound_ids []int
@@ -2008,12 +2020,13 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 			if !expired {
 				continue
 			}
-			newExpiryTime := traffic.ExpiryTime
-			for newExpiryTime < now {
-				newExpiryTime += (int64(traffic.Reset) * 86400000)
-			}
+			newExpiryTime, renewals := catchUpRenewal(traffic, now, location)
+			traffic.ResetCount += renewals
 			c["expiryTime"] = newExpiryTime
 			traffic.ExpiryTime = newExpiryTime
+			if newExpiryTime < now { // the allowance ran out before catching up: stays expired
+				continue
+			}
 			traffic.Down = 0
 			traffic.Up = 0
 			if !traffic.Enable {
@@ -2277,6 +2290,11 @@ func (s *InboundService) AddClientStat(tx *gorm.DB, inboundId int, client *model
 	clientTraffic.Up = 0
 	clientTraffic.Down = 0
 	clientTraffic.Reset = client.Reset
+	clientTraffic.ResetMax = client.ResetMax
+	clientTraffic.ResetDay = client.ResetDay
+	clientTraffic.ResetWeekday = client.ResetWeekday
+	clientTraffic.TrafficReset = client.TrafficReset
+	clientTraffic.TrafficResetDay = client.TrafficResetDay
 	result := tx.Create(&clientTraffic)
 	err := result.Error
 	return err
@@ -2286,11 +2304,16 @@ func (s *InboundService) UpdateClientStat(tx *gorm.DB, email string, client *mod
 	result := tx.Model(xray.ClientTraffic{}).
 		Where("email = ?", email).
 		Updates(map[string]any{
-			"enable":      client.Enable,
-			"email":       client.Email,
-			"total":       client.TotalGB,
-			"expiry_time": client.ExpiryTime,
-			"reset":       client.Reset,
+			"enable":            client.Enable,
+			"email":             client.Email,
+			"total":             client.TotalGB,
+			"expiry_time":       client.ExpiryTime,
+			"reset":             client.Reset,
+			"reset_max":         client.ResetMax,
+			"reset_day":         client.ResetDay,
+			"reset_weekday":     client.ResetWeekday,
+			"traffic_reset":     client.TrafficReset,
+			"traffic_reset_day": client.TrafficResetDay,
 		})
 	err := result.Error
 	return err
@@ -2991,11 +3014,18 @@ func (s *InboundService) ResetInboundTraffic(id int) error {
 }
 
 // ResetPeriodicClientTraffics is the client half of a scheduled inbound reset. With
-// periodicResetKeepUsage it only records the reset time.
+// periodicResetKeepUsage, or the inbound's own switch, it only records the reset time.
 func (s *InboundService) ResetPeriodicClientTraffics(id int) error {
 	keep, err := (&SettingService{}).GetPeriodicResetKeepUsage()
 	if err != nil {
 		return err // never zero usage the admin may have asked to keep
+	}
+	if !keep {
+		inbound, err := s.GetInbound(id)
+		if err != nil {
+			return err
+		}
+		keep = inbound.KeepClientUsage
 	}
 	if !keep {
 		return s.ResetAllClientTraffics(id)
@@ -3004,15 +3034,18 @@ func (s *InboundService) ResetPeriodicClientTraffics(id int) error {
 		Update("last_traffic_reset_time", time.Now().UnixMilli()).Error
 }
 
-const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" +
+// a client with its own cycle gets its quota back, so a used-up one is not depleted
+const noOwnCycle = " and coalesce(client_traffics.traffic_reset, '') in ('', 'never')"
+
+const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle +
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
-	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
+	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never') and not coalesce(inbounds.keep_client_usage, 0))))"
 
 // with periodicResetKeepUsage no reset gives a used-up quota back, so periodic inbounds are no exception
-const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total))"
+const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle + "))"
 
 func (s *InboundService) DelDepletedClients(id int) error {
-	whereText := "reset = 0 and inbound_id "
+	whereText := "(not " + autoRenews + " or not " + renewalsLeft + ") and inbound_id "
 	if id < 0 {
 		whereText += "> ?"
 	} else {

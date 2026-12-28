@@ -336,6 +336,11 @@
 "echDynamicHint" = "base64 的 ECH 設定，或「網域+DoH 網址」讓用戶端透過 DNS 取得。經 CDN 時請用後者：此處產生的金鑰在那裡無效。"
 "speed" = "速度"
 "refresh" = "重新整理"
+"trafficResetDay" = "每月重置日"
+"keepClientUsage" = "重置時保留用戶端用量"
+"excludeFromSub" = "不包含在訂閱中"
+"subSortIndex" = "訂閱中的順序"
+"subSortIndexDesc" = "數字小的連結排在前面；相同數字依建立順序。"
 
 [pages.client]
 "add" = "新增客戶端"
@@ -381,6 +386,11 @@
 "importList" = "匯入客戶端清單"
 "columns" = "欄位"
 "enable" = "啟用"
+"renewMax" = "最大續期次數（0 = 不限）"
+"renewDay" = "每月續期日"
+"renewWeekday" = "每週續期日"
+"renewCalendarDesc" = "在該日零點續期，而非每 N 天。需要設定到期日期。0 = 關閉。"
+"lastSubFetch" = "訂閱最後拉取"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "從不"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "既非管理員也非客戶端的帳號只能使用 /start 和 /id，群組中只回應管理員。重新啟動面板後生效。"
 "panelOutbound" = "面板流量出站"
 "panelOutboundDesc" = "面板自身請求使用的 Xray 出站或負載平衡器標籤：Xray 版本與下載、geo 檔案、Telegram（未單獨設定代理時）和 Discord。留空為直連。修改後請重新啟動面板。"
+"subTrackLastFetch" = "記錄訂閱拉取時間"
+"subTrackLastFetchDesc" = "在用戶端資訊中顯示應用程式最後一次拉取訂閱的時間。"
 
 [pages.xray]
 "connIdle" = "連線閒置逾時（秒）"

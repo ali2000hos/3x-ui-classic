@@ -336,6 +336,11 @@
 "echDynamicHint" = "Konfigurácia ECH v base64 alebo „doména+URL DoH“, aby si ju klient načítal cez DNS. Za CDN použite druhý tvar: kľúč vygenerovaný tu tam nefunguje."
 "speed" = "Rýchlosť"
 "refresh" = "Obnoviť"
+"trafficResetDay" = "Deň mesiaca na vynulovanie"
+"keepClientUsage" = "Zachovať spotrebu klientov pri vynulovaní"
+"excludeFromSub" = "Vynechať z odberov"
+"subSortIndex" = "Poradie v odbere"
+"subSortIndexDesc" = "Odkazy s nižším číslom sú prvé; rovnaké si zachovajú poradie vytvorenia."
 
 [pages.client]
 "add" = "Pridať klienta"
@@ -381,6 +386,11 @@
 "importList" = "Importovať zoznam klientov"
 "columns" = "Stĺpce"
 "enable" = "Zapnúť"
+"renewMax" = "Max. počet obnovení (0 = bez limitu)"
+"renewDay" = "Obnoviť v deň mesiaca"
+"renewWeekday" = "Obnoviť v deň týždňa"
+"renewCalendarDesc" = "Obnoví o polnoci v tento deň namiesto každých N dní. Vyžaduje dátum expirácie. 0 = vypnuté."
+"lastSubFetch" = "Odber naposledy stiahnutý"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nikdy"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Účty, ktoré nie sú správcom ani klientom, dostanú iba /start a /id a v skupinách sa odpovedá iba správcom. Na uplatnenie reštartujte panel."
 "panelOutbound" = "Výstup pre požiadavky panelu"
 "panelOutboundDesc" = "Tag výstupu alebo balancera Xray pre vlastné požiadavky panela: verzie a sťahovanie Xray, geo súbory, Telegram (bez vlastného proxy) a Discord. Prázdne pole = priame pripojenie. Po zmene reštartujte panel."
+"subTrackLastFetch" = "Zaznamenávať stiahnutia odberu"
+"subTrackLastFetchDesc" = "V informáciách o klientovi zobrazí, kedy aplikácia naposledy stiahla odber."
 
 [pages.xray]
 "applyLive" = "Použiť bez reštartu"

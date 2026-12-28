@@ -336,6 +336,11 @@
 "echDynamicHint" = "Uma configuração ECH em base64, ou “domínio+URL DoH” para o cliente obtê-la por DNS. Atrás de um CDN use a segunda forma: uma chave gerada aqui não funciona lá."
 "speed" = "Velocidade"
 "refresh" = "Atualizar"
+"trafficResetDay" = "Dia do mês para zerar"
+"keepClientUsage" = "Manter o consumo dos clientes ao zerar"
+"excludeFromSub" = "Deixar fora das assinaturas"
+"subSortIndex" = "Ordem na assinatura"
+"subSortIndexDesc" = "Links de número menor vêm primeiro; iguais mantêm a ordem de criação."
 
 [pages.client]
 "add" = "Adicionar Cliente"
@@ -381,6 +386,11 @@
 "importList" = "Importar lista de clientes"
 "columns" = "Colunas"
 "enable" = "Ativar"
+"renewMax" = "Máximo de renovações (0 = ilimitado)"
+"renewDay" = "Renovar no dia do mês"
+"renewWeekday" = "Renovar no dia da semana"
+"renewCalendarDesc" = "Renova à meia-noite desse dia em vez de a cada N dias. Requer data de expiração. 0 = desativado."
+"lastSubFetch" = "Último acesso à assinatura"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Nunca"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Contas que não são de administrador nem de cliente recebem apenas /start e /id, e em grupos só administradores são respondidos. Reinicie o painel para aplicar."
 "panelOutbound" = "Saída do tráfego do painel"
 "panelOutboundDesc" = "Tag de uma saída ou balanceador do Xray para as requisições do próprio painel: versões e downloads do Xray, arquivos geo, Telegram (sem proxy próprio) e Discord. Vazio conecta direto. Reinicie o painel após mudar."
+"subTrackLastFetch" = "Registrar acessos à assinatura"
+"subTrackLastFetchDesc" = "Mostra nas informações do cliente quando um app buscou a assinatura pela última vez."
 
 [pages.xray]
 "connIdle" = "Tempo ocioso da conexão (segundos)"

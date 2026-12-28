@@ -336,6 +336,11 @@
 "echDynamicHint" = "A base64 ECH config, or “domain+DoH URL” so the client fetches it over DNS. Behind a CDN use the second form: a key generated here does not work there."
 "speed" = "Speed"
 "refresh" = "Refresh"
+"trafficResetDay" = "Day of month to reset"
+"keepClientUsage" = "Keep client usage on reset"
+"excludeFromSub" = "Leave out of subscriptions"
+"subSortIndex" = "Order in subscription"
+"subSortIndexDesc" = "Links of a lower number come first; equal numbers keep the creation order."
 
 [pages.client]
 "add" = "Add Client"
@@ -381,6 +386,11 @@
 "importList" = "Import client list"
 "columns" = "Columns"
 "enable" = "Enable"
+"renewMax" = "Max renewals (0 = unlimited)"
+"renewDay" = "Renew on day of month"
+"renewWeekday" = "Renew on weekday"
+"renewCalendarDesc" = "Renews at midnight of this day instead of every N days. Needs an expiry date. 0 = off."
+"lastSubFetch" = "Subscription last fetched"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Never"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Accounts that are neither an admin nor a client get only /start and /id, and in groups only admins are answered. Restart the panel to apply."
 "panelOutbound" = "Panel Traffic Outbound"
 "panelOutboundDesc" = "Tag of an Xray outbound or balancer for the panel's own requests: Xray versions and downloads, geo files, Telegram (without its own proxy) and Discord. Empty connects directly. Restart the panel after a change."
+"subTrackLastFetch" = "Record subscription fetches"
+"subTrackLastFetchDesc" = "Show in client information when an app last fetched the subscription."
 
 [pages.xray]
 "connIdle" = "Connection idle timeout (seconds)"

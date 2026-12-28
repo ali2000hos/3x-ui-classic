@@ -250,6 +250,11 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 	inbound := &model.Inbound{
 		Id: id,
 	}
+	// added after 2.9: a client of the API that does not send these keeps them
+	if old, err := a.inboundService.GetInbound(id); err == nil {
+		inbound.TrafficResetDay, inbound.KeepClientUsage = old.TrafficResetDay, old.KeepClientUsage
+		inbound.ExcludeFromSub, inbound.SubSortIndex = old.ExcludeFromSub, old.SubSortIndex
+	}
 	err = c.ShouldBind(inbound)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), err)

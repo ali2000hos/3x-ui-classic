@@ -336,6 +336,11 @@
 "echDynamicHint" = "base64 的 ECH 配置，或“域名+DoH 地址”让客户端通过 DNS 获取。经 CDN 时请用后者：此处生成的密钥在那里无效。"
 "speed" = "速度"
 "refresh" = "刷新"
+"trafficResetDay" = "每月重置日"
+"keepClientUsage" = "重置时保留客户端用量"
+"excludeFromSub" = "不包含在订阅中"
+"subSortIndex" = "订阅中的顺序"
+"subSortIndexDesc" = "数字小的链接排在前面；相同数字按创建顺序。"
 
 [pages.client]
 "add" = "添加客户端"
@@ -381,6 +386,11 @@
 "importList" = "导入客户端列表"
 "columns" = "列"
 "enable" = "启用"
+"renewMax" = "最大续期次数（0 = 不限）"
+"renewDay" = "每月续期日"
+"renewWeekday" = "每周续期日"
+"renewCalendarDesc" = "在该日零点续期，而非每 N 天。需要设置到期日期。0 = 关闭。"
+"lastSubFetch" = "订阅最后拉取"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "从不"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "既不是管理员也不是客户端的账号只能使用 /start 和 /id，群组中只回应管理员。重启面板后生效。"
 "panelOutbound" = "面板流量出站"
 "panelOutboundDesc" = "面板自身请求使用的 Xray 出站或负载均衡器标签：Xray 版本与下载、geo 文件、Telegram（未单独设置代理时）和 Discord。留空为直连。修改后请重启面板。"
+"subTrackLastFetch" = "记录订阅拉取时间"
+"subTrackLastFetchDesc" = "在客户端信息中显示应用最后一次拉取订阅的时间。"
 
 [pages.xray]
 "connIdle" = "连接空闲超时（秒）"

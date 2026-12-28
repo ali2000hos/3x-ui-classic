@@ -462,11 +462,18 @@ func main() {
 	var getCert bool
 	var resetTwoFactor bool
 	var rotateSecret, revokeToken, randomSubPaths bool
-	var newToken string
+	var newToken, tokenName, enableToken, disableToken, rotateToken, tokenScope string
+	var listTokens bool
 	var tokenDays int
 	settingCmd.StringVar(&newToken, "newApiToken", "", "Create the API token, replacing the old one: read or full")
 	settingCmd.IntVar(&tokenDays, "apiTokenDays", 90, "Days until the new API token expires, 0 is never")
-	settingCmd.BoolVar(&revokeToken, "revokeApiToken", false, "Remove the API token")
+	settingCmd.BoolVar(&revokeToken, "revokeApiToken", false, "Remove the API token, or the one named by -apiTokenName")
+	settingCmd.StringVar(&tokenName, "apiTokenName", "", "With -newApiToken or -revokeApiToken: act on the named token")
+	settingCmd.StringVar(&enableToken, "enableApiToken", "", "Switch the named API token on")
+	settingCmd.StringVar(&disableToken, "disableApiToken", "", "Switch the named API token off")
+	settingCmd.BoolVar(&listTokens, "listApiTokens", false, "List the named API tokens")
+	settingCmd.StringVar(&rotateToken, "rotateApiToken", "", "Give the named API token a new secret; the old one stops working")
+	settingCmd.StringVar(&tokenScope, "setApiTokenScope", "", "With -apiTokenName: change its scope to read or full")
 	settingCmd.BoolVar(&rotateSecret, "rotateSessionSecret", false, "Replace the session cookie key; everyone signs in again after a restart")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&randomSubPaths, "randomSubPaths", false, "Give the three subscription paths random names (new installs: existing links stop working)")
@@ -544,21 +551,11 @@ func main() {
 			}
 			fmt.Println("Session secret replaced. Restart the panel; everyone signs in again.")
 		}
-		if revokeToken {
-			if err := (&service.SettingService{}).RevokeAPIToken(); err != nil {
-				fmt.Println("Failed to remove the API token:", err)
-				return
-			}
-			fmt.Println("API token removed")
-		}
-		if newToken != "" {
-			token, err := (&service.SettingService{}).NewAPIToken(newToken, tokenDays)
-			if err != nil {
-				fmt.Println("Failed to create the API token:", err)
-				return
-			}
-			fmt.Println("API token, shown only now; send it as \"Authorization: Bearer <token>\":", token)
-		}
+		apiTokens(apiTokenCommand{
+			create: newToken, name: tokenName, days: tokenDays, revoke: revokeToken,
+			enable: enableToken, disable: disableToken, list: listTokens,
+			rotate: rotateToken, scope: tokenScope,
+		})
 		if webCertFile != "" || webKeyFile != "" {
 			updateCert(webCertFile, webKeyFile)
 		}

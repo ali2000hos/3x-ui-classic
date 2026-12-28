@@ -58,6 +58,10 @@ type Inbound struct {
 	ExpiryTime           int64                `json:"expiryTime" form:"expiryTime"`                                                                    // Expiration timestamp
 	TrafficReset         string               `json:"trafficReset" form:"trafficReset" gorm:"default:never;index:idx_enable_traffic_reset,priority:2"` // Traffic reset schedule
 	LastTrafficResetTime int64                `json:"lastTrafficResetTime" form:"lastTrafficResetTime" gorm:"default:0"`                               // Last traffic reset timestamp
+	TrafficResetDay      int                  `json:"trafficResetDay" form:"trafficResetDay" gorm:"default:1"`                                         // Day of month of a monthly reset
+	KeepClientUsage      bool                 `json:"keepClientUsage" form:"keepClientUsage" gorm:"default:false"`                                     // A scheduled reset leaves client usage alone
+	ExcludeFromSub       bool                 `json:"excludeFromSub" form:"excludeFromSub" gorm:"default:false"`                                       // Runs, but is left out of subscriptions
+	SubSortIndex         int                  `json:"subSortIndex" form:"subSortIndex" gorm:"default:0"`                                               // Place of its links in a subscription, lower first
 	ClientStats          []xray.ClientTraffic `gorm:"foreignKey:InboundId;references:Id" json:"clientStats" form:"clientStats"`                        // Client traffic statistics
 
 	// Xray configuration fields
@@ -182,6 +186,13 @@ type Client struct {
 	SubID      string         `json:"subId" form:"subId"`           // Subscription identifier
 	Comment    string         `json:"comment" form:"comment"`       // Client comment
 	Reset      int            `json:"reset" form:"reset"`           // Reset period in days
-	CreatedAt  int64          `json:"created_at,omitempty"`         // Creation timestamp
-	UpdatedAt  int64          `json:"updated_at,omitempty"`         // Last update timestamp
+	ResetMax   int            `json:"resetMax,omitempty"`           // Auto renewals allowed, 0 is unlimited
+	// renew on the calendar instead of every Reset days; a day of the month wins over a weekday
+	ResetDay     int `json:"resetDay,omitempty"`     // 1-31, clamped to short months
+	ResetWeekday int `json:"resetWeekday,omitempty"` // 1 Monday to 7 Sunday
+	// the client's own usage reset, apart from expiry and from the inbound's schedule
+	TrafficReset    string `json:"trafficReset,omitempty"`    // hourly, daily, weekly, monthly or empty
+	TrafficResetDay int    `json:"trafficResetDay,omitempty"` // day of month of a monthly reset
+	CreatedAt       int64  `json:"created_at,omitempty"`      // Creation timestamp
+	UpdatedAt       int64  `json:"updated_at,omitempty"`      // Last update timestamp
 }

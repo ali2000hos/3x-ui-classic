@@ -232,6 +232,12 @@
               infoModal.clientSettings.email : '') ]]</a-tag>
           </td>
         </tr>
+        <tr v-if="infoModal.clientStats && infoModal.clientStats.lastSubFetch > 0">
+          <td>{{ i18n "pages.client.lastSubFetch" }}</td>
+          <td>
+            <a-tag>[[ IntlUtil.formatDate(infoModal.clientStats.lastSubFetch) ]]</a-tag>
+          </td>
+        </tr>
         <tr v-if="infoModal.clientSettings.comment">
           <td>{{ i18n "comment" }}</td>
           <td>

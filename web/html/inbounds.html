@@ -345,6 +345,9 @@
                           <a-tag v-if="dbInbound.toInbound().stream.isTls" color="blue">TLS</a-tag>
                           <a-tag v-if="dbInbound.toInbound().stream.isReality" color="blue">Reality</a-tag>
                         </template>
+                        <!-- the names given to the external proxies, the 2.9 form of hosts -->
+                        <a-tag v-for="(host, i) in (dbInbound.toInbound().stream.externalProxy || [])" :key="'host' + i"
+                          v-if="host.remark" :title="host.dest + ':' + host.port">[[ host.remark ]]</a-tag>
                       </div>
                     </template>
                     <template slot="clients" slot-scope="text, dbInbound">
@@ -1689,6 +1692,10 @@
           expiryTime: dbInbound.expiryTime,
           trafficReset: dbInbound.trafficReset,
           lastTrafficResetTime: dbInbound.lastTrafficResetTime,
+          trafficResetDay: dbInbound.trafficResetDay,
+          keepClientUsage: dbInbound.keepClientUsage,
+          excludeFromSub: dbInbound.excludeFromSub,
+          subSortIndex: dbInbound.subSortIndex,
 
           listen: '',
           port: RandomUtil.randomInteger(10000, 60000),
@@ -1736,6 +1743,10 @@
           expiryTime: dbInbound.expiryTime,
           trafficReset: dbInbound.trafficReset,
           lastTrafficResetTime: dbInbound.lastTrafficResetTime,
+          trafficResetDay: dbInbound.trafficResetDay,
+          keepClientUsage: dbInbound.keepClientUsage,
+          excludeFromSub: dbInbound.excludeFromSub,
+          subSortIndex: dbInbound.subSortIndex,
 
           listen: inbound.listen,
           port: inbound.port,
@@ -1773,6 +1784,10 @@
           expiryTime: dbInbound.expiryTime,
           trafficReset: dbInbound.trafficReset,
           lastTrafficResetTime: dbInbound.lastTrafficResetTime,
+          trafficResetDay: dbInbound.trafficResetDay,
+          keepClientUsage: dbInbound.keepClientUsage,
+          excludeFromSub: dbInbound.excludeFromSub,
+          subSortIndex: dbInbound.subSortIndex,
 
           listen: inbound.listen,
           port: inbound.port,

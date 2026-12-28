@@ -336,6 +336,11 @@
 "echDynamicHint" = "Cấu hình ECH dạng base64, hoặc “tên miền+URL DoH” để ứng dụng lấy qua DNS. Sau CDN hãy dùng dạng thứ hai: khóa tạo ở đây không dùng được."
 "speed" = "Tốc độ"
 "refresh" = "Làm mới"
+"trafficResetDay" = "Ngày đặt lại trong tháng"
+"keepClientUsage" = "Giữ mức dùng của khách khi đặt lại"
+"excludeFromSub" = "Không đưa vào gói đăng ký"
+"subSortIndex" = "Thứ tự trong gói đăng ký"
+"subSortIndexDesc" = "Liên kết có số nhỏ hơn đứng trước; số bằng nhau giữ thứ tự tạo."
 
 [pages.client]
 "add" = "Thêm người dùng"
@@ -381,6 +386,11 @@
 "importList" = "Nhập danh sách máy khách"
 "columns" = "Cột"
 "enable" = "Bật"
+"renewMax" = "Số lần gia hạn tối đa (0 = không giới hạn)"
+"renewDay" = "Gia hạn vào ngày trong tháng"
+"renewWeekday" = "Gia hạn vào thứ"
+"renewCalendarDesc" = "Gia hạn lúc nửa đêm ngày này thay vì mỗi N ngày. Cần có ngày hết hạn. 0 = tắt."
+"lastSubFetch" = "Lần tải gói gần nhất"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Không bao giờ"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Tài khoản không phải quản trị viên hay khách hàng chỉ dùng được /start và /id, và trong nhóm chỉ trả lời quản trị viên. Khởi động lại bảng điều khiển để áp dụng."
 "panelOutbound" = "Outbound cho lưu lượng panel"
 "panelOutboundDesc" = "Thẻ của outbound hoặc bộ cân bằng Xray cho các yêu cầu của chính bảng điều khiển: phiên bản và tải Xray, tệp geo, Telegram (khi không có proxy riêng) và Discord. Để trống là kết nối trực tiếp. Khởi động lại bảng sau khi đổi."
+"subTrackLastFetch" = "Ghi lại lần tải gói đăng ký"
+"subTrackLastFetchDesc" = "Hiển thị trong thông tin khách lần cuối ứng dụng tải gói đăng ký."
 
 [pages.xray]
 "connIdle" = "Thời gian chờ khi nhàn rỗi (giây)"

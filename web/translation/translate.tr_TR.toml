@@ -336,6 +336,11 @@
 "echDynamicHint" = "base64 ECH yapılandırması veya istemcinin DNS'ten alacağı “alan adı+DoH URL”. CDN arkasında ikinci biçimi kullanın: burada üretilen anahtar orada çalışmaz."
 "speed" = "Hız"
 "refresh" = "Yenile"
+"trafficResetDay" = "Ayın sıfırlama günü"
+"keepClientUsage" = "Sıfırlamada istemci kullanımını koru"
+"excludeFromSub" = "Aboneliklerde gösterme"
+"subSortIndex" = "Abonelikteki sıra"
+"subSortIndexDesc" = "Küçük numaralı bağlantılar önce gelir; eşit olanlar oluşturma sırasında kalır."
 
 [pages.client]
 "add" = "Müşteri Ekle"
@@ -381,6 +386,11 @@
 "importList" = "İstemci listesini içe aktar"
 "columns" = "Sütunlar"
 "enable" = "Etkinleştir"
+"renewMax" = "En fazla yenileme (0 = sınırsız)"
+"renewDay" = "Ayın bu gününde yenile"
+"renewWeekday" = "Haftanın bu gününde yenile"
+"renewCalendarDesc" = "Her N günde bir yerine bu günün gece yarısında yeniler. Bitiş tarihi gerekir. 0 = kapalı."
+"lastSubFetch" = "Abonelik son çekilme"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Asla"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Yönetici veya istemci olmayan hesaplar yalnızca /start ve /id kullanabilir; gruplarda yalnızca yöneticilere yanıt verilir. Uygulamak için paneli yeniden başlatın."
 "panelOutbound" = "Panel Trafiği Gideni"
 "panelOutboundDesc" = "Panelin kendi istekleri için bir Xray giden bağlantısı veya dengeleyici etiketi: Xray sürümleri ve indirmeleri, geo dosyaları, Telegram (kendi proxy'si yoksa) ve Discord. Boşsa doğrudan bağlanır. Değişiklikten sonra paneli yeniden başlatın."
+"subTrackLastFetch" = "Abonelik çekimlerini kaydet"
+"subTrackLastFetchDesc" = "Bir uygulamanın aboneliği en son ne zaman çektiğini istemci bilgisinde gösterir."
 
 [pages.xray]
 "connIdle" = "Bağlantı boşta kalma süresi (saniye)"

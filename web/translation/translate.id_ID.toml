@@ -336,6 +336,11 @@
 "echDynamicHint" = "Konfigurasi ECH base64, atau “domain+URL DoH” agar klien mengambilnya lewat DNS. Di belakang CDN pakai bentuk kedua: kunci yang dibuat di sini tidak berfungsi di sana."
 "speed" = "Kecepatan"
 "refresh" = "Segarkan"
+"trafficResetDay" = "Tanggal reset tiap bulan"
+"keepClientUsage" = "Pertahankan pemakaian klien saat reset"
+"excludeFromSub" = "Jangan sertakan dalam langganan"
+"subSortIndex" = "Urutan dalam langganan"
+"subSortIndexDesc" = "Tautan bernomor lebih kecil tampil dulu; nomor sama mengikuti urutan pembuatan."
 
 [pages.client]
 "add" = "Tambah Klien"
@@ -381,6 +386,11 @@
 "importList" = "Impor daftar klien"
 "columns" = "Kolom"
 "enable" = "Aktifkan"
+"renewMax" = "Maks. perpanjangan (0 = tanpa batas)"
+"renewDay" = "Perpanjang pada tanggal"
+"renewWeekday" = "Perpanjang pada hari"
+"renewCalendarDesc" = "Diperpanjang tengah malam pada tanggal ini, bukan tiap N hari. Perlu tanggal kedaluwarsa. 0 = nonaktif."
+"lastSubFetch" = "Langganan terakhir diambil"
 
 [pages.inbounds.periodicTrafficReset]
 "never" = "Tidak Pernah"
@@ -657,6 +667,8 @@
 "tgBotRestrictUnknownDesc" = "Akun yang bukan admin maupun klien hanya mendapat /start dan /id, dan di grup hanya admin yang dijawab. Mulai ulang panel untuk menerapkan."
 "panelOutbound" = "Outbound lalu lintas panel"
 "panelOutboundDesc" = "Tag outbound atau balancer Xray untuk permintaan panel sendiri: versi dan unduhan Xray, berkas geo, Telegram (tanpa proxy sendiri) dan Discord. Kosong berarti langsung. Mulai ulang panel setelah mengubah."
+"subTrackLastFetch" = "Catat pengambilan langganan"
+"subTrackLastFetchDesc" = "Tampilkan di info klien kapan aplikasi terakhir mengambil langganan."
 
 [pages.xray]
 "connIdle" = "Batas idle koneksi (detik)"
