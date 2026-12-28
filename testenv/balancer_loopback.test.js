@@ -17,8 +17,20 @@ const t = template();
 assert.strictEqual(L.sync(t), null);
 assert.strictEqual(L.sync(t), null);
 assert.deepStrictEqual(t.outbounds[1], { tag: '_bl_b', protocol: 'loopback', settings: { inboundTag: '_bl_b' } });
-assert.deepStrictEqual(t.routing.rules.slice(0, 3), [api, tunnel, { type: 'field', inboundTag: ['_bl_b'], balancerTag: 'b' }]);
+const loopRule = { type: 'field', inboundTag: ['_bl_b'], balancerTag: 'b' };
+assert.deepStrictEqual(t.routing.rules.slice(0, 3), [api, loopRule, tunnel]);
 assert.strictEqual(t.routing.rules.length, 4);
+// dragged down, or deleted, it comes back; a loopback never stays the default outbound
+t.routing.rules.push(t.routing.rules.splice(1, 1)[0]);
+t.outbounds.reverse();
+assert.strictEqual(L.sync(t), null);
+assert.deepStrictEqual(t.routing.rules[1], loopRule);
+assert.strictEqual(t.outbounds[0].tag, 'direct');
+t.routing.rules.splice(1, 1);
+assert.strictEqual(L.sync(t), null);
+assert.deepStrictEqual(t.routing.rules[1], loopRule);
+// its balancer was stripped from the rule first, as when the target is deleted
+delete t.routing.rules[1].balancerTag;
 // the target is deleted: the fallback, the loopback and its rule go with it
 t.routing.balancers.pop();
 assert.strictEqual(L.sync(t), null);

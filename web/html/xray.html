@@ -739,6 +739,20 @@
         }
       },
       async updateXraySetting() {
+        // the Routing table and the editor can remove or move what a balancer fallback needs
+        let template = null;
+        try {
+          template = JSON.parse(this.xraySetting);
+        } catch (e) { /* the server reports it */ }
+        if (template?.routing && template.outbounds) {
+          const before = JSON.stringify(template);
+          const error = BalancerLoopback.sync(template);
+          if (error) {
+            return this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+              : '{{ i18n "pages.xray.balancer.fallbackTaken" }}', 8);
+          }
+          if (JSON.stringify(template) !== before) this.templateSettings = template;
+        }
         this.loading(true);
         const msg = await HttpUtil.post("/panel/xray/update", {
           xraySetting: this.xraySetting,
@@ -1040,6 +1054,7 @@
         plan.rules.forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
           (r.keeps ? '→ ' + r.keeps : '{{ i18n "delete" }}')));
         plan.balancers.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "delete" }}'));
+        plan.fallbacks.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "pages.xray.balancer.fallbackRemoved" }}'));
         if (plan.newDefault) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + plan.newDefault);
         this.$confirm({
           title: '{{ i18n "pages.xray.outbound.deleteSelected" }}',
@@ -1471,8 +1486,10 @@
           confirm: (rule) => {
             ruleModal.loading();
             if (JSON.stringify(rule).length > 3) {
-              if (this.templateSettings.routing.rules[index].enabled === false) rule.enabled = false;
+              const wasDisabled = this.templateSettings.routing.rules[index].enabled === false;
               this.templateSettings.routing.rules[index] = rule;
+              // a rule edited into a protected one comes back on
+              if (wasDisabled && this.canDisableRule(index)) this.templateSettings.routing.rules[index].enabled = false;
               this.routingRuleSettings = JSON.stringify(this.templateSettings.routing.rules);
             }
             ruleModal.close();

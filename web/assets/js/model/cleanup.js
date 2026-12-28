@@ -26,16 +26,24 @@ const OutboundCleanup = {
         const keptBalancers = [];
         for (const balancer of balancers) {
             const selector = balancer.selector || [];
-            if (picks(selector, before) && !picks(selector, left)) {
-                removedBalancers.push(balancer.tag);
-                continue;
-            }
-            balancer.selector = selector.filter(s => !stale(s));
-            if (gone.has(balancer.fallbackTag)) {
-                if (rules.some(r => isBridgeRule(r) && r.balancerTag === balancer.tag)) return refuse('tunnel');
+            if (picks(selector, before) && !picks(selector, left)) removedBalancers.push(balancer.tag);
+            else keptBalancers.push(balancer);
+        }
+        // the balancers tunnel traffic can reach, through fallbacks to other balancers too
+        const bridged = new Set(rules.filter(r => isBridgeRule(r) && r.balancerTag).map(r => r.balancerTag));
+        for (const tag of bridged) {
+            const fallback = balancers.find(b => b.tag === tag)?.fallbackTag || '';
+            if (fallback.startsWith('_bl_')) bridged.add(fallback.slice(4));
+        }
+        const fallbacks = [];
+        for (const balancer of keptBalancers) {
+            balancer.selector = (balancer.selector || []).filter(s => !stale(s));
+            const fallback = balancer.fallbackTag || '';
+            if (gone.has(fallback) || (fallback.startsWith('_bl_') && removedBalancers.includes(fallback.slice(4)))) {
+                if (bridged.has(balancer.tag)) return refuse('tunnel');
                 balancer.fallbackTag = '';
+                fallbacks.push(balancer.tag);
             }
-            keptBalancers.push(balancer);
         }
 
         const changed = [];
@@ -68,6 +76,6 @@ const OutboundCleanup = {
             if (!next[section].subjectSelector.length) delete next[section];
         }
         const newDefault = gone.has(template.outbounds[0]?.tag) ? outbounds[0].tag : '';
-        return { template: next, rules: changed, balancers: removedBalancers, newDefault };
+        return { template: next, rules: changed, balancers: removedBalancers, fallbacks, newDefault };
     },
 };

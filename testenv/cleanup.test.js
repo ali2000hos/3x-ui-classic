@@ -34,4 +34,16 @@ const chained = template();
 chained.outbounds[1].streamSettings = { sockopt: { dialerProxy: 'b' } };
 assert.strictEqual(C.plan(chained, ['b']).error, 'chain');
 assert.strictEqual(C.plan({ outbounds: [{ tag: 'a' }] }, ['a']).error, 'all');
+// a fallback to another balancer that goes away is reported, and kept for tunnel traffic
+const viaLoopback = tunnelRule => ({
+    outbounds: [{ tag: 'direct' }, { tag: 'x1' }, { tag: 'y1' },
+        { tag: 'b1', protocol: 'vless', settings: { reverse: { tag: 'br' } } }],
+    routing: {
+        rules: tunnelRule ? [{ type: 'field', inboundTag: ['br'], balancerTag: 'a' }] : [],
+        balancers: [{ tag: 'a', selector: ['x'], fallbackTag: '_bl_b' }, { tag: 'b', selector: ['y'] }],
+    },
+});
+const deleteY = t => new Function(fs.readFileSync(__dirname + '/../web/assets/js/model/cleanup.js', 'utf8') + 'return OutboundCleanup;')().plan(t, ['y1']);
+assert.strictEqual(deleteY(viaLoopback(true)).error, 'tunnel');
+assert.deepStrictEqual(deleteY(viaLoopback(false)).fallbacks, ['a']);
 console.log('OK');

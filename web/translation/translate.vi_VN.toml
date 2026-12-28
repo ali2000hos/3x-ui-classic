@@ -693,6 +693,7 @@
 "fetchPin" = "Lấy pin từ máy chủ (lấy đúng những gì máy chủ gửi lúc này, hãy kiểm tra)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "bỏ dự phòng"
 "obsSubject" = "Outbound được theo dõi"
 "obsSubjectDesc" = "Tag hoặc tiền tố tag cần thăm dò. Lưu balancer sẽ dựng lại danh sách từ selector của nó."
 "obsUrl" = "URL thăm dò"

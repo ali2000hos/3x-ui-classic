@@ -39,3 +39,15 @@ func TestParseWarpRegistrationRefused(t *testing.T) {
 		t.Fatal("an error answer passed")
 	}
 }
+
+func TestKeepRotatedWarp(t *testing.T) {
+	template := func(key string) string {
+		return `{"outbounds":[{"tag":"warp","protocol":"wireguard","settings":{"mtu":1400,"secretKey":"` + key + `"}}]}`
+	}
+	if got := keepRotatedWarp(template("old"), template("new"), "old"); !strings.Contains(got, `"secretKey": "new"`) {
+		t.Fatal(got)
+	}
+	if got := keepRotatedWarp(template("mine"), template("new"), "old"); got != template("mine") {
+		t.Fatal(got)
+	}
+}

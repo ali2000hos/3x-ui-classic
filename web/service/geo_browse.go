@@ -18,7 +18,7 @@ import (
 
 const (
 	geoEntryLimit = 500
-	geoFileLimit  = 200 << 20
+	geoFileLimit  = 64 << 20
 )
 
 var geoFileName = regexp.MustCompile(`^[A-Za-z0-9_-]+\.dat$`)

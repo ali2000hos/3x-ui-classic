@@ -24,6 +24,12 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	// back here. Strip it before validation/storage, otherwise we save
 	// garbage the next read can't recover from without this same call.
 	newXraySettings = UnwrapXrayTemplateConfig(newXraySettings)
+	if data, err := s.SettingService.GetWarp(); err == nil && data != "" {
+		var account map[string]string
+		if stored, err := s.SettingService.GetXrayConfigTemplate(); err == nil && json.Unmarshal([]byte(data), &account) == nil {
+			newXraySettings = keepRotatedWarp(newXraySettings, UnwrapXrayTemplateConfig(stored), account["old_private_key"])
+		}
+	}
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return err
 	}

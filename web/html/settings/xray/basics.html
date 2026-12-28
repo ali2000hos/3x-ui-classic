@@ -48,7 +48,7 @@
             <template #title>{{ i18n "pages.xray.connIdle" }}</template>
             <template #description>{{ i18n "pages.xray.connIdleDesc" }}</template>
             <template #control>
-                <a-input-number v-model="connIdle" :min="0" :precision="0" placeholder="300" :style="{ width: '100%' }"></a-input-number>
+                <a-input-number v-model="connIdle" :min="1" :precision="0" placeholder="300" :style="{ width: '100%' }"></a-input-number>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">

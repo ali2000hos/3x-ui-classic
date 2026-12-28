@@ -100,6 +100,13 @@ func (s *WarpService) ChangeIP() (bool, error) {
 		return false, err
 	}
 	data := reg.data(secretKey)
+	data["old_private_key"] = old["private_key"]
+	saved := false
+	defer func() {
+		if !saved { // the unused device would hold a slot of the license
+			s.deleteDevice(data)
+		}
+	}()
 	if plus {
 		if err := s.applyLicense(data, old["license_key"]); err != nil {
 			return false, common.NewError("the WARP+ license could not be moved, nothing changed:", err)
@@ -120,6 +127,7 @@ func (s *WarpService) ChangeIP() (bool, error) {
 			return false, err
 		}
 	}
+	saved = true
 	newData, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return changed, err
@@ -205,4 +213,37 @@ func updateWarpOutbound(template, secretKey string, device *warpDeviceConfig) (s
 	config["outbounds"] = raw
 	out, err := json.MarshalIndent(config, "", "  ")
 	return string(out), true, err
+}
+
+// keepRotatedWarp returns submitted with the current keys in its "warp" outbound when it
+// still has the ones a rotation replaced: a page opened before the rotation must not
+// put a deleted device back.
+func keepRotatedWarp(submitted, stored, oldKey string) string {
+	warpSettings := func(template map[string]any) map[string]any {
+		outbounds, _ := template["outbounds"].([]any)
+		for _, raw := range outbounds {
+			outbound, _ := raw.(map[string]any)
+			if outbound["tag"] == "warp" && outbound["protocol"] == "wireguard" {
+				settings, _ := outbound["settings"].(map[string]any)
+				return settings
+			}
+		}
+		return nil
+	}
+	var next, current map[string]any
+	if oldKey == "" || json.Unmarshal([]byte(submitted), &next) != nil || json.Unmarshal([]byte(stored), &current) != nil {
+		return submitted
+	}
+	stale, fresh := warpSettings(next), warpSettings(current)
+	if stale == nil || fresh == nil || stale["secretKey"] != oldKey || fresh["secretKey"] == oldKey {
+		return submitted
+	}
+	for _, key := range []string{"secretKey", "address", "reserved", "peers"} {
+		stale[key] = fresh[key]
+	}
+	out, err := json.MarshalIndent(next, "", "  ")
+	if err != nil {
+		return submitted
+	}
+	return string(out)
 }

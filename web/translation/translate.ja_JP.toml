@@ -693,6 +693,7 @@
 "fetchPin" = "サーバーからピンを取得（現在送られる証明書をそのまま使うので確認してください）"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "フォールバックを削除"
 "obsSubject" = "監視するアウトバウンド"
 "obsSubjectDesc" = "調査するタグまたはタグの接頭辞。バランサーを保存するとセレクターから作り直されます。"
 "obsUrl" = "調査 URL"

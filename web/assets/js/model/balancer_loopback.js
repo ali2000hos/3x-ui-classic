@@ -28,25 +28,26 @@ const BalancerLoopback = {
         const wanted = new Set(balancers.map(b => b.fallbackTag).filter(t => target(t)));
         const ours = o => o.protocol === 'loopback' && !!target(o.tag) && o.settings?.inboundTag === o.tag;
         const stale = new Set(template.outbounds.filter(o => ours(o) && !wanted.has(o.tag)).map(o => o.tag));
-        // also the rules of a loopback that is already gone
+        // also a rule of a loopback that is already gone, or whose balancer was removed from it
         const ownRule = r => (r.inboundTag || []).length === 1 && !!target(r.inboundTag[0]) &&
-            r.balancerTag !== undefined && Object.keys(r).every(k => ['type', 'inboundTag', 'balancerTag'].includes(k));
+            Object.keys(r).every(k => ['type', 'inboundTag', 'balancerTag'].includes(k));
         template.outbounds = template.outbounds.filter(o => !stale.has(o.tag));
-        routing.rules = (routing.rules || []).filter(r => !(ownRule(r) && !wanted.has(r.inboundTag[0])));
+        // rebuilt each time, right after the api rule: a general rule above a loopback's
+        // rule would send its traffic back to the first balancer without end
+        routing.rules = (routing.rules || []).filter(r => !ownRule(r));
+        let at = routing.rules[0]?.outboundTag === 'api' ? 1 : 0;
         for (const tag of wanted) {
             // selectors match by prefix, so one could pick the loopback itself
             if (balancers.some(b => (b.selector || []).some(s => tag.startsWith(s)))) return 'taken';
             const outbound = template.outbounds.find(o => o.tag === tag);
             if (outbound && !ours(outbound)) return 'taken';
             if (!outbound) template.outbounds.push({ tag, protocol: 'loopback', settings: { inboundTag: tag } });
-            const rule = { type: 'field', inboundTag: [tag], balancerTag: target(tag) };
-            const at = routing.rules.findIndex(r => ownRule(r) && r.inboundTag[0] === tag);
-            if (at >= 0) {
-                routing.rules[at] = rule;
-                continue;
-            }
-            const general = routing.rules.findIndex(r => !(r.inboundTag || []).length);
-            routing.rules.splice(general < 0 ? routing.rules.length : general, 0, rule);
+            routing.rules.splice(at++, 0, { type: 'field', inboundTag: [tag], balancerTag: target(tag) });
+        }
+        // as the default outbound a loopback would feed itself
+        if (template.outbounds.length > 1 && ours(template.outbounds[0])) {
+            const first = template.outbounds.findIndex(o => !ours(o));
+            if (first > 0) template.outbounds.unshift(...template.outbounds.splice(first, 1));
         }
         return null;
     },

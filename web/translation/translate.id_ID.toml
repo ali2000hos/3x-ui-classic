@@ -693,6 +693,7 @@
 "fetchPin" = "Ambil pin dari server (mengambil apa yang dikirim server saat ini, jadi periksalah)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "cadangan dihapus"
 "obsSubject" = "Outbound yang dipantau"
 "obsSubjectDesc" = "Tag atau awalan tag yang diuji. Menyimpan balancer menyusun ulang daftar ini dari selektornya."
 "obsUrl" = "URL uji"

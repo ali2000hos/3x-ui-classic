@@ -693,6 +693,7 @@
 "fetchPin" = "Obter o pin do servidor (usa o que o servidor envia agora; confira)"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "fallback removido"
 "obsSubject" = "Saídas monitoradas"
 "obsSubjectDesc" = "Tags ou prefixos a testar. Salvar um balanceador refaz a lista a partir dos seletores."
 "obsUrl" = "URL de teste"

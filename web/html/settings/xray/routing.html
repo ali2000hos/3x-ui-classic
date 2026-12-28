@@ -168,7 +168,7 @@
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
                         </a-menu-item>
-                        <a-menu-item v-if="canDisableRule(index)" @click="toggleRule(index)">
+                        <a-menu-item v-if="rule.enabled === false || canDisableRule(index)" @click="toggleRule(index)">
                             <a-icon :type="rule.enabled === false ? 'play-circle' : 'pause-circle'"></a-icon>
                             <span v-if="rule.enabled === false">{{ i18n "pages.xray.rules.enable" }}</span>
                             <span v-else>{{ i18n "pages.xray.rules.disable" }}</span>

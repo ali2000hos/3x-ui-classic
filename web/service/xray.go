@@ -195,7 +195,8 @@ func dropDisabledRules(config *xray.Config) {
 	}
 	enabled := slices.DeleteFunc(slices.Clone(rules), func(raw json.RawMessage) bool {
 		var rule map[string]any
-		return json.Unmarshal(raw, &rule) == nil && rule["enabled"] == false
+		// the api rule stays: without it the panel loses the core's statistics
+		return json.Unmarshal(raw, &rule) == nil && rule["enabled"] == false && rule["outboundTag"] != "api"
 	})
 	if len(enabled) == len(rules) {
 		return

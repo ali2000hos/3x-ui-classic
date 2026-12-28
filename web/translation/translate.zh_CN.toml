@@ -693,6 +693,7 @@
 "fetchPin" = "从服务器获取指纹（取服务器当前发送的证书，请核对）"
 
 [pages.xray.balancer]
+"fallbackRemoved" = "移除后备"
 "obsSubject" = "观测的出站"
 "obsSubjectDesc" = "要探测的标签或标签前缀。保存负载均衡器时会根据其选择器重建此列表。"
 "obsUrl" = "探测网址"
