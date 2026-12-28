@@ -10,6 +10,9 @@ type XUIController struct {
 
 	settingController     *SettingController
 	xraySettingController *XraySettingController
+
+	// Routes returns the routes of the server, for the API list page.
+	Routes func() gin.RoutesInfo
 }
 
 // NewXUIController creates a new XUIController and initializes its routes.
@@ -28,6 +31,7 @@ func (a *XUIController) initRouter(g *gin.RouterGroup) {
 	g.GET("/inbounds", a.inbounds)
 	g.GET("/settings", a.settings)
 	g.GET("/xray", a.xraySettings)
+	g.GET("/api-docs", a.apiDocsPage)
 
 	a.settingController = NewSettingController(g)
 	a.xraySettingController = NewXraySettingController(g)
@@ -51,4 +55,13 @@ func (a *XUIController) settings(c *gin.Context) {
 // xraySettings renders the Xray settings page.
 func (a *XUIController) xraySettings(c *gin.Context) {
 	html(c, "xray.html", "pages.xray.title", nil)
+}
+
+// apiDocsPage renders the list of the panel's routes.
+func (a *XUIController) apiDocsPage(c *gin.Context) {
+	var routes []apiDocRoute
+	if a.Routes != nil {
+		routes = apiDocRoutes(a.Routes(), c.GetString("base_path"))
+	}
+	html(c, "api_docs.html", "menu.apiDocs", gin.H{"routes": routes})
 }

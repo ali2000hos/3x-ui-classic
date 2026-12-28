@@ -89,6 +89,7 @@
 "noExpiry" = "Không hết hạn"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Chủ đề"
 "dark" = "Tối"
 "ultraDark" = "Siêu tối"
@@ -981,3 +982,6 @@
 "chooseClient" = "Chọn một Khách hàng cho Inbound {{ .Inbound }}"
 "chooseInbound" = "Chọn một Inbound"
 "qrCodeForClient" = "Mã QR cho khách hàng {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "Mọi đường dẫn đều cần cookie phiên từ POST login, trừ trang và thao tác đăng nhập. Không có nó /panel/api trả về 404."

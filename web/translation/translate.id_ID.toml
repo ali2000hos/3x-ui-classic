@@ -89,6 +89,7 @@
 "noExpiry" = "Tanpa kedaluwarsa"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Gelap"
 "ultraDark" = "Sangat Gelap"
@@ -981,3 +982,6 @@
 "chooseClient" = "Pilih Klien untuk Inbound {{ .Inbound }}"
 "chooseInbound" = "Pilih Inbound"
 "qrCodeForClient" = "Kode QR untuk klien {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "Semua rute memerlukan cookie sesi dari POST login, kecuali halaman dan proses login. Tanpanya /panel/api menjawab 404."

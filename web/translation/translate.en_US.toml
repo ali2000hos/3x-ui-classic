@@ -89,6 +89,7 @@
 "noExpiry" = "No expiry"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Theme"
 "dark" = "Dark"
 "ultraDark" = "Ultra Dark"
@@ -981,3 +982,6 @@
 "chooseClient" = "Choose a Client for Inbound {{ .Inbound }}"
 "chooseInbound" = "Choose an Inbound"
 "qrCodeForClient" = "QRCode for client {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "Every route needs the session cookie from POST login, except the login page and login itself. Without it /panel/api answers 404."

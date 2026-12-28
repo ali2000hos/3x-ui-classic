@@ -1,0 +1,52 @@
+{{ template "page/head_start" .}}
+{{ template "page/head_end" .}}
+
+{{ template "page/body_start" .}}
+<a-layout id="app" v-cloak :class="themeSwitcher.currentTheme + ' settings-page'">
+  <a-sidebar></a-sidebar>
+  <a-layout id="content-layout">
+    <a-layout-content>
+      <a-card hoverable title='{{ i18n "menu.apiDocs" }}'>
+        <a-alert type="info" show-icon :style="{ marginBottom: '10px' }"
+          message='{{ i18n "pages.apiDocs.auth" }}'></a-alert>
+        <a-input v-model.trim="filter" placeholder='{{ i18n "search" }}' :style="{ marginBottom: '10px' }"></a-input>
+        <a-table :columns="columns" :data-source="shown" :row-key="r => r.method + r.path" :pagination="false"
+          size="small" :scroll="{ x: true }">
+          <template slot="method" slot-scope="text">
+            <a-tag :color="text === 'GET' ? 'green' : 'blue'">[[ text ]]</a-tag>
+          </template>
+          <template slot="path" slot-scope="text">
+            <code>[[ text ]]</code>
+          </template>
+        </a-table>
+      </a-card>
+    </a-layout-content>
+  </a-layout>
+</a-layout>
+{{template "page/body_scripts" .}}
+{{template "component/aSidebar" .}}
+{{template "component/aThemeSwitch" .}}
+<script data-cfasync="false">
+  const app = new Vue({
+    delimiters: ['[[', ']]'],
+    mixins: [MediaQueryMixin],
+    el: '#app',
+    data: {
+      themeSwitcher,
+      routes: {{ .routes }},
+      filter: '',
+      columns: [
+        { title: 'Method', dataIndex: 'method', width: 80, scopedSlots: { customRender: 'method' } },
+        { title: 'Path', dataIndex: 'path', scopedSlots: { customRender: 'path' } },
+        { title: 'Description', dataIndex: 'description' },
+      ],
+    },
+    computed: {
+      shown() {
+        const filter = this.filter.toLowerCase();
+        return this.routes.filter(r => (r.method + ' ' + r.path + ' ' + r.description).toLowerCase().includes(filter));
+      },
+    },
+  });
+</script>
+{{ template "page/body_end" .}}

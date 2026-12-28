@@ -89,6 +89,7 @@
 "noExpiry" = "Без строку"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Тема"
 "dark" = "Темна"
 "ultraDark" = "Ультра темна"
@@ -981,3 +982,6 @@
 "chooseClient" = "Виберіть клієнта для Вхідного {{ .Inbound }}"
 "chooseInbound" = "Виберіть Вхідний"
 "qrCodeForClient" = "QR-код для клієнта {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "Усім маршрутам, крім сторінки входу та самого входу, потрібен cookie сеансу з POST login. Без нього /panel/api відповідає 404."

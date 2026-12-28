@@ -89,6 +89,7 @@
 "noExpiry" = "期限なし"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "テーマ"
 "dark" = "ダーク"
 "ultraDark" = "ウルトラダーク"
@@ -981,3 +982,6 @@
 "chooseClient" = "インバウンド {{ .Inbound }} のクライアントを選択"
 "chooseInbound" = "インバウンドを選択"
 "qrCodeForClient" = "クライアント {{ .Email }} のQRコード:"
+
+[pages.apiDocs]
+"auth" = "ログインページとログイン以外のすべてのルートは POST login のセッション Cookie が必要です。ない場合 /panel/api は 404 を返します。"

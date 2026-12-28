@@ -89,6 +89,7 @@
 "noExpiry" = "Süresiz"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Koyu"
 "ultraDark" = "Ultra Koyu"
@@ -981,3 +982,6 @@
 "chooseClient" = "Gelen {{ .Inbound }} için bir Müşteri Seçin"
 "chooseInbound" = "Bir Gelen Seçin"
 "qrCodeForClient" = "{{ .Email }} istemcisi için QR Kodu:"
+
+[pages.apiDocs]
+"auth" = "Giriş sayfası ve giriş dışındaki tüm yollar POST login oturum çerezini ister. Çerez yoksa /panel/api 404 döner."

@@ -89,6 +89,7 @@
 "noExpiry" = "無到期"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "主題"
 "dark" = "深色"
 "ultraDark" = "超深色"
@@ -981,3 +982,6 @@
 "chooseClient" = "為入站 {{ .Inbound }} 選擇一個客戶"
 "chooseInbound" = "選擇一個入站"
 "qrCodeForClient" = "客戶端 {{ .Email }} 的二維碼："
+
+[pages.apiDocs]
+"auth" = "除登入頁和登入請求外，所有路由都需要 POST login 回傳的工作階段 Cookie。沒有時 /panel/api 回傳 404。"

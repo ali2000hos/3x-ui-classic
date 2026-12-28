@@ -89,6 +89,7 @@
 "noExpiry" = "بدون انتهاء"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "الثيم"
 "dark" = "داكن"
 "ultraDark" = "داكن جدًا"
@@ -981,3 +982,6 @@
 "chooseClient" = "اختار عميل للإدخال {{ .Inbound }}"
 "chooseInbound" = "اختار الإدخال"
 "qrCodeForClient" = "رمز QR للعميل {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "كل المسارات تحتاج كوكي الجلسة من POST login عدا صفحة الدخول وعملية الدخول. بدونها يرد /panel/api بـ 404."

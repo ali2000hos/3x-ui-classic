@@ -89,6 +89,7 @@
 "noExpiry" = "Sin caducidad"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Oscuro"
 "ultraDark" = "Ultra Oscuro"
@@ -981,3 +982,6 @@
 "chooseClient" = "Elige un Cliente para Inbound {{ .Inbound }}"
 "chooseInbound" = "Elige un Inbound"
 "qrCodeForClient" = "Código QR para el cliente {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "Todas las rutas requieren la cookie de sesión de POST login, salvo la página y el propio inicio de sesión. Sin ella /panel/api responde 404."

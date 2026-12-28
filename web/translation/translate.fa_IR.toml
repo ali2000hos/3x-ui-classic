@@ -89,6 +89,7 @@
 "noExpiry" = "بدون انقضا"
 
 [menu]
+"apiDocs" = "API"
 "theme" = "تم"
 "dark" = "تیره"
 "ultraDark" = "فوق تیره"
@@ -981,3 +982,6 @@
 "chooseClient" = "یک مشتری برای ورودی {{ .Inbound }} انتخاب کنید"
 "chooseInbound" = "یک ورودی انتخاب کنید"
 "qrCodeForClient" = "کد QR برای کاربر {{ .Email }}:"
+
+[pages.apiDocs]
+"auth" = "همه‌ی مسیرها جز صفحه‌ی ورود و خود ورود به کوکی نشستِ POST login نیاز دارند. بدون آن /panel/api پاسخ 404 می‌دهد."
