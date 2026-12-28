@@ -98,6 +98,7 @@
 "xray" = "Xray設定"
 "logout" = "ログアウト"
 "link" = "リンク管理"
+"open" = "メニューを開く"
 
 [pages.login]
 "hello" = "こんにちは"

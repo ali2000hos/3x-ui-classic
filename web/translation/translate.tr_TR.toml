@@ -98,6 +98,7 @@
 "xray" = "Xray Yapılandırmaları"
 "logout" = "Çıkış Yap"
 "link" = "Yönet"
+"open" = "Menüyü aç"
 
 [pages.login]
 "hello" = "Merhaba"

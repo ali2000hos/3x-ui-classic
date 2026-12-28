@@ -98,6 +98,7 @@
 "xray" = "Xray 设置"
 "logout" = "退出登录"
 "link" = "管理"
+"open" = "打开菜单"
 
 [pages.login]
 "hello" = "你好"

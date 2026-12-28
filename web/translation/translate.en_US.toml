@@ -98,6 +98,7 @@
 "xray" = "Xray Configs"
 "logout" = "Log Out"
 "link" = "Manage"
+"open" = "Open menu"
 
 [pages.login]
 "hello" = "Hello"

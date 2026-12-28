@@ -98,6 +98,7 @@
 "xray" = "إعدادات Xray"
 "logout" = "تسجيل خروج"
 "link" = "إدارة"
+"open" = "فتح القائمة"
 
 [pages.login]
 "hello" = "أهلا"
