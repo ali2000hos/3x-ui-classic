@@ -1184,3 +1184,6 @@
 "deviceLimited" = "This subscription has a device limit: add the subscription URL to your app."
 "blocked" = "Blocked"
 "clearDevices" = "Forget devices"
+"history" = "History"
+"historyDesc" = "The usage of earlier periods, kept when a client's traffic is reset or renewed, and the changes made to the client."
+"recordHistory" = "Record history (all clients)"

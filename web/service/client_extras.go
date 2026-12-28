@@ -17,7 +17,8 @@ import (
 
 // What the panel keeps about a client outside the inbound settings is keyed by email.
 // clientExtraTables lists those tables, so a rename or a delete reaches all of them.
-var clientExtraTables = []any{&model.ClientExternalLink{}, &model.ClientDeviceLimit{}}
+var clientExtraTables = []any{&model.ClientExternalLink{}, &model.ClientDeviceLimit{},
+	&model.ClientUsagePeriod{}, &model.ClientChange{}}
 
 // dropClientExtras forgets what was kept about deleted clients, so that a new client
 // with one of these emails starts clean.

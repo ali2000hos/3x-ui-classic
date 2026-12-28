@@ -35,3 +35,23 @@ type ClientDevice struct {
 	UserAgent string `json:"userAgent"`
 	Device    string `json:"device"` // system, version and model as the app names them
 }
+
+// ClientUsagePeriod is what a client had used when its counters were set back to zero.
+type ClientUsagePeriod struct {
+	Id     int    `json:"-" gorm:"primaryKey;autoIncrement"`
+	Email  string `json:"-" gorm:"index;not null"`
+	At     int64  `json:"at"`
+	Up     int64  `json:"up"`
+	Down   int64  `json:"down"`
+	Reason string `json:"reason"` // "reset" or "renew"
+}
+
+// ClientChange is one changed field of a client. Credentials are never written.
+type ClientChange struct {
+	Id       int    `json:"-" gorm:"primaryKey;autoIncrement"`
+	Email    string `json:"-" gorm:"index;not null"`
+	At       int64  `json:"at"`
+	Field    string `json:"field"`
+	OldValue string `json:"oldValue"`
+	NewValue string `json:"newValue"`
+}

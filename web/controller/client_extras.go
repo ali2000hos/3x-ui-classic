@@ -24,6 +24,8 @@ func initClientExtrasRoutes(g *gin.RouterGroup) {
 	g.GET("/devices/:email", a.getDevices)
 	g.POST("/devices/:email", a.setDeviceLimit)
 	g.POST("/manageDevice/:email", a.manageDevice)
+	g.GET("/clientHistory/:email", a.getHistory)
+	g.POST("/clientHistoryEnable", a.setHistoryEnabled)
 }
 
 func (a *ClientExtrasController) done(c *gin.Context, err error) {
@@ -87,4 +89,21 @@ func (a *ClientExtrasController) setDeviceLimit(c *gin.Context) {
 func (a *ClientExtrasController) manageDevice(c *gin.Context) {
 	id, _ := strconv.Atoi(c.PostForm("id")) // "clear" names none
 	a.done(c, a.service.ManageDevice(c.Param("email"), id, c.PostForm("action")))
+}
+
+func (a *ClientExtrasController) getHistory(c *gin.Context) {
+	history, err := a.service.History(c.Param("email"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, history, nil)
+}
+
+func (a *ClientExtrasController) setHistoryEnabled(c *gin.Context) {
+	on, err := strconv.ParseBool(c.PostForm("enable"))
+	if err == nil {
+		err = a.service.SetHistoryEnabled(on)
+	}
+	a.done(c, err)
 }

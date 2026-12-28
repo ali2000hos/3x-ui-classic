@@ -80,6 +80,8 @@ var apiDocs = map[string]string{
 	"GET /panel/api/inbounds/devices/:email":                  "Device limit and devices of a client",
 	"POST /panel/api/inbounds/devices/:email":                 "Set the device limit of a client",
 	"POST /panel/api/inbounds/manageDevice/:email":            "Block, unblock, remove or clear devices",
+	"GET /panel/api/inbounds/clientHistory/:email":            "Recorded usage periods and changes of a client",
+	"POST /panel/api/inbounds/clientHistoryEnable":            "Turn client history recording on or off",
 	"POST /panel/api/inbounds/:id/bulkClients":                "Enable, disable, delete or set the flow of several clients",
 	"POST /panel/api/inbounds/:id/importClients":              "Import an exported client list",
 

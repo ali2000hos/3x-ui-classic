@@ -42,6 +42,8 @@ func initModels() error {
 		&model.ClientExternalLink{},
 		&model.ClientDeviceLimit{},
 		&model.ClientDevice{},
+		&model.ClientUsagePeriod{},
+		&model.ClientChange{},
 	}
 	for _, model := range models {
 		if err := db.AutoMigrate(model); err != nil {

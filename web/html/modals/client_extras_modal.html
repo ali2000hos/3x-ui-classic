@@ -52,6 +52,30 @@
                 </a-list-item>
             </a-list>
         </a-tab-pane>
+        <a-tab-pane key="history" tab='{{ i18n "pages.clientExtras.history" }}' v-if="!clientExtrasModal.bulk">
+            <p>{{ i18n "pages.clientExtras.historyDesc" }}</p>
+            <a-space :style="{ marginBottom: '12px' }">
+                <a-switch :checked="clientExtrasModal.history.enabled" @change="on => clientExtrasModal.enableHistory(on)"></a-switch>
+                <span>{{ i18n "pages.clientExtras.recordHistory" }}</span>
+            </a-space>
+            <a-list size="small" :data-source="clientExtrasModal.history.periods"
+                v-if="clientExtrasModal.history.periods.length > 0">
+                <a-list-item slot="renderItem" slot-scope="period">
+                    <span>[[ new Date(period.at).toLocaleString() ]]</span>
+                    <span>[[ clientExtrasModal.size(period.up) ]] / [[ clientExtrasModal.size(period.down) ]]
+                        <a-tag>[[ period.reason ]]</a-tag></span>
+                </a-list-item>
+            </a-list>
+            <a-list size="small" :data-source="clientExtrasModal.history.changes"
+                v-if="clientExtrasModal.history.changes.length > 0">
+                <a-list-item slot="renderItem" slot-scope="change">
+                    <span>[[ new Date(change.at).toLocaleString() ]]</span>
+                    <span :style="{ wordBreak: 'break-all' }">[[ change.field ]]
+                        <template v-if="change.field !== 'credentials'">: [[ clientExtrasModal.show(change.field, change.oldValue) ]]
+                            → [[ clientExtrasModal.show(change.field, change.newValue) ]]</template></span>
+                </a-list-item>
+            </a-list>
+        </a-tab-pane>
     </a-tabs>
 </a-modal>
 
@@ -69,12 +93,29 @@
         },
         limit: 0,
         devices: [],
+        history: { enabled: false, periods: [], changes: [] },
+        size(bytes) {
+            return SizeFormatter.sizeFormat(bytes);
+        },
+        show(field, value) {
+            if (field === 'totalGB') return this.size(Number(value));
+            if (field === 'expiryTime' && Number(value) > 0) return new Date(Number(value)).toLocaleString();
+            return value === '' ? '-' : value;
+        },
+        async loadHistory() {
+            const msg = await HttpUtil.get(this.url('clientHistory'));
+            if (msg.success) this.history = msg.obj;
+        },
+        async enableHistory(on) {
+            const msg = await HttpUtil.post('/panel/api/inbounds/clientHistoryEnable', { enable: on });
+            if (msg.success) this.history.enabled = on;
+        },
         url(path) {
             return `/panel/api/inbounds/${path}/${encodeURIComponent(this.email)}`;
         },
         async open(email) {
-            Object.assign(this, { bulk: null, email, tab: 'links', links: [], limit: 0, devices: [], visible: true });
-            await Promise.all([this.loadLinks(), this.loadDevices()]);
+            Object.assign(this, { bulk: null, email, tab: 'links', links: [], limit: 0, devices: [], history: { enabled: false, periods: [], changes: [] }, visible: true });
+            await Promise.all([this.loadLinks(), this.loadDevices(), this.loadHistory()]);
         },
         async loadDevices() {
             const msg = await HttpUtil.get(this.url('devices'));
