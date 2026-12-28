@@ -92,6 +92,10 @@
                   </template>
                   {{ template "settings/xray/outbounds" . }}
                 </a-tab-pane>
+                <a-tab-pane key="tpl-local">
+                  <template #tab><a-icon type="global"></a-icon><span>[[ct('Domains & backups','دامنه و بکاپ')]]</span></template>
+                  {{ template "settings/xray/local" . }}
+                </a-tab-pane>
                 <a-tab-pane key="tpl-cores">
                   <template #tab>
                     <a-icon type="control"></a-icon>
@@ -137,6 +141,7 @@
 </a-layout>
 {{template "page/body_scripts" .}}
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/core_manager.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/local_ops.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
@@ -304,7 +309,7 @@
 
   const app = new Vue({
     delimiters: ['[[', ']]'],
-    mixins: [MediaQueryMixin, CoreManagerMixin],
+    mixins: [MediaQueryMixin, CoreManagerMixin, LocalOpsMixin],
     el: '#app',
     data: {
       themeSwitcher,
@@ -871,6 +876,7 @@
       },
       changePage(pageKey) {
         this.coreTab(pageKey === "tpl-cores");
+        if(pageKey === "tpl-local" && !this.localView) this.localLoad();
         if (pageKey == 'tpl-advanced') this.changeCode();
       },
       syncRulesWithOutbound(tag, setting) {

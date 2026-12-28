@@ -11,6 +11,9 @@ import (
 // the base path. The page lists the routes the server really has, and a test keeps
 // this table complete.
 var apiDocs = map[string]string{
+	"GET /panel/api/local":                    "Single-host Nginx sites, certificates, services and backup inventory (admin/full)",
+	"POST /panel/api/local":                   "Preview, refresh, issue, apply, rollback, schedule or backup (admin/full, confirmed changes)",
+	"POST /panel/api/local/download":          "Download a local backup. JSON Name and AcceptRisk for plaintext (admin/full)",
 	"GET /panel/api/cores":                    "Core Manager (admin/full): installed releases, instance state and redacted events",
 	"POST /panel/api/cores":                   "Core Manager (admin/full): JSON Action, Instance, Confirm. Explicit confirmation for installation, removal, version changes and firewall changes.",
 	"POST /panel/api/mcp":                     "MCP Streamable HTTP (opt-in). Bearer read: list clients and inbounds, view Xray status. Bearer full: also toggle inbounds and reset client traffic.",

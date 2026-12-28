@@ -73,6 +73,7 @@ const CoreManagerMixin = {
                 key:['کلید مشترک','کلید تصادفی مشترک بین ۱۶ تا ۲۵۶ بایت'],
                 conn:['تعداد اتصال‌ها','بین ۱ تا ۲۵۶، پیش‌فرض ۱'], mtu:['MTU در KCP','بین ۵۷۶ تا ۱۵۰۰، پیش‌فرض ۱۳۵۰'],
                 mode:i.Kind === 'aether'?['حالت اتصال','در ترکیب X-over-Y خروجی نهایی X است.']:['حالت KCP'],
+                exitCountry:['کشور خروجی Tor','کد دوحرفی مثل DE یا خالی برای انتخاب خودکار'],
                 country:['کشور سایفون','کد دوحرفی مانند DE، خالی برای انتخاب خودکار'],
                 psiphonMode:['نوع اتصال سایفون','فقط برای حالت‌های سایفون'],
                 family:['نسخهٔ IP وارپ','پیش‌فرض IPv4 است.'],
@@ -137,6 +138,21 @@ const CoreManagerMixin = {
             this.coreEditing = !!i;
             this.coreForm = CoreOutbound.draft(core,i);
         },
+        coreLaunch(action,i) {
+            if (i.Kind !== 'tor') return this.coreSend(action,{Name:i.Name});
+            this.coreTorPreview(i, () => this.coreSend(action,{Name:i.Name},true));
+        },
+        coreTorPreview(i,apply) {
+            const country = i.Options.exitCountry || this.ct('automatic','خودکار');
+            this.$confirm({
+                title: 'Tor · ' + i.Name,
+                content: 'SOCKS5 127.0.0.1:' + (i.Port || this.ct('automatic','خودکار')) +
+                    ' · ' + this.ct('Exit country','کشور خروجی') + ' ' + country +
+                    this.ct('. A running client will restart. System Tor stays unchanged.',
+                        '؛ کلاینت روشن دوباره راه‌اندازی می‌شود. سرویس Tor سیستم تغییری نمی‌کند.'),
+                okText:this.ct('Confirm','تأیید'), cancelText:this.ct('Cancel','انصراف'), onOk:apply,
+            });
+        },
         async coreSubmit() {
             const i = this.coreForm;
             if (!i || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(i.Name)) {
@@ -147,6 +163,9 @@ const CoreManagerMixin = {
                 i.Options.peer = '';
             }
             if (i.Kind === 'aether' && !i.Options.mode.includes('psiphon')) i.Options.country = '';
+            if (i.Kind === 'tor') return this.coreTorPreview(i, async () => {
+                if (await this.coreSend(this.coreEditing ? 'edit':'create',{...i,Port:Number(i.Port || 0)},true)) this.coreForm = null;
+            });
             if (await this.coreSend(this.coreEditing ? 'edit':'create',{...i,Port:Number(i.Port || 0)})) this.coreForm = null;
         },
         coreConfirm(action,i,label) {

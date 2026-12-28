@@ -24,7 +24,8 @@
                         [[ct('New instance','نمونهٔ جدید')]]
                     </a-button>
                 </div>
-                <p v-if="coreFA && c.Kind==='aether'">لینوکس amd64 و arm64 با SOCKS5 محلی. وارپ از راه سایفون با MASQUE H2 متصل می‌شود. اجرای وارپ ممکن است یک دستگاه در Cloudflare ثبت کند.</p>
+                <p v-if="coreFA && c.Kind==='tor'">از بستهٔ لینوکس در /usr/bin/tor استفاده می‌شود. نصب و ارتقا با مدیر بستهٔ میزبان است. نمونه‌ها مستقل از سرویس موجود اجرا می‌شوند.</p>
+                <p v-else-if="coreFA && c.Kind==='aether'">لینوکس amd64 و arm64 با SOCKS5 محلی. وارپ از راه سایفون با MASQUE H2 متصل می‌شود. اجرای وارپ ممکن است یک دستگاه در Cloudflare ثبت کند.</p>
                 <p v-else-if="coreFA && c.Kind==='paqet'">آزمایشی روی لینوکس با NET_RAW و AF_PACKET. پورت کلاینت برای SOCKS5 محلی و پورت سرور برای تونل است. فایروال میزبان را جداگانه بررسی کنید.</p>
                 <p v-else-if="c.Notice" dir="auto">[[c.Notice]]</p>
                 <p v-if="!c.Versions.length">[[ct('No verified build for this host.','برای این میزبان نسخهٔ تأییدشده‌ای وجود ندارد.')]]</p>
@@ -33,9 +34,10 @@
                     <span v-if="coreLimited(c.Kind,v)">[[ct('Psiphon only','فقط سایفون')]]</span>
                     <template v-if="c.Installed.includes(v)">
                         <a-tag color="green">[[ct('Installed','نصب شده')]]</a-tag>
-                        <a-button class="cores-end" size="small" :disabled="coreData.Instances.some(i => i.Kind === c.Kind && [i.Version,i.Previous].includes(v))"
+                        <a-button v-if="c.Kind!=='tor'" class="cores-end" size="small" :disabled="coreData.Instances.some(i => i.Kind === c.Kind && [i.Version,i.Previous].includes(v))"
                             @click="coreConfirm('uninstall',{Kind:c.Kind,Version:v},ct('Uninstall','حذف نسخه'))">[[ct('Uninstall','حذف نسخه')]]</a-button>
                     </template>
+                    <span v-else-if="c.Kind==='tor'">[[ct('Install the system package first','ابتدا بستهٔ Tor را روی میزبان نصب کنید')]]</span>
                     <a-button v-else class="cores-end" size="small" icon="download" @click="coreConfirm('install',{Kind:c.Kind,Version:v},ct('Install','نصب'))">
                         [[ct('Install','نصب')]]
                     </a-button>
@@ -54,9 +56,9 @@
                 <a-tag dir="ltr">[[i.Kind]] · [[i.Version]]</a-tag>
                 <a-badge :status="!i.Enabled?'default': i.Running && (!i.Proxy || i.Ready)?'success':'warning'" :text="coreStatus(i)"></a-badge>
                 <div class="cores-row cores-end">
-                    <a-button v-if="!i.Enabled" type="primary" icon="play-circle" @click="coreSend('start',{Name:i.Name})">[[ct('Start','شروع')]]</a-button>
+                    <a-button v-if="!i.Enabled" type="primary" icon="play-circle" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
                     <a-button v-else icon="pause-circle" @click="coreSend('stop',{Name:i.Name})">[[ct('Stop','توقف')]]</a-button>
-                    <a-button v-if="i.Enabled" icon="reload" @click="coreSend('restart',{Name:i.Name})">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
+                    <a-button v-if="i.Enabled" icon="reload" @click="coreLaunch('restart',i)">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
                     <a-button icon="edit" :disabled="i.RulesApplied" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
                     <a-button icon="file-text" @click="coreLog=i.Name">[[ct('Events','رویدادها')]]</a-button>
                 </div>

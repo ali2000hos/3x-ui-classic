@@ -37,6 +37,7 @@ func TestAPITokenScopes(t *testing.T) {
 	api.GET("/inbounds/list", ok)
 	api.GET("/server/getDb", ok)
 	mountCores(api)
+	mountLocal(api)
 	t.Setenv("XUI_DB_FOLDER", t.TempDir())
 	if err := service.OpenCores(); err != nil {
 		t.Fatal(err)
@@ -72,6 +73,19 @@ func TestAPITokenScopes(t *testing.T) {
 	}
 	if call("cores", "") != 404 || call("cores", read) != 403 || command(read, "{}").Code != 403 {
 		t.Fatal("core access must require full scope")
+	}
+	if call("local", "") != 404 || call("local", read) != 403 {
+		t.Fatal("local settings require full access")
+	}
+	for _, path := range []string{"local", "local/download"} {
+		r := httptest.NewRequest("POST", "/x/panel/api/"+path, strings.NewReader("{}"))
+		r.Header.Set("Authorization", "Bearer "+read)
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		engine.ServeHTTP(w, r)
+		if w.Code != 403 {
+			t.Fatalf("%s: %d", path, w.Code)
+		}
 	}
 	full, err := settings.NewAPIToken(service.APITokenFull, 0)
 	if err != nil {

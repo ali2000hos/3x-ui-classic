@@ -76,6 +76,9 @@ func digest(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), e
 }
 func verify(dir string, r Release) error {
+	if r.Version == "system" && r.URL == "" {
+		return installedTor()
+	}
 	var hashes map[string]string
 	b, e := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if e != nil {
@@ -154,6 +157,9 @@ func extract(body io.Reader, dir string, r Release) error {
 	return os.WriteFile(filepath.Join(dir, "manifest.json"), b, 0600)
 }
 func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Client, remove bool) error {
+	if kind == "tor" {
+		return errors.New("Tor is managed by the host package manager")
+	}
 	if runtime.GOOS != "linux" {
 		return errors.New("Linux required")
 	}

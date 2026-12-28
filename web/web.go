@@ -373,6 +373,8 @@ func (s *Server) startTask() {
 		logger.Warning("Core Manager unavailable: ", err)
 	}
 	s.cron.AddFunc("@every 5s", service.CheckCores)
+	s.cron.AddFunc("@every 10m", service.LocalBackups)
+	s.cron.AddFunc("@every 1h", func() { service.LocalMaintenance(s.ctx) })
 	service.OpenTUIC()
 	s.cron.AddFunc("@every 10s", service.ReconcileTUIC)
 	mtproto.Default.Open()

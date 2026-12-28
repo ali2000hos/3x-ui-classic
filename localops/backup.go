@@ -1,0 +1,225 @@
+package localops
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"filippo.io/age"
+)
+
+type BackupPlan struct {
+	Enabled, Encrypted, IncludeCores bool
+	Recipient                        string
+	HourUTC, Keep                    int
+}
+type File struct {
+	Name      string
+	Size      int64
+	Encrypted bool
+}
+
+var backupName = regexp.MustCompile("^classic-[0-9]{8}T[0-9]{6}Z-[0-9]{9}\\.tar\\.gz(\\.age)?$")
+
+func (p BackupPlan) Validate() error {
+	if p.HourUTC < 0 || p.HourUTC > 23 || p.Keep < 1 || p.Keep > 90 {
+		return errors.New("UTC hour 0–23, retention 1–90")
+	}
+	if p.Encrypted {
+		if _, e := age.ParseX25519Recipient(p.Recipient); e != nil {
+			return errors.New("enter an age public recipient (age1…)")
+		}
+	}
+	if !p.Encrypted && p.Recipient != "" {
+		return errors.New("do not submit a key in plaintext mode")
+	}
+	return nil
+}
+func atomicFile(path string, fn func(*os.File) error) error {
+	dir := filepath.Dir(path)
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		return e
+	}
+	f, e := os.CreateTemp(dir, ".xui-")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(f.Name())
+	e = fn(f)
+	if e == nil {
+		e = f.Sync()
+	}
+	ce := f.Close()
+	if e != nil {
+		return e
+	}
+	if ce != nil {
+		return ce
+	}
+	return os.Rename(f.Name(), path)
+}
+func saveJSON(path string, v any) error {
+	return atomicFile(path, func(f *os.File) error { return json.NewEncoder(f).Encode(v) })
+}
+func loadJSON(path string, v any) error {
+	b, e := os.ReadFile(path)
+	if errors.Is(e, fs.ErrNotExist) {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	return json.Unmarshal(b, v)
+}
+func listBackups(dir string) ([]File, error) {
+	files := []File{}
+	entries, e := os.ReadDir(dir)
+	if errors.Is(e, fs.ErrNotExist) {
+		return files, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	for _, d := range entries {
+		if !backupName.MatchString(d.Name()) || !d.Type().IsRegular() {
+			continue
+		}
+		info, e := d.Info()
+		if e != nil {
+			return nil, e
+		}
+		files = append(files, File{d.Name(), info.Size(), strings.HasSuffix(d.Name(), ".age")})
+	}
+	slices.Reverse(files)
+	return files, nil
+}
+func archive(dest io.Writer, root string, p BackupPlan, db []byte, now time.Time) error {
+	var enc io.WriteCloser
+	if p.Encrypted {
+		key, e := age.ParseX25519Recipient(p.Recipient)
+		if e != nil {
+			return e
+		}
+		enc, e = age.Encrypt(dest, key)
+		if e != nil {
+			return e
+		}
+		dest = enc
+	}
+	z := gzip.NewWriter(dest)
+	w := tar.NewWriter(z)
+	add := func(name string, size int64, r io.Reader) error {
+		if e := w.WriteHeader(&tar.Header{Name: name, Mode: 0600, Size: size, ModTime: now}); e != nil {
+			return e
+		}
+		_, e := io.CopyN(w, r, size)
+		return e
+	}
+	if e := add("x-ui.db", int64(len(db)), bytes.NewReader(db)); e != nil {
+		return e
+	}
+	base, e := os.OpenRoot(root)
+	if e != nil {
+		return e
+	}
+	defer base.Close()
+	include := []string{"local/sites.json", "local/backup.json"}
+	if p.IncludeCores {
+		include = append(include, "cores/instances.json", "cores/data")
+	}
+	var total int64
+	for _, path := range include {
+		if _, e = base.Lstat(path); errors.Is(e, fs.ErrNotExist) {
+			continue
+		} else if e != nil {
+			return e
+		}
+		e = fs.WalkDir(base.FS(), path, func(name string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !d.Type().IsRegular() {
+				return nil
+			}
+			f, e := base.Open(name)
+			if e != nil {
+				return e
+			}
+			defer f.Close()
+			info, e := f.Stat()
+			if e != nil {
+				return e
+			}
+			if !info.Mode().IsRegular() {
+				return errors.New("invalid data file")
+			}
+			total += info.Size()
+			if total > 2<<30 {
+				return errors.New("core data exceeds 2 GiB")
+			}
+			return add(name, info.Size(), f)
+		})
+		if e != nil {
+			return e
+		}
+	}
+	if e := w.Close(); e != nil {
+		return e
+	}
+	if e := z.Close(); e != nil {
+		return e
+	}
+	if enc != nil {
+		return enc.Close()
+	}
+	return nil
+}
+func createBackup(root string, p BackupPlan, db []byte, now time.Time) (string, error) {
+	if e := p.Validate(); e != nil {
+		return "", e
+	}
+	dir := filepath.Join(root, "local", "backups")
+	name := fmt.Sprintf("classic-%s-%09d.tar.gz", now.UTC().Format("20060102T150405Z"), now.Nanosecond())
+	if p.Encrypted {
+		name += ".age"
+	}
+	if e := atomicFile(filepath.Join(dir, name), func(f *os.File) error { return archive(f, root, p, db, now) }); e != nil {
+		return "", e
+	}
+	files, e := listBackups(dir)
+	if e != nil {
+		return name, e
+	}
+	for _, old := range files[min(len(files), p.Keep):] {
+		if e = os.Remove(filepath.Join(dir, old.Name)); e != nil {
+			return name, e
+		}
+	}
+	return name, nil
+}
+func OpenBackup(root, name string, acceptRisk bool) (*os.File, error) {
+	if !backupName.MatchString(name) || (!strings.HasSuffix(name, ".age") && !acceptRisk) {
+		return nil, errors.New("invalid backup or missing plaintext acknowledgement")
+	}
+	r, e := os.OpenRoot(filepath.Join(root, "local", "backups"))
+	if e != nil {
+		return nil, e
+	}
+	defer r.Close()
+	st, e := r.Lstat(name)
+	if e != nil || !st.Mode().IsRegular() {
+		return nil, errors.New("backup unavailable")
+	}
+	return r.Open(name)
+}

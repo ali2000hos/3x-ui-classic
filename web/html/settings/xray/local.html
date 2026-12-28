@@ -1,0 +1,99 @@
+{{define "settings/xray/local"}}
+<section class="cores-ui local-ui" :class="themeSwitcher.currentTheme">
+    <div class="cores-row">
+        <a-radio-group v-model="localSection" button-style="solid">
+            <a-radio-button value="sites">[[ct('Domains & TLS','دامنه و گواهی')]]</a-radio-button>
+            <a-radio-button value="backup">[[ct('Backups','بکاپ‌ها')]]</a-radio-button>
+        </a-radio-group>
+        <a-button class="cores-end" icon="reload" @click="localConfirm(ct('Discard pending changes?','تغییرات ذخیره‌نشده کنار گذاشته شود؟'),()=>localLoad(true))">[[ct('Reload','بارگذاری مجدد')]]</a-button>
+    </div>
+    <a-alert v-if="localError" type="error" :message="localError" show-icon closable @close="localError=''"></a-alert>
+    <a-alert v-if="localMessage" type="success" :message="localMessage" show-icon></a-alert>
+    <a-spin :spinning="localBusy||!localView">
+    <template v-if="localView && localBackup && localPolicy">
+        <template v-if="localSection==='sites'">
+            <p>[[ct('Only services on this machine are listed. Nginx keeps the original path on port 443. Direct access to the original ports is outside these rules.','فقط سرویس‌های همین سرور نمایش داده می‌شوند. مسیر روی پورت ۴۴۳ حفظ می‌شود. دسترسی مستقیم به پورت‌های اصلی مشمول این قوانین نیست.')]]</p>
+            <a-alert v-if="!localView.Managed" type="info" show-icon :message="ct('Preview only. To change Nginx, enable XUI_MANAGE_NGINX=true on the Linux host.','فقط پیش‌نمایش. برای اعمال روی لینوکس XUI_MANAGE_NGINX=true را در محیط پنل فعال کنید.')"></a-alert>
+            <a-alert v-if="localView.Problem" type="warning" :message="localView.Problem"></a-alert>
+            <div class="cores-grid">
+                <div class="cores-panel">
+                    <h3>Cloudflare</h3>
+                    <div class="cores-row"><span>[[localView.Ranges]] [[ct('trusted ranges','محدودهٔ معتبر')]]</span>
+                        <a-button icon="sync" @click="localAsk('refresh')">[[ct('Refresh IPs','دریافت IPها')]]</a-button>
+                    </div>
+                    <p v-if="localView.Updated">[[new Date(localView.Updated*1000).toLocaleString()]]</p>
+                    <a-checkbox v-model="localPolicy.RefreshCDN">[[ct('Update applied ranges daily','به‌روزرسانی روزانهٔ محدوده‌های فعال')]]</a-checkbox>
+                </div>
+                <div class="cores-panel">
+                    <h3>Nginx · Let’s Encrypt</h3>
+                    <label>[[ct('ACME email','ایمیل صدور گواهی')]]<a-input dir="ltr" type="email" placeholder="admin@example.org" v-model.trim="localPolicy.Email"></a-input></label>
+                    <a-checkbox v-model="localPolicy.IPv6">[[ct('Listen on IPv6 too','فعال‌سازی IPv6 در کنار IPv4')]]</a-checkbox>
+                </div>
+            </div>
+            <article class="cores-panel" v-for="(site,si) in localPolicy.Sites" :key="si">
+                <div class="cores-row">
+                    <a-input style="max-width:330px" dir="ltr" aria-label="Domain" placeholder="panel.example.org" v-model.trim="site.Domain"></a-input>
+                    <a-checkbox v-model="site.AutoRenew">[[ct('Auto-renew TLS','تمدید خودکار گواهی')]]</a-checkbox>
+                    <a-tag v-if="localCertificate(site.Domain)" :color="localCertificate(site.Domain).Problem?'orange':'green'">[[localExpiry(localCertificate(site.Domain))]]</a-tag>
+                    <a-button size="small" class="cores-end" type="danger" ghost @click="localPolicy.Sites.splice(si,1)">[[ct('Remove domain','حذف دامنه')]]</a-button>
+                </div>
+                <div class="cores-row cores-version" v-for="(route,ri) in site.Routes" :key="ri">
+                    <a-select dir="ltr" style="flex:2 1 270px;min-width:0" v-model="route.Target" aria-label="Local service">
+                        <a-select-option v-for="t in localView.Targets" :value="t.ID" :key="t.ID">[[localTarget(t)]]</a-select-option>
+                    </a-select>
+                    <a-checkbox v-model="route.CDN" @change="e=>{if(!e.target.checked)route.Countries=[]}">[[ct('Cloudflare only','فقط Cloudflare')]]</a-checkbox>
+                    <a-input v-if="route.CDN" dir="ltr" style="flex:1 1 145px" :placeholder="ct('All or DE,NL','همه یا DE,NL')" :aria-label="ct('Allowed countries','کشورهای مجاز')" :value="(route.Countries||[]).join(',')" @change="e=>localCountries(route,e.target.value)"></a-input>
+                    <a-button icon="minus" size="small" aria-label="Remove route" @click="site.Routes.splice(ri,1)"></a-button>
+                </div>
+                <div class="cores-row cores-version">
+                    <a-button size="small" icon="plus" :disabled="site.Routes.length>=localView.Targets.length" @click="localRoute(site)">[[ct('Local service','سرویس محلی')]]</a-button>
+                    <a-button size="small" icon="safety-certificate" :disabled="!localValidProof||!localView.Managed||!localPolicy.Email" @click="localAsk('issue',site.Domain)">[[ct('Request / renew TLS','صدور یا تمدید گواهی')]]</a-button>
+                </div>
+            </article>
+            <div class="cores-row">
+                <a-button icon="plus" @click="localAdd">[[ct('Add domain','افزودن دامنه')]]</a-button>
+                <a-button icon="eye" @click="localAsk('preview')">[[ct('Preview Nginx','پیش‌نمایش Nginx')]]</a-button>
+                <a-button v-if="localView.CanRollback" @click="localAsk('rollback')" :disabled="!localView.Managed">[[ct('Rollback','بازگشت')]]</a-button>
+                <a-button type="primary" :disabled="!localValidProof||!localView.Managed" @click="localAsk('apply')">[[ct('Test and apply','تست و اعمال')]]</a-button>
+            </div>
+            <p>[[ct('Preview first. To request a certificate, point DNS here, allow port 80 and enter an email. Confirm changes here independently of Xray.','اول پیش‌نمایش بگیرید. برای صدور گواهی، DNS را به این سرور متصل کنید، پورت ۸۰ را باز بگذارید و ایمیل بدهید. تغییرات این بخش مستقل از ذخیرهٔ Xray است.')]]</p>
+            <pre class="cores-log" dir="ltr" v-if="localValidProof">[[localProof.Text]]</pre>
+        </template>
+        <template v-else>
+            <article class="cores-panel">
+                <h3>[[ct('Local backups','بکاپ محلی')]]</h3>
+                <p>[[ct('Includes SQLite and local settings. Certificates, executable files and system services are excluded.','شامل SQLite و تنظیمات محلی است. گواهی‌ها، فایل اجرایی هسته‌ها و سرویس‌های سیستم در بکاپ نیستند.')]]</p>
+                <div class="cores-row">
+                    <a-checkbox v-model="localBackup.IncludeCores">[[ct('Include core data and keys','داده‌ها و کلیدهای هسته‌ها')]]</a-checkbox>
+                    <a-checkbox v-model="localBackup.Encrypted">[[ct('Encrypt with age','رمزگذاری با age')]]</a-checkbox>
+                </div>
+                <div v-if="localBackup.Encrypted">
+                    <p>[[ct('Enter your age public key. Keep the private key offline for recovery.','کلید عمومی age را وارد کنید. کلید خصوصی بازیابی را آفلاین نگه دارید.')]]</p>
+                    <a-input dir="ltr" v-model.trim="localBackup.Recipient" placeholder="age1…" aria-label="age public key"></a-input>
+                </div>
+                <a-alert v-else type="error" :message="localWarning" show-icon></a-alert>
+                <div class="cores-row cores-version">
+                    <a-checkbox v-model="localBackup.Enabled">[[ct('Daily schedule','برنامهٔ روزانه')]]</a-checkbox>
+                    <label>[[ct('Hour (UTC)','ساعت UTC')]] <a-input-number v-model="localBackup.HourUTC" :min="0" :max="23" :precision="0"></a-input-number></label>
+                    <label>[[ct('Keep latest','تعداد نسخه')]] <a-input-number v-model="localBackup.Keep" :min="1" :max="90" :precision="0"></a-input-number></label>
+                    <a-button @click="localAsk('schedule')">[[ct('Save schedule','ذخیرهٔ برنامه')]]</a-button>
+                    <a-button type="primary" @click="localAsk('backup')">[[ct('Back up now','ساخت بکاپ')]]</a-button>
+                </div>
+                <p v-if="localView.Schedule.Last">[[ct('Last scheduled backup','آخرین بکاپ زمان‌بندی‌شده')]] · [[localView.Schedule.Last]] UTC</p>
+                <a-alert v-if="localView.Schedule.Error" type="error" :message="localView.Schedule.Error"></a-alert>
+            </article>
+            <article class="cores-panel">
+                <h3>[[ct('Download backups','دانلود بکاپ‌ها')]]</h3>
+                <a-empty v-if="!localView.Files.length"></a-empty>
+                <div class="cores-row cores-version" v-for="file in localView.Files" :key="file.Name">
+                    <code dir="ltr">[[file.Name]]</code>
+                    <a-tag :color="file.Encrypted?'green':'red'">[[file.Encrypted?ct('Encrypted','رمزگذاری‌شده'):ct('Unencrypted','بدون رمز')]]</a-tag>
+                    <span dir="ltr">[[(file.Size/1024).toFixed(1)]] KiB</span>
+                    <a-button class="cores-end" icon="download" @click="localDownload(file)">[[ct('Download','دانلود')]]</a-button>
+                </div>
+            </article>
+        </template>
+    </template>
+    </a-spin>
+</section>
+{{end}}

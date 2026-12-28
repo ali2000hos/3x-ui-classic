@@ -1,0 +1,202 @@
+// Package localops renders single-host routes. Upstream addresses and paths
+// come from the panel inventory, never from a port in the incoming URL.
+package localops
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+type Target struct {
+	ID, Label, Path, Protocol, Domain string
+	Port                              int
+	TLS                               bool
+}
+type Route struct {
+	Target    string
+	CDN       bool
+	Countries []string
+}
+type Site struct {
+	Domain    string
+	Routes    []Route
+	AutoRenew bool
+}
+type Policy struct {
+	IPv6       bool
+	Sites      []Site
+	Email      string
+	RefreshCDN bool
+}
+
+var label = regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+var safePath = regexp.MustCompile("^/[a-zA-Z0-9._~/-]*$")
+var country = regexp.MustCompile("^[A-Z]{2}$")
+
+func ValidHost(h string) bool {
+	if len(h) > 253 || !strings.Contains(h, ".") {
+		return false
+	}
+	if _, err := netip.ParseAddr(h); err == nil {
+		return false
+	}
+	for _, part := range strings.Split(h, ".") {
+		if !label.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+func ValidPath(p string) bool {
+	return len(p) <= 512 && safePath.MatchString(p) && !strings.Contains(p, "//") && !strings.Contains(p, "/..") && !strings.Contains(p, "/./") && !strings.HasPrefix(p, "/.well-known/") && !strings.HasPrefix(p, "/__xui_")
+}
+func ParseRanges(input string, ipv6 bool) ([]string, error) {
+	var result []string
+	for _, s := range strings.Fields(input) {
+		p, e := netip.ParsePrefix(s)
+		if e != nil || p.Addr().Is6() != ipv6 || p != p.Masked() || !p.Addr().IsGlobalUnicast() || p.Addr().IsPrivate() || p.Addr().Is4In6() || p.Bits() < 8 || len(result) >= 512 {
+			return nil, fmt.Errorf("invalid Cloudflare ranges")
+		}
+		result = append(result, p.String())
+	}
+	if len(result) == 0 {
+		return nil, fmt.Errorf("empty Cloudflare ranges")
+	}
+	return result, nil
+}
+func UsesCDN(p Policy) bool {
+	for _, s := range p.Sites {
+		for _, r := range s.Routes {
+			if r.CDN {
+				return true
+			}
+		}
+	}
+	return false
+}
+func Fingerprint(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }
+
+const Header = "# Managed by 3X-UI Classic / local sites v1\n"
+const ChallengeRoot = "/var/lib/x-ui/acme"
+const Challenge = "location ^~ /.well-known/acme-challenge/ { root " + ChallengeRoot + "; try_files $uri =404; }"
+
+func HTTPServer(h string, dual bool) string {
+	extra := ""
+	if dual {
+		extra = " listen [::]:80;"
+	}
+	return fmt.Sprintf("server {\n listen 80;%s\n server_tokens off;\n server_name %s;\n %s\n location / { return 308 https://%s$request_uri; }\n}\n", extra, h, Challenge, h)
+}
+func Render(p Policy, targets []Target, ranges []string) (string, error) {
+	if len(p.Sites) > 64 {
+		return "", fmt.Errorf("up to 64 domains")
+	}
+	var b strings.Builder
+	b.WriteString(Header)
+	if len(p.Sites) == 0 {
+		return b.String(), nil
+	}
+	b.WriteString("map $http_upgrade $xui_connection { default upgrade; '' close; }\n")
+	if UsesCDN(p) {
+		if len(ranges) == 0 {
+			return "", fmt.Errorf("refresh Cloudflare IPs before applying CDN restrictions")
+		}
+		b.WriteString("geo $realip_remote_addr $xui_edge { default 0;\n")
+		for _, s := range ranges {
+			prefix, e := netip.ParsePrefix(s)
+			if e != nil {
+				return "", e
+			}
+			fmt.Fprintf(&b, " %s 1;\n", prefix)
+		}
+		b.WriteString("}\n")
+	}
+	inventory := map[string]Target{}
+	for _, t := range targets {
+		inventory[t.ID] = t
+	}
+	seen := map[string]bool{}
+	for _, s := range p.Sites {
+		h := s.Domain
+		if !ValidHost(h) || seen[h] || len(s.Routes) < 1 || len(s.Routes) > 128 {
+			return "", fmt.Errorf("invalid or duplicate domain, or missing routes: %s", h)
+		}
+		seen[h] = true
+		b.WriteString(HTTPServer(h, p.IPv6))
+		extra := ""
+		if p.IPv6 {
+			extra = " listen [::]:443 ssl http2;"
+		}
+		fmt.Fprintf(&b, "server {\n listen 443 ssl http2;%s\n server_tokens off;\n server_name %s;\n ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n ssl_protocols TLSv1.2 TLSv1.3;\n if ($host != %s) { return 421; }\n if ($ssl_server_name != $host) { return 421; }\n", extra, h, h, h, h)
+		fmt.Fprintf(&b, " location = /__xui_check { allow 127.0.0.1; deny all; empty_gif; add_header X-XUI-Site %s; }\n", h)
+		paths := map[string]bool{}
+		for _, r := range s.Routes {
+			t, ok := inventory[r.Target]
+			if !ok || t.Port < 1 || t.Port > 65535 || t.Port == 443 || t.Port == 80 || !ValidPath(t.Path) || t.Domain != "" && t.Domain != h {
+				return "", fmt.Errorf("unavailable target, domain mismatch or unsafe path: %s", r.Target)
+			}
+			if paths[t.Path] {
+				return "", fmt.Errorf("duplicate path %s on %s", t.Path, h)
+			}
+			paths[t.Path] = true
+			if !r.CDN && len(r.Countries) > 0 {
+				return "", fmt.Errorf("country rules require Cloudflare-only access")
+			}
+			if len(r.Countries) > 250 {
+				return "", fmt.Errorf("too many countries")
+			}
+			for _, code := range r.Countries {
+				if !country.MatchString(code) {
+					return "", fmt.Errorf("invalid country: %s", code)
+				}
+			}
+			// Prefix matches for directories; a bare WebSocket path must match exactly.
+			op := "^~"
+			if !strings.HasSuffix(t.Path, "/") && (t.Protocol == "ws" || t.Protocol == "httpupgrade") {
+				op = "="
+			}
+			fmt.Fprintf(&b, " location %s %s {\n", op, t.Path)
+			if r.CDN {
+				for _, cidr := range ranges {
+					fmt.Fprintf(&b, "  set_real_ip_from %s;\n", cidr)
+				}
+				b.WriteString("  real_ip_header CF-Connecting-IP;\n  if ($xui_edge = 0) { return 403; }\n")
+				if len(r.Countries) > 0 {
+					fmt.Fprintf(&b, "  if ($http_cf_ipcountry !~* ^(%s)$) { return 403; }\n", strings.Join(r.Countries, "|"))
+				}
+			}
+			if !slices.Contains([]string{"panel", "subscription", "grpc", "ws", "httpupgrade", "xhttp"}, t.Protocol) {
+				return "", fmt.Errorf("invalid local protocol")
+			}
+			if t.Protocol == "panel" {
+				b.WriteString("  client_max_body_size 128m;\n")
+			} else if t.Protocol != "subscription" {
+				b.WriteString("  client_max_body_size 0;\n  client_body_timeout 1d;\n")
+			}
+			method, scheme := "proxy", "http"
+			if t.Protocol == "grpc" {
+				method = "grpc"
+				scheme = "grpc"
+			} else {
+				b.WriteString("  proxy_http_version 1.1;\n  proxy_set_header Upgrade $http_upgrade;\n  proxy_set_header Connection $xui_connection;\n  proxy_buffering off;\n  proxy_request_buffering off;\n")
+			}
+			if t.TLS {
+				scheme += "s"
+				fmt.Fprintf(&b, "  %s_ssl_verify on;\n  %s_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n  %s_ssl_server_name on;\n  %s_ssl_name %s;\n", method, method, method, method, h)
+			}
+			for _, kv := range []string{"Host $host", "X-Real-IP $remote_addr", "X-Forwarded-For $remote_addr", "X-Forwarded-Proto https", "X-Forwarded-Host $host", "CF-Connecting-IP \"\"", "CF-IPCountry \"\"", "Forwarded \"\""} {
+				fmt.Fprintf(&b, "  %s_set_header %s;\n", method, kv)
+			}
+			fmt.Fprintf(&b, "  %s_socket_keepalive on;\n  %s_read_timeout 1d;\n  %s_send_timeout 3600s;\n  %s_pass %s://127.0.0.1:%d;\n }\n", method, method, method, method, scheme, t.Port)
+		}
+		if !paths["/"] {
+			b.WriteString(" location / { return 404; }\n")
+		}
+		b.WriteString("}\n")
+	}
+	return b.String(), nil
+}

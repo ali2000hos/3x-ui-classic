@@ -223,7 +223,11 @@ func (m *Manager) start(i Instance, c *child) error {
 			return e
 		}
 	}
-	cmd := exec.Command(filepath.Join(bin, "core"), spec.Args...)
+	exe := filepath.Join(bin, "core")
+	if i.Kind == "tor" {
+		exe = torPath
+	}
+	cmd := exec.Command(exe, spec.Args...)
 	cmd.Dir = dir
 	cmd.Env = append([]string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=" + dir, "LANG=C"}, spec.Env...)
 	isolate(cmd)
@@ -321,7 +325,7 @@ func (m *Manager) Snapshot() Snapshot {
 		k := Catalog{Kind: d.Kind, Title: d.Title, Notice: d.Notice, Fields: d.Fields, Versions: []string{}, Installed: []string{}, Network: d.Network != nil}
 		for _, r := range d.Releases {
 			k.Versions = append(k.Versions, r.Version)
-			if _, e := os.Stat(filepath.Join(m.bin(d.Kind, r.Version), "manifest.json")); e == nil {
+			if _, e := os.Stat(filepath.Join(m.bin(d.Kind, r.Version), "manifest.json")); (d.Kind == "tor" && installedTor() == nil) || (d.Kind != "tor" && e == nil) {
 				k.Installed = append(k.Installed, r.Version)
 			}
 		}
