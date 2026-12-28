@@ -231,7 +231,7 @@
     <a-collapse-panel key="profiles" header='{{ i18n "pages.settings.subJsonBalancer" }} · DNS · JSON'>
         <a-setting-list-item paddings="small">
             <template #title>Profiles</template>
-            <template #description>JSON · name, inbounds, strategy, weights, dns, rules, source (HTTPS)</template>
+            <template #description>JSON · name, inbounds, strategy, weights, dns, rules, source (HTTPS). The first matching profile without a strategy applies. Balancers require two matching proxies. Only leastLoad uses weights.</template>
             <template #control>
                 <a-textarea v-model="allSetting.subJsonProfiles" :auto-size="{ minRows: 4, maxRows: 16 }"
                     placeholder='[{"name":"Pool","inbounds":["A","B"],"strategy":"leastLoad","weights":{"A":2},"rules":[{"domain":["example.org"],"outboundTag":"block"}]}]'></a-textarea>
