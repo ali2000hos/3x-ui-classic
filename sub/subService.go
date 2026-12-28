@@ -1269,6 +1269,10 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 	}
 
 	if len(extra) > 0 {
+		// Karing drops the flat mode parameter when there is an extra
+		if mode, _ := xhttp["mode"].(string); mode != "" {
+			extra["mode"] = mode
+		}
 		if b, err := json.Marshal(extra); err == nil {
 			params["extra"] = string(b)
 		}
