@@ -79,7 +79,7 @@
                     <a-button :disabled="!['add','remove'].includes(coreLink(i))" @click="coreToggleLink(i)">[[ coreLinkLabel(i) ]]</a-button>
                 </template>
                 <a-tag v-if="i.RulesApplied" color="orange">[[ct('Remove rules before editing','پیش از ویرایش، قوانین را حذف کنید')]]</a-tag>
-                <a-button v-if="coreBy(i.Kind).Network" @click="coreSend('preview',{Name:i.Name})">[[ct('Firewall preview','پیش‌نمایش فایروال')]]</a-button>
+                <a-button v-if="coreBy(i.Kind).Network" @click="coreSend('preview',i)">[[ct('Firewall preview','پیش‌نمایش فایروال')]]</a-button>
                 <template v-for="v in coreBy(i.Kind).Installed">
                     <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" :disabled="coreLimited(i.Kind,v) && i.Options.mode!=='psiphon'" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
                 </template>

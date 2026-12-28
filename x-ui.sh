@@ -199,6 +199,12 @@ uninstall() {
         systemctl reset-failed
     fi
 
+    # Paqet firewall rules live in the kernel; their record goes away with /etc/x-ui
+    if command -v nft > /dev/null 2>&1; then
+        nft list tables 2> /dev/null | awk '$2 == "inet" && $3 ~ /^xui_paqet_/ {print $3}' | while read -r t; do
+            nft list table inet "$t" 2> /dev/null | grep -q '3x-ui-classic paqet ' && nft delete table inet "$t"
+        done
+    fi
     rm /etc/x-ui/ -rf
     rm ${xui_folder}/ -rf
 
