@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"html"
 	"io"
 	"net/http"
@@ -115,6 +116,10 @@ func (t *Tgbot) fetchSubLinks(email string) ([]string, error) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return nil, common.NewError("subscription answered", resp.Status)
+	}
+	// the bot is not a registered device: what it was given is only the refusal
+	if resp.Header.Get("X-Hwid-Active") != "" && resp.Header.Get("X-Hwid-Allowed") == "" {
+		return nil, errors.New(t.I18nBot("pages.clientExtras.deviceLimited"))
 	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {

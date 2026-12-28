@@ -26,6 +26,15 @@
                     @click="clientExtrasModal.saveLinks()">{{ i18n "pages.settings.save" }}</a-button>
             </a-space>
         </a-tab-pane>
+        <a-tab-pane key="devices" tab='{{ i18n "pages.clientExtras.devices" }}' v-if="!clientExtrasModal.bulk">
+            <p>{{ i18n "pages.clientExtras.devicesDesc" }}</p>
+            <a-space :style="{ marginBottom: '12px' }">
+                <span>{{ i18n "pages.clientExtras.deviceLimit" }}</span>
+                <a-input-number v-model="clientExtrasModal.limit" :min="0" :max="100" :precision="0"></a-input-number>
+                <a-button type="primary" :loading="clientExtrasModal.busy"
+                    @click="clientExtrasModal.saveLimit()">{{ i18n "pages.settings.save" }}</a-button>
+            </a-space>
+        </a-tab-pane>
     </a-tabs>
 </a-modal>
 
@@ -41,12 +50,27 @@
             Object.assign(this, { bulk: emails, email: '', tab: 'links', links: [], visible: true });
             this.addLink();
         },
+        limit: 0,
+        devices: [],
         url(path) {
             return `/panel/api/inbounds/${path}/${encodeURIComponent(this.email)}`;
         },
         async open(email) {
-            Object.assign(this, { bulk: null, email, tab: 'links', links: [], visible: true });
-            await this.loadLinks();
+            Object.assign(this, { bulk: null, email, tab: 'links', links: [], limit: 0, devices: [], visible: true });
+            await Promise.all([this.loadLinks(), this.loadDevices()]);
+        },
+        async loadDevices() {
+            const msg = await HttpUtil.get(this.url('devices'));
+            if (msg.success) {
+                this.limit = msg.obj.limit;
+                this.devices = msg.obj.devices;
+            }
+        },
+        async saveLimit() {
+            this.busy = true;
+            const msg = await HttpUtil.post(this.url('devices'), { limit: this.limit || 0 });
+            if (msg.success) await this.loadDevices();
+            this.busy = false;
         },
         async loadLinks() {
             const msg = await HttpUtil.get(this.url('externalLinks'));

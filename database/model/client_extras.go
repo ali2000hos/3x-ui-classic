@@ -16,3 +16,22 @@ type ClientExternalLink struct {
 	Remark    string `json:"remark"`
 	UserAgent string `json:"userAgent"` // sent when fetching a subscription
 }
+
+// ClientDeviceLimit is how many devices may fetch a client's subscription. No row, no limit.
+type ClientDeviceLimit struct {
+	Email   string `gorm:"primaryKey"`
+	Devices int
+}
+
+// ClientDevice is a device that fetched a limited subscription. Only a hash of the id it
+// sends (X-HWID) is kept. A blocked one holds no place under the limit.
+type ClientDevice struct {
+	Id        int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	SubID     string `json:"-" gorm:"uniqueIndex:idx_client_device;not null"`
+	HwidHash  string `json:"-" gorm:"uniqueIndex:idx_client_device;not null"`
+	Blocked   bool   `json:"blocked"`
+	FirstSeen int64  `json:"firstSeen"`
+	LastSeen  int64  `json:"lastSeen"`
+	UserAgent string `json:"userAgent"`
+	Device    string `json:"device"` // system, version and model as the app names them
+}

@@ -77,6 +77,8 @@ var apiDocs = map[string]string{
 	"GET /panel/api/inbounds/externalLinks/:email":            "External links of a client",
 	"POST /panel/api/inbounds/externalLinks/:email":           "Replace the external links of a client",
 	"POST /panel/api/inbounds/addExternalLink":                "Add one external link to several clients",
+	"GET /panel/api/inbounds/devices/:email":                  "Device limit and devices of a client",
+	"POST /panel/api/inbounds/devices/:email":                 "Set the device limit of a client",
 	"POST /panel/api/inbounds/:id/bulkClients":                "Enable, disable, delete or set the flow of several clients",
 	"POST /panel/api/inbounds/:id/importClients":              "Import an exported client list",
 

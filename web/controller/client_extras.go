@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"strconv"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
@@ -20,6 +21,8 @@ func initClientExtrasRoutes(g *gin.RouterGroup) {
 	g.GET("/externalLinks/:email", a.getExternalLinks)
 	g.POST("/externalLinks/:email", a.setExternalLinks)
 	g.POST("/addExternalLink", a.addExternalLink)
+	g.GET("/devices/:email", a.getDevices)
+	g.POST("/devices/:email", a.setDeviceLimit)
 }
 
 func (a *ClientExtrasController) done(c *gin.Context, err error) {
@@ -61,4 +64,21 @@ func (a *ClientExtrasController) addExternalLink(c *gin.Context) {
 		return
 	}
 	jsonObj(c, added, nil)
+}
+
+func (a *ClientExtrasController) getDevices(c *gin.Context) {
+	devices, err := a.service.Devices(c.Param("email"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, devices, nil)
+}
+
+func (a *ClientExtrasController) setDeviceLimit(c *gin.Context) {
+	limit, err := strconv.Atoi(c.PostForm("limit"))
+	if err == nil {
+		err = a.service.SetDeviceLimit(c.Param("email"), limit)
+	}
+	a.done(c, err)
 }

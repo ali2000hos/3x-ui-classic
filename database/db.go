@@ -40,6 +40,8 @@ func initModels() error {
 		&model.HistoryOfSeeders{},
 		&model.CustomGeoResource{},
 		&model.ClientExternalLink{},
+		&model.ClientDeviceLimit{},
+		&model.ClientDevice{},
 	}
 	for _, model := range models {
 		if err := db.AutoMigrate(model); err != nil {

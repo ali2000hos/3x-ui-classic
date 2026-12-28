@@ -1178,3 +1178,7 @@
 "name" = "Name (optional)"
 "addLink" = "Add link"
 "bulkDesc" = "The link is added to every selected client that does not have it yet."
+"devices" = "Devices"
+"devicesDesc" = "Limits how many devices may fetch this subscription, counted by the X-HWID header the app sends. Apps that send none get no configs. 0 means no limit."
+"deviceLimit" = "Device limit"
+"deviceLimited" = "This subscription has a device limit: add the subscription URL to your app."
