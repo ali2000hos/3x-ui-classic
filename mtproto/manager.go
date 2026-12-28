@@ -133,6 +133,7 @@ func (m *Manager) ensureLocked(binary string, inst Instance) error {
 	}
 	proc, err := sidecar.Start(fmt.Sprintf("mtproto inbound %d", inst.Id), binary, "run", configPath(filepath.Dir(binary), inst.Id))
 	if err != nil {
+		_ = os.Remove(configPath(filepath.Dir(binary), inst.Id))
 		return err
 	}
 	m.procs[inst.Id] = &managed{
@@ -145,7 +146,19 @@ func (m *Manager) ensureLocked(binary string, inst Instance) error {
 // writeConfig keeps the file private: it holds every client's secret.
 func writeConfig(binary string, inst Instance, apiPort int, apiToken string) error {
 	path := configPath(filepath.Dir(binary), inst.Id)
-	return os.WriteFile(path, []byte(inst.config(apiPort, apiToken)), 0o600)
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".mtg-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err = tmp.WriteString(inst.config(apiPort, apiToken)); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 func freePort() (int, error) {

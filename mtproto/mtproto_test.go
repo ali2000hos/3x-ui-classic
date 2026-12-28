@@ -133,3 +133,15 @@ func TestReleaseFor(t *testing.T) {
 		t.Error("there is no macOS build")
 	}
 }
+
+func TestCleanupAfterStartFailure(t *testing.T) {
+	dir := t.TempDir()
+	m := &Manager{procs: map[int]*managed{}}
+	err := m.ensureLocked(filepath.Join(dir, "missing"), Instance{Id: 1, Port: 443, Secrets: map[string]string{"a": secret}})
+	if err == nil {
+		t.Fatal("missing binary was started")
+	}
+	if _, err := os.Stat(configPath(dir, 1)); !os.IsNotExist(err) {
+		t.Fatal("left secrets on disk")
+	}
+}
