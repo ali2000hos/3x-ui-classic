@@ -54,3 +54,10 @@ func TestPlanLiveChange(t *testing.T) {
 		t.Error("routing without RoutingService:", err)
 	}
 }
+
+func TestSameOutsideLivePartsSeesRemovedSection(t *testing.T) {
+	running := &Config{Geodata: []byte(`{"cron":"0 4 * * *"}`)}
+	if err := sameOutsideLiveParts(running, &Config{}); err == nil {
+		t.Fatal("removing geodata needs a restart")
+	}
+}

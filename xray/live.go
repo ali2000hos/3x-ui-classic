@@ -142,6 +142,12 @@ func sameOutsideLiveParts(running, wanted *Config) error {
 			return fmt.Errorf("the %q section changed", name)
 		}
 	}
+	// geodata is omitted when unset, so a removed section only shows up in old
+	for name := range old {
+		if _, ok := now[name]; !ok {
+			return fmt.Errorf("the %q section was removed", name)
+		}
+	}
 	return nil
 }
 
