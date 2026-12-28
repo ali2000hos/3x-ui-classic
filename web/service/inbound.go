@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,6 +23,11 @@ import (
 
 	"gorm.io/gorm"
 )
+
+// inboundWrites serialises the writers of inbound settings: each reads them, changes them and
+// writes the whole list back, and checks ports and e-mails in between. None of the holders
+// calls another of them or restarts the core.
+var inboundWrites sync.Mutex
 
 // InboundService provides business logic for managing Xray inbound configurations.
 // It handles CRUD operations for inbounds, client management, traffic monitoring,
@@ -280,6 +286,8 @@ func checkPortZero(listen string, port int) error {
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound.Id = 0 // a posted id would overwrite that inbound
 	inbound.Settings = freeTunnelClients(inbound.Settings)
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
@@ -417,6 +425,8 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 // It removes the inbound from the database and the running Xray instance if active.
 // Returns whether Xray needs restart and any error.
 func (s *InboundService) DelInbound(id int) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	db := database.GetDB()
 
 	var tag string
@@ -491,6 +501,8 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 // could not be re-synced from the cached config and a full restart is
 // required to pick up the change.
 func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound, err := s.GetInbound(id)
 	if err != nil {
 		return false, err
@@ -663,6 +675,8 @@ func (s *InboundService) checkCredentialsKept(oldInbound, newInbound *model.Inbo
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
 		return inbound, false, err
 	}
@@ -957,6 +971,8 @@ func checkClientName(what, value string) error {
 }
 
 func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	data.Settings = freeTunnelClients(data.Settings)
 	clients, err := s.GetClients(data)
 	if err != nil {
@@ -1298,6 +1314,8 @@ func (s *InboundService) CopyInboundClients(targetInboundID int, sourceInboundID
 }
 
 func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	oldInbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		logger.Error("Load Old Data Error")
@@ -1423,6 +1441,8 @@ func mergeStoredClient(settings string, index int, update map[string]any) (model
 }
 
 func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId string) (bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	// TODO: check if TrafficReset field is updating
 	clients, err := s.GetClients(data)
 	if err != nil {
@@ -1660,6 +1680,8 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 }
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	var err error
 	db := database.GetDB()
 	tx := db.Begin()
