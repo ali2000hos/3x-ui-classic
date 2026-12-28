@@ -552,6 +552,9 @@ func (t *Tgbot) OnReceive() {
 		tgBotMutex.Unlock()
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
+			if !answersIn(message.Chat, message.From) {
+				return nil
+			}
 			withDraft(message.From.ID, func() { delete(userStates, message.Chat.ID) })
 			t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.keyboardClosed"), tu.ReplyKeyboardRemove())
 			return nil
@@ -565,6 +568,9 @@ func (t *Tgbot) OnReceive() {
 
 				defer recoverBotHandler()
 
+				if !answersIn(message.Chat, message.From) {
+					return
+				}
 				isAdmin := checkAdmin(message.From.ID)
 				if !isAdmin {
 					t.answerCommand(&message, message.Chat.ID, false)
@@ -586,6 +592,9 @@ func (t *Tgbot) OnReceive() {
 
 				defer recoverBotHandler()
 
+				if !answersIn(query.Message.GetChat(), &query.From) {
+					return
+				}
 				isAdmin := checkAdmin(query.From.ID)
 				if !isAdmin {
 					t.answerCallback(&query, false)
@@ -600,6 +609,9 @@ func (t *Tgbot) OnReceive() {
 		}, th.AnyCallbackQueryWithMessage())
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
+			if !answersIn(message.Chat, message.From) {
+				return nil
+			}
 			handle := func() {
 				defer recoverBotHandler()
 				// only an admin starts these steps; in a group others must not finish them
@@ -763,6 +775,18 @@ func (t *Tgbot) OnReceive() {
 	}()
 }
 
+// answersIn reports whether the bot reacts at all: outside a private chat only
+// an admin is answered, so group members get no commands, buttons or data.
+func answersIn(chat telego.Chat, from *telego.User) bool {
+	return chat.Type == telego.ChatTypePrivate || (from != nil && checkAdmin(from.ID))
+}
+
+// isStranger reports whether no client is bound to this Telegram account.
+func (t *Tgbot) isStranger(tgUserID int64) bool {
+	traffics, err := t.inboundService.GetClientTrafficTgBot(tgUserID)
+	return err == nil && len(traffics) == 0
+}
+
 // answerCommand processes incoming command messages from Telegram users.
 func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin bool) {
 	msg, onlyMessage := "", false
@@ -772,6 +796,13 @@ func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin boo
 	// Helper function to handle unknown commands.
 	handleUnknownCommand := func() {
 		msg += t.I18nBot("tgbot.commands.unknown")
+	}
+
+	// an account bound to no client gets /start and /id only
+	if !isAdmin && command != "start" && command != "id" && t.isStranger(message.From.ID) {
+		handleUnknownCommand()
+		t.SendMsgToTgbot(chatId, msg)
+		return
 	}
 
 	// Handle the command.
@@ -786,6 +817,10 @@ func (t *Tgbot) answerCommand(message *telego.Message, chatId int64, isAdmin boo
 		msg += t.I18nBot("tgbot.commands.start", "Firstname=="+html.EscapeString(message.From.FirstName))
 		if isAdmin {
 			msg += t.I18nBot("tgbot.commands.welcome", "Hostname=="+hostname)
+		} else if t.isStranger(message.From.ID) { // checked after the invite may have bound it
+			onlyMessage = true // no buttons, only the ID an admin needs to bind the account
+			msg += "\n\n" + t.I18nBot("tgbot.commands.getID", "ID=="+strconv.FormatInt(message.From.ID, 10))
+			break
 		}
 		msg += "\n\n" + t.I18nBot("tgbot.commands.pleaseChoose")
 	case "status":
@@ -886,6 +921,10 @@ func (t *Tgbot) answerCallback(callbackQuery *telego.CallbackQuery, isAdmin bool
 	// Buttons outlive the chat they were sent to and their data can be forged, so
 	// everyone but an admin is held to an allow-list before any action is looked at.
 	if !isAdmin {
+		if t.isStranger(callbackQuery.From.ID) {
+			t.sendCallbackAnswerTgBot(callbackQuery.ID, t.I18nBot("tgbot.noResult"))
+			return
+		}
 		if decoded, err := t.decodeQuery(callbackQuery.Data); err == nil {
 			callbackQuery.Data = decoded // long emails arrive hashed
 		}

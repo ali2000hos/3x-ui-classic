@@ -1,6 +1,15 @@
 package service
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/xray"
+
+	"github.com/mymmrac/telego"
+)
 
 func TestClientMayCall(t *testing.T) {
 	owns := func(email string) bool { return email == "mine" }
@@ -18,5 +27,39 @@ func TestClientMayCall(t *testing.T) {
 		if got := clientMayCall(data, owns); got != want {
 			t.Errorf("clientMayCall(%q) = %v", data, got)
 		}
+	}
+}
+
+func TestAnswersInPrivateChatsAndToAdmins(t *testing.T) {
+	old := adminIds
+	adminIds = []int64{1}
+	defer func() { adminIds = old }()
+
+	admin, other := &telego.User{ID: 1}, &telego.User{ID: 2}
+	private := telego.Chat{Type: telego.ChatTypePrivate}
+	group := telego.Chat{Type: telego.ChatTypeSupergroup}
+	if !answersIn(private, other) || !answersIn(group, admin) || !answersIn(private, admin) {
+		t.Error("a private chat and an admin must be answered")
+	}
+	if answersIn(group, other) || answersIn(group, nil) {
+		t.Error("others in a group must get nothing")
+	}
+}
+
+func TestIsStranger(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	inbound := &model.Inbound{Tag: "in", Protocol: model.VLESS, Port: 4321, Settings: `{"clients":[{"email":"bound","tgId":77}]}`}
+	if err := database.GetDB().Create(inbound).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := database.GetDB().Create(&xray.ClientTraffic{InboundId: inbound.Id, Email: "bound"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	bot := &Tgbot{}
+	if bot.isStranger(77) || !bot.isStranger(78) {
+		t.Error("only the account bound to a client is not a stranger")
 	}
 }
