@@ -195,6 +195,18 @@
     </template>
     <a-input-number v-model.number="client.reset" :min="0"></a-input-number>
   </a-form-item>
+  <a-form-item label='{{ i18n "pages.inbounds.periodicTrafficResetTitle" }}'>
+    <a-select v-model="client.trafficReset" :dropdown-class-name="themeSwitcher.currentTheme">
+      <a-select-option value="">{{ i18n "pages.inbounds.periodicTrafficReset.never" }}</a-select-option>
+      <a-select-option value="hourly">{{ i18n "pages.inbounds.periodicTrafficReset.hourly" }}</a-select-option>
+      <a-select-option value="daily">{{ i18n "pages.inbounds.periodicTrafficReset.daily" }}</a-select-option>
+      <a-select-option value="weekly">{{ i18n "pages.inbounds.periodicTrafficReset.weekly" }}</a-select-option>
+      <a-select-option value="monthly">{{ i18n "pages.inbounds.periodicTrafficReset.monthly" }}</a-select-option>
+    </a-select>
+  </a-form-item>
+  <a-form-item v-if="client.trafficReset === 'monthly'" label='{{ i18n "pages.inbounds.trafficResetDay" }}'>
+    <a-input-number v-model.number="client.trafficResetDay" :min="1" :max="31"></a-input-number>
+  </a-form-item>
   <a-form-item v-if="client.expiryTime > 0">
     <template slot="label">
       <a-tooltip>

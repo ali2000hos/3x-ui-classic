@@ -2290,6 +2290,8 @@ func (s *InboundService) AddClientStat(tx *gorm.DB, inboundId int, client *model
 	clientTraffic.ResetMax = client.ResetMax
 	clientTraffic.ResetDay = client.ResetDay
 	clientTraffic.ResetWeekday = client.ResetWeekday
+	clientTraffic.TrafficReset = client.TrafficReset
+	clientTraffic.TrafficResetDay = client.TrafficResetDay
 	result := tx.Create(&clientTraffic)
 	err := result.Error
 	return err
@@ -2299,14 +2301,16 @@ func (s *InboundService) UpdateClientStat(tx *gorm.DB, email string, client *mod
 	result := tx.Model(xray.ClientTraffic{}).
 		Where("email = ?", email).
 		Updates(map[string]any{
-			"enable":        client.Enable,
-			"email":         client.Email,
-			"total":         client.TotalGB,
-			"expiry_time":   client.ExpiryTime,
-			"reset":         client.Reset,
-			"reset_max":     client.ResetMax,
-			"reset_day":     client.ResetDay,
-			"reset_weekday": client.ResetWeekday,
+			"enable":            client.Enable,
+			"email":             client.Email,
+			"total":             client.TotalGB,
+			"expiry_time":       client.ExpiryTime,
+			"reset":             client.Reset,
+			"reset_max":         client.ResetMax,
+			"reset_day":         client.ResetDay,
+			"reset_weekday":     client.ResetWeekday,
+			"traffic_reset":     client.TrafficReset,
+			"traffic_reset_day": client.TrafficResetDay,
 		})
 	err := result.Error
 	return err
@@ -3020,12 +3024,15 @@ func (s *InboundService) ResetPeriodicClientTraffics(id int) error {
 		Update("last_traffic_reset_time", time.Now().UnixMilli()).Error
 }
 
-const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" +
+// a client with its own cycle gets its quota back, so a used-up one is not depleted
+const noOwnCycle = " and coalesce(client_traffics.traffic_reset, '') in ('', 'never')"
+
+const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle +
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
 	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
 
 // with periodicResetKeepUsage no reset gives a used-up quota back, so periodic inbounds are no exception
-const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total))"
+const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle + "))"
 
 func (s *InboundService) DelDepletedClients(id int) error {
 	whereText := "(not " + autoRenews + " or not " + renewalsLeft + ") and inbound_id "

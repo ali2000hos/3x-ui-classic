@@ -25,15 +25,19 @@ func NewPeriodicTrafficResetJob(period Period) *PeriodicTrafficResetJob {
 	}
 }
 
-// monthlyResetDue: the job for monthly resets runs daily; a month shorter than the
-// chosen day resets on its last one.
-func monthlyResetDue(day int, now time.Time) bool {
-	last := time.Date(now.Year(), now.Month()+1, 0, 0, 0, 0, 0, now.Location()).Day()
-	return now.Day() == min(max(day, 1), last)
-}
-
 // Run resets traffic statistics for all inbounds that match the configured reset period.
 func (j *PeriodicTrafficResetJob) Run() {
+	location, err := (&service.SettingService{}).GetTimeLocation()
+	if err != nil || location == nil {
+		location = time.Local
+	}
+	now := time.Now().In(location)
+	if count, err := j.inboundService.ResetClientsOnOwnCycle(string(j.period), now); err != nil {
+		logger.Warning("Failed to reset clients on their own cycle:", err)
+	} else if count > 0 {
+		logger.Infof("Periodic traffic reset: %d clients on their own %s cycle", count, j.period)
+	}
+
 	inbounds, err := j.inboundService.GetInboundsByTrafficReset(string(j.period))
 	if err != nil {
 		logger.Warning("Failed to get inbounds for traffic reset:", err)
@@ -41,12 +45,7 @@ func (j *PeriodicTrafficResetJob) Run() {
 	}
 
 	if j.period == "monthly" {
-		location, err := (&service.SettingService{}).GetTimeLocation()
-		if err != nil || location == nil {
-			location = time.Local
-		}
-		now := time.Now().In(location)
-		inbounds = slices.DeleteFunc(inbounds, func(in *model.Inbound) bool { return !monthlyResetDue(in.TrafficResetDay, now) })
+		inbounds = slices.DeleteFunc(inbounds, func(in *model.Inbound) bool { return !service.MonthlyResetDue(in.TrafficResetDay, now) })
 	}
 
 	if len(inbounds) == 0 {

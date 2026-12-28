@@ -9,7 +9,7 @@ import (
 func TestAddedColumnsFillExistingRows(t *testing.T) {
 	added := map[string][]string{
 		"inbounds":        {"traffic_reset_day"},
-		"client_traffics": {"reset_max", "reset_count", "reset_day", "reset_weekday"},
+		"client_traffics": {"reset_max", "reset_count", "reset_day", "reset_weekday", "traffic_reset", "traffic_reset_day"},
 	}
 	path := filepath.Join(t.TempDir(), "x.db")
 	if err := InitDB(path); err != nil {

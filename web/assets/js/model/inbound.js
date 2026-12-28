@@ -2003,6 +2003,8 @@ Inbound.ClientBase = class extends XrayCommonClass {
         this.resetMax = extra.resetMax || 0;
         this.resetDay = extra.resetDay || 0;
         this.resetWeekday = extra.resetWeekday || 0;
+        this.trafficReset = extra.trafficReset || '';
+        this.trafficResetDay = extra.trafficResetDay || 0;
         this.email = email;
         this.limitIp = limitIp;
         this.totalGB = totalGB;
@@ -2048,6 +2050,8 @@ Inbound.ClientBase = class extends XrayCommonClass {
             ...(this.resetMax && { resetMax: this.resetMax }),
             ...(this.resetDay && { resetDay: this.resetDay }),
             ...(this.resetWeekday && { resetWeekday: this.resetWeekday }),
+            ...(this.trafficReset && { trafficReset: this.trafficReset }),
+            ...(this.trafficResetDay && { trafficResetDay: this.trafficResetDay }),
             created_at: this.created_at,
             updated_at: this.updated_at,
         };

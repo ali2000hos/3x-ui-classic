@@ -22,4 +22,7 @@ type ClientTraffic struct {
 	// calendar renewal, as in the client settings
 	ResetDay     int `json:"resetDay" form:"resetDay" gorm:"default:0"`
 	ResetWeekday int `json:"resetWeekday" form:"resetWeekday" gorm:"default:0"`
+	// the client's own usage reset cycle
+	TrafficReset    string `json:"trafficReset" form:"trafficReset" gorm:"default:''"`
+	TrafficResetDay int    `json:"trafficResetDay" form:"trafficResetDay" gorm:"default:0"`
 }
