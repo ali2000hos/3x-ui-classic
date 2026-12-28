@@ -539,6 +539,18 @@
 "subThemeDir" = "Каталог темы подписки"
 "subThemeDirDesc" = "Абсолютный путь к папке с пользовательским шаблоном (index.html/sub.html) для страницы подписки (например, /etc/3x-ui/sub_templates/my-theme/). Оставьте пустым, чтобы использовать страницу по умолчанию."
 "defaultTag" = "По умолчанию"
+"smtpSettings" = "Настройки SMTP"
+"smtpHost" = "SMTP хост"
+"smtpHostDesc" = "Имя хоста SMTP сервера (например smtp.gmail.com)"
+"smtpPort" = "SMTP порт"
+"smtpEncryption" = "Шифрование"
+"smtpUsername" = "SMTP логин"
+"smtpPassword" = "SMTP пароль"
+"smtpFrom" = "Адрес отправителя (From)"
+"smtpFromDesc" = "Адрес в заголовке From письма. Оставьте пустым, чтобы использовать имя пользователя."
+"smtpTo" = "Получатели"
+"smtpToDesc" = "Адреса получателей через запятую"
+"notifyEvents" = "Оповещения о событиях"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."

@@ -539,6 +539,18 @@
 "subThemeDir" = "Sub Theme Directory"
 "subThemeDirDesc" = "Absolute path to a folder containing a custom index.html/sub.html subscription page template (e.g. /etc/3x-ui/sub_templates/my-theme/). Leave empty to use the default page."
 "defaultTag" = "Default"
+"smtpSettings" = "SMTP Settings"
+"smtpHost" = "SMTP Host"
+"smtpHostDesc" = "SMTP server hostname (e.g. smtp.gmail.com)"
+"smtpPort" = "SMTP Port"
+"smtpEncryption" = "Encryption"
+"smtpUsername" = "SMTP Username"
+"smtpPassword" = "SMTP Password"
+"smtpFrom" = "SMTP From Address"
+"smtpFromDesc" = "Sender address used in the email From header. Leave empty to use the username."
+"smtpTo" = "Recipients"
+"smtpToDesc" = "Comma-separated recipient email addresses"
+"notifyEvents" = "Event alerts"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."

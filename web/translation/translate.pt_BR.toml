@@ -539,6 +539,18 @@
 "subThemeDir" = "Diretório do tema de assinatura"
 "subThemeDirDesc" = "Caminho absoluto para uma pasta contendo um modelo personalizado (index.html/sub.html) para a página de assinatura (ex.: /etc/3x-ui/sub_templates/my-theme/). Deixe vazio para usar a página padrão."
 "defaultTag" = "Padrão"
+"smtpSettings" = "Configurações SMTP"
+"smtpHost" = "Servidor SMTP"
+"smtpHostDesc" = "Nome do host do servidor SMTP (ex.: smtp.gmail.com)"
+"smtpPort" = "Porta SMTP"
+"smtpEncryption" = "Criptografia"
+"smtpUsername" = "Usuário SMTP"
+"smtpPassword" = "Senha SMTP"
+"smtpFrom" = "Endereço do remetente (From)"
+"smtpFromDesc" = "Endereço usado no cabeçalho From do e-mail. Deixe vazio para usar o nome de usuário."
+"smtpTo" = "Destinatários"
+"smtpToDesc" = "Endereços de e-mail dos destinatários separados por vírgula"
+"notifyEvents" = "Alertas de eventos"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."

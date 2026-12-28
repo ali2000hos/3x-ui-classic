@@ -539,6 +539,18 @@
 "subThemeDir" = "Direktori Tema Langganan"
 "subThemeDirDesc" = "Path absolut ke folder yang berisi template kustom (index.html/sub.html) untuk halaman langganan (mis. /etc/3x-ui/sub_templates/my-theme/). Biarkan kosong untuk menggunakan halaman default."
 "defaultTag" = "Bawaan"
+"smtpSettings" = "Pengaturan SMTP"
+"smtpHost" = "Host SMTP"
+"smtpHostDesc" = "Nama host server SMTP (mis. smtp.gmail.com)"
+"smtpPort" = "Port SMTP"
+"smtpEncryption" = "Enkripsi"
+"smtpUsername" = "Nama Pengguna SMTP"
+"smtpPassword" = "Kata Sandi SMTP"
+"smtpFrom" = "Alamat Pengirim (From)"
+"smtpFromDesc" = "Alamat yang dipakai pada header From email. Kosongkan untuk memakai nama pengguna."
+"smtpTo" = "Penerima"
+"smtpToDesc" = "Alamat email penerima dipisahkan dengan koma"
+"notifyEvents" = "Peringatan peristiwa"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."

@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"math"
 	"net"
+	"net/mail"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -96,6 +97,15 @@ type AllSetting struct {
 	SubJsonNoises               string `json:"subJsonNoises" form:"subJsonNoises"`                             // JSON subscription noise configuration
 	SubJsonMux                  string `json:"subJsonMux" form:"subJsonMux"`                                   // JSON subscription mux configuration
 	SubJsonRules                string `json:"subJsonRules" form:"subJsonRules"`
+
+	SmtpHost       string `json:"smtpHost" form:"smtpHost"`             // SMTP server for email alerts, empty is off
+	SmtpPort       int    `json:"smtpPort" form:"smtpPort"`             // SMTP port
+	SmtpUsername   string `json:"smtpUsername" form:"smtpUsername"`     // SMTP username
+	SmtpPassword   string `json:"smtpPassword" form:"smtpPassword"`     // SMTP password
+	SmtpFrom       string `json:"smtpFrom" form:"smtpFrom"`             // Sender address, empty uses the username
+	SmtpTo         string `json:"smtpTo" form:"smtpTo"`                 // Recipient addresses, comma separated
+	SmtpEncryption string `json:"smtpEncryption" form:"smtpEncryption"` // starttls, tls or none
+	SmtpEvents     string `json:"smtpEvents" form:"smtpEvents"`         // Alerts sent by email, comma separated
 
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
@@ -194,6 +204,17 @@ func (s *AllSetting) CheckValid() error {
 	for _, pattern := range []string{s.SubClashUserAgentRegex, s.SubJsonUserAgentRegex} {
 		if _, err := regexp.Compile(pattern); err != nil {
 			return common.NewError("invalid User-Agent pattern:", err)
+		}
+	}
+
+	if s.SmtpHost != "" {
+		if s.SmtpPort <= 0 || s.SmtpPort > math.MaxUint16 {
+			return common.NewError("SMTP port is not a valid port:", s.SmtpPort)
+		}
+		if s.SmtpTo != "" {
+			if _, err := mail.ParseAddressList(s.SmtpTo); err != nil {
+				return common.NewError("invalid SMTP recipients:", err)
+			}
 		}
 	}
 

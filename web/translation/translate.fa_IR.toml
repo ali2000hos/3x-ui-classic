@@ -539,6 +539,18 @@
 "subThemeDir" = "پوشه قالب صفحه اشتراک"
 "subThemeDirDesc" = "مسیر مطلق پوشه‌ای که شامل یک قالب سفارشی (index.html/sub.html) برای صفحه اشتراک است (مثلاً /etc/3x-ui/sub_templates/my-theme/). برای استفاده از صفحه پیش‌فرض خالی بگذارید."
 "defaultTag" = "پیش‌فرض"
+"smtpSettings" = "تنظیمات SMTP"
+"smtpHost" = "میزبان SMTP"
+"smtpHostDesc" = "نام میزبان سرور SMTP (مثلاً smtp.gmail.com)"
+"smtpPort" = "پورت SMTP"
+"smtpEncryption" = "رمزنگاری"
+"smtpUsername" = "نام‌کاربری SMTP"
+"smtpPassword" = "رمز عبور SMTP"
+"smtpFrom" = "آدرس فرستنده (From)"
+"smtpFromDesc" = "آدرس استفاده‌شده در سرآیند From ایمیل. برای استفاده از نام کاربری، خالی بگذارید."
+"smtpTo" = "گیرندگان"
+"smtpToDesc" = "آدرس‌های ایمیل گیرندگان، جداشده با کاما"
+"notifyEvents" = "هشدارهای رویداد"
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."

@@ -539,6 +539,18 @@
 "subThemeDir" = "Abonelik Tema Dizini"
 "subThemeDirDesc" = "Abonelik sayfası için özel bir şablon (index.html/sub.html) içeren klasörün mutlak yolu (örn. /etc/3x-ui/sub_templates/my-theme/). Varsayılan sayfayı kullanmak için boş bırakın."
 "defaultTag" = "Varsayılan"
+"smtpSettings" = "SMTP Ayarları"
+"smtpHost" = "SMTP Sunucusu"
+"smtpHostDesc" = "SMTP sunucu ana bilgisayar adı (örn. smtp.gmail.com)"
+"smtpPort" = "SMTP Bağlantı Noktası"
+"smtpEncryption" = "Şifreleme"
+"smtpUsername" = "SMTP Kullanıcı Adı"
+"smtpPassword" = "SMTP Parolası"
+"smtpFrom" = "Gönderen Adresi (From)"
+"smtpFromDesc" = "E-postanın From başlığında kullanılan adres. Boş bırakılırsa kullanıcı adı kullanılır."
+"smtpTo" = "Alıcılar"
+"smtpToDesc" = "Virgülle ayrılmış alıcı e-posta adresleri"
+"notifyEvents" = "Olay uyarıları"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

@@ -539,6 +539,18 @@
 "subThemeDir" = "訂閱主題目錄"
 "subThemeDirDesc" = "包含自訂訂閱頁面範本 (index.html/sub.html) 的資料夾的絕對路徑（例如 /etc/3x-ui/sub_templates/my-theme/）。留空則使用預設頁面。"
 "defaultTag" = "預設"
+"smtpSettings" = "SMTP 設定"
+"smtpHost" = "SMTP 主機"
+"smtpHostDesc" = "SMTP 伺服器主機名稱（例如 smtp.gmail.com）"
+"smtpPort" = "SMTP 連接埠"
+"smtpEncryption" = "加密"
+"smtpUsername" = "SMTP 使用者名稱"
+"smtpPassword" = "SMTP 密碼"
+"smtpFrom" = "寄件者位址 (From)"
+"smtpFromDesc" = "郵件 From 標頭使用的位址。留空則使用使用者名稱。"
+"smtpTo" = "收件人"
+"smtpToDesc" = "以逗號分隔的收件人電子郵件地址"
+"notifyEvents" = "事件警報"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 請在反向代理分頁重新建立。"

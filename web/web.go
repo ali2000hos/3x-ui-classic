@@ -353,6 +353,8 @@ func (s *Server) startTask() {
 		s.cron.AddJob(runtime, j)
 	}
 
+	s.startAlertJobs()
+
 	// Make a traffic condition every day, 8:30
 	var entry cron.EntryID
 	isTgbotenabled, err := s.settingService.GetTgbotEnabled()
@@ -375,15 +377,6 @@ func (s *Server) startTask() {
 		// check for Telegram bot callback query hash storage reset
 		s.cron.AddJob("@every 2m", job.NewCheckHashStorageJob())
 
-		// Check CPU load and alarm to TgBot if threshold passes
-		cpuThreshold, err := s.settingService.GetTgCpu()
-		if (err == nil) && (cpuThreshold > 0) {
-			s.cron.AddJob("@every 10s", job.NewCheckCpuJob())
-		}
-
-		if memThreshold, err := s.settingService.GetTgMemory(); err == nil && memThreshold > 0 {
-			s.cron.AddJob("@every 1m", job.NewCheckMemoryJob())
-		}
 	} else {
 		s.cron.Remove(entry)
 	}

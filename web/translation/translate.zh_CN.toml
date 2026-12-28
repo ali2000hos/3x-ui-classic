@@ -539,6 +539,18 @@
 "subThemeDir" = "订阅主题目录"
 "subThemeDirDesc" = "包含自定义订阅页面模板 (index.html/sub.html) 的文件夹的绝对路径（例如 /etc/3x-ui/sub_templates/my-theme/）。留空则使用默认页面。"
 "defaultTag" = "默认"
+"smtpSettings" = "SMTP 设置"
+"smtpHost" = "SMTP 主机"
+"smtpHostDesc" = "SMTP 服务器主机名（例如 smtp.gmail.com）"
+"smtpPort" = "SMTP 端口"
+"smtpEncryption" = "加密"
+"smtpUsername" = "SMTP 用户名"
+"smtpPassword" = "SMTP 密码"
+"smtpFrom" = "发件人地址 (From)"
+"smtpFromDesc" = "邮件 From 头使用的地址。留空则使用用户名。"
+"smtpTo" = "收件人"
+"smtpToDesc" = "以逗号分隔的收件人邮箱地址"
+"notifyEvents" = "事件告警"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"

@@ -24,7 +24,7 @@ func NewCheckMemoryJob() *CheckMemoryJob {
 // Run sends one alert per excursion above the threshold.
 func (j *CheckMemoryJob) Run() {
 	threshold, err := j.settingService.GetTgMemory()
-	if err != nil || threshold <= 0 || !j.tgbotService.IsRunning() {
+	if err != nil || threshold <= 0 || !j.tgbotService.IsRunning() && !service.ChannelsListen(service.EventMemory) {
 		return
 	}
 	info, err := mem.VirtualMemory()
@@ -35,7 +35,7 @@ func (j *CheckMemoryJob) Run() {
 	var send bool
 	send, j.alerted = memoryAlert(info.UsedPercent, threshold, j.alerted)
 	if send {
-		j.tgbotService.SendMsgToTgbotAdmins(j.tgbotService.I18nBot("tgbot.messages.memoryThreshold",
+		service.Notify(service.EventMemory, j.tgbotService.I18nBot("tgbot.messages.memoryThreshold",
 			"Percent=="+strconv.FormatFloat(info.UsedPercent, 'f', 2, 64),
 			"Threshold=="+strconv.Itoa(threshold)))
 	}

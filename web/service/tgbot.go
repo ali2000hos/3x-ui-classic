@@ -2863,6 +2863,8 @@ func (t *Tgbot) SendMsgToTgbotAdmins(msg string, replyMarkup ...telego.ReplyMark
 
 // SendReport sends a periodic report to admin chats.
 func (t *Tgbot) SendReport() {
+	t.sendChannelReport()
+
 	runTime, err := t.settingService.GetTgbotRuntime()
 	if err == nil && len(runTime) > 0 {
 		msg := ""
@@ -2995,12 +2997,14 @@ func (t *Tgbot) prepareServerUsageInfo() string {
 
 // UserLoginNotify sends a notification about user login attempts to admins.
 func (t *Tgbot) UserLoginNotify(username string, password string, ip string, time string, status LoginStatus) {
-	if !t.IsRunning() {
+	if username == "" || ip == "" || time == "" {
+		logger.Warning("UserLoginNotify failed, invalid info!")
 		return
 	}
 
-	if username == "" || ip == "" || time == "" {
-		logger.Warning("UserLoginNotify failed, invalid info!")
+	t.notifyLoginChannels(username, ip, time, status)
+
+	if !t.IsRunning() {
 		return
 	}
 

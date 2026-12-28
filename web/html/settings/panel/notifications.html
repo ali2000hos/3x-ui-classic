@@ -1,0 +1,67 @@
+{{define "settings/panel/notifications"}}
+<a-collapse default-active-key="email">
+    <a-collapse-panel key="email" header='{{ i18n "pages.settings.smtpSettings" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpHost" }}</template>
+            <template #description>{{ i18n "pages.settings.smtpHostDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.smtpHost"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpPort" }}</template>
+            <template #control>
+                <a-input-number :min="1" :max="65535" v-model="allSetting.smtpPort" :style="{ width: '100%' }"></a-input-number>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpEncryption" }}</template>
+            <template #control>
+                <a-select v-model="allSetting.smtpEncryption" :dropdown-class-name="themeSwitcher.currentTheme"
+                    :style="{ width: '100%' }">
+                    <a-select-option value="starttls">STARTTLS</a-select-option>
+                    <a-select-option value="tls">TLS</a-select-option>
+                    <a-select-option value="none">{{ i18n "none" }}</a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpUsername" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.smtpUsername"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpPassword" }}</template>
+            <template #control>
+                <a-input-password autocomplete="new-password" v-model="allSetting.smtpPassword"></a-input-password>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpFrom" }}</template>
+            <template #description>{{ i18n "pages.settings.smtpFromDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.smtpFrom"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.smtpTo" }}</template>
+            <template #description>{{ i18n "pages.settings.smtpToDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.smtpTo"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.notifyEvents" }}</template>
+            <template #control>
+                <a-checkbox-group :value="eventList('smtpEvents')" @change="v => setEventList('smtpEvents', v)">
+                    <a-checkbox value="login">{{ i18n "pages.settings.tgNotifyLogin" }}</a-checkbox>
+                    <a-checkbox value="cpu">{{ i18n "pages.settings.tgNotifyCpu" }}</a-checkbox>
+                    <a-checkbox value="memory">{{ i18n "pages.settings.tgNotifyMemory" }}</a-checkbox>
+                    <a-checkbox value="report">{{ i18n "pages.settings.telegramNotifyTime" }}</a-checkbox>
+                </a-checkbox-group>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
+</a-collapse>
+{{end}}

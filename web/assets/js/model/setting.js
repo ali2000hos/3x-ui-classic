@@ -68,6 +68,14 @@ class AllSetting {
         this.subJsonRules = "";
 
         this.timeLocation = "Local";
+        this.smtpHost = "";
+        this.smtpPort = 587;
+        this.smtpUsername = "";
+        this.smtpPassword = "";
+        this.smtpFrom = "";
+        this.smtpTo = "";
+        this.smtpEncryption = "starttls";
+        this.smtpEvents = "";
 
         // LDAP settings
         this.ldapEnable = false;

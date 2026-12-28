@@ -74,6 +74,13 @@
                     </template>
                     {{ template "settings/panel/telegram" . }}
                   </a-tab-pane>
+                  <a-tab-pane key="6" :style="{ paddingTop: '20px' }">
+                    <template #tab>
+                      <a-icon type="notification"></a-icon>
+                      <span>{{ i18n "pages.settings.notifications" }}</span>
+                    </template>
+                    {{ template "settings/panel/notifications" . }}
+                  </a-tab-pane>
                   <a-tab-pane key="4" :style="{ paddingTop: '20px' }">
                     <template #tab>
                       <a-icon type="cloud-server"></a-icon>
@@ -275,6 +282,12 @@
       }
     },
     methods: {
+      eventList(key) {
+        return (this.allSetting[key] || '').split(',').filter(Boolean);
+      },
+      setEventList(key, list) {
+        this.allSetting[key] = list.join(',');
+      },
       // the model's constructor holds the shipped defaults (service/setting.go)
       isDefault(key) {
         return this.allSetting[key] === this.shippedSetting[key];

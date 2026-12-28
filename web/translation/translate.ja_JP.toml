@@ -539,6 +539,18 @@
 "subThemeDir" = "サブスクリプションテーマディレクトリ"
 "subThemeDirDesc" = "サブスクリプションページのカスタムテンプレート (index.html/sub.html) を含むフォルダーの絶対パス（例: /etc/3x-ui/sub_templates/my-theme/）。空欄の場合はデフォルトのページを使用します。"
 "defaultTag" = "デフォルト"
+"smtpSettings" = "SMTP設定"
+"smtpHost" = "SMTPホスト"
+"smtpHostDesc" = "SMTPサーバーのホスト名（例: smtp.gmail.com）"
+"smtpPort" = "SMTPポート"
+"smtpEncryption" = "暗号化"
+"smtpUsername" = "SMTPユーザー名"
+"smtpPassword" = "SMTPパスワード"
+"smtpFrom" = "送信元アドレス (From)"
+"smtpFromDesc" = "メールの From ヘッダーに使用するアドレス。空欄の場合はユーザー名を使用します。"
+"smtpTo" = "受信者"
+"smtpToDesc" = "受信者のメールアドレス（カンマ区切り）"
+"notifyEvents" = "イベントアラート"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"
