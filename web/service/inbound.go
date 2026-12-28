@@ -257,6 +257,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if exist {
 		return inbound, false, common.NewError("Port already exists:", inbound.Port)
 	}
+	if err := checkCertificates("", inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
 
 	existEmail, err := s.checkEmailExistForInbound(inbound)
 	if err != nil {
@@ -591,6 +594,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	}
 
 	tag := oldInbound.Tag
+	if err := checkCertificates(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
+		return inbound, false, err
+	}
 
 	db := database.GetDB()
 	tx := db.Begin()
