@@ -184,4 +184,12 @@ type Client struct {
 	Reset      int            `json:"reset" form:"reset"`           // Reset period in days
 	CreatedAt  int64          `json:"created_at,omitempty"`         // Creation timestamp
 	UpdatedAt  int64          `json:"updated_at,omitempty"`         // Last update timestamp
+
+	// WireGuard clients
+	PrivateKey       string   `json:"privateKey,omitempty"`
+	PublicKey        string   `json:"publicKey,omitempty"`
+	PreSharedKey     string   `json:"preSharedKey,omitempty"`
+	AllowedIPs       []string `json:"allowedIPs,omitempty"` // tunnel addresses of the client
+	KeepAlive        int      `json:"keepAlive,omitempty"`
+	ClientAllowedIPs string   `json:"clientAllowedIPs,omitempty"` // routes written to the client file only
 }

@@ -403,6 +403,9 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 
 			// clear client config for additional parameters
 			for key := range c {
+				if inbound.Protocol == model.WireGuard {
+					break // these clients become peers below
+				}
 				if key != "email" && key != "id" && key != "password" && key != "flow" && key != "method" && key != "auth" && key != "reverse" {
 					delete(c, key)
 				}
@@ -421,6 +424,9 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 		}
 
 		settings["clients"] = final_clients
+		if inbound.Protocol == model.WireGuard {
+			withWireguardPeers(settings, final_clients)
+		}
 		modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
 		if err != nil {
 			return nil, err

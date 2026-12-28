@@ -196,7 +196,7 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	if len(changes) == 0 {
 		return result, false, nil
 	}
-	if len(kept) == 0 {
+	if len(kept) == 0 && inbound.Protocol != model.WireGuard {
 		return nil, false, common.NewError("no client remained in Inbound")
 	}
 	settings["clients"] = kept

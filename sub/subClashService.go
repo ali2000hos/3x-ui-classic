@@ -140,6 +140,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 }
 
 func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client, host string) []map[string]any {
+	if inbound.Protocol == model.WireGuard {
+		return s.wireguardProxies(inbound, client, host)
+	}
 	stream := s.streamData(inbound.StreamSettings)
 	externalProxies, ok := stream["externalProxy"].([]any)
 	if !ok || len(externalProxies) == 0 {
