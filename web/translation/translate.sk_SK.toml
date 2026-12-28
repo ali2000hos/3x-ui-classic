@@ -339,6 +339,8 @@
 "trafficResetDay" = "Deň mesiaca na vynulovanie"
 "keepClientUsage" = "Zachovať spotrebu klientov pri vynulovaní"
 "excludeFromSub" = "Vynechať z odberov"
+"subSortIndex" = "Poradie v odbere"
+"subSortIndexDesc" = "Odkazy s nižším číslom sú prvé; rovnaké si zachovajú poradie vytvorenia."
 
 [pages.client]
 "add" = "Pridať klienta"

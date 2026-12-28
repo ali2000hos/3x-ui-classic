@@ -339,6 +339,8 @@
 "trafficResetDay" = "Tanggal reset tiap bulan"
 "keepClientUsage" = "Pertahankan pemakaian klien saat reset"
 "excludeFromSub" = "Jangan sertakan dalam langganan"
+"subSortIndex" = "Urutan dalam langganan"
+"subSortIndexDesc" = "Tautan bernomor lebih kecil tampil dulu; nomor sama mengikuti urutan pembuatan."
 
 [pages.client]
 "add" = "Tambah Klien"

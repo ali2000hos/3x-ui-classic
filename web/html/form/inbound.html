@@ -93,6 +93,17 @@
         <a-switch v-model="dbInbound.excludeFromSub"></a-switch>
     </a-form-item>
 
+    <a-form-item v-if="['vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria'].includes(inbound.protocol)">
+        <template slot="label">
+            <a-tooltip>
+                <template slot="title">{{ i18n "pages.inbounds.subSortIndexDesc" }}</template>
+                {{ i18n "pages.inbounds.subSortIndex" }}
+                <a-icon type="question-circle"></a-icon>
+            </a-tooltip>
+        </template>
+        <a-input-number v-model.number="dbInbound.subSortIndex" :precision="0"></a-input-number>
+    </a-form-item>
+
     <a-form-item>
         <template slot="label">
             <a-tooltip>

@@ -339,6 +339,8 @@
 "trafficResetDay" = "Day of month to reset"
 "keepClientUsage" = "Keep client usage on reset"
 "excludeFromSub" = "Leave out of subscriptions"
+"subSortIndex" = "Order in subscription"
+"subSortIndexDesc" = "Links of a lower number come first; equal numbers keep the creation order."
 
 [pages.client]
 "add" = "Add Client"

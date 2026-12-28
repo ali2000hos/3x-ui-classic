@@ -15,6 +15,7 @@ class DBInbound {
         this.trafficResetDay = 1;
         this.keepClientUsage = false;
         this.excludeFromSub = false;
+        this.subSortIndex = 0;
 
         this.listen = "";
         this.port = 0;

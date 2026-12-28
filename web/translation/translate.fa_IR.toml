@@ -339,6 +339,8 @@
 "trafficResetDay" = "روز ریست در ماه"
 "keepClientUsage" = "حفظ مصرف کلاینت‌ها هنگام ریست"
 "excludeFromSub" = "حذف از اشتراک"
+"subSortIndex" = "ترتیب در اشتراک"
+"subSortIndexDesc" = "لینک‌های عدد کوچک‌تر اول می‌آیند؛ عددهای برابر به ترتیب ساخت می‌مانند."
 
 [pages.client]
 "add" = "کاربر جدید"

@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -146,6 +147,8 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	if err != nil {
 		return nil, err
 	}
+	// equal numbers, as before anyone sets one, keep the order of the query
+	slices.SortStableFunc(inbounds, func(a, b *model.Inbound) int { return cmp.Compare(a.SubSortIndex, b.SubSortIndex) })
 	return s.dropExcluded(inbounds), nil
 }
 

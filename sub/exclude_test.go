@@ -37,3 +37,25 @@ func TestExcludedInboundsStayOutOfSubscriptions(t *testing.T) {
 		t.Fatal(len(left), err)
 	}
 }
+
+func TestSubscriptionOrder(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	for i, in := range []model.Inbound{{Tag: "a"}, {Tag: "b", SubSortIndex: -1}, {Tag: "c"}, {Tag: "d", SubSortIndex: 2}} {
+		in.Port, in.Enable, in.Protocol = 1000+i, true, "vless"
+		in.Settings = `{"clients":[{"email":"` + in.Tag + `","subId":"s"}]}`
+		if err := database.GetDB().Create(&in).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := (&SubService{}).getInboundsBySubId("s")
+	order := ""
+	for _, in := range got {
+		order += in.Tag
+	}
+	if err != nil || order != "bacd" {
+		t.Fatal(order, err)
+	}
+}

@@ -339,6 +339,8 @@
 "trafficResetDay" = "每月重置日"
 "keepClientUsage" = "重置时保留客户端用量"
 "excludeFromSub" = "不包含在订阅中"
+"subSortIndex" = "订阅中的顺序"
+"subSortIndexDesc" = "数字小的链接排在前面；相同数字按创建顺序。"
 
 [pages.client]
 "add" = "添加客户端"

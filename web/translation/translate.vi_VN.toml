@@ -339,6 +339,8 @@
 "trafficResetDay" = "Ngày đặt lại trong tháng"
 "keepClientUsage" = "Giữ mức dùng của khách khi đặt lại"
 "excludeFromSub" = "Không đưa vào gói đăng ký"
+"subSortIndex" = "Thứ tự trong gói đăng ký"
+"subSortIndexDesc" = "Liên kết có số nhỏ hơn đứng trước; số bằng nhau giữ thứ tự tạo."
 
 [pages.client]
 "add" = "Thêm người dùng"

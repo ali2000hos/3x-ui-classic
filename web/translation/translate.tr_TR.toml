@@ -339,6 +339,8 @@
 "trafficResetDay" = "Ayın sıfırlama günü"
 "keepClientUsage" = "Sıfırlamada istemci kullanımını koru"
 "excludeFromSub" = "Aboneliklerde gösterme"
+"subSortIndex" = "Abonelikteki sıra"
+"subSortIndexDesc" = "Küçük numaralı bağlantılar önce gelir; eşit olanlar oluşturma sırasında kalır."
 
 [pages.client]
 "add" = "Müşteri Ekle"

@@ -339,6 +339,8 @@
 "trafficResetDay" = "每月重置日"
 "keepClientUsage" = "重置時保留用戶端用量"
 "excludeFromSub" = "不包含在訂閱中"
+"subSortIndex" = "訂閱中的順序"
+"subSortIndexDesc" = "數字小的連結排在前面；相同數字依建立順序。"
 
 [pages.client]
 "add" = "新增客戶端"

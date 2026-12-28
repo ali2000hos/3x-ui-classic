@@ -808,6 +808,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldInbound.TrafficResetDay = inbound.TrafficResetDay
 	oldInbound.KeepClientUsage = inbound.KeepClientUsage
 	oldInbound.ExcludeFromSub = inbound.ExcludeFromSub
+	oldInbound.SubSortIndex = inbound.SubSortIndex
 	oldInbound.Listen = inbound.Listen
 	oldInbound.Port = inbound.Port
 	oldInbound.Protocol = inbound.Protocol

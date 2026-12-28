@@ -339,6 +339,8 @@
 "trafficResetDay" = "Día del mes para reiniciar"
 "keepClientUsage" = "Conservar el consumo de los clientes"
 "excludeFromSub" = "Excluir de las suscripciones"
+"subSortIndex" = "Orden en la suscripción"
+"subSortIndexDesc" = "Los enlaces con número menor van primero; los iguales mantienen el orden de creación."
 
 [pages.client]
 "add" = "Agregar Cliente"

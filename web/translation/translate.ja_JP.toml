@@ -339,6 +339,8 @@
 "trafficResetDay" = "毎月のリセット日"
 "keepClientUsage" = "リセット時にクライアント使用量を保持"
 "excludeFromSub" = "サブスクリプションから除外"
+"subSortIndex" = "サブスクリプション内の順序"
+"subSortIndexDesc" = "小さい番号のリンクが先になります。同じ番号は作成順です。"
 
 [pages.client]
 "add" = "クライアント追加"
