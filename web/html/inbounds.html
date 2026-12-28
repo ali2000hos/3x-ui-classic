@@ -120,12 +120,12 @@
               <a-card hoverable>
                 <template #title>
                   <a-space direction="horizontal">
-                    <a-button type="primary" icon="plus" @click="openAddInbound">
+                    <a-button type="primary" icon="plus" aria-label='{{ i18n "pages.inbounds.addInbound" }}' @click="openAddInbound">
                       <template v-if="!isMobile">{{ i18n
                         "pages.inbounds.addInbound" }}</template>
                     </a-button>
                     <a-dropdown :trigger="['click']">
-                      <a-button type="primary" icon="menu">
+                      <a-button type="primary" icon="menu" aria-label='{{ i18n "pages.inbounds.generalActions" }}'>
                         <template v-if="!isMobile">{{ i18n
                           "pages.inbounds.generalActions" }}</template>
                       </a-button>
@@ -165,10 +165,18 @@
                       :overlay-class-name="themeSwitcher.currentTheme">
                       <template #content>
                         <a-checkbox-group :value="shownColumns" @change="setShownColumns">
-                          <div v-for="column in pickableColumns" :key="column.key">
+                          <div v-for="column in pickableColumns" :key="column.key" class="client-column-option">
                             <a-checkbox :value="column.key">[[ column.title ]]</a-checkbox>
+                            <input type="number" min="60" max="640" step="10" :aria-label="column.title + ' (px)'"
+                              :value="columnWidths[column.key] || column.width" @change="setWidth(column, $event)"> px
                           </div>
                         </a-checkbox-group>
+                        <div class="client-column-option">
+                          {{ i18n "pages.inbounds.client" }}
+                          <input type="number" min="60" max="640" step="10" aria-label='{{ i18n "pages.inbounds.client" }} (px)'
+                            :value="columnWidths.client || 160" @change="setWidth({key:'client',width:160}, $event)"> px
+                        </div>
+                        <a-button size="small" @click="resetClientLayout">{{ i18n "reset" }}</a-button>
                       </template>
                       <a-button icon="table" title='{{ i18n "pages.client.columns" }}'
                         aria-label='{{ i18n "pages.client.columns" }}'></a-button>
@@ -196,7 +204,41 @@
                   </a-button-group>
                 </template>
                 <a-space direction="vertical">
-                  <div :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
+                  <a-radio-group v-model="directory" button-style="solid" size="small">
+                    <a-radio-button :value="false">{{ i18n "menu.inbounds" }}</a-radio-button>
+                    <a-radio-button :value="true">{{ i18n "clients" }}</a-radio-button>
+                  </a-radio-group>
+                  <template v-if="directory">
+                    <div class="directory-filters">
+                      <a-input v-model="directoryFilter.text" allow-clear placeholder='{{ i18n "search" }}'
+                        aria-label='{{ i18n "search" }}'></a-input>
+                      <a-select v-model="directoryFilter.id" allow-clear :dropdown-class-name="themeSwitcher.currentTheme"
+                        aria-label='{{ i18n "menu.inbounds" }}' placeholder='{{ i18n "menu.inbounds" }}'>
+                        <a-select-option v-for="ib in dbInbounds" :key="ib.id" :value="ib.id">[[ ib.remark || ib.tag ]] · [[ ib.port ]]</a-select-option>
+                      </a-select>
+                      <a-select v-model="directoryFilter.state" allow-clear :dropdown-class-name="themeSwitcher.currentTheme"
+                        aria-label='{{ i18n "filter" }}' placeholder='{{ i18n "filter" }}'>
+                        <a-select-option value="active">{{ i18n "subscription.active" }}</a-select-option>
+                        <a-select-option value="disabled">{{ i18n "disabled" }}</a-select-option>
+                        <a-select-option value="depleted">{{ i18n "depleted" }}</a-select-option>
+                      </a-select>
+                      <a-checkbox v-model="directoryFilter.online">{{ i18n "online" }}</a-checkbox>
+                      <a-tag aria-live="polite">{{ i18n "clients" }} · [[ directoryRows.length ]]</a-tag>
+                    </div>
+                    <a-table :columns="directoryColumns" :data-source="directoryRows" :scroll="{x:650}" size="small"
+                      :pagination="{ pageSize: pageSize || 50, size: 'small' }" @change="(p,f,s) => setSort('directorySort',s)">
+                      <template slot="email" slot-scope="text,row">
+                        <a-button type="link" @click="openEditClient(row.inbound.id,row.client)">[[ row.email ]]</a-button>
+                      </template>
+                      <template slot="source" slot-scope="text,row">[[ row.source ]] · [[ row.inbound.protocol ]]</template>
+                      <template slot="state" slot-scope="text,row">
+                        <a-tag :color="row.active ? 'green' : undefined">[[ row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}' ]]</a-tag>
+                      </template>
+                      <template slot="used" slot-scope="text,row">[[ SizeFormatter.sizeFormat(row.used) ]]</template>
+                      <template slot="expiry" slot-scope="text,row">[[ row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞' ]]</template>
+                    </a-table>
+                  </template>
+                  <div v-if="!directory" :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
                     <a-switch v-model="enableFilter"
                       :style="isMobile ? { marginBottom: '.5rem', display: 'flex' } : { marginRight: '.5rem' }"
                       @change="toggleFilter" aria-label='{{ i18n "filter" }}'>
@@ -224,10 +266,10 @@
                       :size="isMobile ? 'small' : ''"></a-input>
                     <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
-                  <a-button v-if="selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
+                  <a-button v-if="!directory && selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
                     {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
                   </a-button>
-                  <a-table :columns="inboundColumns" @change="(p, f, sorter) => setSort('inboundSort', sorter)"
+                  <a-table v-if="!directory" class="inbound-cards" :columns="inboundColumns" @change="(p, f, sorter) => setSort('inboundSort', sorter)"
                     :row-key="dbInbound => dbInbound.id"
                     :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
                     :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
@@ -749,7 +791,7 @@
                           <a-button size="small" icon="link" @click="addExternalLinkToSelected(record)">{{ i18n "pages.clientExtras.addLink" }}</a-button>
                           <a-button size="small" type="danger" icon="delete" @click="delSelectedClients(record)">{{ i18n "delete" }}</a-button>
                         </a-space>
-                        <a-table :row-key="client => client.email || client.id"
+                        <a-table class="client-cards" :row-key="client => client.email || client.id"
                           :row-selection="clientSelection(record)"
                           :columns="clientColumns(record)"
                           @change="(p, f, sorter) => setSort('clientSort', sorter)"
@@ -1183,6 +1225,10 @@
       dbInbounds: [],
       searchKey: '',
       selectedInboundIds: [],
+      directory: false,
+      directoryFilter: { text:'', state:undefined, id:undefined, online:false },
+      directorySort: JSON.parse(localStorage.getItem('directorySort')) || {},
+      columnWidths: JSON.parse(localStorage.getItem('clientColumnWidths')) || {},
       enableFilter: false,
       filterBy: '',
       searchedInbounds: [],
@@ -1294,7 +1340,7 @@
       },
       clientColumns(record) {
         const shown = this.isMobile ? innerMobileColumns
-          : innerColumns.filter(c => !this.hiddenColumns.includes(c.key));
+          : sizedColumns(innerColumns.filter(c => !this.hiddenColumns.includes(c.key)), this.columnWidths);
         return sortableColumns(shown, {
           client: c => c.email,
           online: c => this.isClientOnline(c.email) ? Number.MAX_SAFE_INTEGER : this.getLastOnline(c.email) || 0,
@@ -1302,6 +1348,18 @@
           allTime: c => this.getAllTimeClient(record, c.email),
           expiryTime: c => expiryRank(c.expiryTime, Date.now()),
         }, this.clientSort);
+      },
+      setWidth(column,event) {
+        const input = event.target;
+        const width = Math.min(640, Math.max(60, Math.round(Number(input.value) || column.width)));
+        input.value = width;
+        this.$set(this.columnWidths,column.key,width);
+        localStorage.setItem('clientColumnWidths',JSON.stringify(this.columnWidths));
+      },
+      resetClientLayout() {
+        this.columnWidths = {};
+        localStorage.removeItem('clientColumnWidths');
+        this.setShownColumns(this.pickableColumns.map(c => c.key));
       },
       setShownColumns(keys) {
         this.hiddenColumns = this.pickableColumns.map(c => c.key).filter(key => !keys.includes(key));
@@ -1596,6 +1654,7 @@
       },
       // a click on a number of the summary card shows those clients; a second click shows all
       showBucket(bucket) {
+        this.directory = false;
         const off = !bucket || (this.enableFilter && this.filterBy === bucket);
         this.enableFilter = !off;
         this.searchKey = '';
@@ -2605,6 +2664,18 @@
       });
     },
     computed: {
+      directoryRows() {
+        return clientDirectory(this.dbInbounds, this.directoryFilter, this.onlineClients, Date.now());
+      },
+      directoryColumns() {
+        const headings = {email:'{{ i18n "pages.inbounds.client" }}', source:'{{ i18n "menu.inbounds" }}',
+          state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}'};
+        const columns = Object.keys(headings).map(key => ({ key, title: headings[key], scopedSlots: { customRender: key } }));
+        return sortableColumns(columns, {
+          email:r=>r.email, source:r=>r.source, state:r=>Number(r.enabled)+Number(r.active),
+          used:r=>r.used, expiry:r=>expiryRank(r.expiry,Date.now()),
+        }, this.directorySort);
+      },
       shownColumns() {
         return this.pickableColumns.map(c => c.key).filter(key => !this.hiddenColumns.includes(key));
       },

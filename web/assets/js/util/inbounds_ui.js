@@ -42,3 +42,39 @@ function sortableColumns(columns, values, sort) {
         };
     });
 }
+
+// Search public client fields only. An email is unique within an inbound.
+function clientDirectory(inbounds, filters, online, now) {
+    const rows = [];
+    const query = filters.text.trim().toLowerCase();
+    const connected = new Set(online);
+    for (const inbound of inbounds) {
+        if (filters.id && inbound.id !== filters.id) continue;
+        const clients = inbound.toInbound().clients || [];
+        const stats = new Map((inbound.clientStats || []).map(s => [s.email, s]));
+        for (const client of clients) {
+            const { email, comment } = client;
+            if (!email || (query && ![email, comment, inbound.remark, inbound.protocol]
+                .some(value => value && value.toLowerCase().includes(query)))) continue;
+            const stat = stats.get(email);
+            const used = stat ? stat.up + stat.down : 0;
+            const total = stat?.total ?? client.totalGB;
+            const expiry = stat?.expiryTime ?? client.expiryTime;
+            const spent = (total > 0 && used >= total) || (expiry > 0 && expiry <= now);
+            const enabled = inbound.enable && client.enable && stat?.enable !== false && !spent;
+            const active = enabled && connected.has(email);
+            if (filters.state === 'active' && !enabled || filters.state === 'disabled' && enabled ||
+                filters.state === 'depleted' && !spent || filters.online && !active) continue;
+            rows.push({ key: inbound.id + ':' + email, inbound, client, email, used, expiry,
+                source: inbound.remark || inbound.tag, enabled, active, spent });
+        }
+    }
+    return rows;
+}
+
+function sizedColumns(columns, widths) {
+    return columns.map(c => {
+        const width = Number(widths[c.key]);
+        return Number.isFinite(width) && width >= 60 && width <= 640 ? { ...c, width } : c;
+    });
+}
