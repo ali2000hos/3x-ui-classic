@@ -244,6 +244,15 @@ func (s *InboundService) checkEmailExistForInbound(inbound *model.Inbound) (stri
 	return "", nil
 }
 
+// checkPortZero refuses port 0 unless Listen is a Unix socket path, the only listener
+// for which the core needs no port.
+func checkPortZero(listen string, port int) error {
+	if port != 0 || strings.HasPrefix(listen, "/") || strings.HasPrefix(listen, "@") {
+		return nil
+	}
+	return common.NewError("Port 0 needs a Unix socket path in Listen IP")
+}
+
 // AddInbound creates a new inbound configuration.
 // It validates port uniqueness, client email uniqueness, and required fields,
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
@@ -251,6 +260,9 @@ func (s *InboundService) checkEmailExistForInbound(inbound *model.Inbound) (stri
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
 	inbound.Id = 0 // a posted id would overwrite that inbound
 	inbound.Settings = freeTunnelClients(inbound.Settings)
+	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
+		return inbound, false, err
+	}
 	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, 0)
 	if err != nil {
 		return inbound, false, err
@@ -622,6 +634,9 @@ func (s *InboundService) checkCredentialsKept(oldInbound, newInbound *model.Inbo
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	if err := checkPortZero(inbound.Listen, inbound.Port); err != nil {
+		return inbound, false, err
+	}
 	exist, err := s.checkPortExist(inbound.Listen, inbound.Port, inbound.Id)
 	if err != nil {
 		return inbound, false, err
