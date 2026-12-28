@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/util/reflect_util"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+	"gorm.io/gorm"
 )
 
 //go:embed config.json
@@ -792,17 +793,35 @@ func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting) error {
 	v := reflect.ValueOf(allSetting).Elem()
 	t := reflect.TypeFor[entity.AllSetting]()
 	fields := reflect_util.GetFields(t)
-	errs := make([]error, 0)
-	for _, field := range fields {
-		key := field.Tag.Get("json")
-		fieldV := v.FieldByName(field.Name)
-		value := fmt.Sprint(fieldV.Interface())
-		err := s.saveSetting(key, value)
-		if err != nil {
-			errs = append(errs, err)
+
+	// one transaction, so a save is all or nothing and costs one fsync instead of one per field
+	return database.GetDB().Transaction(func(tx *gorm.DB) error {
+		var rows []*model.Setting
+		if err := tx.Order("id").Find(&rows).Error; err != nil {
+			return err
 		}
-	}
-	return common.Combine(errs...)
+		byKey := make(map[string]*model.Setting, len(rows))
+		for _, row := range rows {
+			if byKey[row.Key] == nil { // the lowest id, as getSetting reads it
+				byKey[row.Key] = row
+			}
+		}
+		for _, field := range fields {
+			key := field.Tag.Get("json")
+			value := fmt.Sprint(v.FieldByName(field.Name).Interface())
+			row := byKey[key]
+			if row == nil {
+				row = &model.Setting{Key: key}
+			} else if row.Value == value {
+				continue
+			}
+			row.Value = value
+			if err := tx.Save(row).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *SettingService) GetDefaultXrayConfig() (any, error) {
