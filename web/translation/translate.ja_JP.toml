@@ -919,6 +919,14 @@
 "broadcastProgress" = "📤 {{ .Total }} 人中 {{ .Sent }} 人に送信済み（失敗：{{ .Failed }}）\r\n"
 "broadcastFinished" = "✅ 一括送信が完了しました。\r\n👥 受信者：{{ .Total }}\r\n📨 送信済み：{{ .Sent }}\r\n🚫 失敗：{{ .Failed }}\r\n⏭ スキップ：{{ .Skipped }}\r\n⏱ 時間：{{ .Time }}\r\n"
 "broadcastCanceled" = "🛑 一括送信をキャンセルしました。\r\n👥 受信者：{{ .Total }}\r\n📨 送信済み：{{ .Sent }}\r\n🚫 失敗：{{ .Failed }}\r\n⏭ スキップ：{{ .Skipped }}\r\n⏱ 時間：{{ .Time }}\r\n"
+"clientHeader" = "📧 <code>{{ .Email }}</code>\n📅 {{ .Expiry }}\n📊 {{ .Remaining }}"
+"chooseOneConfig" = "👇 どの設定が必要ですか？"
+"guideChoose" = "📖 <b>設定ガイド</b>\n設定したい端末を選んでください。"
+"guideIos" = "🍎 <b>iPhone / iPad</b>\n1. App Store から <b>Streisand</b> または <b>V2Box</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで <b>+</b> → <b>Add from clipboard</b> をタップします。\n4. 下に引いて更新し、接続します。"
+"guideAndroid" = "🤖 <b>Android</b>\n1. Google Play から <b>v2rayNG</b> または <b>Hiddify</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで <b>+</b> → <b>Import from clipboard</b> をタップします。\n4. 購読を更新し、サーバーを選んで接続します。"
+"guideWindows" = "🪟 <b>Windows</b>\n1. <b>Hiddify</b> または <b>v2rayN</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。"
+"guideMacos" = "💻 <b>macOS</b>\n1. <b>Hiddify</b> または <b>V2Box</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。"
+"guideLinux" = "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) または <b>Nekoray</b> をインストールします。\n2. このボットの購読リンクのページを開き、購読 URL をコピーします。\n3. アプリで購読を追加し、URL を貼り付けます。\n4. 購読を更新し、サーバーを選んで接続します。"
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ キーボードを閉じる"
@@ -965,6 +973,13 @@
 "SortedTrafficUsageReport" = "ソートされたトラフィック使用レポート"
 "inviteLink" = "🔗 招待リンク"
 "broadcastSend" = "📤 送信"
+"getOneConfig" = "🎯 1つ取得"
+"setupGuide" = "📖 設定ガイド"
+"guideIos" = "🍎 iPhone / iPad"
+"guideAndroid" = "🤖 Android"
+"guideWindows" = "🪟 Windows"
+"guideMacos" = "💻 macOS"
+"guideLinux" = "🐧 Linux"
 
 [tgbot.answers]
 "successfulOperation" = "✅ 成功！"

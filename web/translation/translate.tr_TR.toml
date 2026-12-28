@@ -919,6 +919,14 @@
 "broadcastProgress" = "📤 {{ .Total }} alıcıdan {{ .Sent }} gönderildi (başarısız: {{ .Failed }})\r\n"
 "broadcastFinished" = "✅ Toplu gönderim tamamlandı.\r\n👥 Alıcılar: {{ .Total }}\r\n📨 İletilen: {{ .Sent }}\r\n🚫 Başarısız: {{ .Failed }}\r\n⏭ Atlanan: {{ .Skipped }}\r\n⏱ Süre: {{ .Time }}\r\n"
 "broadcastCanceled" = "🛑 Toplu gönderim iptal edildi.\r\n👥 Alıcılar: {{ .Total }}\r\n📨 İletilen: {{ .Sent }}\r\n🚫 Başarısız: {{ .Failed }}\r\n⏭ Atlanan: {{ .Skipped }}\r\n⏱ Süre: {{ .Time }}\r\n"
+"clientHeader" = "📧 <code>{{ .Email }}</code>\n📅 {{ .Expiry }}\n📊 {{ .Remaining }}"
+"chooseOneConfig" = "👇 Hangi yapılandırmayı istiyorsunuz?"
+"guideChoose" = "📖 <b>Kurulum rehberi</b>\nKurmak istediğiniz cihazı seçin."
+"guideIos" = "🍎 <b>iPhone / iPad</b>\n1. App Store'dan <b>Streisand</b> veya <b>V2Box</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada <b>+</b> → <b>Add from clipboard</b> dokunun.\n4. Güncellemek için aşağı çekin, sonra bağlanın."
+"guideAndroid" = "🤖 <b>Android</b>\n1. Google Play'den <b>v2rayNG</b> veya <b>Hiddify</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada <b>+</b> → <b>Import from clipboard</b> dokunun.\n4. Aboneliği yenileyin, bir sunucu seçip bağlanın."
+"guideWindows" = "🪟 <b>Windows</b>\n1. <b>Hiddify</b> veya <b>v2rayN</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın."
+"guideMacos" = "💻 <b>macOS</b>\n1. <b>Hiddify</b> veya <b>V2Box</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın."
+"guideLinux" = "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Klavyeyi Kapat"
@@ -965,6 +973,13 @@
 "SortedTrafficUsageReport" = "Sıralı Trafik Kullanım Raporu"
 "inviteLink" = "🔗 Davet Bağlantısı"
 "broadcastSend" = "📤 Gönder"
+"getOneConfig" = "🎯 Birini al"
+"setupGuide" = "📖 Kurulum rehberi"
+"guideIos" = "🍎 iPhone / iPad"
+"guideAndroid" = "🤖 Android"
+"guideWindows" = "🪟 Windows"
+"guideMacos" = "💻 macOS"
+"guideLinux" = "🐧 Linux"
 
 [tgbot.answers]
 "successfulOperation" = "✅ İşlem başarılı!"
