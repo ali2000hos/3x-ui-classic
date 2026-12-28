@@ -1,0 +1,79 @@
+package service
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"net/netip"
+	"reflect"
+
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/util/common"
+)
+
+// checkInboundSettings refuses changed values the core cannot use. Like
+// checkCertificates it leaves values saved earlier editable.
+func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings string) error {
+	switch protocol {
+	case model.Shadowsocks:
+		return checkShadowsocksKey(oldSettings, newSettings)
+	case model.WireGuard:
+		return checkPeerAddresses(oldSettings, newSettings)
+	}
+	return nil
+}
+
+// checkShadowsocksKey: a 2022 server key of the wrong length stops the whole core.
+func checkShadowsocksKey(oldSettings, newSettings string) error {
+	type server struct{ Method, Password string }
+	var before, after server
+	_ = json.Unmarshal([]byte(oldSettings), &before)
+	_ = json.Unmarshal([]byte(newSettings), &after)
+	length := map[string]int{"2022-blake3-aes-128-gcm": 16, "2022-blake3-aes-256-gcm": 32, "2022-blake3-chacha20-poly1305": 32}[after.Method]
+	if length == 0 || before == after {
+		return nil
+	}
+	if key, err := base64.StdEncoding.DecodeString(after.Password); err != nil || len(key) != length {
+		return common.NewErrorf("%s needs a base64 key of %d bytes", after.Method, length)
+	}
+	return nil
+}
+
+// checkPeerAddresses: of two WireGuard peers with overlapping ranges only one gets the traffic.
+func checkPeerAddresses(oldSettings, newSettings string) error {
+	peers := func(settings string) (lists [][]string) {
+		var parsed struct {
+			Peers []struct{ AllowedIPs []string }
+		}
+		_ = json.Unmarshal([]byte(settings), &parsed)
+		for _, peer := range parsed.Peers {
+			lists = append(lists, peer.AllowedIPs)
+		}
+		return lists
+	}
+	after := peers(newSettings)
+	if reflect.DeepEqual(after, peers(oldSettings)) {
+		return nil
+	}
+	var seen []netip.Prefix
+	for _, list := range after {
+		var own []netip.Prefix
+		for _, value := range list {
+			prefix, err := netip.ParsePrefix(value)
+			if err != nil {
+				address, addressErr := netip.ParseAddr(value)
+				if addressErr != nil {
+					continue // the core reports what it cannot read
+				}
+				prefix = netip.PrefixFrom(address, address.BitLen())
+			}
+			for _, other := range seen {
+				if prefix.Overlaps(other) {
+					return common.NewErrorf("two WireGuard peers have overlapping addresses: %s and %s", other, prefix)
+				}
+			}
+			own = append(own, prefix)
+		}
+		seen = append(seen, own...)
+	}
+	return nil
+}
