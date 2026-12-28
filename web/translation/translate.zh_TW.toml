@@ -859,6 +859,8 @@
 "wfpDesc" = "僅 Windows：阻止流量繞過 TUN 洩漏。需要自動路由表；DNS 過濾還需要 DNS 伺服器"
 
 [pages.xray.dns]
+"moveUp" = "上移"
+"moveDown" = "下移"
 "script" = "Lua 指令稿"
 "scriptDesc" = "面板 bin 資料夾中用於回應 DNS 查詢的 .lua 檔名，需自行放置。不能與 fallback、平行查詢開關或伺服器網域同時使用。"
 "hostValues" = "IP 位址或網域"

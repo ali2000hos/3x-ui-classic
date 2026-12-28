@@ -859,6 +859,8 @@
 "wfpDesc" = "Yalnızca Windows: TUN dışına trafik sızıntısını engeller. Otomatik yönlendirme tablosu gerekir; DNS filtreleri DNS sunucusu da ister"
 
 [pages.xray.dns]
+"moveUp" = "Yukarı taşı"
+"moveDown" = "Aşağı taşı"
 "script" = "Lua betiği"
 "scriptDesc" = "Panelin bin klasöründe DNS sorgularını yanıtlayan bir .lua dosyasının adı. Dosyayı oraya kendiniz koyun. Fallback veya paralel sorgu seçenekleri ve sunucu alan adlarıyla birlikte kullanılamaz."
 "hostValues" = "IP adresleri veya alan adı"

@@ -102,6 +102,14 @@
                                         <a-icon type="edit"></a-icon>
                                         <span>{{ i18n "edit" }}</span>
                                     </a-menu-item>
+                                    <a-menu-item v-if="index > 0" @click="moveDNSServer(index, -1)">
+                                        <a-icon type="arrow-up"></a-icon>
+                                        <span>{{ i18n "pages.xray.dns.moveUp" }}</span>
+                                    </a-menu-item>
+                                    <a-menu-item v-if="index < dnsServers.length - 1" @click="moveDNSServer(index, 1)">
+                                        <a-icon type="arrow-down"></a-icon>
+                                        <span>{{ i18n "pages.xray.dns.moveDown" }}</span>
+                                    </a-menu-item>
                                     <a-menu-item @click="deleteDNSServer(index)">
                                         <span :style="{ color: '#FF4D4F' }">
                                             <a-icon type="delete"></a-icon>

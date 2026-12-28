@@ -298,12 +298,12 @@
         <template slot="inbound" slot-scope="text, rule">
             <div class="criterion-flow">
                 <a-tooltip v-if="rule.inboundTag"
-                    :title="'Inbound Tag: ' + joinCsv(rule.inboundTag)"
+                    :title="'Inbound Tag: ' + csv(rule.inboundTag).map(inboundLabel).join(', ')"
                     :overlay-class-name="themeSwitcher.currentTheme"
                     :trigger="['hover', 'click']">
                     <span class="criterion-row">
                         <span class="criterion-label">Tag</span>
-                        <span class="criterion-value">[[ csv(rule.inboundTag)[0] ]]</span>
+                        <span class="criterion-value">[[ inboundLabel(csv(rule.inboundTag)[0]) ]]</span>
                         <span v-if="csv(rule.inboundTag).length > 1" class="criterion-more">+[[ csv(rule.inboundTag).length - 1 ]]</span>
                     </span>
                 </a-tooltip>

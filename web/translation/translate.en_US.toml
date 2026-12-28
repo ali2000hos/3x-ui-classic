@@ -859,6 +859,8 @@
 "wfpDesc" = "Windows only: block traffic leaking past the TUN. Needs the auto routing table; DNS filters also need DNS servers"
 
 [pages.xray.dns]
+"moveUp" = "Move up"
+"moveDown" = "Move down"
 "script" = "Lua script"
 "scriptDesc" = "Name of a .lua file in the panel's bin folder that answers DNS queries. Place it there yourself. It cannot be combined with the fallback or parallel query switches, or with server domains."
 "hostValues" = "IP addresses or domain"

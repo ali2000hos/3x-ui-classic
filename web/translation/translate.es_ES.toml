@@ -859,6 +859,8 @@
 "wfpDesc" = "Solo Windows: bloquea fugas de tráfico fuera del TUN. Requiere la tabla de rutas automática; los filtros DNS también requieren servidores DNS"
 
 [pages.xray.dns]
+"moveUp" = "Subir"
+"moveDown" = "Bajar"
 "script" = "Script Lua"
 "scriptDesc" = "Nombre de un archivo .lua de la carpeta bin del panel que responde las consultas DNS. Colóquelo usted mismo. No se combina con las opciones de fallback o consulta paralela, ni con dominios de servidor."
 "hostValues" = "Direcciones IP o dominio"

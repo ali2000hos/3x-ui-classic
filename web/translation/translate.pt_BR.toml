@@ -859,6 +859,8 @@
 "wfpDesc" = "Somente Windows: bloqueia vazamentos fora do TUN. Requer a tabela de rotas automática; filtros DNS também exigem servidores DNS"
 
 [pages.xray.dns]
+"moveUp" = "Mover para cima"
+"moveDown" = "Mover para baixo"
 "script" = "Script Lua"
 "scriptDesc" = "Nome de um arquivo .lua na pasta bin do painel que responde às consultas DNS. Coloque-o lá você mesmo. Não combina com as opções de fallback ou consulta paralela, nem com domínios de servidor."
 "hostValues" = "Endereços IP ou domínio"
