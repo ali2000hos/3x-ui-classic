@@ -195,3 +195,48 @@ func (s *ClientExtrasService) Devices(email string) (*ClientDevices, error) {
 	err = db.Where("sub_id = ?", subID).Order("last_seen DESC").Find(&result.Devices).Error
 	return result, err
 }
+
+// ManageDevice blocks, unblocks or forgets one device of a client's subscription, or
+// with "clear" forgets all that are not blocked. A block stays until it is lifted.
+func (s *ClientExtrasService) ManageDevice(email string, id int, action string) error {
+	if err := requireClient(email); err != nil {
+		return err
+	}
+	return database.GetDB().Transaction(func(tx *gorm.DB) error {
+		subID, err := subIDOfClient(tx, email)
+		if err != nil || subID == "" {
+			return err
+		}
+		if action == "clear" {
+			return tx.Where("sub_id = ? AND NOT blocked", subID).Delete(&model.ClientDevice{}).Error
+		}
+		var device model.ClientDevice
+		if err := tx.Where("sub_id = ? AND id = ?", subID, id).First(&device).Error; err != nil {
+			return err
+		}
+		switch action {
+		case "block":
+			return tx.Model(&device).Update("blocked", true).Error
+		case "unblock":
+			limit, err := deviceLimit(tx, subID)
+			if err != nil {
+				return err
+			}
+			var used int64
+			if err := tx.Model(&model.ClientDevice{}).Where("sub_id = ? AND NOT blocked", subID).Count(&used).Error; err != nil {
+				return err
+			}
+			// a blocked device holds no place, so it needs a free one to come back
+			if device.Blocked && limit > 0 && used >= int64(limit) {
+				return common.NewError("the device limit is reached: remove a device first")
+			}
+			return tx.Model(&device).Update("blocked", false).Error
+		case "delete":
+			if device.Blocked {
+				return common.NewError("unblock the device before removing it")
+			}
+			return tx.Delete(&device).Error
+		}
+		return common.NewError("unknown action:", action)
+	})
+}

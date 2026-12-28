@@ -70,6 +70,27 @@ func TestDeviceLimit(t *testing.T) {
 		t.Fatal(got)
 	}
 
+	// a blocked device stays out and needs a free place to come back
+	first := devices().Devices[0].Id
+	if err := extras.ManageDevice("a", first, "block"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := ask(deviceLinks, "device-1"); ok {
+		t.Fatal("a blocked device was let in")
+	}
+	if ok, _ := ask(deviceLinks, "device-2"); !ok {
+		t.Fatal("the freed place was not given out")
+	}
+	if extras.ManageDevice("a", first, "unblock") == nil || extras.ManageDevice("a", first, "delete") == nil {
+		t.Fatal("unblocked past the limit, or removed a block")
+	}
+	if err := extras.ManageDevice("a", 0, "clear"); err != nil || len(devices().Devices) != 1 {
+		t.Fatal(err, devices())
+	}
+	if err := extras.ManageDevice("a", first, "unblock"); err != nil {
+		t.Fatal(err)
+	}
+
 	// the limit goes with the client through a rename and dies with it
 	inbounds := &service.InboundService{}
 	if err := inbounds.DelClientStat(db, "a"); err != nil {

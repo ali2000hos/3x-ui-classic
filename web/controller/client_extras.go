@@ -23,6 +23,7 @@ func initClientExtrasRoutes(g *gin.RouterGroup) {
 	g.POST("/addExternalLink", a.addExternalLink)
 	g.GET("/devices/:email", a.getDevices)
 	g.POST("/devices/:email", a.setDeviceLimit)
+	g.POST("/manageDevice/:email", a.manageDevice)
 }
 
 func (a *ClientExtrasController) done(c *gin.Context, err error) {
@@ -81,4 +82,9 @@ func (a *ClientExtrasController) setDeviceLimit(c *gin.Context) {
 		err = a.service.SetDeviceLimit(c.Param("email"), limit)
 	}
 	a.done(c, err)
+}
+
+func (a *ClientExtrasController) manageDevice(c *gin.Context) {
+	id, _ := strconv.Atoi(c.PostForm("id")) // "clear" names none
+	a.done(c, a.service.ManageDevice(c.Param("email"), id, c.PostForm("action")))
 }

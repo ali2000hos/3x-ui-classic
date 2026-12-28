@@ -33,7 +33,24 @@
                 <a-input-number v-model="clientExtrasModal.limit" :min="0" :max="100" :precision="0"></a-input-number>
                 <a-button type="primary" :loading="clientExtrasModal.busy"
                     @click="clientExtrasModal.saveLimit()">{{ i18n "pages.settings.save" }}</a-button>
+                <a-button icon="delete" v-if="clientExtrasModal.devices.some(d => !d.blocked)"
+                    @click="clientExtrasModal.manageDevice('clear')">{{ i18n "pages.clientExtras.clearDevices" }}</a-button>
             </a-space>
+            <a-list size="small" :data-source="clientExtrasModal.devices">
+                <a-list-item slot="renderItem" slot-scope="device" :key="device.id">
+                    <div :style="{ minWidth: 0, wordBreak: 'break-word' }">
+                        <a-tag v-if="device.blocked" color="red">{{ i18n "pages.clientExtras.blocked" }}</a-tag>
+                        [[ device.device || device.userAgent || '-' ]]
+                        <div><small>[[ device.userAgent ]] · [[ new Date(device.lastSeen).toLocaleString() ]]</small></div>
+                    </div>
+                    <a-space>
+                        <a-button size="small" :icon="device.blocked ? 'unlock' : 'stop'"
+                            @click="clientExtrasModal.manageDevice(device.blocked ? 'unblock' : 'block', device.id)"></a-button>
+                        <a-button v-if="!device.blocked" size="small" icon="delete"
+                            @click="clientExtrasModal.manageDevice('delete', device.id)"></a-button>
+                    </a-space>
+                </a-list-item>
+            </a-list>
         </a-tab-pane>
     </a-tabs>
 </a-modal>
@@ -65,6 +82,10 @@
                 this.limit = msg.obj.limit;
                 this.devices = msg.obj.devices;
             }
+        },
+        async manageDevice(action, id = 0) {
+            const msg = await HttpUtil.post(this.url('manageDevice'), { action, id });
+            if (msg.success) await this.loadDevices();
         },
         async saveLimit() {
             this.busy = true;
