@@ -218,6 +218,9 @@ func (s *SubJsonService) infoConfig(remark string) json_util.RawMessage {
 }
 
 func (s *SubJsonService) getConfig(inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
+	if inbound.Protocol == model.WireGuard {
+		return s.wireguardConfigs(inbound, client, host)
+	}
 	var newJsonArray []json_util.RawMessage
 	stream := s.streamData(inbound.StreamSettings)
 	if reality, ok := stream["realitySettings"].(map[string]any); ok && reality["spiderX"] == nil {

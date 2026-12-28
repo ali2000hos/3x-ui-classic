@@ -863,6 +863,8 @@
 "balancerDesc" = "Não é possível usar balancerTag e outboundTag ao mesmo tempo. Se usados simultaneamente, apenas outboundTag funcionará."
 
 [pages.xray.wireguard]
+"toClient" = "Transformar em cliente"
+"autoAddress" = "Automático"
 "changeIp" = "Trocar IP"
 "changeIpEvery" = "Trocar automaticamente a cada (dias, 0 = desligado):"
 "changeIpDesc" = "Registra um novo dispositivo WARP, mantém a licença WARP+, atualiza a saída \"warp\" salva e reinicia o Xray. Um novo endereço é provável, não garantido. Recarregue a página antes de salvar outras mudanças."

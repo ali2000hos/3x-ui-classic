@@ -8,8 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xtls/xray-core/proxy/wireguard"
 	"math"
+	"net/netip"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -251,6 +254,11 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 		account = serial.ToTypedMessage(&hysteriaAccount.Account{
 			Auth: auth,
 		})
+	case "wireguard":
+		account, err = wireguardAccount(user)
+		if err != nil {
+			return err
+		}
 	default:
 		return nil
 	}
@@ -288,6 +296,53 @@ func shadowsocksAccount(cipher, password string) (*serial.TypedMessage, error) {
 		return nil, fmt.Errorf("shadowsocks: unknown cipher %q", cipher)
 	}
 	return serial.ToTypedMessage(&shadowsocks.Account{Password: password, CipherType: cipherType}), nil
+}
+
+// wireguardAccount builds the peer the core takes over the API: keys in hex and every
+// address with its prefix length. A stored client carries the lists as []any.
+func wireguardAccount(user map[string]any) (*serial.TypedMessage, error) {
+	publicKey, err := getRequiredUserString(user, "publicKey")
+	if err != nil {
+		return nil, err
+	}
+	peer := &wireguard.PeerConfig{}
+	if peer.PublicKey, err = conf.ParseWireGuardKey(publicKey); err != nil {
+		return nil, err
+	}
+	if psk, _ := user["preSharedKey"].(string); psk != "" {
+		if peer.PreSharedKey, err = conf.ParseWireGuardKey(psk); err != nil {
+			return nil, err
+		}
+	}
+	switch list := user["allowedIPs"].(type) {
+	case []string:
+		peer.AllowedIps = list
+	case []any:
+		for _, item := range list {
+			if value, ok := item.(string); ok {
+				peer.AllowedIps = append(peer.AllowedIps, value)
+			}
+		}
+	}
+	for _, value := range peer.AllowedIps {
+		if _, err := netip.ParsePrefix(value); err != nil {
+			return nil, err
+		}
+	}
+	if len(peer.AllowedIps) == 0 {
+		return nil, fmt.Errorf("wireguard: the client has no address")
+	}
+	var keepAlive int
+	switch value := user["keepAlive"].(type) {
+	case int:
+		keepAlive = value
+	case float64:
+		keepAlive = int(value)
+	}
+	if keepAlive > 0 {
+		peer.KeepAlive = strconv.Itoa(keepAlive)
+	}
+	return serial.ToTypedMessage(peer), nil
 }
 
 // RemoveUser removes a user from an inbound in the Xray core by email.

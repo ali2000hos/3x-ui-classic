@@ -195,4 +195,12 @@ type Client struct {
 	TrafficResetDay int    `json:"trafficResetDay,omitempty"` // day of month of a monthly reset
 	CreatedAt       int64  `json:"created_at,omitempty"`      // Creation timestamp
 	UpdatedAt       int64  `json:"updated_at,omitempty"`      // Last update timestamp
+
+	// WireGuard clients
+	PrivateKey       string   `json:"privateKey,omitempty"`
+	PublicKey        string   `json:"publicKey,omitempty"`
+	PreSharedKey     string   `json:"preSharedKey,omitempty"`
+	AllowedIPs       []string `json:"allowedIPs,omitempty"` // tunnel addresses of the client
+	KeepAlive        int      `json:"keepAlive,omitempty"`
+	ClientAllowedIPs string   `json:"clientAllowedIPs,omitempty"` // routes written to the client file only
 }

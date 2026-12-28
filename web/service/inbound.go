@@ -291,6 +291,11 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := checkObfsPassword("", inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
+	if inbound.Protocol == model.WireGuard {
+		if inbound.Settings, err = prepareWireguard("", inbound.Settings); err != nil {
+			return inbound, false, err
+		}
+	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
 		return inbound, false, err
 	}
@@ -714,6 +719,11 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := checkObfsPassword(oldInbound.StreamSettings, inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}
+	if inbound.Protocol == model.WireGuard {
+		if inbound.Settings, err = prepareWireguard(oldInbound.Settings, inbound.Settings); err != nil {
+			return inbound, false, err
+		}
+	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {
 		return inbound, false, err
 	}
@@ -923,6 +933,9 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 	}
 
 	settings["clients"] = finalClients
+	if inbound.Protocol == model.WireGuard {
+		withWireguardPeers(settings, finalClients)
+	}
 	modifiedSettings, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
 		return nil, err
@@ -1099,6 +1112,11 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	oldClients = append(oldClients, interfaceClients...)
 
 	oldSettings["clients"] = oldClients
+	if oldInbound.Protocol == model.WireGuard {
+		if err := fillWireguardClients(oldSettings); err != nil {
+			return false, err
+		}
+	}
 
 	newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
 	if err != nil {
@@ -1106,6 +1124,13 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	}
 
 	oldInbound.Settings = string(newSettings)
+	if oldInbound.Protocol == model.WireGuard { // with the generated keys and addresses
+		all, err := s.GetClients(oldInbound)
+		if err != nil {
+			return false, err
+		}
+		clients = all[len(all)-len(clients):]
+	}
 
 	db := database.GetDB()
 	tx := db.Begin()
@@ -1140,7 +1165,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 				if oldInbound.Protocol == "shadowsocks" {
 					cipher, _ = oldSettings["method"].(string)
 				}
-				err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, map[string]any{
+				err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, withWireguardAccount(map[string]any{
 					"email":    client.Email,
 					"id":       client.ID,
 					"auth":     client.Auth,
@@ -1150,7 +1175,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 					"password": client.Password,
 					"cipher":   cipher,
 					"testseed": oldSettings["testseed"],
-				})
+				}, client))
 				if err1 == nil {
 					logger.Debug("Client added by api:", client.Email)
 				} else {
@@ -1222,6 +1247,8 @@ func (s *InboundService) buildTargetClientFromSource(source model.Client, target
 	target.Password = ""
 	target.Auth = ""
 	target.Flow = ""
+	// a copy gets its own keys and tunnel address
+	target.PrivateKey, target.PublicKey, target.PreSharedKey, target.AllowedIPs = "", "", "", nil
 
 	switch targetProtocol {
 	case model.VMESS:
@@ -1418,7 +1445,11 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 	}
 
 	if len(newClients) == 0 {
-		return false, common.NewError("no client remained in Inbound")
+		// a WireGuard inbound may be left with its peers only
+		if oldInbound.Protocol != model.WireGuard {
+			return false, common.NewError("no client remained in Inbound")
+		}
+		newClients = []any{}
 	}
 
 	settings["clients"] = newClients
@@ -1657,8 +1688,27 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 			interfaceClients[0] = newMap
 		}
 	}
+	if oldInbound.Protocol == model.WireGuard {
+		oldMap, _ := settingsClients[clientIndex].(map[string]any)
+		if newMap, ok := interfaceClients[0].(map[string]any); ok {
+			keepWireguardKeys(oldMap, newMap)
+		}
+	}
 	settingsClients[clientIndex] = interfaceClients[0]
 	oldSettings["clients"] = settingsClients
+	if oldInbound.Protocol == model.WireGuard {
+		if err := fillWireguardClients(oldSettings); err != nil {
+			return false, err
+		}
+		filled, err := json.Marshal(interfaceClients[0])
+		if err != nil {
+			return false, err
+		}
+		clients[0] = model.Client{}
+		if err := json.Unmarshal(filled, &clients[0]); err != nil {
+			return false, err
+		}
+	}
 
 	newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
 	if err != nil {
@@ -1732,7 +1782,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 			if oldInbound.Protocol == "shadowsocks" {
 				cipher, _ = oldSettings["method"].(string)
 			}
-			err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, map[string]any{
+			err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, withWireguardAccount(map[string]any{
 				"email":    clients[0].Email,
 				"id":       clients[0].ID,
 				"security": clients[0].Security,
@@ -1742,7 +1792,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 				"password": clients[0].Password,
 				"cipher":   cipher,
 				"testseed": oldSettings["testseed"],
-			})
+			}, clients[0]))
 			if err1 == nil {
 				logger.Debug("Client edited by api:", clients[0].Email)
 			} else {
@@ -2915,7 +2965,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 				if string(inbound.Protocol) == "shadowsocks" {
 					cipher, _ = oldSettings["method"].(string)
 				}
-				err1 := s.xrayApi.AddUser(string(inbound.Protocol), inbound.Tag, map[string]any{
+				err1 := s.xrayApi.AddUser(string(inbound.Protocol), inbound.Tag, withWireguardAccount(map[string]any{
 					"email":    client.Email,
 					"id":       client.ID,
 					"auth":     client.Auth,
@@ -2925,7 +2975,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 					"password": client.Password,
 					"cipher":   cipher,
 					"testseed": oldSettings["testseed"],
-				})
+				}, client))
 				if err1 == nil {
 					logger.Debug("Client enabled due to reset traffic:", clientEmail)
 				} else {
@@ -3129,7 +3179,10 @@ func (s *InboundService) DelDepletedClients(id int) error {
 						newClients = append(newClients, client)
 					}
 				}
-				if len(newClients) == 0 {
+				if len(newClients) == 0 && oldInbound.Protocol == model.WireGuard {
+					newClients = []any{} // its peers keep the inbound in use
+				}
+				if newClients == nil {
 					emptied = append(emptied, oldInbound.Id)
 					continue
 				}
@@ -3809,7 +3862,11 @@ func (s *InboundService) DelInboundClientByEmail(inboundId int, email string) (b
 		return false, common.NewError(fmt.Sprintf("client with email %s not found", email))
 	}
 	if len(newClients) == 0 {
-		return false, common.NewError("no client remained in Inbound")
+		// a WireGuard inbound may be left with its peers only
+		if oldInbound.Protocol != model.WireGuard {
+			return false, common.NewError("no client remained in Inbound")
+		}
+		newClients = []any{}
 	}
 
 	settings["clients"] = newClients

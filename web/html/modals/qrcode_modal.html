@@ -119,7 +119,7 @@
       this.qrcodes = [];
       // Reset the status fetched flag when showing the modal
       if (qrModalApp) qrModalApp.statusFetched = false;
-      if (this.inbound.protocol == Protocols.WIREGUARD) {
+      if (this.inbound.protocol == Protocols.WIREGUARD && !client) {
         this.inbound.genWireguardConfigs(dbInbound.remark).split('\r\n').forEach((l, index) => {
           this.qrcodes.push({
             remark: "Peer " + (index + 1),
@@ -129,6 +129,14 @@
           });
         });
       } else {
+        if (this.inbound.protocol == Protocols.WIREGUARD) {
+          // the row from the table may be a plain copy: read the keys from the settings
+          const stored = this.inbound.clients.find(c => c.email === client.email);
+          if (stored && stored.privateKey) {
+            const config = this.inbound.genWireguardClientConfig(stored, dbInbound.remark);
+            this.qrcodes.push({ remark: "Config", link: config, useIPv4: false, originalLink: config });
+          }
+        }
         const qrcodes = this.qrcodes;
         fetchShareLinks(dbInbound.id, client ? client.email : '').then(links => {
           if (this.qrcodes !== qrcodes) return; // another client was opened meanwhile
@@ -181,10 +189,10 @@
         if (row.useIPv4 && this.serverStatus.publicIP.ipv4) {
           // Replace the hostname or IP in the link with the IPv4 address
           const originalLink = row.originalLink;
-          const url = new URL(originalLink);
           const ipv4 = this.serverStatus.publicIP.ipv4;
 
-          if (qrModal.inbound.protocol == Protocols.WIREGUARD) {
+          // a client file is plain text, not a URL
+          if (originalLink.startsWith('[Interface]')) {
             // Special handling for WireGuard config
             const endpointRegex = /Endpoint = ([^:]+):(\d+)/;
             const match = originalLink.match(endpointRegex);
@@ -196,6 +204,7 @@
             }
           } else {
             // For other protocols using URL format
+            const url = new URL(originalLink);
             url.hostname = ipv4;
             row.link = url.toString();
           }

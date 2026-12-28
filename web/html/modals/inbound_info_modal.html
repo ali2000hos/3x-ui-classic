@@ -85,7 +85,7 @@
         </table>
       </template>
     </a-col>
-    <template v-if="dbInbound.hasLink()">
+    <template v-if="dbInbound.hasLink() && !dbInbound.isWireguard">
       {{ i18n "security" }}
       <a-tag :color="inbound.stream.security == 'none' ? 'red' : 'green'">[[
         inbound.stream.security ]]</a-tag>
@@ -247,7 +247,7 @@
             </a-tooltip>
           </td>
         </tr>
-        <tr v-if="app.ipLimitEnable">
+        <tr v-if="app.ipLimitEnable && !dbInbound.isWireguard">
           <td>{{ i18n "pages.inbounds.IPLimit" }}</td>
           <td>
             <a-tag>[[ infoModal.clientSettings.limitIp ]]</a-tag>
@@ -366,6 +366,23 @@
               <a-button size="small" icon="snippets" @click="copy(infoModal.clientSettings.tgId)"></a-button>
             </a-tooltip>
           </tr-info-title>
+        </tr-info-row>
+      </template>
+      <template v-if="infoModal.clientConfig">
+        <a-divider>Config</a-divider>
+        <tr-info-row class="tr-info-row">
+          <tr-info-title class="tr-info-title">
+            <a-tag color="blue">Config</a-tag>
+            <a-tooltip title='{{ i18n "copy" }}'>
+              <a-button :style="{ minWidth: '24px' }" size="small" icon="snippets"
+                @click="copy(infoModal.clientConfig)"></a-button>
+            </a-tooltip>
+            <a-tooltip title='{{ i18n "download" }}'>
+              <a-button :style="{ minWidth: '24px' }" size="small" icon="download"
+                @click="FileManager.downloadTextFile(infoModal.clientConfig, `${infoModal.clientSettings.email}.conf`)"></a-button>
+            </a-tooltip>
+          </tr-info-title>
+          <div :style="{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }">[[ infoModal.clientConfig ]]</div>
         </tr-info-row>
       </template>
       <template v-if="dbInbound.hasLink()">
@@ -653,6 +670,7 @@
     downStats: 0,
     links: [],
     wireguardLinks: [],
+    clientConfig: '',
     index: null,
     isExpired: false,
     subLink: '',
@@ -665,8 +683,8 @@
       this.inbound = dbInbound.toInbound();
       this.dbInbound = new DBInbound(dbInbound);
       this.clientSettings = this.inbound.clients ? this.inbound.clients[index] : null;
-      this.isExpired = this.inbound.clients ? this.inbound.isExpiry(index) : this.dbInbound.isExpiry;
-      this.clientStats = this.inbound.clients ? (this.dbInbound.clientStats.find(row => row.email === this
+      this.isExpired = this.clientSettings ? this.inbound.isExpiry(index) : this.dbInbound.isExpiry;
+      this.clientStats = this.clientSettings ? (this.dbInbound.clientStats.find(row => row.email === this
         .clientSettings.email) || null) : null;
 
       if (
@@ -684,10 +702,14 @@
           })
         }
       }
-      if (this.inbound.protocol == Protocols.WIREGUARD) {
+      this.clientConfig = '';
+      if (this.inbound.protocol == Protocols.WIREGUARD && !this.clientSettings) {
         this.links = this.inbound.genWireguardConfigs(dbInbound.remark).split('\r\n')
         this.wireguardLinks = this.inbound.genWireguardLinks(dbInbound.remark).split('\r\n')
       } else {
+        if (this.inbound.protocol == Protocols.WIREGUARD && this.clientSettings.privateKey) {
+          this.clientConfig = this.inbound.genWireguardClientConfig(this.clientSettings, dbInbound.remark);
+        }
         const links = this.links = [];
         this.wireguardLinks = [];
         if (this.dbInbound.hasLink()) {
