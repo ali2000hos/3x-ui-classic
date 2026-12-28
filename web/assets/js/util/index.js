@@ -805,6 +805,11 @@ class LanguageManager {
             name: "Português",
             value: "pt-BR",
             icon: "🇧🇷",
+        },
+        {
+            name: "Slovenčina",
+            value: "sk-SK",
+            icon: "🇸🇰",
         }
     ]
 
@@ -826,6 +831,7 @@ class LanguageManager {
                     ["uk", this.supportedLanguages[10].value],
                     ["tr", this.supportedLanguages[11].value],
                     ["pt", this.supportedLanguages[12].value],
+                    ["sk", this.supportedLanguages[13].value],
                 ]
 
                 simularLangs.forEach((pair) => {
