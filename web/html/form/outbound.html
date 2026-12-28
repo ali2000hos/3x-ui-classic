@@ -1109,7 +1109,8 @@
         <a-switch v-model="outbound.stream.sockoptSwitch"></a-switch>
       </a-form-item>
       <template v-if="outbound.stream.sockoptSwitch">
-        <a-form-item label="Dialer Proxy">
+        <a-form-item label="Dialer Proxy"
+          :validate-status="!outbound.stream.sockopt.dialerProxy || outModal.tags.includes(outbound.stream.sockopt.dialerProxy) ? '' : 'error'">
           <a-select v-model="outbound.stream.sockopt.dialerProxy" :dropdown-class-name="themeSwitcher.currentTheme">
             <a-select-option v-for="tag in ['', ...outModal.tags]" :value="tag">[[ tag ]]</a-select-option>
           </a-select>
