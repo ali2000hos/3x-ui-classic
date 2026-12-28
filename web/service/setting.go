@@ -160,7 +160,7 @@ func (s *SettingService) GetAllSetting() (*entity.AllSetting, error) {
 		fieldV := v.FieldByName(field.Name)
 		switch t := fieldV.Interface().(type) {
 		case int:
-			n, err := strconv.ParseInt(value, 10, 64)
+			n, err := strconv.ParseInt(orDefault(key, value), 10, 64)
 			if err != nil {
 				return err
 			}
@@ -168,7 +168,7 @@ func (s *SettingService) GetAllSetting() (*entity.AllSetting, error) {
 		case string:
 			fieldV.SetString(value)
 		case bool:
-			fieldV.SetBool(value == "true")
+			fieldV.SetBool(orDefault(key, value) == "true")
 		default:
 			return common.NewErrorf("unknown field %v type %v", key, t)
 		}
@@ -233,6 +233,14 @@ func (s *SettingService) saveSetting(key string, value string) error {
 	return db.Save(setting).Error
 }
 
+// orDefault replaces a stored empty value of a number or switch, which cannot be parsed.
+func orDefault(key, stored string) string {
+	if stored == "" {
+		return defaultValueMap[key]
+	}
+	return stored
+}
+
 func (s *SettingService) getString(key string) (string, error) {
 	setting, err := s.getSetting(key)
 	if database.IsNotFound(err) {
@@ -256,7 +264,7 @@ func (s *SettingService) getBool(key string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return strconv.ParseBool(str)
+	return strconv.ParseBool(orDefault(key, str))
 }
 
 func (s *SettingService) setBool(key string, value bool) error {
@@ -268,7 +276,7 @@ func (s *SettingService) getInt(key string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return strconv.Atoi(str)
+	return strconv.Atoi(orDefault(key, str))
 }
 
 func (s *SettingService) setInt(key string, value int) error {
