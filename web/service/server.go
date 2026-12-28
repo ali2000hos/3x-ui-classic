@@ -1111,104 +1111,107 @@ func (s *ServerService) IsValidGeofileName(filename string) bool {
 	return matched
 }
 
-func (s *ServerService) UpdateGeofile(fileName string) error {
-	type geofileEntry struct {
-		URL      string
-		FileName string
-	}
-	geofileAllowlist := map[string]geofileEntry{
-		"geoip.dat":      {"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip.dat"},
-		"geosite.dat":    {"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite.dat"},
-		"geoip_IR.dat":   {"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat", "geoip_IR.dat"},
-		"geosite_IR.dat": {"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat", "geosite_IR.dat"},
-		"geoip_RU.dat":   {"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip_RU.dat"},
-		"geosite_RU.dat": {"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite_RU.dat"},
+type geofileEntry struct {
+	URL      string
+	FileName string
+}
+
+// geofileAllowlist is every geo file the panel may download, with its source.
+var geofileAllowlist = map[string]geofileEntry{
+	"geoip.dat":      {"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip.dat"},
+	"geosite.dat":    {"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite.dat"},
+	"geoip_IR.dat":   {"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat", "geoip_IR.dat"},
+	"geosite_IR.dat": {"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat", "geosite_IR.dat"},
+	"geoip_RU.dat":   {"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip_RU.dat"},
+	"geosite_RU.dat": {"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite_RU.dat"},
+}
+
+// downloadGeofile replaces destPath with the file at url, unless it has not changed.
+func downloadGeofile(url, destPath string) error {
+	var req *http.Request
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return common.NewErrorf("Failed to create HTTP request for %s: %v", url, err)
 	}
 
+	var localFileModTime time.Time
+	if fileInfo, err := os.Stat(destPath); err == nil {
+		localFileModTime = fileInfo.ModTime()
+		if !localFileModTime.IsZero() {
+			req.Header.Set("If-Modified-Since", localFileModTime.UTC().Format(http.TimeFormat))
+		}
+	}
+
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		return common.NewErrorf("Failed to download Geofile from %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+
+	// Parse Last-Modified header from server
+	var serverModTime time.Time
+	serverModTimeStr := resp.Header.Get("Last-Modified")
+	if serverModTimeStr != "" {
+		parsedTime, err := time.Parse(http.TimeFormat, serverModTimeStr)
+		if err != nil {
+			logger.Warningf("Failed to parse Last-Modified header for %s: %v", url, err)
+		} else {
+			serverModTime = parsedTime
+		}
+	}
+
+	// Function to update local file's modification time
+	updateFileModTime := func() {
+		if !serverModTime.IsZero() {
+			if err := os.Chtimes(destPath, serverModTime, serverModTime); err != nil {
+				logger.Warningf("Failed to update modification time for %s: %v", destPath, err)
+			}
+		}
+	}
+
+	// Handle 304 Not Modified
+	if resp.StatusCode == http.StatusNotModified {
+		updateFileModTime()
+		return nil
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return common.NewErrorf("Failed to download Geofile from %s: received status code %d", url, resp.StatusCode)
+	}
+
+	// download beside the file and swap: a broken transfer must not leave half a geo file
+	file, err := os.CreateTemp(filepath.Dir(destPath), ".geo-*")
+	if err != nil {
+		return common.NewErrorf("Failed to create Geofile %s: %v", destPath, err)
+	}
+	defer os.Remove(file.Name())
+	defer file.Close()
+
+	_, err = io.Copy(file, resp.Body) // a short body fails here
+	if err == nil {
+		err = file.Chmod(0o644)
+	}
+	if err == nil {
+		err = file.Close() // a late write error shows here, and Windows cannot rename an open file
+	}
+	if err == nil {
+		err = os.Rename(file.Name(), destPath)
+	}
+	if err != nil {
+		return common.NewErrorf("Failed to save Geofile %s: %v", destPath, err)
+	}
+
+	updateFileModTime()
+	return nil
+}
+
+func (s *ServerService) UpdateGeofile(fileName string) error {
 	// Strict allowlist check to avoid writing uncontrolled files
 	if fileName != "" {
 		if _, ok := geofileAllowlist[fileName]; !ok {
 			return common.NewErrorf("Invalid geofile name: %q not in allowlist", fileName)
 		}
-	}
-
-	downloadFile := func(url, destPath string) error {
-		var req *http.Request
-		req, err := http.NewRequest("GET", url, nil)
-		if err != nil {
-			return common.NewErrorf("Failed to create HTTP request for %s: %v", url, err)
-		}
-
-		var localFileModTime time.Time
-		if fileInfo, err := os.Stat(destPath); err == nil {
-			localFileModTime = fileInfo.ModTime()
-			if !localFileModTime.IsZero() {
-				req.Header.Set("If-Modified-Since", localFileModTime.UTC().Format(http.TimeFormat))
-			}
-		}
-
-		client := &http.Client{Timeout: 10 * time.Minute}
-		resp, err := client.Do(req)
-		if err != nil {
-			return common.NewErrorf("Failed to download Geofile from %s: %v", url, err)
-		}
-		defer resp.Body.Close()
-
-		// Parse Last-Modified header from server
-		var serverModTime time.Time
-		serverModTimeStr := resp.Header.Get("Last-Modified")
-		if serverModTimeStr != "" {
-			parsedTime, err := time.Parse(http.TimeFormat, serverModTimeStr)
-			if err != nil {
-				logger.Warningf("Failed to parse Last-Modified header for %s: %v", url, err)
-			} else {
-				serverModTime = parsedTime
-			}
-		}
-
-		// Function to update local file's modification time
-		updateFileModTime := func() {
-			if !serverModTime.IsZero() {
-				if err := os.Chtimes(destPath, serverModTime, serverModTime); err != nil {
-					logger.Warningf("Failed to update modification time for %s: %v", destPath, err)
-				}
-			}
-		}
-
-		// Handle 304 Not Modified
-		if resp.StatusCode == http.StatusNotModified {
-			updateFileModTime()
-			return nil
-		}
-
-		if resp.StatusCode != http.StatusOK {
-			return common.NewErrorf("Failed to download Geofile from %s: received status code %d", url, resp.StatusCode)
-		}
-
-		// download beside the file and swap: a broken transfer must not leave half a geo file
-		file, err := os.CreateTemp(filepath.Dir(destPath), ".geo-*")
-		if err != nil {
-			return common.NewErrorf("Failed to create Geofile %s: %v", destPath, err)
-		}
-		defer os.Remove(file.Name())
-		defer file.Close()
-
-		_, err = io.Copy(file, resp.Body) // a short body fails here
-		if err == nil {
-			err = file.Chmod(0o644)
-		}
-		if err == nil {
-			err = file.Close() // a late write error shows here, and Windows cannot rename an open file
-		}
-		if err == nil {
-			err = os.Rename(file.Name(), destPath)
-		}
-		if err != nil {
-			return common.NewErrorf("Failed to save Geofile %s: %v", destPath, err)
-		}
-
-		updateFileModTime()
-		return nil
 	}
 
 	var errorMessages []string
@@ -1217,14 +1220,14 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 		// Download all geofiles
 		for _, entry := range geofileAllowlist {
 			destPath := filepath.Join(config.GetBinFolderPath(), entry.FileName)
-			if err := downloadFile(entry.URL, destPath); err != nil {
+			if err := downloadGeofile(entry.URL, destPath); err != nil {
 				errorMessages = append(errorMessages, fmt.Sprintf("Error downloading Geofile '%s': %v", entry.FileName, err))
 			}
 		}
 	} else {
 		entry := geofileAllowlist[fileName]
 		destPath := filepath.Join(config.GetBinFolderPath(), entry.FileName)
-		if err := downloadFile(entry.URL, destPath); err != nil {
+		if err := downloadGeofile(entry.URL, destPath); err != nil {
 			errorMessages = append(errorMessages, fmt.Sprintf("Error downloading Geofile '%s': %v", entry.FileName, err))
 		}
 	}
