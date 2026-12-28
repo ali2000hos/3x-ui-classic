@@ -27,7 +27,8 @@ type SubJsonService struct {
 	fragmentOrNoises bool
 	mux              string
 	finalMask        map[string]any // added to every proxy, nil is off
-	balancer         *jsonBalancer  // nil is off
+	profiles         []subProfile
+	balancer         *jsonBalancer // nil is off
 
 	inboundService service.InboundService
 	SubService     *SubService
@@ -92,6 +93,7 @@ func NewSubJsonService(fragment string, noises string, mux string, rules string,
 // setOptions applies the opt-in JSON features; empty or invalid values change nothing.
 func (s *SubJsonService) setOptions(options SubOptions) {
 	s.finalMask = jsonObject(options.JsonFinalMask)
+	s.profiles = parseProfiles(options.JsonProfiles)
 	s.balancer = parseJsonBalancer(options.JsonBalancer)
 	if options.JsonLocalOnly { // the local proxy has no password
 		inbounds, _ := s.configJson["inbounds"].([]any)
@@ -151,7 +153,14 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 		for _, client := range clients {
 			if client.SubID == subId && client.Reverse == nil { // a tunnel client is not for users
 				clientTraffics = append(clientTraffics, s.SubService.getClientTraffics(inbound.ClientStats, client.Email))
-				newConfigs := s.getConfig(inbound, client, host)
+				local := s
+				for _, p := range s.profiles {
+					if p.Strategy == "" && p.matches(inbound.Remark) {
+						local = p.apply(s)
+						break
+					}
+				}
+				newConfigs := local.getConfig(inbound, client, host)
 				configArray = append(configArray, newConfigs...)
 				for _, config := range newConfigs {
 					members = append(members, balancerMember{inbound.Remark, config})
@@ -187,9 +196,7 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 		}
 	}
 
-	if config := s.balancerConfig(members); config != nil {
-		configArray = append([]json_util.RawMessage{config}, configArray...)
-	}
+	configArray = append(s.profileConfigs(members), configArray...)
 
 	if remark := s.SubService.infoRemark(subId); remark != "" {
 		configArray = append([]json_util.RawMessage{s.infoConfig(remark)}, configArray...)

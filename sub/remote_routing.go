@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"io"
 	"net/http"
 	"net/url"
@@ -39,8 +40,9 @@ func remoteRoutingURL(value string) (string, bool) {
 }
 
 type remoteRouting struct {
-	source string
-	client *http.Client
+	jsonRules bool
+	source    string
+	client    *http.Client
 
 	mu       sync.Mutex
 	value    string
@@ -119,6 +121,16 @@ func (r *remoteRouting) fetch() (string, error) {
 	}
 	if len(body) > remoteRoutingMaxBody {
 		return "", errors.New("too large")
+	}
+	if r.jsonRules {
+		var rules []entity.SubRule
+		if err := json.Unmarshal(body, &rules); err != nil {
+			return "", err
+		}
+		if err := entity.ValidateSubRules(rules); err != nil {
+			return "", err
+		}
+		return string(body), nil
 	}
 	return normalizeHappRouting(string(body))
 }

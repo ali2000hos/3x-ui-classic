@@ -126,8 +126,9 @@ type AllSetting struct {
 	SubClashRules               string `json:"subClashRules" form:"subClashRules"`       // Custom Clash/Mihomo rules or YAML, empty keeps MATCH only
 	SubJsonLocalOnly            bool   `json:"subJsonLocalOnly" form:"subJsonLocalOnly"` // JSON subscription local proxy listens on 127.0.0.1 only
 	SubJsonFinalMask            string `json:"subJsonFinalMask" form:"subJsonFinalMask"` // finalmask added to every JSON subscription proxy, empty is off
-	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`             // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
-	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"`   // load balancing profile of the JSON subscription, empty is off
+	SubJsonProfiles             string `json:"subJsonProfiles" form:"subJsonProfiles"`
+	SubJsonDns                  string `json:"subJsonDns" form:"subJsonDns"`           // Xray dns object of the JSON subscription, empty keeps 8.8.8.8
+	SubJsonBalancer             string `json:"subJsonBalancer" form:"subJsonBalancer"` // load balancing profile of the JSON subscription, empty is off
 
 	SmtpHost       string `json:"smtpHost" form:"smtpHost"`             // SMTP server for email alerts, empty is off
 	SmtpPort       int    `json:"smtpPort" form:"smtpPort"`             // SMTP port
@@ -354,6 +355,9 @@ func (s *AllSetting) CheckValid() error {
 		}
 	}
 
+	if _, err := ParseSubProfiles(s.SubJsonProfiles); err != nil {
+		return err
+	}
 	for name, value := range map[string]string{"subJsonFinalMask": s.SubJsonFinalMask, "subJsonDns": s.SubJsonDns, "subJsonBalancer": s.SubJsonBalancer} {
 		var object map[string]any
 		if value != "" && json.Unmarshal([]byte(value), &object) != nil {

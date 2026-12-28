@@ -228,6 +228,16 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
+    <a-collapse-panel key="profiles" header='{{ i18n "pages.settings.subJsonBalancer" }} · DNS · JSON'>
+        <a-setting-list-item paddings="small">
+            <template #title>Profiles</template>
+            <template #description>JSON · name, inbounds, strategy, weights, dns, rules, source (HTTPS)</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subJsonProfiles" :auto-size="{ minRows: 4, maxRows: 16 }"
+                    placeholder='[{"name":"Pool","inbounds":["A","B"],"strategy":"leastLoad","weights":{"A":2},"rules":[{"domain":["example.org"],"outboundTag":"block"}]}]'></a-textarea>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
     <a-collapse-panel key="7" header='DNS / {{ i18n "pages.settings.subJsonBlock" }}'>
         <a-setting-list-item paddings="small">
             <template #title>DNS</template>

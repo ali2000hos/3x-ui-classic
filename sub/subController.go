@@ -55,8 +55,9 @@ type SubOptions struct {
 	IncyHeaders    string // "Name: value" lines sent to Incy
 	ThemeDir       string // folder of the admin's own info page template
 	ThemeFuncs     template.FuncMap
-	ClashRules     string             // custom rules or YAML merged into Clash profiles
-	JsonFinalMask  string             // finalmask JSON added to every JSON proxy
+	ClashRules     string // custom rules or YAML merged into Clash profiles
+	JsonFinalMask  string // finalmask JSON added to every JSON proxy
+	JsonProfiles   string
 	JsonDns        string             // Xray dns object replacing the JSON default
 	JsonLocalOnly  bool               // the JSON profile's local proxy listens on the device only
 	JsonBalancer   string             // {"strategy","remarks","weights"}: an extra load balancing profile
