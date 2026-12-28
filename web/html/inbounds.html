@@ -650,6 +650,7 @@
                     <template slot="expandedRowRender" slot-scope="record">
                       <a-table :row-key="client => client.id"
                         :columns="isMobile ? innerMobileColumns : innerColumns"
+                        :custom-row="client => ({ on: { click: e => clientRowClick(e, record.id, client) } })"
                         :data-source="getInboundClients(record)"
                         :pagination=pagination(getInboundClients(record))
                         :scroll="isMobile ? {} : { x: 'max-content' }"
@@ -1734,6 +1735,12 @@
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         newDbInbound = this.checkFallback(dbInbound);
         qrModal.show('{{ i18n "qrCode"}}', newDbInbound, client);
+      },
+      clientRowClick(event, dbInboundId, client) {
+        // controls, tags with popovers and text selection keep their own meaning
+        if (event.target.closest('button, a, i, svg, input, label, .ant-switch, .ant-tag, .ant-badge, .ant-progress')) return;
+        if (window.getSelection().toString()) return;
+        this.showInfo(dbInboundId, client);
       },
       showInfo(dbInboundId, client) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
