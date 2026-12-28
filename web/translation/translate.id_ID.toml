@@ -624,6 +624,11 @@
 "noteTaken" = "Aturan lain sudah memakai catatan ini. Harus unik."
 
 [pages.xray.outbound]
+"deleteSelected" = "Hapus outbound terpilih"
+"deleteTunnel" = "Reverse tunnel memakai salah satu outbound ini. Hapus dulu tunnel di tab Reverse."
+"deleteChain" = "Outbound lain terhubung melalui salah satu ini. Ubah outbound tersebut dulu."
+"deleteAll" = "Minimal satu outbound harus tersisa."
+"newDefault" = "Outbound default baru:"
 "reverseNoPublicIp" = "IP publik server tidak terdeteksi. Tambahkan ke aturan blokir reverse-exit."
 "reverseAdvanced" = "Pengaturan lanjutan"
 "reverseExisting" = "Pakai klien yang ada (tidak lagi berfungsi sebagai pengguna biasa)"

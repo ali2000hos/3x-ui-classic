@@ -9,6 +9,9 @@
                 </a-button>
                 <a-button type="primary" icon="cloud" @click="showWarp()">WARP</a-button>
                 <a-button type="primary" icon="api" @click="showNord()">NordVPN</a-button>
+                <a-button v-if="selectedOutbounds.length" type="danger" icon="delete" @click="deleteSelectedOutbounds()">
+                    [[ selectedOutbounds.length ]]
+                </a-button>
             </a-space>
         </a-col>
         <a-col :xs="24" :sm="10" :lg="10" class="outbounds-toolbar-right">
@@ -27,6 +30,7 @@
     </a-row>
     <a-table :columns="outboundColumns" :row-key="r => r.key"
         :data-source="outboundData"
+        :row-selection="{ selectedRowKeys: selectedOutbounds, onChange: keys => selectedOutbounds = keys }"
         :scroll="isMobile ? { x: 720 } : {}"
         :pagination="false"
         :indent-size="0"

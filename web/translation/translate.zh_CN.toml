@@ -624,6 +624,11 @@
 "noteTaken" = "另一条规则已使用此备注，备注必须唯一。"
 
 [pages.xray.outbound]
+"deleteSelected" = "删除所选出站"
+"deleteTunnel" = "反向隧道正在使用其中的某个出站。请先在 Reverse 标签页删除该隧道。"
+"deleteChain" = "另一个出站经由其中之一拨号。请先修改该出站。"
+"deleteAll" = "至少要保留一个出站。"
+"newDefault" = "新的默认出站:"
 "reverseNoPublicIp" = "无法检测本服务器的公网 IP。请将其加入 reverse-exit 的阻止规则。"
 "reverseAdvanced" = "高级设置"
 "reverseExisting" = "使用现有客户端（将不能再作为普通用户使用）"

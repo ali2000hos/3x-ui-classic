@@ -125,6 +125,7 @@
 {{template "page/body_scripts" .}}
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/jshint.js"></script>
@@ -307,6 +308,7 @@
       reverseInbounds: [],
       outboundsTraffic: [],
       outboundTestStates: {}, // Track testing state and results for each outbound
+      selectedOutbounds: [], // table keys, which are positions
       saveBtnDisable: true,
       refreshing: false,
       restartResult: '',
@@ -1014,6 +1016,34 @@
         this.outboundTestStates = {}; // results are keyed by position
         this.outboundSettings = JSON.stringify(outbounds);
       },
+      deleteSelectedOutbounds() {
+        const template = this.templateSettings;
+        const tags = this.selectedOutbounds.map(i => template.outbounds[i]?.tag).filter(t => t);
+        const plan = OutboundCleanup.plan(template, tags, this.clientReverseTags);
+        if (plan.error) {
+          return this.$message.error({
+            tunnel: '{{ i18n "pages.xray.outbound.deleteTunnel" }}',
+            chain: '{{ i18n "pages.xray.outbound.deleteChain" }}',
+            all: '{{ i18n "pages.xray.outbound.deleteAll" }}',
+          }[plan.error], 8);
+        }
+        const lines = [tags.join(', ')];
+        plan.rules.forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
+          (r.keeps ? '→ ' + r.keeps : '{{ i18n "delete" }}')));
+        plan.balancers.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "delete" }}'));
+        if (plan.newDefault) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + plan.newDefault);
+        this.$confirm({
+          title: '{{ i18n "pages.xray.outbound.deleteSelected" }}',
+          content: h => h('div', { style: { whiteSpace: 'pre-line' } }, lines.join('\n')),
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "delete" }}',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: () => {
+            this.templateSettings = plan.template;
+            this.outboundTestStates = {}; // results are keyed by position
+          },
+        });
+      },
       async testOutbound(index) {
         const outbound = this.templateSettings.outbounds[index];
         if (!outbound) {
@@ -1448,6 +1478,9 @@
         this.saveBtnDisable = this.oldXraySetting === this.xraySetting && this.oldOutboundTestUrl === this
           .outboundTestUrl;
       }
+    },
+    watch: {
+      xraySetting() { this.selectedOutbounds = []; },
     },
     computed: {
       hasLegacyReverse() {

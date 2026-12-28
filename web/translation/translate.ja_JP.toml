@@ -624,6 +624,11 @@
 "noteTaken" = "別のルールが同じメモを使っています。重複できません。"
 
 [pages.xray.outbound]
+"deleteSelected" = "選択したアウトバウンドを削除"
+"deleteTunnel" = "リバーストンネルがこれらのアウトバウンドを使用しています。先に Reverse タブでトンネルを削除してください。"
+"deleteChain" = "別のアウトバウンドがこれらのいずれかを経由しています。先にそのアウトバウンドを変更してください。"
+"deleteAll" = "アウトバウンドは少なくとも 1 つ必要です。"
+"newDefault" = "新しいデフォルトアウトバウンド:"
 "reverseNoPublicIp" = "このサーバーの公開 IP を検出できません。reverse-exit の遮断ルールに追加してください。"
 "reverseAdvanced" = "詳細設定"
 "reverseExisting" = "既存のクライアントを使う（通常ユーザーとしては使えなくなります）"

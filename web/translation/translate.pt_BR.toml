@@ -624,6 +624,11 @@
 "noteTaken" = "Outra regra já tem esta nota. Ela deve ser única."
 
 [pages.xray.outbound]
+"deleteSelected" = "Excluir saídas selecionadas"
+"deleteTunnel" = "O túnel reverso usa uma destas saídas. Remova primeiro o túnel na aba Reverse."
+"deleteChain" = "Outra saída se conecta através de uma destas. Altere essa saída primeiro."
+"deleteAll" = "Pelo menos uma saída deve permanecer."
+"newDefault" = "Nova saída padrão:"
 "reverseNoPublicIp" = "Não foi possível detectar o IP público do servidor. Adicione-o à regra de bloqueio de reverse-exit."
 "reverseAdvanced" = "Configurações avançadas"
 "reverseExisting" = "Usar um cliente existente (deixa de funcionar como usuário comum)"

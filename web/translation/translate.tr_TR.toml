@@ -624,6 +624,11 @@
 "noteTaken" = "Başka bir kuralda bu not var. Benzersiz olmalı."
 
 [pages.xray.outbound]
+"deleteSelected" = "Seçili çıkışları sil"
+"deleteTunnel" = "Ters tünel bu çıkışlardan birini kullanıyor. Önce Reverse sekmesinden tüneli kaldırın."
+"deleteChain" = "Başka bir çıkış bunlardan biri üzerinden bağlanıyor. Önce o çıkışı değiştirin."
+"deleteAll" = "En az bir çıkış kalmalıdır."
+"newDefault" = "Yeni varsayılan çıkış:"
 "reverseNoPublicIp" = "Sunucunun genel IP'si bulunamadı. reverse-exit engelleme kuralına ekleyin."
 "reverseAdvanced" = "Gelişmiş ayarlar"
 "reverseExisting" = "Mevcut istemciyi kullan (normal kullanıcı olarak çalışmaz)"

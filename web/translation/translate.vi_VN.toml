@@ -624,6 +624,11 @@
 "noteTaken" = "Quy tắc khác đã có ghi chú này. Ghi chú phải là duy nhất."
 
 [pages.xray.outbound]
+"deleteSelected" = "Xoá outbound đã chọn"
+"deleteTunnel" = "Đường hầm ngược đang dùng một trong các outbound này. Hãy xoá đường hầm ở tab Reverse trước."
+"deleteChain" = "Một outbound khác đang kết nối qua một trong số này. Hãy sửa outbound đó trước."
+"deleteAll" = "Phải còn lại ít nhất một outbound."
+"newDefault" = "Outbound mặc định mới:"
 "reverseNoPublicIp" = "Không phát hiện được IP công khai của máy chủ. Hãy thêm vào quy tắc chặn của reverse-exit."
 "reverseAdvanced" = "Cài đặt nâng cao"
 "reverseExisting" = "Dùng client có sẵn (sẽ không còn là người dùng thường)"
