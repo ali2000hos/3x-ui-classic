@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -414,6 +415,48 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	}
 
 	return nil
+}
+
+// ApplyLive pushes outbound and routing rule changes into the running core. It refuses,
+// changing nothing, when the change needs a restart, and restarts if the core's API
+// fails halfway.
+func (s *XrayService) ApplyLive() error {
+	lock.Lock()
+	defer lock.Unlock()
+	if !s.IsXrayRunning() {
+		return errors.New("xray is not running")
+	}
+	wanted, err := s.GetXrayConfig()
+	if err != nil {
+		return err
+	}
+	running := p.GetConfig()
+	change, err := xray.PlanLiveChange(running, wanted)
+	if err != nil {
+		return fmt.Errorf("restart Xray to apply: %w", err)
+	}
+	if change.Empty() {
+		return nil
+	}
+	if err := xray.Validate(wanted); err != nil {
+		return err
+	}
+	api := xray.XrayAPI{}
+	if err = api.Init(p.GetAPIPort()); err == nil {
+		defer api.Close()
+		err = api.ApplyLive(change)
+	}
+	if err != nil {
+		logger.Warning("applying through the Xray API failed, restarting:", err)
+		s.saveTrafficBeforeStop()
+		p.Stop()
+		p = xray.NewProcess(wanted)
+		result = ""
+		return p.Start()
+	}
+	applied := *wanted
+	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
+	return p.Applied(&applied)
 }
 
 // StopXray stops the running Xray process.

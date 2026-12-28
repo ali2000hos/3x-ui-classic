@@ -46,6 +46,16 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 	g.POST("/testOutbound", a.testOutbound)
 	g.POST("/reverseLink", a.reverseLink)
 	g.POST("/certPin", a.certPin)
+	g.POST("/applyLive", a.applyLive)
+}
+
+// applyLive applies outbound and routing changes without restarting Xray.
+func (a *XraySettingController) applyLive(c *gin.Context) {
+	if err := a.XrayService.ApplyLive(); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.xray.applyLive"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.xray.applyLiveDone"), nil)
 }
 
 // ClientShareLink builds a client's share link; the sub package sets it.
