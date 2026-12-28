@@ -1933,15 +1933,16 @@ func (s *InboundService) disableInvalidInbounds(tx *gorm.DB) (bool, int64, error
 	now := time.Now().Unix() * 1000
 	needRestart := false
 
+	var tags []string
+	err := tx.Table("inbounds").
+		Select("inbounds.tag").
+		Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
+		Scan(&tags).Error
+	if err != nil || len(tags) == 0 {
+		return false, 0, err
+	}
+
 	if p != nil {
-		var tags []string
-		err := tx.Table("inbounds").
-			Select("inbounds.tag").
-			Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
-			Scan(&tags).Error
-		if err != nil {
-			return false, 0, err
-		}
 		s.xrayApi.Init(p.GetAPIPort())
 		for _, tag := range tags {
 			err1 := s.xrayApi.DelInbound(tag)
@@ -1958,7 +1959,7 @@ func (s *InboundService) disableInvalidInbounds(tx *gorm.DB) (bool, int64, error
 	result := tx.Model(model.Inbound{}).
 		Where("((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?)) and enable = ?", now, true).
 		Update("enable", false)
-	err := result.Error
+	err = result.Error
 	count := result.RowsAffected
 	return needRestart, count, err
 }
@@ -1982,7 +1983,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 		return false, 0, err
 	}
 
-	if p != nil {
+	if p != nil && len(clientsToDisable) > 0 {
 		s.xrayApi.Init(p.GetAPIPort())
 		for _, client := range clientsToDisable {
 			err1 := s.xrayApi.RemoveUser(client.Tag, client.Email)
@@ -1998,6 +1999,10 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, error)
 			}
 		}
 		s.xrayApi.Close()
+	}
+
+	if len(clientsToDisable) == 0 {
+		return needRestart, 0, nil
 	}
 
 	result := tx.Model(xray.ClientTraffic{}).

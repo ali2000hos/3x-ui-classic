@@ -2,7 +2,6 @@ package job
 
 import (
 	"encoding/json"
-	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -35,15 +34,6 @@ func setupIntegrationDB(t *testing.T) {
 
 	t.Setenv("XUI_DB_FOLDER", dbDir)
 	t.Setenv("XUI_LOG_FOLDER", logDir)
-
-	// updateInboundClientIps calls log.SetOutput on the package global,
-	// which would leak to other tests in the same binary.
-	origLogWriter := log.Writer()
-	origLogFlags := log.Flags()
-	t.Cleanup(func() {
-		log.SetOutput(origLogWriter)
-		log.SetFlags(origLogFlags)
-	})
 
 	if err := database.InitDB(filepath.Join(dbDir, "3x-ui.db")); err != nil {
 		t.Fatalf("database.InitDB failed: %v", err)
@@ -102,6 +92,14 @@ func seedClientIps(t *testing.T, email string, ips []IPWithTimestamp) *model.Inb
 	return row
 }
 
+func observedFrom(email string, ips []IPWithTimestamp) map[string]map[string]int64 {
+	seen := map[string]int64{}
+	for _, ip := range ips {
+		seen[ip.IP] = ip.Timestamp
+	}
+	return map[string]map[string]int64{email: seen}
+}
+
 // read the persisted blob and parse it back.
 func readClientIps(t *testing.T, email string) []IPWithTimestamp {
 	t.Helper()
@@ -140,7 +138,7 @@ func TestUpdateInboundClientIps_LiveIpNotBannedByStillFreshHistoricals(t *testin
 
 	now := time.Now().Unix()
 	// idle but still within the 30min staleness window.
-	row := seedClientIps(t, email, []IPWithTimestamp{
+	seedClientIps(t, email, []IPWithTimestamp{
 		{IP: "10.0.0.1", Timestamp: now - 20*60},
 		{IP: "10.0.0.2", Timestamp: now - 15*60},
 		{IP: "10.0.0.3", Timestamp: now - 10*60},
@@ -152,7 +150,7 @@ func TestUpdateInboundClientIps_LiveIpNotBannedByStillFreshHistoricals(t *testin
 		{IP: "128.71.1.1", Timestamp: now},
 	}
 
-	shouldCleanLog := j.updateInboundClientIps(row, email, live)
+	shouldCleanLog := j.processObserved(observedFrom(email, live))
 
 	if shouldCleanLog {
 		t.Fatalf("shouldCleanLog must be false, nothing should have been banned with 1 live ip under limit 3")
@@ -187,7 +185,7 @@ func TestUpdateInboundClientIps_ExcessLiveIpIsStillBanned(t *testing.T) {
 	seedInboundWithClient(t, "inbound-pr4091-abuse", email, 1)
 
 	now := time.Now().Unix()
-	row := seedClientIps(t, email, []IPWithTimestamp{
+	seedClientIps(t, email, []IPWithTimestamp{
 		{IP: "10.1.0.1", Timestamp: now - 60}, // original connection
 	})
 
@@ -200,7 +198,7 @@ func TestUpdateInboundClientIps_ExcessLiveIpIsStillBanned(t *testing.T) {
 		{IP: "192.0.2.9", Timestamp: now},
 	}
 
-	shouldCleanLog := j.updateInboundClientIps(row, email, live)
+	shouldCleanLog := j.processObserved(observedFrom(email, live))
 
 	if !shouldCleanLog {
 		t.Fatalf("shouldCleanLog must be true when the live set exceeds the limit")

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+
+	"gorm.io/gorm"
 )
 
 // IPWithTimestamp tracks an IP address with its last seen timestamp
@@ -67,7 +70,8 @@ func (j *CheckClientIpJob) Run() {
 
 	shouldClearAccessLog := false
 	iplimitActive := j.hasLimitIp()
-	f2bInstalled := j.checkFail2BanInstalled()
+	// without a limit there is nothing to ban, so do not start fail2ban-client every 10 s
+	f2bInstalled := iplimitActive && j.checkFail2BanInstalled()
 	isAccessLogAvailable := j.checkAccessLogAvailable(iplimitActive)
 
 	if isAccessLogAvailable {
@@ -114,33 +118,12 @@ func (j *CheckClientIpJob) clearAccessLog() {
 	j.lastClear = time.Now().Unix()
 }
 
+// hasLimitIp asks the database instead of parsing every inbound's settings every 10 s.
 func (j *CheckClientIpJob) hasLimitIp() bool {
-	db := database.GetDB()
-	var inbounds []*model.Inbound
-
-	err := db.Model(model.Inbound{}).Find(&inbounds).Error
-	if err != nil {
-		return false
-	}
-
-	for _, inbound := range inbounds {
-		if inbound.Settings == "" {
-			continue
-		}
-
-		settings := map[string][]model.Client{}
-		json.Unmarshal([]byte(inbound.Settings), &settings)
-		clients := settings["clients"]
-
-		for _, client := range clients {
-			limitIp := client.LimitIP
-			if limitIp > 0 {
-				return true
-			}
-		}
-	}
-
-	return false
+	var found int
+	err := database.GetDB().Raw("SELECT 1 FROM inbounds, JSON_EACH(CASE WHEN JSON_VALID(inbounds.settings) THEN inbounds.settings ELSE '{}' END, '$.clients') AS client " +
+		"WHERE CASE WHEN client.type = 'object' THEN JSON_EXTRACT(client.value, '$.limitIp') END > 0 LIMIT 1").Scan(&found).Error
+	return err == nil && found == 1
 }
 
 func (j *CheckClientIpJob) processLogFile() bool {
@@ -203,25 +186,133 @@ func (j *CheckClientIpJob) processLogFile() bool {
 		j.checkError(err)
 	}
 
-	shouldCleanLog := false
-	for email, ipTimestamps := range inboundClientIps {
+	return j.processObserved(inboundClientIps)
+}
 
-		// Convert to IPWithTimestamp slice
-		ipsWithTime := make([]IPWithTimestamp, 0, len(ipTimestamps))
-		for ip, timestamp := range ipTimestamps {
-			ipsWithTime = append(ipsWithTime, IPWithTimestamp{IP: ip, Timestamp: timestamp})
-		}
+// ipOwner is the inbound that holds a client, with all of its clients.
+type ipOwner struct {
+	inbound *model.Inbound
+	client  model.Client
+	clients []model.Client
+}
 
-		clientIpsRecord, err := j.getInboundClientIps(email)
-		if err != nil {
-			j.addInboundClientIps(email, ipsWithTime)
-			continue
-		}
-
-		shouldCleanLog = j.updateInboundClientIps(clientIpsRecord, email, ipsWithTime) || shouldCleanLog
+// clientsByEmail reads the inbounds once per scan; a lookup per email parsed
+// the same settings again for every online client.
+func (j *CheckClientIpJob) clientsByEmail() (map[string]ipOwner, error) {
+	var inbounds []*model.Inbound
+	if err := database.GetDB().Order("id").Find(&inbounds).Error; err != nil {
+		return nil, err
 	}
+	owners := make(map[string]ipOwner)
+	for _, inbound := range inbounds {
+		settings := map[string][]model.Client{}
+		json.Unmarshal([]byte(inbound.Settings), &settings)
+		clients := settings["clients"]
+		for _, client := range clients {
+			if _, taken := owners[client.Email]; !taken {
+				owners[client.Email] = ipOwner{inbound: inbound, client: client, clients: clients}
+			}
+		}
+	}
+	return owners, nil
+}
 
-	return shouldCleanLog
+// ipBan is what a scan still has to do once its database changes are committed.
+type ipBan struct {
+	owner ipOwner
+	ips   []IPWithTimestamp
+}
+
+// processObserved records one scan (email -> ip -> last seen) and bans what is over a limit.
+func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64) bool {
+	j.disAllowedIps = []string{}
+	if len(observed) == 0 {
+		return false
+	}
+	owners, err := j.clientsByEmail()
+	if err != nil {
+		j.checkError(err)
+		return false
+	}
+	emails := make([]string, 0, len(observed))
+	for email := range observed {
+		if _, known := owners[email]; known { // a renamed or deleted client may still be in the log
+			emails = append(emails, email)
+		}
+	}
+	sort.Strings(emails)
+
+	var bans []ipBan
+	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
+		rows := make(map[string]*model.InboundClientIps, len(emails))
+		for chunk := range slices.Chunk(emails, 500) { // SQLite's bind limit
+			var page []*model.InboundClientIps
+			if err := tx.Where("client_email IN ?", chunk).Find(&page).Error; err != nil {
+				return err
+			}
+			for _, row := range page {
+				rows[row.ClientEmail] = row
+			}
+		}
+		for _, email := range emails {
+			ipsWithTime := make([]IPWithTimestamp, 0, len(observed[email]))
+			for ip, timestamp := range observed[email] {
+				ipsWithTime = append(ipsWithTime, IPWithTimestamp{IP: ip, Timestamp: timestamp})
+			}
+			row := rows[email]
+			if row == nil {
+				jsonIps, _ := json.Marshal(ipsWithTime)
+				if err := tx.Create(&model.InboundClientIps{ClientEmail: email, Ips: string(jsonIps)}).Error; err != nil {
+					return err
+				}
+				continue
+			}
+			banned, err := j.updateInboundClientIps(tx, row, owners[email], ipsWithTime)
+			if err != nil {
+				return err
+			}
+			if len(banned) > 0 {
+				bans = append(bans, ipBan{owner: owners[email], ips: banned})
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		logger.Error("failed to save inboundClientIps:", err)
+		return false
+	}
+	if len(bans) == 0 {
+		return false
+	}
+	j.applyBans(bans)
+	return true
+}
+
+// applyBans writes the fail2ban lines and drops the banned clients' connections,
+// outside the database transaction: the Xray API calls can be slow.
+func (j *CheckClientIpJob) applyBans(bans []ipBan) {
+	logIpFile, err := os.OpenFile(xray.GetIPLimitLogPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		logger.Errorf("failed to open IP limit log file: %s", err)
+		return
+	}
+	defer logIpFile.Close()
+	banLog := log.New(logIpFile, "", log.LstdFlags)
+
+	for _, ban := range bans {
+		email := ban.owner.client.Email
+		// log format is load-bearing: x-ui.sh create_iplimit_jails builds
+		// filter.d/3x-ipl.conf with
+		//   failregex = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
+		// don't change the wording.
+		for _, ipTime := range ban.ips {
+			j.disAllowedIps = append(j.disAllowedIps, ipTime.IP)
+			banLog.Printf("[LIMIT_IP] Email = %s || Disconnecting OLD IP = %s || Timestamp = %d", email, ipTime.IP, ipTime.Timestamp)
+		}
+		// force xray to drop existing connections from banned ips
+		j.disconnectClientTemporarily(ban.owner.inbound, email, ban.owner.clients)
+		logger.Infof("[LIMIT_IP] Client %s: queued %d new IPs for fail2ban", email, len(ban.ips))
+	}
 }
 
 // mergeClientIps combines the persisted (old) and freshly observed (new)
@@ -309,83 +400,21 @@ func (j *CheckClientIpJob) checkError(e error) {
 	}
 }
 
-func (j *CheckClientIpJob) getInboundClientIps(clientEmail string) (*model.InboundClientIps, error) {
-	db := database.GetDB()
-	InboundClientIps := &model.InboundClientIps{}
-	err := db.Model(model.InboundClientIps{}).Where("client_email = ?", clientEmail).First(InboundClientIps).Error
-	if err != nil {
-		return nil, err
-	}
-	return InboundClientIps, nil
-}
-
-func (j *CheckClientIpJob) addInboundClientIps(clientEmail string, ipsWithTime []IPWithTimestamp) error {
-	inboundClientIps := &model.InboundClientIps{}
-	jsonIps, err := json.Marshal(ipsWithTime)
-	j.checkError(err)
-
-	inboundClientIps.ClientEmail = clientEmail
-	inboundClientIps.Ips = string(jsonIps)
-
-	db := database.GetDB()
-	tx := db.Begin()
-
-	defer func() {
-		if err == nil {
-			tx.Commit()
-		} else {
-			tx.Rollback()
-		}
-	}()
-
-	err = tx.Save(inboundClientIps).Error
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func (j *CheckClientIpJob) updateInboundClientIps(inboundClientIps *model.InboundClientIps, clientEmail string, newIpsWithTime []IPWithTimestamp) bool {
-	// Get the inbound configuration
-	inbound, err := j.getInboundByEmail(clientEmail)
-	if err != nil {
-		logger.Errorf("failed to fetch inbound settings for email %s: %s", clientEmail, err)
-		return false
-	}
-
-	if inbound.Settings == "" {
-		logger.Debug("wrong data:", inbound)
-		return false
-	}
-
-	settings := map[string][]model.Client{}
-	json.Unmarshal([]byte(inbound.Settings), &settings)
-	clients := settings["clients"]
-
-	// Find the client's IP limit
-	var limitIp int
-	var clientFound bool
-	for _, client := range clients {
-		if client.Email == clientEmail {
-			limitIp = client.LimitIP
-			clientFound = true
-			break
-		}
-	}
-
-	if !clientFound || limitIp <= 0 || !inbound.Enable {
+// updateInboundClientIps merges one client's observed IPs into its row and returns
+// the ones over the limit.
+func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, row *model.InboundClientIps, owner ipOwner, newIpsWithTime []IPWithTimestamp) ([]IPWithTimestamp, error) {
+	limitIp := owner.client.LimitIP
+	if limitIp <= 0 || !owner.inbound.Enable {
 		// No limit or inbound disabled, just update and return
 		jsonIps, _ := json.Marshal(newIpsWithTime)
-		inboundClientIps.Ips = string(jsonIps)
-		db := database.GetDB()
-		db.Save(inboundClientIps)
-		return false
+		row.Ips = string(jsonIps)
+		return nil, tx.Save(row).Error
 	}
 
 	// Parse old IPs from database
 	var oldIpsWithTime []IPWithTimestamp
-	if inboundClientIps.Ips != "" {
-		json.Unmarshal([]byte(inboundClientIps.Ips), &oldIpsWithTime)
+	if row.Ips != "" {
+		json.Unmarshal([]byte(row.Ips), &oldIpsWithTime)
 	}
 
 	// Merge old and new IPs, evicting entries that haven't been
@@ -400,64 +429,22 @@ func (j *CheckClientIpJob) updateInboundClientIps(inboundClientIps *model.Inboun
 	}
 	liveIps, historicalIps := partitionLiveIps(ipMap, observedThisScan)
 
-	shouldCleanLog := false
-	j.disAllowedIps = []string{}
-
-	// Open log file
-	logIpFile, err := os.OpenFile(xray.GetIPLimitLogPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
-	if err != nil {
-		logger.Errorf("failed to open IP limit log file: %s", err)
-		return false
-	}
-	defer logIpFile.Close()
-	log.SetOutput(logIpFile)
-	log.SetFlags(log.LstdFlags)
-
 	// historical db-only ips are excluded from this count on purpose.
-	var keptLive []IPWithTimestamp
+	// protect the oldest live ip, ban newcomers.
+	var banned []IPWithTimestamp
 	if len(liveIps) > limitIp {
-		shouldCleanLog = true
-
-		// protect the oldest live ip, ban newcomers.
-		keptLive = liveIps[:limitIp]
-		bannedLive := liveIps[limitIp:]
-
-		// log format is load-bearing: x-ui.sh create_iplimit_jails builds
-		// filter.d/3x-ipl.conf with
-		//   failregex = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
-		// don't change the wording.
-		for _, ipTime := range bannedLive {
-			j.disAllowedIps = append(j.disAllowedIps, ipTime.IP)
-			log.Printf("[LIMIT_IP] Email = %s || Disconnecting OLD IP = %s || Timestamp = %d", clientEmail, ipTime.IP, ipTime.Timestamp)
-		}
-
-		// force xray to drop existing connections from banned ips
-		j.disconnectClientTemporarily(inbound, clientEmail, clients)
-	} else {
-		keptLive = liveIps
+		liveIps, banned = liveIps[:limitIp], liveIps[limitIp:]
 	}
 
 	// keep kept-live + historical in the blob so the panel keeps showing
 	// recently seen ips. banned live ips are already in the fail2ban log
 	// and will reappear in the next scan if they reconnect.
-	dbIps := make([]IPWithTimestamp, 0, len(keptLive)+len(historicalIps))
-	dbIps = append(dbIps, keptLive...)
+	dbIps := make([]IPWithTimestamp, 0, len(liveIps)+len(historicalIps))
+	dbIps = append(dbIps, liveIps...)
 	dbIps = append(dbIps, historicalIps...)
 	jsonIps, _ := json.Marshal(dbIps)
-	inboundClientIps.Ips = string(jsonIps)
-
-	db := database.GetDB()
-	err = db.Save(inboundClientIps).Error
-	if err != nil {
-		logger.Error("failed to save inboundClientIps:", err)
-		return false
-	}
-
-	if len(j.disAllowedIps) > 0 {
-		logger.Infof("[LIMIT_IP] Client %s: Kept %d live IPs, queued %d new IPs for fail2ban", clientEmail, len(keptLive), len(j.disAllowedIps))
-	}
-
-	return shouldCleanLog
+	row.Ips = string(jsonIps)
+	return banned, tx.Save(row).Error
 }
 
 // disconnectClientTemporarily removes and re-adds a client to force disconnect banned connections
@@ -593,17 +580,4 @@ func getAPIPortFromConfigData(configData []byte) (int, error) {
 	}
 
 	return 0, errors.New("api inbound port not found")
-}
-
-func (j *CheckClientIpJob) getInboundByEmail(clientEmail string) (*model.Inbound, error) {
-	db := database.GetDB()
-	inbound := &model.Inbound{}
-
-	err := db.Model(&model.Inbound{}).Where("EXISTS (SELECT 1 FROM JSON_EACH(CASE WHEN JSON_VALID(inbounds.settings) THEN inbounds.settings ELSE '{}' END, '$.clients') AS client WHERE JSON_EXTRACT(client.value, '$.email') = ?)", clientEmail).
-		First(inbound).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return inbound, nil
 }
