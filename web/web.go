@@ -351,6 +351,8 @@ func (s *Server) startTask() {
 		s.cron.AddJob("@every "+health.Interval.String(), health)
 	}
 
+	service.OpenTUIC()
+	s.cron.AddFunc("@every 10s", service.ReconcileTUIC)
 	mtproto.Default.Open()
 	s.cron.AddJob("@every 10s", job.NewMTProtoJob())
 
@@ -524,6 +526,7 @@ func (s *Server) Start() (err error) {
 func (s *Server) Stop() error {
 	s.cancel()
 	s.xrayService.StopXray()
+	service.StopTUIC()
 	mtproto.Default.StopAll()
 	if s.cron != nil {
 		s.cron.Stop()

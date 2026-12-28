@@ -1,0 +1,12 @@
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const read = f => fs.readFileSync(`${__dirname}/../web/assets/js/${f}`, 'utf8');
+const context = vm.createContext({ window: { location: {protocol:'https:'}, atob, crypto: require('crypto').webcrypto }, crypto: require('crypto').webcrypto, TextDecoder, TextEncoder });
+vm.runInContext(read('util/index.js') + read('model/inbound.js') + ';globalThis.S = Inbound.TuicSettings', context);
+const fresh = new context.S('tuic').toJson();
+assert.ok(fresh.clients[0].id);
+assert.ok(fresh.clients[0].password);
+fresh.certificate = '/fullchain.pem';
+fresh.private_key = '/privkey.pem';
+fresh.sni = 'example.com';
+assert.strictEqual(JSON.stringify(context.S.fromJson(fresh).toJson()), JSON.stringify(fresh));
+console.log('OK');

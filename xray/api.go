@@ -218,6 +218,8 @@ func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]an
 			}
 		}
 		account = serial.ToTypedMessage(vlessAccount)
+	case "tuic":
+		account = serial.ToTypedMessage(&trojan.Account{Password: TUICRelayPassword(userEmail)})
 	case "trojan":
 		password, err := getRequiredUserString(user, "password")
 		if err != nil {
