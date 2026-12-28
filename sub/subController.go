@@ -107,9 +107,11 @@ func NewSUBController(
 		subJsonService:  NewSubJsonService(jsonFragment, jsonNoise, jsonMux, jsonRules, sub),
 		subClashService: NewSubClashService(sub),
 	}
-	if source, ok := remoteRoutingURL(subRoutingRules); ok && subEnableRouting {
+	if source, ok := remoteRoutingURL(subRoutingRules); ok {
 		a.remoteRouting = newRemoteRouting(source)
-		a.remoteRouting.get() // have the rules ready for the first client
+		if subEnableRouting {
+			a.remoteRouting.get() // have the rules ready for the first client
+		}
 	}
 	a.initRouter(g)
 	return a
@@ -447,8 +449,12 @@ func (a *SUBController) ApplyCommonHeaders(
 	if happAgent.MatchString(c.GetHeader("User-Agent")) {
 		setAppHeaders(c.Writer.Header(), happHeaderNames, a.options.HappHeaders, false)
 	}
+	// the URL itself is never sent: it is replaced even while routing is off
 	if a.remoteRouting != nil {
-		profileRoutingRules = a.remoteRouting.get()
+		profileRoutingRules = ""
+		if profileEnableRouting {
+			profileRoutingRules = a.remoteRouting.get()
+		}
 	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {

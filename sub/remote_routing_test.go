@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestRemoteRouting(t *testing.T) {
@@ -54,5 +56,17 @@ func TestNormalizeHappRouting(t *testing.T) {
 		if _, got := remoteRoutingURL(value); got != remote {
 			t.Error(value, got)
 		}
+	}
+}
+
+func TestRoutingURLIsNeverSent(t *testing.T) {
+	const source = "https://rules.invalid/r.json?token=secret"
+	a := &SUBController{remoteRouting: newRemoteRouting(source)}
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodGet, "/sub/x", nil)
+	a.ApplyCommonHeaders(c, "", "12", "", "", "", "", false, source)
+	if got := w.Header().Get("Routing"); got != "" {
+		t.Fatal("sent", got)
 	}
 }
