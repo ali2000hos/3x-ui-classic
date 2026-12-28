@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"math"
 	"net"
+	"net/netip"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -82,6 +83,10 @@ type AllSetting struct {
 	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
 	RestartXrayOnClientRemove   bool   `json:"restartXrayOnClientRemove" form:"restartXrayOnClientRemove"`     // Restart Xray when a client is disabled or deleted by hand
 	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
+	PublicIpRefreshMinutes      int    `json:"publicIpRefreshMinutes" form:"publicIpRefreshMinutes"`           // 0 keeps the first detected public IP
+	PublicIpv6Disabled          bool   `json:"publicIpv6Disabled" form:"publicIpv6Disabled"`                   // Skip public IPv6 detection
+	PublicIpv4Override          string `json:"publicIpv4Override" form:"publicIpv4Override"`                   // Shown instead of the detected IPv4
+	PublicIpv6Override          string `json:"publicIpv6Override" form:"publicIpv6Override"`                   // Shown instead of the detected IPv6
 	SubEncrypt                  bool   `json:"subEncrypt" form:"subEncrypt"`                                   // Encrypt subscription responses
 	SubShowInfo                 bool   `json:"subShowInfo" form:"subShowInfo"`                                 // Show client information in subscriptions
 	SubInfoNode                 bool   `json:"subInfoNode" form:"subInfoNode"`                                 // Usage and expiry as a separate display-only config
@@ -143,6 +148,23 @@ func (s *AllSetting) CheckValid() error {
 
 	if s.ExternalTrafficInformEvery < 0 || s.ExternalTrafficInformEvery > 3600 {
 		return common.NewError("external traffic report interval must be 0 to 3600 seconds:", s.ExternalTrafficInformEvery)
+	}
+
+	if s.PublicIpRefreshMinutes < 0 || s.PublicIpRefreshMinutes > 10080 {
+		return common.NewError("public IP refresh interval must be 0 to 10080 minutes:", s.PublicIpRefreshMinutes)
+	}
+
+	for _, o := range []struct {
+		value string
+		v4    bool
+	}{{s.PublicIpv4Override, true}, {s.PublicIpv6Override, false}} {
+		value := strings.TrimSpace(o.value)
+		if value == "" {
+			continue
+		}
+		if ip, err := netip.ParseAddr(value); err != nil || ip.Zone() != "" || ip.Is4() != o.v4 || ip.Is4In6() {
+			return common.NewError("public IP override is not a valid address of its family:", value)
+		}
 	}
 
 	if s.WebPort <= 0 || s.WebPort > math.MaxUint16 {

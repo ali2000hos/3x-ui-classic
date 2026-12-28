@@ -52,6 +52,10 @@ class AllSetting {
         this.restartXrayOnClientDisable = true;
         this.restartXrayOnClientRemove = false;
         this.periodicResetKeepUsage = false;
+        this.publicIpRefreshMinutes = 0;
+        this.publicIpv6Disabled = false;
+        this.publicIpv4Override = "";
+        this.publicIpv6Override = "";
         this.subCertFile = "";
         this.subKeyFile = "";
         this.subUpdates = 12;

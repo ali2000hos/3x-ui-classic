@@ -98,6 +98,10 @@ var defaultValueMap = map[string]string{
 	"restartXrayOnClientDisable":  "true",
 	"restartXrayOnClientRemove":   "false",
 	"periodicResetKeepUsage":      "false",
+	"publicIpRefreshMinutes":      "0",
+	"publicIpv6Disabled":          "false",
+	"publicIpv4Override":          "",
+	"publicIpv6Override":          "",
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 
 	// LDAP defaults
