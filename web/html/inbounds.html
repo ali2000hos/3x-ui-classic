@@ -1541,6 +1541,14 @@
           });
         }
       },
+      applyHashSearch() {
+        const match = window.location.hash.match(/^#search=(.*)$/);
+        if (!match) return;
+        this.enableFilter = false;
+        this.filterBy = '';
+        this.searchKey = decodeURIComponent(match[1]);
+        this.refreshRows();
+      },
       // a click on a number of the summary card shows those clients; a second click shows all
       showBucket(bucket) {
         const off = !bucket || (this.enableFilter && this.filterBy === bucket);
@@ -2372,6 +2380,9 @@
       }, 500)
     },
     mounted() {
+      // the quick search of the sidebar opens this page at #search=...
+      this.applyHashSearch();
+      window.addEventListener('hashchange', () => this.applyHashSearch());
       if (window.location.protocol !== "https:") {
         this.showAlert = true;
       }

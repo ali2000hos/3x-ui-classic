@@ -37,6 +37,23 @@
             <a-theme-switch></a-theme-switch>
             {{template "component/sidebar/menu" .}}
         </a-drawer>
+        <a-modal v-model="palette.visible" :footer="null" :closable="false" :width="520"
+            :wrap-class-name="themeSwitcher.currentTheme" :class="themeSwitcher.currentTheme">
+            <a-input ref="paletteInput" v-model="palette.query" placeholder='{{ i18n "search" }}'
+                aria-label='{{ i18n "search" }}' @keydown.down.prevent="paletteMove(1)"
+                @keydown.up.prevent="paletteMove(-1)" @keydown.enter="paletteGo(paletteMatches[palette.index])">
+                <a-icon slot="prefix" type="search"></a-icon>
+            </a-input>
+            <div role="listbox" class="palette-list">
+                <div v-for="(item, i) in paletteMatches" :key="item.key + item.title" role="option"
+                    :aria-selected="i === palette.index ? 'true' : 'false'"
+                    :class="['palette-item', { 'palette-active': i === palette.index }]" @mouseenter="palette.index = i"
+                    @click="paletteGo(item)">
+                    <a-icon :type="item.icon"></a-icon>
+                    <span v-text="item.title"></span>
+                </div>
+            </div>
+        </a-modal>
     </div>
 </template>
 {{end}}
@@ -45,6 +62,26 @@
 <style>
     .ant-sidebar>.ant-layout-sider {
         height: 100%;
+    }
+
+    .palette-list {
+        max-height: 50vh;
+        overflow-y: auto;
+        margin-top: 8px;
+    }
+
+    .palette-item {
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .palette-item .anticon {
+        margin-inline-end: 8px;
+    }
+
+    .palette-active {
+        background: rgba(0, 135, 113, 0.2);
     }
 </style>
 
@@ -81,6 +118,11 @@
         data() {
             return {
                 tabs: [{
+                        key: 'search',
+                        icon: 'search',
+                        title: '{{ i18n "search" }} (Ctrl+K)'
+                    },
+                    {
                         key: '{{ .base_path }}panel/',
                         icon: 'dashboard',
                         title: '{{ i18n "menu.dashboard"}}'
@@ -118,11 +160,77 @@
                 activeTab: ['{{ .request_uri }}' + window.location.hash],
                 openKeys: ['{{ .request_uri }}'],
                 visible: false,
+                palette: { visible: false, query: '', index: 0, records: [] },
                 collapsed: JSON.parse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)),
             }
         },
+        computed: {
+            paletteMatches() {
+                const pages = [];
+                for (const tab of this.tabs) {
+                    if (tab.key === 'search' || tab.key.endsWith('logout/')) continue;
+                    if (!tab.children) pages.push(tab);
+                    else tab.children.forEach(child =>
+                        pages.push({ key: child.key, icon: tab.icon, title: `${tab.title} / ${child.title}` }));
+                }
+                const query = this.palette.query.trim().toLowerCase();
+                const all = query ? pages.concat(this.palette.records) : pages;
+                return all.filter(item => item.title.toLowerCase().includes(query)).slice(0, 50);
+            },
+        },
+        watch: {
+            'palette.query'() {
+                this.palette.index = 0;
+            },
+        },
         methods: {
+            openPalette() {
+                this.visible = false;
+                this.palette.visible = true;
+                this.palette.query = '';
+                this.palette.index = 0;
+                setTimeout(() => this.$refs.paletteInput && this.$refs.paletteInput.focus(), 100);
+                this.loadRecords();
+            },
+            // inbounds and clients, fetched each time the palette opens
+            async loadRecords() {
+                const msg = await HttpUtil.get('/panel/api/inbounds/list');
+                if (!msg.success) return;
+                const base = `{{ .base_path }}panel/inbounds#search=`;
+                const records = [];
+                for (const inbound of msg.obj || []) {
+                    const name = inbound.remark || String(inbound.port);
+                    records.push({
+                        key: base + encodeURIComponent(name),
+                        icon: 'login',
+                        title: `${name} (${inbound.protocol}:${inbound.port})`,
+                    });
+                    let clients = [];
+                    try {
+                        clients = JSON.parse(inbound.settings).clients || [];
+                    } catch (e) { /* an inbound without a client list */ }
+                    for (const client of clients) {
+                        if (!client.email) continue;
+                        records.push({
+                            key: base + encodeURIComponent(client.email),
+                            icon: 'user',
+                            title: client.comment ? `${client.email} - ${client.comment}` : client.email,
+                        });
+                    }
+                }
+                this.palette.records = records;
+            },
+            paletteMove(step) {
+                const count = this.paletteMatches.length;
+                if (count) this.palette.index = (this.palette.index + step + count) % count;
+            },
+            paletteGo(item) {
+                if (!item) return;
+                this.palette.visible = false;
+                this.openLink(item.key);
+            },
             openLink(key) {
+                if (key === 'search') return this.openPalette();
                 return key.startsWith('http') ?
                     window.open(key) :
                     location.href = key
@@ -159,10 +267,18 @@
                 this.openSection();
             };
             window.addEventListener('hashchange', this.onHashChange);
+            this.onKeyDown = event => {
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                    event.preventDefault();
+                    this.openPalette();
+                }
+            };
+            window.addEventListener('keydown', this.onKeyDown);
             this.openSection();
         },
         beforeDestroy() {
             window.removeEventListener('hashchange', this.onHashChange);
+            window.removeEventListener('keydown', this.onKeyDown);
         },
         template: `{{template "component/sidebar/content" .}}`,
     });
