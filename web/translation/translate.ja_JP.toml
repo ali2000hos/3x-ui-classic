@@ -557,6 +557,11 @@
 "webhookSettings" = "WeCom / Webhook"
 "webhookUrl" = "Webhook URL"
 "webhookUrlDesc" = "WeCom グループロボットの URL、または JSON を受け付ける任意の URL。公開アドレスである必要があります。空欄で無効。"
+"discordSettings" = "Discord Bot"
+"discordBotToken" = "Discord Botトークン"
+"discordBotTokenDesc" = "Discord Developer PortalからのBotトークン"
+"discordChannelId" = "チャンネルID"
+"discordChannelIdDesc" = "通知が送信されるDiscordチャンネルID"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. リバースタブで作り直してください。"

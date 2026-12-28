@@ -69,5 +69,25 @@
             <a-notify-events v-model="allSetting.webhookEvents"></a-notify-events>
         </div>
     </a-collapse-panel>
+    <a-collapse-panel key="discord" header='{{ i18n "pages.settings.discordSettings" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.discordBotToken" }}</template>
+            <template #description>{{ i18n "pages.settings.discordBotTokenDesc" }}</template>
+            <template #control>
+                <a-input-password autocomplete="new-password" v-model.trim="allSetting.discordBotToken"></a-input-password>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.discordChannelId" }}</template>
+            <template #description>{{ i18n "pages.settings.discordChannelIdDesc" }}</template>
+            <template #control>
+                <a-input type="text" v-model.trim="allSetting.discordChannelId"></a-input>
+            </template>
+        </a-setting-list-item>
+        <div :style="{ padding: '12px' }">
+            <p>{{ i18n "pages.settings.notifyEvents" }}</p>
+            <a-notify-events v-model="allSetting.discordEvents"></a-notify-events>
+        </div>
+    </a-collapse-panel>
 </a-collapse>
 {{end}}

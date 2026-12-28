@@ -110,6 +110,10 @@ type AllSetting struct {
 	WebhookUrl    string `json:"webhookUrl" form:"webhookUrl"`       // WeCom robot or generic webhook for alerts, empty is off
 	WebhookEvents string `json:"webhookEvents" form:"webhookEvents"` // Alerts sent to the webhook
 
+	DiscordBotToken  string `json:"discordBotToken" form:"discordBotToken"`   // Discord bot token for alerts, empty is off
+	DiscordChannelId string `json:"discordChannelId" form:"discordChannelId"` // Discord channel that receives alerts
+	DiscordEvents    string `json:"discordEvents" form:"discordEvents"`       // Alerts sent to Discord
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

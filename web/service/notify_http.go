@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -101,6 +102,37 @@ func sendWebhook(s *SettingService, subject, text string) error {
 	}
 	if json.Unmarshal(answer, &result) != nil || result.Errcode == nil || *result.Errcode != 0 {
 		return errors.New("WeCom refused the message")
+	}
+	return nil
+}
+
+// discordAPI is a variable for tests.
+var discordAPI = "https://discord.com/api/v10"
+
+// sendDiscord posts to a channel as the configured bot. Only sending is needed,
+// so there is no gateway connection and no command handling.
+func sendDiscord(s *SettingService, subject, text string) error {
+	token, err := s.getString("discordBotToken")
+	if err != nil {
+		return err
+	}
+	channel, err := s.getString("discordChannelId")
+	if err != nil {
+		return err
+	}
+	channel = strings.TrimSpace(channel)
+	if _, err := strconv.ParseUint(channel, 10, 64); err != nil {
+		return errors.New("the Discord channel ID must be a number")
+	}
+	for _, part := range splitMessage(subject+"\n"+text, 2000) {
+		// splitMessage keeps an oversized single line whole, Discord refuses it
+		_, err := postJSON(discordAPI+"/channels/"+channel+"/messages",
+			map[string]string{"Authorization": "Bot " + strings.TrimSpace(token)},
+			// a user name in an alert must not ping anyone
+			map[string]any{"content": cutText(part, 2000), "allowed_mentions": map[string]any{"parse": []string{}}})
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }

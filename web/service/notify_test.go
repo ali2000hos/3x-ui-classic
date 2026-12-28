@@ -140,3 +140,30 @@ func TestSendWebhook(t *testing.T) {
 		t.Fatal("cut inside a character")
 	}
 }
+
+func TestSendDiscord(t *testing.T) {
+	var auth, path string
+	var got struct {
+		Content string
+		Mention map[string][]string `json:"allowed_mentions"`
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth, path = r.Header.Get("Authorization"), r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&got)
+	}))
+	defer server.Close()
+	defer func(api string, old func() http.RoundTripper) { discordAPI, notifyTransport = api, old }(discordAPI, notifyTransport)
+	discordAPI = server.URL
+	notifyTransport = func() http.RoundTripper { return http.DefaultTransport }
+	s := notifyTestDB(t, map[string]string{"discordBotToken": "tok", "discordChannelId": "../x"})
+	if err := sendDiscord(s, "title", "@everyone"); err == nil {
+		t.Fatal("the channel ID goes into the path, it must be a number")
+	}
+	_ = s.saveSetting("discordChannelId", "42")
+	if err := sendDiscord(s, "title", "@everyone"); err != nil {
+		t.Fatal(err)
+	}
+	if auth != "Bot tok" || path != "/channels/42/messages" || got.Content != "title\n@everyone" || got.Mention["parse"] == nil {
+		t.Fatal(auth, path, got)
+	}
+}

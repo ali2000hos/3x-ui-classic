@@ -78,6 +78,9 @@ class AllSetting {
         this.smtpEvents = "";
         this.webhookUrl = "";
         this.webhookEvents = "";
+        this.discordBotToken = "";
+        this.discordChannelId = "";
+        this.discordEvents = "";
 
         // LDAP settings
         this.ldapEnable = false;

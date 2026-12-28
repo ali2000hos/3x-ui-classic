@@ -34,6 +34,7 @@ type notifyChannel struct {
 var notifyChannels = []notifyChannel{
 	{name: "email", events: "smtpEvents", required: []string{"smtpHost", "smtpTo"}, send: sendEmail},
 	{name: "webhook", events: "webhookEvents", required: []string{"webhookUrl"}, send: sendWebhook},
+	{name: "discord", events: "discordEvents", required: []string{"discordBotToken", "discordChannelId"}, send: sendDiscord},
 }
 
 // listening is true when the channel is configured and wants this event.

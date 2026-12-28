@@ -557,6 +557,11 @@
 "webhookSettings" = "WeCom / Webhook"
 "webhookUrl" = "نشانی وب‌هوک"
 "webhookUrlDesc" = "نشانی ربات گروه WeCom یا هر نشانی که JSON بپذیرد. باید نشانی عمومی باشد. خالی یعنی خاموش."
+"discordSettings" = "ربات دیسکورد"
+"discordBotToken" = "توکن ربات دیسکورد"
+"discordBotTokenDesc" = "توکن ربات از پنل توسعه‌دهندگان دیسکورد"
+"discordChannelId" = "شناسه کانال"
+"discordChannelIdDesc" = "شناسه کانال دیسکورد برای دریافت اعلان‌ها"
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."

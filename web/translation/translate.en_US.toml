@@ -557,6 +557,11 @@
 "webhookSettings" = "WeCom / Webhook"
 "webhookUrl" = "Webhook URL"
 "webhookUrlDesc" = "A WeCom group robot URL, or any URL that accepts JSON. It must be a public address. Empty turns it off."
+"discordSettings" = "Discord Bot"
+"discordBotToken" = "Discord Bot Token"
+"discordBotTokenDesc" = "Bot token from the Discord Developer Portal"
+"discordChannelId" = "Channel ID"
+"discordChannelIdDesc" = "The Discord channel ID where notifications will be sent"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."

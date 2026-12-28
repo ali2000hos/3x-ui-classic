@@ -557,6 +557,11 @@
 "webhookSettings" = "WeCom / Webhook"
 "webhookUrl" = "Webhook URL’si"
 "webhookUrlDesc" = "WeCom grup robotu URL'si veya JSON kabul eden herhangi bir URL. Genel bir adres olmalıdır. Boşsa kapalıdır."
+"discordSettings" = "Discord Botu"
+"discordBotToken" = "Discord Bot Belirteci"
+"discordBotTokenDesc" = "Discord Geliştirici Portalından alınan bot belirteci"
+"discordChannelId" = "Kanal Kimliği"
+"discordChannelIdDesc" = "Bildirimlerin gönderileceği Discord kanal kimliği"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."

@@ -557,6 +557,11 @@
 "webhookSettings" = "WeCom / Webhook"
 "webhookUrl" = "URL webhook"
 "webhookUrlDesc" = "URL robot nhóm WeCom hoặc bất kỳ URL nào nhận JSON. Phải là địa chỉ công khai. Để trống là tắt."
+"discordSettings" = "Bot Discord"
+"discordBotToken" = "Token bot Discord"
+"discordBotTokenDesc" = "Token bot từ Discord Developer Portal"
+"discordChannelId" = "ID kênh"
+"discordChannelIdDesc" = "ID kênh Discord nơi thông báo sẽ được gửi"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
