@@ -107,7 +107,7 @@ func NewSUBController(
 		subJsonService:  NewSubJsonService(jsonFragment, jsonNoise, jsonMux, jsonRules, sub),
 		subClashService: NewSubClashService(sub),
 	}
-	if source, ok := remoteRoutingURL(subRoutingRules); ok {
+	if source, ok := remoteRoutingURL(subRoutingRules); ok && subEnableRouting {
 		a.remoteRouting = newRemoteRouting(source)
 		a.remoteRouting.get() // have the rules ready for the first client
 	}
