@@ -320,15 +320,17 @@
                 }
 
                 const auths = msg.obj.auths || [];
-                const block = auths.find((a) => a.label === selected);
+                // "<label> (xorpub|random)" is the core's native key pair in another mode
+                const [, label, mode = "native"] = selected.match(/^(.*?)(?: \((xorpub|random)\))?$/);
+                const block = auths.find((a) => a.label === label);
 
                 if (!block) {
                     console.error("No auth block for", selected);
                     return;
                 }
 
-                inModal.inbound.settings.decryption = block.decryption;
-                inModal.inbound.settings.encryption = block.encryption;
+                inModal.inbound.settings.decryption = block.decryption.replace(".native.", `.${mode}.`);
+                inModal.inbound.settings.encryption = block.encryption.replace(".native.", `.${mode}.`);
             },
             clearVlessEnc() {
                 this.inbound.settings.decryption = "none";
