@@ -115,6 +115,13 @@
 "successLogin" = "Ви успішно увійшли до свого облікового запису."
 
 [pages.index]
+"history" = "Історія"
+"xrayHeap" = "Купа Xray"
+"xraySys" = "Пам'ять Xray, отримана від системи"
+"xrayObjects" = "Об'єкти в купі Xray"
+"xrayGC" = "Збирання сміття Xray"
+"xrayPause" = "Пауза GC Xray"
+"latency" = "Затримка"
 "title" = "Огляд"
 "cpu" = "ЦП"
 "logicalProcessors" = "Логічні процесори"

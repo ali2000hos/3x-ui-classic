@@ -115,6 +115,13 @@
 "successLogin" = "Вход выполнен успешно"
 
 [pages.index]
+"history" = "История"
+"xrayHeap" = "Куча Xray"
+"xraySys" = "Память Xray, полученная от системы"
+"xrayObjects" = "Объекты в куче Xray"
+"xrayGC" = "Сборки мусора Xray"
+"xrayPause" = "Пауза GC Xray"
+"latency" = "Задержка"
 "title" = "Дашборд"
 "cpu" = "ЦП"
 "logicalProcessors" = "Логические процессоры"

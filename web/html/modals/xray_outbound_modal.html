@@ -41,6 +41,7 @@
             this.jsonMode = false;
             this.link = '';
             this.activeKey = '1';
+            this.wantJson = false;
             this.visible = true;
             this.outbound = isEdit ? Outbound.fromJson(outbound) : new Outbound();
             this.isEdit = isEdit;
@@ -73,7 +74,13 @@
             // the form may show another outbound by now
             if (msg.success && this.outbound.stream === stream) stream.tls.pinnedPeerCertSha256 = msg.obj;
         },
-        toggleJson(jsonTab) {
+        async toggleJson(jsonTab) {
+            this.wantJson = jsonTab;
+            if (jsonTab) {
+                await app.loadCodeEditor();
+                // the form may have been chosen again while the editor was loading
+                if (!this.wantJson) return;
+            }
             textAreaObj = document.getElementById('outboundJson');
             if (jsonTab) {
                 if (this.cm != null) {

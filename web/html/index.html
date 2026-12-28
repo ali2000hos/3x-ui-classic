@@ -54,7 +54,7 @@
                               </template>
                             </a-tooltip>
                             <a-tooltip :overlay-class-name="themeSwitcher.currentTheme">
-                              <a-button size="small" shape="circle" class="ml-8" @click="openCpuHistory()">
+                              <a-button size="small" shape="circle" class="ml-8" @click="openHistory()">
                                 <a-icon type="history" />
                               </a-button>
                             </a-tooltip>
@@ -522,13 +522,17 @@
       </a-list-item>
     </a-list>
   </a-modal>
-  <!-- CPU History Modal -->
-  <a-modal id="cpu-history-modal" v-model="cpuHistoryModal.visible" :closable="true"
-    @cancel="() => cpuHistoryModal.visible = false" :class="themeSwitcher.currentTheme" width="900px" footer="">
+  <!-- History Modal -->
+  <a-modal id="cpu-history-modal" v-model="historyModal.visible" :closable="true"
+    @cancel="() => historyModal.visible = false" :class="themeSwitcher.currentTheme" width="900px" footer="">
     <template slot="title">
-      CPU History
-      <a-select size="small" v-model="cpuHistoryModal.bucket" class="ml-10" style="width: 80px"
-        @change="cpuHistoryBucketChanged">
+      {{ i18n "pages.index.history" }}
+      <a-select size="small" v-model="historyModal.metric" class="ml-10" style="min-width: 160px"
+        :dropdown-class-name="themeSwitcher.currentTheme" @change="historyChanged">
+        <a-select-option v-for="m in historyMetricOptions" :key="m.value" :value="m.value">[[ m.label ]]</a-select-option>
+      </a-select>
+      <a-select size="small" v-model="historyModal.bucket" class="ml-10" style="width: 80px"
+        :dropdown-class-name="themeSwitcher.currentTheme" @change="historyChanged">
         <a-select-option :value="2">2m</a-select-option>
         <a-select-option :value="30">30m</a-select-option>
         <a-select-option :value="60">1h</a-select-option>
@@ -542,11 +546,12 @@
       </a-select>
     </template>
     <div style="padding:16px">
-      <sparkline :data="cpuHistoryLong" :labels="cpuHistoryLabels" :vb-width="840" :height="220"
+      <sparkline :data="historyValues" :labels="historyLabels" :vb-width="840" :height="220"
         :stroke="status.cpu.color" :stroke-width="2.2" :show-grid="true" :show-axes="true" :tick-count-x="5"
-        :max-points="cpuHistoryLong.length" :fill-opacity="0.18" :marker-radius="3.2" :show-tooltip="true" />
-      <div style="margin-top:4px;font-size:11px;opacity:0.65">Timeframe: [[ cpuHistoryModal.bucket ]] sec per point
-        (total [[ cpuHistoryLong.length ]] points)</div>
+        :max-points="historyValues.length" :fill-opacity="0.18" :marker-radius="3.2" :show-tooltip="true"
+        :max-value="historyMax" :format="historyFormat" :padding-left="64" />
+      <div style="margin-top:4px;font-size:11px;opacity:0.65">Timeframe: [[ historyModal.bucket ]] sec per point
+        (total [[ historyValues.length ]] points)</div>
     </div>
   </a-modal>
 </a-layout>
@@ -604,6 +609,14 @@
         type: Number,
         default: 2.8
       },
+      maxValue: {
+        type: Number,
+        default: 100
+      },
+      format: {
+        type: Function,
+        default: v => `${v}%`
+      },
       // New opts for axes/labels/tooltip
       labels: {
         type: Array,
@@ -613,10 +626,6 @@
         type: Boolean,
         default: false
       },
-      yTickStep: {
-        type: Number,
-        default: 25
-      }, // percent ticks
       tickCountX: {
         type: Number,
         default: 4
@@ -675,13 +684,13 @@
         const n = this.nPoints
         if (n === 0) return []
         const slice = this.dataSlice
-        const max = 100
+        const max = this.maxValue
         const w = this.drawWidth
         const h = this.drawHeight
         const dx = n > 1 ? w / (n - 1) : 0
         return slice.map((v, i) => {
           const x = Math.round(this.paddingLeft + i * dx)
-          const y = Math.round(this.paddingTop + (h - (Math.max(0, Math.min(100, v)) / max) * h))
+          const y = Math.round(this.paddingTop + (h - (Math.max(0, Math.min(max, v)) / max) * h))
           return [x, y]
         })
       },
@@ -716,16 +725,10 @@
       },
       yTicks() {
         if (!this.showAxes) return []
-        const step = Math.max(1, this.yTickStep)
-        const ticks = []
-        for (let p = 0; p <= 100; p += step) {
-          const y = Math.round(this.paddingTop + (this.drawHeight - (p / 100) * this.drawHeight))
-          ticks.push({
-            y,
-            label: `${p}%`
-          })
-        }
-        return ticks
+        return [0, 0.25, 0.5, 0.75, 1].map(r => ({
+          y: Math.round(this.paddingTop + this.drawHeight * (1 - r)),
+          label: this.format(NumberFormatter.toFixed(this.maxValue * r, 2))
+        }))
       },
       xTicks() {
         if (!this.showAxes) return []
@@ -771,10 +774,9 @@
         const labels = this.labelsSlice
         const idx = this.hoverIdx
         if (idx < 0 || idx >= this.dataSlice.length) return ''
-        const raw = Math.max(0, Math.min(100, Number(this.dataSlice[idx] || 0)))
-        const val = Number.isFinite(raw) ? raw.toFixed(2) : raw
+        const val = this.format(NumberFormatter.toFixed(Number(this.dataSlice[idx] || 0), 2))
         const lab = labels[idx] != null ? labels[idx] : ''
-        return `${val}%${lab ? ' • ' + lab : ''}`
+        return `${val}${lab ? ' • ' + lab : ''}`
       },
     },
     template: `
@@ -1127,10 +1129,12 @@
         spinning: false
       },
       status: new Status(),
-      cpuHistory: [], // small live widget history
-      cpuHistoryLong: [], // aggregated points from backend
-      cpuHistoryLabels: [],
-      cpuHistoryModal: {
+      historyValues: [], // aggregated points from backend
+      historyLabels: [],
+      historyMetrics: [],
+      observatory: [],
+      historyModal: {
+        metric: 'cpu',
         visible: false,
         bucket: [2, 30, 60, 120, 180, 300, 720, 1440, 2880, 10080].find(
           b => b === Number(localStorage.getItem('cpuHistoryBucket'))) || 2
@@ -1164,6 +1168,27 @@
         url: '{{ i18n "pages.index.customGeoValidationUrl" }}',
       },
     },
+    computed: {
+      historyMetricOptions() {
+        // system first, then the core, then each outbound
+        const order = ['cpu', 'mem', 'swap', 'load', 'netUp', 'netDown', 'tcp', 'udp', 'xrHeap', 'xrSys', 'xrObjects', 'xrGC', 'xrPause']
+        const rank = name => order.includes(name) ? order.indexOf(name) : order.length
+        const names = this.historyMetrics.length ? [...this.historyMetrics].sort((a, b) => rank(a) - rank(b)) : [this.historyModal.metric]
+        return names.map(value => {
+          let label = this.historyKind(value)[0]
+          const seen = this.observatory.find(o => 'obs.' + o.tag === value)
+          if (seen) label += seen.alive ? ` (${seen.delay} ms)` : ' (✕)'
+          return { value, label }
+        })
+      },
+      historyFormat() {
+        return this.historyKind(this.historyModal.metric)[1]
+      },
+      historyMax() {
+        if (['cpu', 'mem', 'swap'].includes(this.historyModal.metric)) return 100
+        return Math.max(1, ...this.historyValues) * 1.1
+      },
+    },
     methods: {
       loading(spinning, tip = '{{ i18n "loading"}}') {
         this.loadingStates.spinning = spinning;
@@ -1185,21 +1210,14 @@
       },
       setStatus(data) {
         this.status = new Status(data);
-        // Push CPU percent into history (clamped 0..100)
-        const v = Math.max(0, Math.min(100, Number(data?.cpu ?? 0)))
-        this.cpuHistory.push(v)
-        const maxPoints = this.isMobile ? 60 : 120
-        if (this.cpuHistory.length > maxPoints) {
-          this.cpuHistory.splice(0, this.cpuHistory.length - maxPoints)
-        }
         // If modal open, refresh current bucketed data
-        if (this.cpuHistoryModal.visible) {
-          this.fetchCpuHistoryBucket()
+        if (this.historyModal.visible) {
+          this.fetchHistory()
         }
       },
-      cpuHistoryBucketChanged(bucket) {
-        localStorage.setItem('cpuHistoryBucket', bucket)
-        this.fetchCpuHistoryBucket()
+      historyChanged() {
+        localStorage.setItem('cpuHistoryBucket', this.historyModal.bucket)
+        this.fetchHistory()
       },
       speedText(bytes) {
         return this.speedInBits ? SizeFormatter.bitFormat(bytes) : SizeFormatter.sizeFormat(bytes)
@@ -1208,15 +1226,45 @@
         this.speedInBits = bits
         localStorage.setItem('speedInBits', bits)
       },
-      openCpuHistory() {
-        this.cpuHistoryModal.visible = true
-        this.fetchCpuHistoryBucket()
+      async openHistory() {
+        this.historyModal.visible = true
+        this.fetchHistory()
+        const msg = await HttpUtil.get('/panel/api/server/historyMetrics')
+        if (msg.success) {
+          this.historyMetrics = msg.obj.metrics || []
+          this.observatory = msg.obj.observatory || []
+        }
       },
-      async fetchCpuHistoryBucket() {
-        const bucket = this.cpuHistoryModal.bucket || 2
+      // how a series is named and its numbers written
+      historyKind(metric) {
+        const percent = v => `${v}%`
+        const count = v => String(Math.round(v))
+        const bytes = v => SizeFormatter.sizeFormat(v)
+        const kinds = {
+          cpu: ['{{ i18n "pages.index.cpu" }}', percent],
+          mem: ['{{ i18n "pages.index.memory" }}', percent],
+          swap: ['{{ i18n "pages.index.swap" }}', percent],
+          netUp: ['{{ i18n "pages.index.upload" }}', v => this.speedText(v) + '/s'],
+          netDown: ['{{ i18n "pages.index.download" }}', v => this.speedText(v) + '/s'],
+          tcp: ['TCP', count],
+          udp: ['UDP', count],
+          load: ['{{ i18n "pages.index.systemLoad" }}', v => String(v)],
+          xrHeap: ['{{ i18n "pages.index.xrayHeap" }}', bytes],
+          xrSys: ['{{ i18n "pages.index.xraySys" }}', bytes],
+          xrObjects: ['{{ i18n "pages.index.xrayObjects" }}', count],
+          xrGC: ['{{ i18n "pages.index.xrayGC" }}', count],
+          xrPause: ['{{ i18n "pages.index.xrayPause" }}', v => `${NumberFormatter.toFixed(v / 1e6, 2)} ms`],
+        }
+        if (kinds[metric]) return kinds[metric]
+        const tag = metric.slice('obs.'.length)
+        return [`{{ i18n "pages.index.latency" }}: ${tag}`, v => `${Math.round(v)} ms`]
+      },
+      async fetchHistory() {
+        const { bucket, metric } = this.historyModal
         try {
-          const msg = await HttpUtil.get(`/panel/api/server/cpuHistory/${bucket}`)
-          if (msg.success && Array.isArray(msg.obj)) {
+          const msg = await HttpUtil.get(`/panel/api/server/history/${bucket}`, { metric })
+          // the selection may have changed while waiting
+          if (msg.success && Array.isArray(msg.obj) && metric === this.historyModal.metric && bucket === this.historyModal.bucket) {
             const vals = []
             const labels = []
             for (const p of msg.obj) {
@@ -1226,13 +1274,13 @@
               const ss = String(d.getSeconds()).padStart(2, '0')
               const day = `${d.getMonth() + 1}/${d.getDate()} `
               labels.push(bucket >= 1440 ? day + `${hh}:${mm}` : bucket >= 60 ? `${hh}:${mm}` : `${hh}:${mm}:${ss}`)
-              vals.push(Math.max(0, Math.min(100, p.cpu)))
+              vals.push(Math.max(0, p.v))
             }
-            this.cpuHistoryLabels = labels
-            this.cpuHistoryLong = vals
+            this.historyLabels = labels
+            this.historyValues = vals
           }
         } catch (e) {
-          console.error('Failed to fetch bucketed cpu history', e)
+          console.error('Failed to fetch history', e)
         }
       },
       async openSelectV2rayVersion(activeKey = '1') {

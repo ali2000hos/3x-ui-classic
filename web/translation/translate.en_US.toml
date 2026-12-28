@@ -115,6 +115,13 @@
 "successLogin" = " You have successfully logged into your account."
 
 [pages.index]
+"history" = "History"
+"xrayHeap" = "Xray heap"
+"xraySys" = "Xray memory from the system"
+"xrayObjects" = "Xray heap objects"
+"xrayGC" = "Xray garbage collections"
+"xrayPause" = "Xray GC pause"
+"latency" = "Latency"
 "title" = "Overview"
 "cpu" = "CPU"
 "logicalProcessors" = "Logical Processors"

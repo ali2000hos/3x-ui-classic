@@ -199,7 +199,7 @@
             },
             // inbounds and clients, fetched each time the palette opens
             async loadRecords() {
-                const msg = await HttpUtil.get('/panel/api/inbounds/list');
+                const msg = await HttpUtil.get('/panel/api/inbounds/options');
                 if (!msg.success) return;
                 const base = `{{ .base_path }}panel/inbounds#search=`;
                 const records = [];
@@ -210,12 +210,7 @@
                         icon: 'login',
                         title: `${name} (${inbound.protocol}:${inbound.port})`,
                     });
-                    let clients = [];
-                    try {
-                        clients = JSON.parse(inbound.settings).clients || [];
-                    } catch (e) { /* an inbound without a client list */ }
-                    for (const client of clients) {
-                        if (!client.email) continue;
+                    for (const client of inbound.clients || []) {
                         records.push({
                             key: base + encodeURIComponent(client.email),
                             icon: 'user',

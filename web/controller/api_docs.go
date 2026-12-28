@@ -43,6 +43,7 @@ var apiDocs = map[string]string{
 	"POST /panel/xray/applyLive":             "Apply outbound and routing changes to the running core without a restart",
 
 	"GET /panel/api/inbounds/list":                            "All inbounds with client traffic",
+	"GET /panel/api/inbounds/options":                         "Inbounds for pickers: tag, protocol, port, remark, client emails and comments",
 	"GET /panel/api/inbounds/get/:id":                         "One inbound",
 	"GET /panel/api/inbounds/getClientTraffics/:email":        "Traffic of a client by email",
 	"GET /panel/api/inbounds/getClientTrafficsById/:id":       "Traffic of a client by ID",
@@ -76,7 +77,9 @@ var apiDocs = map[string]string{
 	"POST /panel/api/inbounds/:id/importClients":              "Import an exported client list",
 
 	"GET /panel/api/server/status":                   "CPU, memory, traffic and Xray state",
-	"GET /panel/api/server/cpuHistory/:bucket":       "CPU history; bucket is 2, 30, 60, 120, 180 or 300 seconds",
+	"GET /panel/api/server/cpuHistory/:bucket":       "CPU history; bucket is 2, 30, 60, 120, 180, 300, 720, 1440, 2880 or 10080 seconds",
+	"GET /panel/api/server/history/:bucket":          "History of one series, ?metric=; same buckets as cpuHistory",
+	"GET /panel/api/server/historyMetrics":           "Series with history and the observatory's outbounds",
 	"GET /panel/api/server/getXrayVersion":           "Available Xray versions",
 	"GET /panel/api/server/getConfigJson":            "The running Xray configuration",
 	"GET /panel/api/server/getDb":                    "Download the database",

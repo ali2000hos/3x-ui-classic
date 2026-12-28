@@ -115,6 +115,13 @@
 "successLogin" = "您已成功登入您的帳戶。"
 
 [pages.index]
+"history" = "歷史記錄"
+"xrayHeap" = "Xray 堆積記憶體"
+"xraySys" = "Xray 向系統申請的記憶體"
+"xrayObjects" = "Xray 堆積物件"
+"xrayGC" = "Xray 垃圾回收次數"
+"xrayPause" = "Xray GC 暫停"
+"latency" = "延遲"
 "title" = "系統狀態"
 "cpu" = "CPU"
 "logicalProcessors" = "邏輯處理器"

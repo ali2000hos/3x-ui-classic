@@ -115,6 +115,13 @@
 "successLogin" = "您已成功登录您的账户。"
 
 [pages.index]
+"history" = "历史记录"
+"xrayHeap" = "Xray 堆内存"
+"xraySys" = "Xray 向系统申请的内存"
+"xrayObjects" = "Xray 堆对象"
+"xrayGC" = "Xray 垃圾回收次数"
+"xrayPause" = "Xray GC 暂停"
+"latency" = "延迟"
 "title" = "系统状态"
 "cpu" = "CPU"
 "logicalProcessors" = "逻辑处理器"

@@ -115,6 +115,13 @@
 "successLogin" = "لقد تم تسجيل الدخول إلى حسابك بنجاح."
 
 [pages.index]
+"history" = "السجل"
+"xrayHeap" = "كومة Xray"
+"xraySys" = "ذاكرة Xray من النظام"
+"xrayObjects" = "كائنات كومة Xray"
+"xrayGC" = "دورات جمع القمامة في Xray"
+"xrayPause" = "توقف GC في Xray"
+"latency" = "زمن الاستجابة"
 "title" = "نظرة عامة"
 "cpu" = "المعالج"
 "logicalProcessors" = "المعالجات المنطقية"

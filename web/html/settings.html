@@ -340,7 +340,7 @@
         }
       },
       async loadInboundTags() {
-        const msg = await HttpUtil.get("/panel/api/inbounds/list");
+        const msg = await HttpUtil.get("/panel/api/inbounds/options");
         if (msg && msg.success && Array.isArray(msg.obj)) {
           this.inboundOptions = msg.obj.map(ib => ({
             label: `${ib.tag} (${ib.protocol}@${ib.port})`,
