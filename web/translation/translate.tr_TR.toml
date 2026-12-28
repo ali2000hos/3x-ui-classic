@@ -303,6 +303,8 @@
 "periodicTrafficResetDesc" = "Belirtilen aralıklarla trafik sayacını otomatik olarak sıfırla"
 "lastReset" = "Son Sıfırlama"
 "realityMlkemNote" = "Bu Xray çekirdeği, X25519MLKEM768 anahtar paylaşımı göndermeyen istemcilerin REALITY bağlantılarını reddeder (günlükte REALITY: processed invalid connection). Eski istemci uygulamalarını güncelleyin; elle yazılmış Mihomo/Clash yapılandırmasında reality-opts altında support-x25519mlkem768: true ayarlayın."
+"realIp" = "Gerçek ziyaretçi IP'si"
+"realIpDesc" = "Aşağıdaki alanları doldurur: CDN, CF-Connecting-IP okur; Relay, aktarıcının göndermesi gereken PROXY protocol başlığını kabul eder."
 
 [pages.client]
 "add" = "Müşteri Ekle"

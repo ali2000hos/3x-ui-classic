@@ -303,6 +303,8 @@
 "periodicTrafficResetDesc" = "Tự động đặt lại bộ đếm lưu lượng theo khoảng thời gian xác định"
 "lastReset" = "Đặt lại lần cuối"
 "realityMlkemNote" = "Lõi Xray này từ chối kết nối REALITY từ ứng dụng không gửi khóa X25519MLKEM768 (nhật ký: REALITY: processed invalid connection). Hãy cập nhật ứng dụng cũ; với cấu hình Mihomo/Clash viết tay, đặt support-x25519mlkem768: true trong reality-opts."
+"realIp" = "IP thật của khách"
+"realIpDesc" = "Điền các trường bên dưới: CDN đọc CF-Connecting-IP; Relay nhận header PROXY protocol mà máy chuyển tiếp phải gửi."
 
 [pages.client]
 "add" = "Thêm người dùng"

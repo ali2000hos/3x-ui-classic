@@ -1414,6 +1414,26 @@ class StreamSettings extends XrayCommonClass {
         this.sockopt = value ? new SockoptStreamSettings() : undefined;
     }
 
+    // tcp, ws and httpupgrade carry their own acceptProxyProtocol next to sockopt's
+    get _proxyTransport() {
+        return ['tcp', 'ws', 'httpupgrade'].includes(this.network) ? this[this.network] : undefined;
+    }
+
+    // how the inbound learns the visitor's address behind a CDN or relay
+    get realIpPreset() {
+        if (this.sockopt?.acceptProxyProtocol || this._proxyTransport?.acceptProxyProtocol) return 'relay';
+        return this.sockopt?.trustedXForwardedFor?.length > 0 ? 'cdn' : 'off';
+    }
+
+    set realIpPreset(preset) {
+        const relay = preset === 'relay';
+        const headers = preset === 'cdn' ? this.sockopt.trustedXForwardedFor : [];
+        if (preset === 'cdn' && !headers.includes('CF-Connecting-IP')) headers.push('CF-Connecting-IP');
+        this.sockopt.trustedXForwardedFor = headers;
+        this.sockopt.acceptProxyProtocol = relay;
+        if (this._proxyTransport) this._proxyTransport.acceptProxyProtocol = relay;
+    }
+
     static fromJson(json = {}) {
         return new StreamSettings(
             json.network,

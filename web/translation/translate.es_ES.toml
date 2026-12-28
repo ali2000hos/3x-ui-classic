@@ -303,6 +303,8 @@
 "periodicTrafficResetDesc" = "Reiniciar automáticamente el contador de tráfico en intervalos especificados"
 "lastReset" = "Último reinicio"
 "realityMlkemNote" = "Este núcleo Xray rechaza las conexiones REALITY de clientes que no envían una clave X25519MLKEM768 (REALITY: processed invalid connection en el registro). Actualice las aplicaciones antiguas; en una configuración de Mihomo/Clash escrita a mano ponga support-x25519mlkem768: true en reality-opts."
+"realIp" = "IP real del visitante"
+"realIpDesc" = "Rellena los campos de abajo: CDN lee CF-Connecting-IP; Relay acepta la cabecera PROXY protocol, que el relay debe enviar."
 
 [pages.client]
 "add" = "Agregar Cliente"

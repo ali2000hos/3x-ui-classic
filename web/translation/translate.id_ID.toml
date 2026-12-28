@@ -303,6 +303,8 @@
 "periodicTrafficResetDesc" = "Reset otomatis penghitung trafik pada interval tertentu"
 "lastReset" = "Reset Terakhir"
 "realityMlkemNote" = "Inti Xray ini menolak handshake REALITY dari klien yang tidak mengirim key share X25519MLKEM768 (REALITY: processed invalid connection di log). Perbarui aplikasi klien lama; pada konfigurasi Mihomo/Clash buatan tangan, setel support-x25519mlkem768: true di bawah reality-opts."
+"realIp" = "IP asli pengunjung"
+"realIpDesc" = "Mengisi kolom di bawah: CDN membaca CF-Connecting-IP; Relay menerima header PROXY protocol yang harus dikirim relay."
 
 [pages.client]
 "add" = "Tambah Klien"

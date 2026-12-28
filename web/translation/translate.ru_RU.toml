@@ -303,6 +303,8 @@
 "periodicTrafficResetDesc" = "Автоматический сброс счетчика трафика через указанные интервалы"
 "lastReset" = "Последний сброс"
 "realityMlkemNote" = "Это ядро Xray отклоняет REALITY-подключения клиентов, не передающих X25519MLKEM768 (в журнале: REALITY: processed invalid connection). Обновите старые клиентские приложения; в написанном вручную конфиге Mihomo/Clash укажите support-x25519mlkem768: true в reality-opts."
+"realIp" = "Реальный IP посетителя"
+"realIpDesc" = "Заполняет поля ниже: CDN читает CF-Connecting-IP; Relay принимает заголовок PROXY protocol, который должен отправлять ретранслятор."
 
 [pages.client]
 "add" = "Добавить клиента"
