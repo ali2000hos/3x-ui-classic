@@ -577,6 +577,7 @@ func (s *XrayService) StopXray() error {
 	isManuallyStopped.Store(true)
 	logger.Debug("Attempting to stop Xray...")
 	if s.IsXrayRunning() {
+		s.saveTrafficBeforeStop()
 		return p.Stop()
 	}
 	return errors.New("xray is not running")

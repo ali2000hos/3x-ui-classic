@@ -1682,15 +1682,22 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
 	inboundWrites.Lock()
 	defer inboundWrites.Unlock()
+	// the core's counters are reset when read, so a sample that cannot be written is kept
+	inboundTraffics, clientTraffics = pendingTraffic.merge(inboundTraffics, clientTraffics)
 	var err error
 	db := database.GetDB()
 	tx := db.Begin()
 
 	defer func() {
+		if err == nil {
+			err = tx.Commit().Error
+		}
 		if err != nil {
 			tx.Rollback()
+			logger.Warning("traffic not saved, trying again with the next sample:", err)
+			pendingTraffic = trafficSample{inboundTraffics, clientTraffics}
 		} else {
-			tx.Commit()
+			pendingTraffic = trafficSample{}
 		}
 	}()
 	err = s.addInboundTraffic(tx, inboundTraffics)
@@ -1808,12 +1815,7 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 	// Set onlineUsers
 	p.SetOnlineClients(onlineClients)
 
-	err = tx.Save(dbClientTraffics).Error
-	if err != nil {
-		logger.Warning("AddClientTraffic update data ", err)
-	}
-
-	return nil
+	return tx.Save(dbClientTraffics).Error
 }
 
 func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.ClientTraffic) ([]*xray.ClientTraffic, error) {
