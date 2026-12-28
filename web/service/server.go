@@ -2,7 +2,6 @@ package service
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -841,19 +840,17 @@ func (s *ServerService) GetXrayLogs(
 	}
 	defer file.Close()
 
-	scanner := bufio.NewScanner(file)
-
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	err = eachLine(file, func(text string) {
+		line := strings.TrimSpace(text)
 
 		if line == "" || strings.Contains(line, "api -> api") {
 			//skipping empty lines and api calls
-			continue
+			return
 		}
 
 		if filter != "" && !strings.Contains(line, filter) {
 			//applying filter if it's not empty
-			continue
+			return
 		}
 
 		var entry LogEntry
@@ -861,7 +858,7 @@ func (s *ServerService) GetXrayLogs(
 
 		for i, part := range parts {
 
-			if i == 0 {
+			if i == 0 && len(parts) > 1 {
 				dateTime, err := time.ParseInLocation("2006/01/02 15:04:05.999999", parts[0]+" "+parts[1], time.Local)
 				if err != nil {
 					continue
@@ -869,6 +866,9 @@ func (s *ServerService) GetXrayLogs(
 				entry.DateTime = dateTime.UTC()
 			}
 
+			if i == len(parts)-1 && (part == "from" || part == "accepted" || part == "email:") {
+				continue // a truncated line
+			}
 			if part == "from" {
 				entry.FromAddress = strings.TrimLeft(parts[i+1], "/")
 			} else if part == "accepted" {
@@ -884,29 +884,31 @@ func (s *ServerService) GetXrayLogs(
 
 		if logEntryContains(line, freedoms) {
 			if showDirect == "false" {
-				continue
+				return
 			}
 			entry.Event = Direct
 		} else if logEntryContains(line, blackholes) {
 			if showBlocked == "false" {
-				continue
+				return
 			}
 			entry.Event = Blocked
 		} else {
 			if showProxy == "false" {
-				continue
+				return
 			}
 			entry.Event = Proxied
 		}
 
 		entries = append(entries, entry)
-	}
-
-	if err := scanner.Err(); err != nil {
+		if countInt > 0 && len(entries) >= 2*countInt { // keep only the tail in memory
+			entries = append(entries[:0], entries[len(entries)-countInt:]...)
+		}
+	})
+	if err != nil {
 		return nil
 	}
 
-	if len(entries) > countInt {
+	if countInt >= 0 && len(entries) > countInt {
 		entries = entries[len(entries)-countInt:]
 	}
 
