@@ -27,10 +27,17 @@ trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/x-ui" "$stage/x-ui/bin"
 cp "$binary" "$stage/x-ui/x-ui"
 cp x-ui.sh install.sh update.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui.sandbox.conf "$stage/x-ui/"
-cp -R "$bindir/." "$stage/x-ui/bin/"
-# install.sh expects the core under the package's architecture name
-for core in "$stage"/x-ui/bin/xray-linux-*; do
-    [ "$core" = "$stage/x-ui/bin/xray-linux-$arch" ] || mv "$core" "$stage/x-ui/bin/xray-linux-$arch"
+# A running panel also writes config.json and private material to bin/.
+# Package only release files, never a copy of the running configuration.
+core="$bindir/xray-linux-$arch"
+if [ ! -f "$core" ]; then
+    set -- "$bindir"/xray-linux-*
+    [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "Missing or ambiguous Xray binary" >&2; exit 1; }
+    core=$1
+fi
+cp "$core" "$stage/x-ui/bin/xray-linux-$arch"
+for file in "$bindir"/LICENSE "$bindir"/README.md "$bindir"/geoip*.dat "$bindir"/geosite*.dat; do
+    if [ -f "$file" ]; then cp "$file" "$stage/x-ui/bin/"; fi
 done
 chmod +x "$stage/x-ui/x-ui" "$stage"/x-ui/*.sh "$stage/x-ui/bin/xray-linux-$arch"
 tar -czf "$out/x-ui-linux-$arch.tar.gz" -C "$stage" x-ui
