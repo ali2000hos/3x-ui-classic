@@ -647,6 +647,8 @@
 "allCities" = "Todas as Cidades"
 "privateKey" = "Chave Privada"
 "load" = "Carga"
+"useSystemCA" = "Certificados do sistema"
+"useSystemCADesc" = "Verifica o servidor com os certificados do sistema operacional em vez da lista embutida no Xray, p. ex. para uma CA privada instalada neste servidor."
 
 [pages.xray.balancer]
 "addBalancer" = "Adicionar Balanceador"

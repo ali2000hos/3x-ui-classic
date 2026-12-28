@@ -1082,6 +1082,15 @@
               placeholder="Enter SHA256 fingerprints (base64)">
             </a-input>
           </a-form-item>
+          <a-form-item>
+            <template slot="label">
+              <a-tooltip>
+                <template slot="title">{{ i18n "pages.xray.outbound.useSystemCADesc" }}</template>
+                {{ i18n "pages.xray.outbound.useSystemCA" }} <a-icon type="question-circle"></a-icon>
+              </a-tooltip>
+            </template>
+            <a-switch v-model="outbound.stream.tls.useSystemCA"></a-switch>
+          </a-form-item>
         </template>
 
         <!-- reality settings -->

@@ -647,6 +647,8 @@
 "allCities" = "すべての都市"
 "privateKey" = "秘密鍵"
 "load" = "負荷"
+"useSystemCA" = "システム証明書"
+"useSystemCADesc" = "Xray 内蔵の一覧ではなく OS の証明書でサーバーを検証します（このサーバーに入れた独自 CA など）。"
 
 [pages.xray.balancer]
 "addBalancer" = "負荷分散追加"

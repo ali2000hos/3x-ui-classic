@@ -465,8 +465,10 @@ class TlsStreamSettings extends CommonClass {
         echConfigList = '',
         verifyPeerCertByName = '',
         pinnedPeerCertSha256 = '',
+        useSystemCA = false,
     ) {
         super();
+        this.useSystemCA = useSystemCA;
         this.serverName = serverName;
         this.alpn = alpn;
         this.fingerprint = fingerprint;
@@ -483,6 +485,7 @@ class TlsStreamSettings extends CommonClass {
             json.echConfigList,
             json.verifyPeerCertByName,
             json.pinnedPeerCertSha256,
+            json.useSystemCA,
         );
     }
 
@@ -493,7 +496,8 @@ class TlsStreamSettings extends CommonClass {
             fingerprint: this.fingerprint,
             echConfigList: this.echConfigList,
             verifyPeerCertByName: this.verifyPeerCertByName,
-            pinnedPeerCertSha256: this.pinnedPeerCertSha256
+            pinnedPeerCertSha256: this.pinnedPeerCertSha256,
+            useSystemCA: this.useSystemCA || undefined,
         };
     }
 }

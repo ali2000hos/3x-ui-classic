@@ -647,6 +647,8 @@
 "allCities" = "كل المدن"
 "privateKey" = "المفتاح الخاص"
 "load" = "الحمل"
+"useSystemCA" = "شهادات النظام"
+"useSystemCADesc" = "التحقق من الخادم بشهادات نظام التشغيل بدلاً من القائمة المضمّنة في Xray (مثلاً لشهادة CA خاصة مثبتة على هذا الخادم)."
 
 [pages.xray.balancer]
 "addBalancer" = "أضف موازن تحميل"

@@ -647,6 +647,8 @@
 "allCities" = "Tất cả thành phố"
 "privateKey" = "Khóa riêng"
 "load" = "Tải"
+"useSystemCA" = "Chứng chỉ hệ thống"
+"useSystemCADesc" = "Xác minh máy chủ bằng chứng chỉ của hệ điều hành thay vì danh sách tích hợp trong Xray, ví dụ CA riêng đã cài trên máy chủ này."
 
 [pages.xray.balancer]
 "addBalancer" = "Thêm cân bằng"

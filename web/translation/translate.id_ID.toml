@@ -647,6 +647,8 @@
 "allCities" = "Semua Kota"
 "privateKey" = "Kunci Privat"
 "load" = "Beban"
+"useSystemCA" = "Sertifikat sistem"
+"useSystemCADesc" = "Verifikasi server dengan sertifikat sistem operasi ini, bukan daftar bawaan Xray, misalnya untuk CA privat yang terpasang di server ini."
 
 [pages.xray.balancer]
 "addBalancer" = "Tambahkan Penyeimbang"
