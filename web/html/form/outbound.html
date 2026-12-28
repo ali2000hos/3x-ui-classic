@@ -17,6 +17,11 @@
       <a-form-item label='{{ i18n "pages.xray.outbound.sendThrough" }}'>
         <a-input v-model="outbound.sendThrough"></a-input>
       </a-form-item>
+      <a-form-item label="Target Strategy">
+        <a-select v-model="outbound.targetStrategy" allow-clear :dropdown-class-name="themeSwitcher.currentTheme">
+          <a-select-option v-for="s in OutboundDomainStrategies" :value="s">[[ s ]]</a-select-option>
+        </a-select>
+      </a-form-item>
 
       <!-- freedom settings-->
       <template v-if="outbound.protocol === Protocols.Freedom">

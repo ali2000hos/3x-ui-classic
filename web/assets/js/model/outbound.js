@@ -1113,8 +1113,10 @@ class Outbound extends CommonClass {
         streamSettings = new StreamSettings(),
         sendThrough,
         mux = new Mux(),
+        targetStrategy,
     ) {
         super();
+        this.targetStrategy = targetStrategy;
         this.tag = tag;
         this._protocol = protocol;
         this.settings = settings == null ? Outbound.Settings.getSettings(protocol) : settings;
@@ -1216,6 +1218,7 @@ class Outbound extends CommonClass {
             StreamSettings.fromJson(json.streamSettings),
             json.sendThrough,
             Mux.fromJson(json.mux),
+            json.targetStrategy,
         )
     }
 
@@ -1235,6 +1238,7 @@ class Outbound extends CommonClass {
             ...(this.tag ? { tag: this.tag } : {}),
             ...(stream ? { streamSettings: stream } : {}),
             ...(this.sendThrough ? { sendThrough: this.sendThrough } : {}),
+            ...(this.targetStrategy ? { targetStrategy: this.targetStrategy } : {}),
             ...(this.mux?.enabled ? { mux: this.mux } : {}),
         };
     }
