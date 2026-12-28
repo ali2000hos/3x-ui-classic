@@ -1677,6 +1677,7 @@ class Inbound extends XrayCommonClass {
             case Protocols.TROJAN: return this.settings.trojans;
             case Protocols.SHADOWSOCKS: return this.isSSMultiUser ? this.settings.shadowsockses : null;
             case Protocols.HYSTERIA: return this.settings.hysterias;
+            case Protocols.WIREGUARD: return this.settings.clients;
             default: return null;
         }
     }
@@ -1846,9 +1847,11 @@ class Inbound extends XrayCommonClass {
     getWireguardTxt(address, port, remark, peerId) {
         // a line break inside a value would add directives, and wg-quick runs PostUp as root
         const line = v => String(v ?? '').replace(/[\r\n]+/g, ' ');
+        const peer = typeof peerId === 'object' ? peerId : this.settings.peers[peerId];
+        const psk = peer.psk || peer.preSharedKey;
         let txt = `[Interface]\n`
-        txt += `PrivateKey = ${line(this.settings.peers[peerId].privateKey)}\n`
-        txt += `Address = ${line(this.settings.peers[peerId].allowedIPs.join(", "))}\n`
+        txt += `PrivateKey = ${line(peer.privateKey)}\n`
+        txt += `Address = ${line(peer.allowedIPs.join(", "))}\n`
         txt += `DNS = 1.1.1.1, 1.0.0.1\n`
         if (this.settings.mtu) {
             txt += `MTU = ${line(this.settings.mtu)}\n`
@@ -1856,13 +1859,13 @@ class Inbound extends XrayCommonClass {
         txt += `\n# ${line(remark)}\n`
         txt += `[Peer]\n`
         txt += `PublicKey = ${line(this.settings.pubKey)}\n`
-        txt += `AllowedIPs = ${line(this.settings.peers[peerId].clientAllowedIPs || '0.0.0.0/0, ::/0')}\n`
+        txt += `AllowedIPs = ${line(peer.clientAllowedIPs || '0.0.0.0/0, ::/0')}\n`
         txt += `Endpoint = ${line(address)}:${port}`
-        if (this.settings.peers[peerId].psk) {
-            txt += `\nPresharedKey = ${line(this.settings.peers[peerId].psk)}`
+        if (psk) {
+            txt += `\nPresharedKey = ${line(psk)}`
         }
-        if (this.settings.peers[peerId].keepAlive) {
-            txt += `\nPersistentKeepalive = ${line(this.settings.peers[peerId].keepAlive)}\n`
+        if (peer.keepAlive) {
+            txt += `\nPersistentKeepalive = ${line(peer.keepAlive)}\n`
         }
         return txt;
     }
@@ -1887,6 +1890,11 @@ class Inbound extends XrayCommonClass {
 
         url.hash = encodeURIComponent(remark);
         return url.toString();
+    }
+
+    genWireguardClientConfig(client, remark = '') {
+        const addr = isDialableListen(this.listen) ? this.listen : location.hostname;
+        return this.getWireguardTxt(addr, this.port, remark + '-' + client.email, client);
     }
 
     genWireguardLinks(remark = '', remarkModel = '-ieo') {
@@ -2643,7 +2651,8 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
         mtu = 1420,
         secretKey = Wireguard.generateKeypair().privateKey,
         peers = [new Inbound.WireguardSettings.Peer()],
-        noKernelTun = false
+        noKernelTun = false,
+        clients = []
     ) {
         super(protocol);
         this.mtu = mtu;
@@ -2651,11 +2660,29 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
         this.pubKey = secretKey.length > 0 ? Wireguard.generateKeypair(secretKey).publicKey : '';
         this.peers = peers;
         this.noKernelTun = noKernelTun;
+        this.clients = clients;
+    }
+
+    // a hand-made peer becomes a full client with the same keys and address
+    peerToClient(index) {
+        const peer = this.peers[index];
+        const client = new Inbound.WireguardSettings.Client();
+        Object.assign(client, {
+            privateKey: peer.privateKey || '',
+            publicKey: peer.publicKey || '',
+            preSharedKey: peer.psk || '',
+            allowedIPs: [...(peer.allowedIPs || [])],
+            keepAlive: peer.keepAlive || 0,
+            clientAllowedIPs: peer.clientAllowedIPs || '',
+            comment: peer.comment || '',
+        });
+        this.clients.push(client);
+        this.peers.splice(index, 1);
     }
 
     addPeer() {
         // after a peer is deleted, counting peers would hand out an address that is still in use
-        const used = new Set(this.peers.flatMap(p => p.allowedIPs || []).map(ip => ip.split('/')[0]));
+        const used = new Set([...this.peers, ...this.clients].flatMap(p => p.allowedIPs || []).map(ip => ip.split('/')[0]));
         let host = 2;
         while (used.has('10.0.0.' + host)) host++;
         this.peers.push(new Inbound.WireguardSettings.Peer(null, null, '', ['10.0.0.' + host]));
@@ -2670,8 +2697,9 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
             Protocols.WIREGUARD,
             json.mtu,
             json.secretKey,
-            json.peers.map(peer => Inbound.WireguardSettings.Peer.fromJson(peer)),
+            (json.peers || []).map(peer => Inbound.WireguardSettings.Peer.fromJson(peer)),
             json.noKernelTun,
+            (json.clients || []).map(client => Inbound.WireguardSettings.Client.fromJson(client)),
         );
     }
 
@@ -2681,7 +2709,61 @@ Inbound.WireguardSettings = class extends XrayCommonClass {
             secretKey: this.secretKey,
             peers: Inbound.WireguardSettings.Peer.toJsonArray(this.peers),
             noKernelTun: this.noKernelTun,
+            clients: this.clients.length > 0 ? Inbound.WireguardSettings.toJsonArray(this.clients) : undefined,
         };
+    }
+};
+
+// a full panel user of a WireGuard inbound
+Inbound.WireguardSettings.Client = class extends Inbound.ClientBase {
+    constructor(
+        id = RandomUtil.randomUUID(),
+        keys, preSharedKey = '', allowedIPs = [], keepAlive = 0, clientAllowedIPs = '',
+        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at,
+    ) {
+        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at);
+        this.id = id;
+        // a new client gets its own pair; a stored one keeps what it has
+        const pair = keys || Wireguard.generateKeypair();
+        this.privateKey = pair.privateKey || '';
+        this.publicKey = pair.publicKey || '';
+        this.preSharedKey = preSharedKey;
+        this.allowedIPs = allowedIPs; // empty: the panel picks a free address
+        this.keepAlive = keepAlive;
+        this.clientAllowedIPs = clientAllowedIPs;
+    }
+
+    get address() {
+        return this.allowedIPs.join(', ');
+    }
+
+    set address(value) {
+        this.allowedIPs = value.split(',').map(v => v.trim()).filter(v => v);
+    }
+
+    toJson() {
+        return {
+            id: this.id,
+            privateKey: this.privateKey,
+            publicKey: this.publicKey,
+            preSharedKey: this.preSharedKey,
+            allowedIPs: this.allowedIPs,
+            keepAlive: this.keepAlive || 0,
+            clientAllowedIPs: this.clientAllowedIPs,
+            ...this._clientBaseToJson(),
+        };
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.WireguardSettings.Client(
+            json.id,
+            { privateKey: json.privateKey, publicKey: json.publicKey },
+            json.preSharedKey,
+            [...(json.allowedIPs || [])],
+            json.keepAlive,
+            json.clientAllowedIPs,
+            ...Inbound.ClientBase.commonArgsFromJson(json),
+        );
     }
 };
 

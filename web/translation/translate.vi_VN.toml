@@ -847,6 +847,8 @@
 "balancerDesc" = "Không thể sử dụng balancerTag và outboundTag cùng một lúc. Nếu sử dụng cùng lúc thì chỉ outboundTag mới hoạt động."
 
 [pages.xray.wireguard]
+"toClient" = "Chuyển thành client"
+"autoAddress" = "Tự động"
 "changeIp" = "Đổi IP"
 "changeIpEvery" = "Tự đổi sau mỗi (ngày, 0 = tắt):"
 "changeIpDesc" = "Đăng ký thiết bị WARP mới, giữ giấy phép WARP+, cập nhật outbound \"warp\" đã lưu và khởi động lại Xray. Địa chỉ mới rất có thể nhưng không bảo đảm. Hãy tải lại trang trước khi lưu thay đổi khác."

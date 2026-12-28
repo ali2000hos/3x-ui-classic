@@ -847,6 +847,8 @@
 "balancerDesc" = "ماينفعش تستخدم balancerTag و outboundTag مع بعض. لو اتستخدموا مع بعض، outboundTag هو اللي هيشتغل."
 
 [pages.xray.wireguard]
+"toClient" = "حوّله إلى عميل"
+"autoAddress" = "تلقائي"
 "changeIp" = "تغيير IP"
 "changeIpEvery" = "تغيير تلقائي كل (أيام، 0 = معطل):"
 "changeIpDesc" = "يسجل جهاز WARP جديداً ويحتفظ برخصة WARP+ ويحدّث منفذ \"warp\" المحفوظ ويعيد تشغيل Xray. العنوان الجديد مرجح لا مضمون. أعد تحميل الصفحة قبل حفظ تغييرات أخرى."
