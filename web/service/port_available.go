@@ -19,7 +19,11 @@ func checkNewSocket(in *model.Inbound, owners []*model.Inbound) error {
 		return nil
 	}
 	// a routed MTProto inbound also makes the core listen on a loopback port of its own
-	if bridge := in.GenXrayInboundConfig(); bridge.Port != in.Port {
+	if in.Protocol == model.MTProto && !in.OutsideXray() {
+		bridge := in.GenXrayInboundConfig()
+		if bridge.Port == in.Port {
+			return fmt.Errorf("MTProto routing port must differ from listener port")
+		}
 		if !slices.ContainsFunc(owners, func(o *model.Inbound) bool { return o.Enable && o.GenXrayInboundConfig().Port == bridge.Port }) {
 			listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(bridge.Port)))
 			if err != nil {

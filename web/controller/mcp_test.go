@@ -1,11 +1,15 @@
 package controller
 
 import (
+	"context"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/web/middleware"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -46,6 +50,24 @@ func TestMCPScopes(t *testing.T) {
 		t.Fatal(err)
 	}
 	call("invalid", "tools/list", "{}", 404)
+	// A reverse proxy may forward the configured public domain to a loopback listener.
+	proxied := gin.New()
+	a.mountMCP(proxied.Group("/custom", middleware.DomainValidatorMiddleware("panel.example")))
+	for _, tc := range []struct {
+		router *gin.Engine
+		want   int
+	}{{engine, 403}, {proxied, 200}} {
+		r := httptest.NewRequest("POST", "http://panel.example/custom/panel/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`))
+		r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey, &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 2053}))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Accept", "application/json, text/event-stream")
+		r.Header.Set("Authorization", "Bearer "+read)
+		w := httptest.NewRecorder()
+		tc.router.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Fatalf("loopback Host guard: got %d, want %d", w.Code, tc.want)
+		}
+	}
 	for _, token := range []string{read, full} {
 		out := call(token, "tools/list", "{}", 200)
 		if !strings.Contains(out, "list_clients") || strings.Contains(out, "set_inbound_enabled") != (token == full) {

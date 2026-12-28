@@ -19,14 +19,16 @@ import (
 // insufficient, and disabled/revoked tokens are rechecked on every request.
 func (a *APIController) mountMCP(g *gin.RouterGroup) {
 	read, full := panelMCP(false), panelMCP(true)
-	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
+	serverFor := func(r *http.Request) *mcp.Server {
 		if r.Context().Value(mcpScope{}) == service.APITokenFull {
 			return full
 		}
 		return read
-	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true,
-		// the route needs a bearer token; this check would refuse a same-host reverse proxy
-		DisableLocalhostProtection: true})
+	}
+	// Only a request checked against the configured web domain may use
+	// a public Host on a loopback connection from a local reverse proxy.
+	local := mcp.NewStreamableHTTPHandler(serverFor, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	trusted := mcp.NewStreamableHTTPHandler(serverFor, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, DisableLocalhostProtection: true})
 	g.POST("/panel/api/mcp", func(c *gin.Context) {
 		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		enabled, _ := a.settingService.GetMCPEnabled()
@@ -41,6 +43,10 @@ func (a *APIController) mountMCP(g *gin.RouterGroup) {
 		}
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		c.Header("Cache-Control", "no-store")
+		handler := local
+		if c.GetBool("panel_domain_verified") {
+			handler = trusted
+		}
 		handler.ServeHTTP(c.Writer, c.Request.WithContext(context.WithValue(c.Request.Context(), mcpScope{}, scope)))
 	})
 }

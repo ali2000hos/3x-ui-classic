@@ -28,6 +28,7 @@ func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 			return
 		}
 
+		c.Set("panel_domain_verified", domain != "")
 		c.Next()
 	}
 }
