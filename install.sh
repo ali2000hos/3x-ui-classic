@@ -906,8 +906,9 @@ healthy() {
     for _ in $(seq 1 30); do
         if pid=$(xui_pid) && port_is_listening "${port}"; then
             sleep 6
+            # explicit status: a bare return inside the EXIT trap keeps the failure that fired it
             [[ "$(xui_pid)" == "${pid}" ]]
-            return
+            return $?
         fi
         sleep 1
     done

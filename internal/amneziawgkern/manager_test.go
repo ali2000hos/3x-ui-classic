@@ -696,3 +696,20 @@ func TestEnsureWithoutIptablesStillForwards(t *testing.T) {
 		t.Fatalf("Remove without iptables: %v", err)
 	}
 }
+
+// One rejected inbound is torn down, the others keep running.
+func TestReconcileFailsClosedPerInbound(t *testing.T) {
+	m, h, _ := newTestManager(t)
+	good, bad := managerDesired(1), managerDesired(2)
+	if err := m.Reconcile([]Desired{good, bad}); err != nil {
+		t.Fatal(err)
+	}
+	h.failing["awg syncconf xui-awg2"] = errors.New("rejected")
+	bad.Instance.Peers = bad.Instance.Peers[1:]
+	if m.Reconcile([]Desired{good, bad}) == nil {
+		t.Fatal("the rejected peer update was not reported")
+	}
+	if !h.linkExists("xui-awg1") || h.linkExists("xui-awg2") {
+		t.Fatalf("links after the failure: %v", h.links)
+	}
+}
