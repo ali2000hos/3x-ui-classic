@@ -775,6 +775,20 @@ stage_package() {
     esac
 }
 
+# copy what the new package does not have, folder by folder (cp -n differs between systems)
+keep_added_files() {
+    local from="$1" to="$2" entry name
+    for entry in "${from}"/* "${from}"/.[!.]*; do
+        [[ -e "${entry}" || -L "${entry}" ]] || continue
+        name=${entry##*/}
+        if [[ ! -e "${to}/${name}" && ! -L "${to}/${name}" ]]; then
+            cp -a "${entry}" "${to}/${name}" || return 1
+        elif [[ -d "${entry}" && ! -L "${entry}" && -d "${to}/${name}" ]]; then
+            keep_added_files "${entry}" "${to}/${name}" || return 1
+        fi
+    done
+}
+
 # replace a file by rename, so that a script that is running keeps its old content
 put_file() {
     cp -f "$1" "$2.new" && chmod "$3" "$2.new" && mv -f "$2.new" "$2"
@@ -1033,6 +1047,8 @@ install_x-ui() {
     fi
 
     if [[ -d "${xui_folder}" ]]; then
+        # files added by hand (own geo files, the running config) stay; the package's own win
+        keep_added_files "${xui_folder}" "${work}/x-ui" || fail "Could not keep the files added to ${xui_folder}."
         mv "${xui_folder}" "${work}/old" || fail "Could not move the old installation aside."
     fi
     mv "${work}/x-ui" "${xui_folder}" || fail "Could not put the new files in place."
