@@ -75,6 +75,7 @@ var defaultValueMap = map[string]string{
 	"webMaxConnsPerIP":            "0",
 	"subRateLimit":                "0",
 	"webStrictOrigin":             "false",
+	"apiToken":                    "",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",
 	"subEnable":                   "true",

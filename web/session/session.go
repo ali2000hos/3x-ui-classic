@@ -17,6 +17,7 @@ import (
 
 const (
 	loginUserKey  = "LOGIN_USER"
+	apiUserKey    = "API_USER"
 	loginEpochKey = "LOGIN_EPOCH"
 	// settings row, absent until the first revocation so that upgrades end no session
 	epochSetting = "sessionEpoch"
@@ -43,9 +44,18 @@ func SetLoginUser(c *gin.Context, user *model.User) error {
 	return s.Save()
 }
 
+// SetAPIUser lets a request that carries an API token act as user, for this request only.
+func SetAPIUser(c *gin.Context, user *model.User) {
+	c.Set(apiUserKey, user)
+}
+
 // GetLoginUser retrieves the authenticated user from the session.
 // Returns nil if no user is logged in or if the session data is invalid.
 func GetLoginUser(c *gin.Context) *model.User {
+	if user, ok := c.Get(apiUserKey); ok {
+		u, _ := user.(*model.User)
+		return u
+	}
 	s := sessions.Default(c)
 	obj := s.Get(loginUserKey)
 	if obj == nil {
