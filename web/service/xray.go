@@ -340,6 +340,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
 	closeDeadBalancers(xrayConfig, portals)
+	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
 	if ipLimit {
 		xrayConfig.Policy = trackOnlineIPs(xrayConfig.Policy)
 	}
