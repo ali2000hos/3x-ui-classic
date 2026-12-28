@@ -97,21 +97,24 @@ is_domain() {
     [[ "$1" =~ ^([A-Za-z0-9](-*[A-Za-z0-9])*\.)+(xn--[a-z0-9]{2,}|[A-Za-z]{2,})$ ]] && return 0 || return 1
 }
 
-# Port helpers
+# Port helpers: /proc needs no tool that a slim system may lack
+port_is_listening() {
+    grep -qsE "^ *[0-9]+: [0-9A-F]+:$(printf '%04X' "$1") [0-9A-F]+:0000 0A " /proc/net/tcp /proc/net/tcp6
+}
+
 is_port_in_use() {
-    local port="$1"
-    if command -v ss > /dev/null 2>&1; then
-        ss -ltn 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {exit 0} END {exit 1}'
-        return
-    fi
-    if command -v netstat > /dev/null 2>&1; then
-        netstat -lnt 2> /dev/null | awk -v p=":${port} " '$4 ~ p {exit 0} END {exit 1}'
-        return
-    fi
-    if command -v lsof > /dev/null 2>&1; then
-        lsof -nP -iTCP:${port} -sTCP:LISTEN > /dev/null 2>&1 && return 0
-    fi
-    return 1
+    port_is_listening "$1"
+}
+
+# 2096 is the subscription server's default port
+is_usable_port() {
+    [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (($1 <= 65535 && $1 != 2096)) && ! is_port_in_use "$1"
+}
+
+random_port() {
+    local port
+    while port=$(shuf -i 1024-62000 -n 1) && ! is_usable_port "${port}"; do :; done
+    echo "${port}"
 }
 
 install_packages() {
@@ -829,10 +832,6 @@ xui_pid() {
     return 1
 }
 
-port_is_listening() {
-    grep -qsE "^ *[0-9]+: [0-9A-F]+:$(printf '%04X' "$1") [0-9A-F]+:0000 0A " /proc/net/tcp /proc/net/tcp6
-}
-
 # the service manager says "started" for a panel that exits a moment later, so look for
 # the listening panel and check it is still the same process some seconds on
 healthy() {
@@ -934,13 +933,16 @@ configure_new_panel() {
     [[ ${#config_username} -ge 8 && ${#config_password} -ge 8 && ${#config_webBasePath} -ge 8 ]] \
         || fail "Could not generate random credentials (is openssl installed?)."
 
-    config_port=$(shuf -i 1024-62000 -n 1)
+    config_port=""
     if [[ -t 0 ]]; then
         read -rp "Would you like to customize the Panel Port settings? (If not, a random port will be applied) [y/n]: " config_confirm
         if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
-            read -rp "Please set up the panel port: " config_port
+            while read -rp "Please set up the panel port: " config_port && ! is_usable_port "${config_port}"; do
+                echo -e "${red}Give a free port between 1 and 65535, other than 2096.${plain}"
+            done
         fi
     fi
+    is_usable_port "${config_port}" || config_port=$(random_port)
     echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
 
     "${xui_folder}/x-ui" setting -username "${config_username}" -password "${config_password}" \

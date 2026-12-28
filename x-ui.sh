@@ -320,6 +320,11 @@ set_port() {
         LOGD "Cancelled"
         before_show_menu
     else
+        if ! [[ "${port}" =~ ^[1-9][0-9]{0,4}$ ]] || ((port > 65535)); then
+            LOGE "${port} is not a port number."
+            before_show_menu
+            return 1
+        fi
         ${xui_folder}/x-ui setting -port ${port}
         echo -e "The port is set, Please restart the panel now, and use the new port ${green}${port}${plain} to access web panel"
         confirm_restart
