@@ -979,6 +979,7 @@ class RealityStreamSettings extends XrayCommonClass {
                 json.settings.serverName,
                 json.settings.spiderX,
                 json.settings.mldsa65Verify,
+                json.settings.fallbackTargets,
             );
         }
         return new RealityStreamSettings(
@@ -1023,9 +1024,11 @@ RealityStreamSettings.Settings = class extends XrayCommonClass {
         fingerprint = UTLS_FINGERPRINT.UTLS_CHROME,
         serverName = '',
         spiderX = '/',
-        mldsa65Verify = ''
+        mldsa65Verify = '',
+        fallbackTargets = undefined,
     ) {
         super();
+        this.fallbackTargets = fallbackTargets; // the form's list; unset until used
         this.publicKey = publicKey;
         this.fingerprint = fingerprint;
         this.serverName = serverName;
@@ -1038,11 +1041,13 @@ RealityStreamSettings.Settings = class extends XrayCommonClass {
             json.fingerprint,
             json.serverName,
             json.spiderX,
-            json.mldsa65Verify
+            json.mldsa65Verify,
+            json.fallbackTargets,
         );
     }
     toJson() {
         return {
+            fallbackTargets: this.fallbackTargets,
             publicKey: this.publicKey,
             fingerprint: this.fingerprint,
             serverName: this.serverName,
@@ -2496,14 +2501,21 @@ class Inbound extends XrayCommonClass {
         const tls = this.stream.tls;
         const security = ep.forceTls === 'same' ? this.stream.security : ep.forceTls;
         if (security !== 'tls' && this.protocol !== Protocols.HYSTERIA) return build();
+        const { pinnedPeerCertSha256, verifyPeerCertByName } = tls.settings;
         const saved = [tls.sni, tls.settings.fingerprint, tls.alpn];
-        if (ep.sni) tls.sni = ep.sni;
+        if (ep.sni) {
+            tls.sni = ep.sni;
+            // another server's certificate: the inbound's checks do not apply
+            tls.settings.pinnedPeerCertSha256 = [];
+            tls.settings.verifyPeerCertByName = '';
+        }
         if (ep.fingerprint) tls.settings.fingerprint = ep.fingerprint;
         if (ep.alpn?.length > 0) tls.alpn = ep.alpn;
         try {
             return build();
         } finally {
             [tls.sni, tls.settings.fingerprint, tls.alpn] = saved;
+            Object.assign(tls.settings, { pinnedPeerCertSha256, verifyPeerCertByName });
         }
     }
 

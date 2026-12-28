@@ -34,6 +34,7 @@ type RealityScanResult struct {
 	ServerNames []string `json:"serverNames"`
 	LatencyMs   int64    `json:"latencyMs"`
 	Reason      string   `json:"reason"`
+	private     bool     // the address is one the scanner does not reach
 }
 
 // scanBlocked keeps the scanner off the host and its private networks. Tests replace it.
@@ -45,6 +46,7 @@ var scanRoots *x509.CertPool
 type realityScanTask struct {
 	host, port string
 	fromCIDR   bool
+	sni        string // empty: the host, when that is a name
 }
 
 // realityScanTasks expands "host", "host:port", "ip" and "cidr" entries.
@@ -61,14 +63,14 @@ func realityScanTasks(list string) ([]realityScanTask, error) {
 				return nil, err
 			}
 			for ip = ip.Mask(network.Mask); network.Contains(ip) && len(tasks) <= realityScanMax; nextIP(ip) {
-				tasks = append(tasks, realityScanTask{ip.String(), "443", true})
+				tasks = append(tasks, realityScanTask{host: ip.String(), port: "443", fromCIDR: true})
 			}
 		} else {
 			host, port, err := net.SplitHostPort(entry)
 			if err != nil {
 				host, port = strings.Trim(entry, "[]"), "443"
 			}
-			tasks = append(tasks, realityScanTask{host, port, false})
+			tasks = append(tasks, realityScanTask{host: host, port: port})
 		}
 		if len(tasks) > realityScanMax {
 			return nil, errors.New("too many targets: at most 256 per scan")
@@ -122,7 +124,7 @@ func probeReality(ctx context.Context, task realityScanTask) *RealityScanResult 
 	ctx, cancel := context.WithTimeout(ctx, realityScanTimeout)
 	defer cancel()
 	result := &RealityScanResult{Target: net.JoinHostPort(task.host, task.port)}
-	sni := task.host
+	sni := cmp.Or(task.sni, task.host)
 	if net.ParseIP(sni) != nil {
 		sni = ""
 	}
@@ -130,6 +132,7 @@ func probeReality(ctx context.Context, task realityScanTask) *RealityScanResult 
 	dialer := &net.Dialer{Control: func(_, address string, _ syscall.RawConn) error {
 		host, _, err := net.SplitHostPort(address)
 		if ip := net.ParseIP(host); err != nil || ip == nil || scanBlocked(ip) {
+			result.private = true
 			return errors.New("private and local addresses are not scanned")
 		}
 		return nil

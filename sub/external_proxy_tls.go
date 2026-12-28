@@ -22,6 +22,11 @@ func endpointTLS(ep map[string]any) (sni, fingerprint string, alpn []string) {
 // applyEndpointParams fills share link params; sniKey etc. are also the vmess keys.
 func applyEndpointParams[V any](params map[string]V, ep map[string]any, val func(string) V) {
 	sni, fingerprint, alpn := endpointTLS(ep)
+	if sni != "" { // another server's certificate: the inbound's checks do not apply
+		delete(params, "pcs")
+		delete(params, "vcn")
+		delete(params, "pinSHA256")
+	}
 	for k, v := range map[string]string{"sni": sni, "fp": fingerprint, "alpn": strings.Join(alpn, ",")} {
 		if v != "" {
 			params[k] = val(v)
@@ -39,6 +44,8 @@ func endpointTLSSettings(tlsSettings any, ep map[string]any) map[string]any {
 	sni, fingerprint, alpn := endpointTLS(ep)
 	if sni != "" {
 		out["serverName"] = sni
+		delete(out, "pinnedPeerCertSha256")
+		delete(out, "verifyPeerCertByName")
 	}
 	if fingerprint != "" {
 		out["fingerprint"] = fingerprint
@@ -56,6 +63,8 @@ func applyClashEndpointTLS(proxy map[string]any, ep map[string]any) {
 	}
 	sni, fingerprint, alpn := endpointTLS(ep)
 	if sni != "" {
+		delete(proxy, "fingerprint")
+		delete(proxy, "name-cert-verify")
 		if !isHysteria {
 			proxy["servername"] = sni
 		}

@@ -330,6 +330,9 @@ func (s *Server) startTask() {
 	s.cron.AddJob("@every 10s", job.NewCheckClientIpJob())
 
 	// check client ips from log file every day
+	// spare REALITY targets; a run that is still probing is not started again
+	s.cron.AddJob("@every 5m", cron.NewChain(cron.SkipIfStillRunning(cron.DiscardLogger)).Then(job.NewRealityWatchJob()))
+
 	s.cron.AddJob("@daily", job.NewClearLogsJob())
 
 	// Inbound traffic reset jobs
