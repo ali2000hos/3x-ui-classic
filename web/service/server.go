@@ -1151,7 +1151,7 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 			}
 		}
 
-		client := &http.Client{}
+		client := &http.Client{Timeout: 10 * time.Minute}
 		resp, err := client.Do(req)
 		if err != nil {
 			return common.NewErrorf("Failed to download Geofile from %s: %v", url, err)
@@ -1189,13 +1189,21 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 			return common.NewErrorf("Failed to download Geofile from %s: received status code %d", url, resp.StatusCode)
 		}
 
-		file, err := os.Create(destPath)
+		// download beside the file and swap: a broken transfer must not leave half a geo file
+		file, err := os.CreateTemp(filepath.Dir(destPath), ".geo-*")
 		if err != nil {
 			return common.NewErrorf("Failed to create Geofile %s: %v", destPath, err)
 		}
+		defer os.Remove(file.Name())
 		defer file.Close()
 
-		_, err = io.Copy(file, resp.Body)
+		_, err = io.Copy(file, resp.Body) // a short body fails here
+		if err == nil {
+			err = file.Chmod(0o644)
+		}
+		if err == nil {
+			err = os.Rename(file.Name(), destPath)
+		}
 		if err != nil {
 			return common.NewErrorf("Failed to save Geofile %s: %v", destPath, err)
 		}
