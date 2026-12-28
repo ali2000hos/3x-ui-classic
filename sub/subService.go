@@ -140,7 +140,7 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 		FROM inbounds,
 			JSON_EACH(JSON_EXTRACT(inbounds.settings, '$.clients')) AS client
 		WHERE
-			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2')
+			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2','mtproto')
 			AND JSON_EXTRACT(client.value, '$.subId') = ? AND enable = ?
 	)`, subId, true).Find(&inbounds).Error
 	if err != nil {
@@ -241,8 +241,27 @@ func (s *SubService) getLink(inbound *model.Inbound, email string) string {
 		return s.genShadowsocksLink(inbound, email)
 	case "hysteria", "hysteria2":
 		return s.genHysteriaLink(inbound, email)
+	case "mtproto":
+		return s.genMTProtoLink(inbound, email)
 	}
 	return ""
+}
+
+// genMTProtoLink is the link Telegram itself opens; the client's id is its secret.
+func (s *SubService) genMTProtoLink(inbound *model.Inbound, email string) string {
+	clients, err := s.inboundService.GetClients(inbound)
+	if err != nil {
+		return ""
+	}
+	i := slices.IndexFunc(clients, func(c model.Client) bool { return c.Email == email })
+	if i < 0 || clients[i].ID == "" {
+		return ""
+	}
+	query := url.Values{}
+	query.Set("server", s.resolveInboundAddress(inbound))
+	query.Set("port", strconv.Itoa(inbound.Port))
+	query.Set("secret", clients[i].ID)
+	return "tg://proxy?" + query.Encode()
 }
 
 // Protocol link generators are intentionally ordered as:

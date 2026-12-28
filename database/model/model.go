@@ -29,7 +29,26 @@ const (
 	// accepts both.
 	Hysteria  Protocol = "hysteria"
 	Hysteria2 Protocol = "hysteria2"
+	// MTProto (Telegram) is served by a separate program, not by Xray.
+	MTProto Protocol = "mtproto"
 )
+
+// mtprotoBridge is the part of an MTProto inbound's settings that concerns Xray.
+func (i *Inbound) mtprotoBridge() (port int) {
+	var s struct {
+		RouteThroughXray bool `json:"routeThroughXray"`
+		RouteXrayPort    int  `json:"routeXrayPort"`
+	}
+	if i.Protocol != MTProto || json.Unmarshal([]byte(i.Settings), &s) != nil || !s.RouteThroughXray {
+		return 0
+	}
+	return s.RouteXrayPort
+}
+
+// OutsideXray reports an inbound of which the core's configuration has nothing.
+func (i *Inbound) OutsideXray() bool {
+	return i.Protocol == MTProto && i.mtprotoBridge() == 0
+}
 
 // IsHysteria returns true for both "hysteria" and "hysteria2".
 // Use instead of a bare ==model.Hysteria check: a v2 inbound stored
@@ -101,6 +120,18 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 		listen = "0.0.0.0"
 	}
 	listen = fmt.Sprintf("\"%v\"", listen)
+	// a routed MTProto inbound is, to the core, the SOCKS server its program dials out
+	// through; the same tag lets routing rules name the inbound
+	if port := i.mtprotoBridge(); port > 0 {
+		return &xray.InboundConfig{
+			Listen:   json_util.RawMessage(`"127.0.0.1"`),
+			Port:     port,
+			Protocol: "socks",
+			Settings: json_util.RawMessage(`{"auth":"noauth","udp":false}`),
+			Tag:      i.Tag,
+			Sniffing: json_util.RawMessage(i.Sniffing),
+		}
+	}
 	return &xray.InboundConfig{
 		Listen:         json_util.RawMessage(listen),
 		Port:           i.Port,

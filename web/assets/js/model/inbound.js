@@ -9,6 +9,7 @@ const Protocols = {
     HTTP: 'http',
     TUNNEL: 'tunnel',
     TUN: 'tun',
+    MTPROTO: 'mtproto',
 };
 
 const SSMethods = {
@@ -1677,6 +1678,7 @@ class Inbound extends XrayCommonClass {
             case Protocols.TROJAN: return this.settings.trojans;
             case Protocols.SHADOWSOCKS: return this.isSSMultiUser ? this.settings.shadowsockses : null;
             case Protocols.HYSTERIA: return this.settings.hysterias;
+            case Protocols.MTPROTO: return this.settings.mtprotos;
             default: return null;
         }
     }
@@ -1958,6 +1960,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return new Inbound.WireguardSettings(protocol);
             case Protocols.TUN: return new Inbound.TunSettings(protocol);
             case Protocols.HYSTERIA: return new Inbound.HysteriaSettings(protocol);
+            case Protocols.MTPROTO: return new Inbound.MtprotoSettings(protocol);
             default: return null;
         }
     }
@@ -1974,6 +1977,7 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.WIREGUARD: return Inbound.WireguardSettings.fromJson(json);
             case Protocols.TUN: return Inbound.TunSettings.fromJson(json);
             case Protocols.HYSTERIA: return Inbound.HysteriaSettings.fromJson(json);
+            case Protocols.MTPROTO: return Inbound.MtprotoSettings.fromJson(json);
             default: return null;
         }
     }
@@ -2491,6 +2495,74 @@ Inbound.HysteriaSettings.Hysteria = class extends Inbound.ClientBase {
     static fromJson(json = {}) {
         return new Inbound.HysteriaSettings.Hysteria(
             json.auth,
+            ...Inbound.ClientBase.commonArgsFromJson(json),
+        );
+    }
+};
+
+// Telegram MTProto (FakeTLS). A client's id is its secret.
+Inbound.MtprotoSettings = class extends Inbound.Settings {
+    constructor(protocol, mtprotos, json = {}) {
+        super(protocol);
+        this.fakeTlsDomain = json.fakeTlsDomain ?? 'www.cloudflare.com';
+        this.mtprotos = mtprotos ?? [new Inbound.MtprotoSettings.Mtproto(
+            Inbound.MtprotoSettings.newSecret(this.fakeTlsDomain))];
+        this.domainFronting = { ip: '', port: 0, proxyProtocol: false, ...json.domainFronting };
+        this.proxyProtocolListener = json.proxyProtocolListener ?? false;
+        this.preferIp = json.preferIp ?? '';
+        this.debug = json.debug ?? false;
+        this.routeThroughXray = json.routeThroughXray ?? false;
+        this.routeXrayPort = json.routeXrayPort || RandomUtil.randomInteger(10000, 60000);
+    }
+
+    // "ee", 16 random bytes and the domain the connection pretends to visit
+    static newSecret(domain) {
+        const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        return 'ee' + hex(crypto.getRandomValues(new Uint8Array(16)))
+            + hex(new TextEncoder().encode((domain || 'www.cloudflare.com').trim()));
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.MtprotoSettings(
+            Protocols.MTPROTO,
+            (json.clients || []).map(client => Inbound.MtprotoSettings.Mtproto.fromJson(client)),
+            json,
+        );
+    }
+
+    toJson() {
+        return {
+            fakeTlsDomain: this.fakeTlsDomain,
+            clients: Inbound.MtprotoSettings.toJsonArray(this.mtprotos),
+            domainFronting: this.domainFronting,
+            proxyProtocolListener: this.proxyProtocolListener,
+            preferIp: this.preferIp,
+            debug: this.debug,
+            routeThroughXray: this.routeThroughXray,
+            routeXrayPort: this.routeThroughXray ? this.routeXrayPort : undefined,
+        };
+    }
+};
+
+Inbound.MtprotoSettings.Mtproto = class extends Inbound.ClientBase {
+    constructor(
+        id = Inbound.MtprotoSettings.newSecret(),
+        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at,
+    ) {
+        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at);
+        this.id = id;
+    }
+
+    toJson() {
+        return {
+            id: this.id,
+            ...this._clientBaseToJson(),
+        };
+    }
+
+    static fromJson(json = {}) {
+        return new Inbound.MtprotoSettings.Mtproto(
+            json.id,
             ...Inbound.ClientBase.commonArgsFromJson(json),
         );
     }

@@ -225,6 +225,9 @@
                         .shadowsockses[0].method);
                 case Protocols.HYSTERIA:
                     return new Inbound.HysteriaSettings.Hysteria();
+                case Protocols.MTPROTO:
+                    return new Inbound.MtprotoSettings.Mtproto(
+                        Inbound.MtprotoSettings.newSecret(clientsBulkModal.inbound.settings.fakeTlsDomain));
                 default:
                     return null;
             }

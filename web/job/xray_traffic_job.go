@@ -2,6 +2,7 @@ package job
 
 import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/websocket"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -25,11 +26,20 @@ func NewXrayTrafficJob() *XrayTrafficJob {
 // real-time updates over WebSocket using compact delta payloads — no REST
 // fallback, scales to 10k–20k+ clients per inbound.
 func (j *XrayTrafficJob) Run() {
-	if !j.xrayService.IsXrayRunning() {
-		return
+	var traffics []*xray.Traffic
+	var clientTraffics []*xray.ClientTraffic
+	if j.xrayService.IsXrayRunning() {
+		var err error
+		traffics, clientTraffics, err = j.xrayService.GetXrayTraffic()
+		if err != nil {
+			traffics, clientTraffics = nil, nil
+		}
 	}
-	traffics, clientTraffics, err := j.xrayService.GetXrayTraffic()
-	if err != nil {
+	// the sidecar inbounds report to the same accounting
+	mtClients, mtInbounds := mtproto.Default.Collect()
+	traffics = append(traffics, mtInbounds...)
+	clientTraffics = append(clientTraffics, mtClients...)
+	if !j.xrayService.IsXrayRunning() && len(clientTraffics) == 0 {
 		return
 	}
 	needRestart0, clientsDisabled, err := j.inboundService.AddTraffic(traffics, clientTraffics)

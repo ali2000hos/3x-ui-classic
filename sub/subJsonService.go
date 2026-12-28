@@ -121,6 +121,9 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 
 	// Prepare Inbounds
 	for _, inbound := range inbounds {
+		if inbound.Protocol == model.MTProto { // a Telegram proxy, nothing an Xray client can use
+			continue
+		}
 		clients, err := s.inboundService.GetClients(inbound)
 		if err != nil {
 			logger.Error("SubJsonService - GetClients: Unable to get clients from inbound")

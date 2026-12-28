@@ -1,0 +1,55 @@
+{{define "form/mtproto"}}
+<a-collapse activeKey="0" v-for="(client, index) in inbound.settings.mtprotos.slice(0,1)" v-if="!isEdit">
+    <a-collapse-panel header='{{ i18n "pages.inbounds.client" }}'>
+        {{template "form/client" .}}
+    </a-collapse-panel>
+</a-collapse>
+<a-collapse v-else>
+    <a-collapse-panel :header="'{{ i18n "pages.client.clientCount"}} : ' +
+        inbound.settings.mtprotos.length">
+        <table width="100%">
+            <tr class="client-table-header">
+                <th>{{ i18n "pages.inbounds.email" }}</th>
+                <th>Secret</th>
+            </tr>
+            <tr v-for="(client, index) in inbound.settings.mtprotos"
+                :class="index % 2 == 1 ? 'client-table-odd-row' : ''">
+                <td>[[ client.email ]]</td>
+                <td>[[ client.id ]]</td>
+            </tr>
+        </table>
+    </a-collapse-panel>
+</a-collapse>
+<a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+    <a-form-item label="FakeTLS domain">
+        <a-input v-model.trim="inbound.settings.fakeTlsDomain" placeholder="www.cloudflare.com"></a-input>
+    </a-form-item>
+    <a-form-item label="Fronting IP">
+        <a-input v-model.trim="inbound.settings.domainFronting.ip"></a-input>
+    </a-form-item>
+    <a-form-item label="Fronting port">
+        <a-input-number v-model.number="inbound.settings.domainFronting.port" :min="0" :max="65535"></a-input-number>
+    </a-form-item>
+    <a-form-item label="Fronting PROXY protocol">
+        <a-switch v-model="inbound.settings.domainFronting.proxyProtocol"></a-switch>
+    </a-form-item>
+    <a-form-item label="Accept PROXY protocol">
+        <a-switch v-model="inbound.settings.proxyProtocolListener"></a-switch>
+    </a-form-item>
+    <a-form-item label="Prefer IP">
+        <a-select v-model="inbound.settings.preferIp" :dropdown-class-name="themeSwitcher.currentTheme">
+            <a-select-option value="">default</a-select-option>
+            <a-select-option v-for="v in ['prefer-ipv4', 'prefer-ipv6', 'only-ipv4', 'only-ipv6']" :key="v" :value="v">[[ v ]]</a-select-option>
+        </a-select>
+    </a-form-item>
+    <a-form-item label="Route through Xray">
+        <a-switch v-model="inbound.settings.routeThroughXray"></a-switch>
+    </a-form-item>
+    <a-form-item label="Local port" v-if="inbound.settings.routeThroughXray">
+        <a-input-number v-model.number="inbound.settings.routeXrayPort" :min="1" :max="65535"></a-input-number>
+    </a-form-item>
+    <a-form-item label="Debug">
+        <a-switch v-model="inbound.settings.debug"></a-switch>
+    </a-form-item>
+</a-form>
+{{end}}
