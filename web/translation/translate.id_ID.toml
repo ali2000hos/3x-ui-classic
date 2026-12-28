@@ -856,7 +856,6 @@
 "toggle" = "🔘 Aktifkan / Nonaktifkan"
 "custom" = "🔢 Kustom"
 "confirmNumber" = "✅ Konfirmasi: {{ .Num }}"
-"confirmNumberAdd" = "✅ Konfirmasi menambahkan: {{ .Num }}"
 "limitTraffic" = "🚧 Batas Lalu Lintas"
 "getBanLogs" = "Dapatkan Log Pemblokiran"
 "allClients" = "Semua Klien"

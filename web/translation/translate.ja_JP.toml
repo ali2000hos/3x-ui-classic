@@ -856,7 +856,6 @@
 "toggle" = "🔘 有効/無効"
 "custom" = "🔢 カスタム"
 "confirmNumber" = "✅ 確認: {{ .Num }}"
-"confirmNumberAdd" = "✅ 追加を確認：{{ .Num }}"
 "limitTraffic" = "🚧 トラフィック制限"
 "getBanLogs" = "禁止ログ"
 "allClients" = "すべてのクライアント"

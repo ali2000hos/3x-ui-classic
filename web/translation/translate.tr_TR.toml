@@ -856,7 +856,6 @@
 "toggle" = "🔘 Etkinleştir / Devre Dışı Bırak"
 "custom" = "🔢 Özel"
 "confirmNumber" = "✅ Onayla: {{ .Num }}"
-"confirmNumberAdd" = "✅ Ekleme onayı: {{ .Num }}"
 "limitTraffic" = "🚧 Trafik Sınırı"
 "getBanLogs" = "Yasak Günlüklerini Al"
 "allClients" = "Tüm Müşteriler"

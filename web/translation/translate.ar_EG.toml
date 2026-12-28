@@ -856,7 +856,6 @@
 "toggle" = "🔘 تفعيل / تعطيل"
 "custom" = "🔢 مخصص"
 "confirmNumber" = "✅ تأكيد: {{ .Num }}"
-"confirmNumberAdd" = "✅ تأكيد إضافة: {{ .Num }}"
 "limitTraffic" = "🚧 حد الترافيك"
 "getBanLogs" = "احصل على سجلات الحظر"
 "allClients" = "كل العملاء"

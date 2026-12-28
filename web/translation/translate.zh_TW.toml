@@ -856,7 +856,6 @@
 "toggle" = "🔘 啟用/禁用"
 "custom" = "🔢 風俗"
 "confirmNumber" = "✅ 確認: {{ .Num }}"
-"confirmNumberAdd" = "✅ 確認新增：{{ .Num }}"
 "limitTraffic" = "🚧 流量限制"
 "getBanLogs" = "禁止日誌"
 "allClients" = "所有客戶"

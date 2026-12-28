@@ -856,7 +856,6 @@
 "toggle" = "🔘 فعال / غیرفعال"
 "custom" = "🔢 سفارشی"
 "confirmNumber" = "✅ تایید: {{ .Num }}"
-"confirmNumberAdd" = "✅ تایید اضافه کردن: {{ .Num }}"
 "limitTraffic" = "🚧 محدودیت ترافیک"
 "getBanLogs" = "گزارش های بلوک را دریافت کنید"
 "allClients" = "همه مشتریان"

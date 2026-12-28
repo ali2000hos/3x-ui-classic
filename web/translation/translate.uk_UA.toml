@@ -856,7 +856,6 @@
 "toggle" = "🔘 Увімкнути / Вимкнути"
 "custom" = "🔢 Custom"
 "confirmNumber" = "✅ Підтвердити: {{ .Num }}"
-"confirmNumberAdd" = "✅ Підтвердити додавання: {{ .Num }}"
 "limitTraffic" = "🚧 Ліміт трафіку"
 "getBanLogs" = "Отримати журнали заборон"
 "allClients" = "Всі Клієнти"

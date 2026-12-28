@@ -856,7 +856,6 @@
 "toggle" = "🔘 Ativar / Desativar"
 "custom" = "🔢 Personalizado"
 "confirmNumber" = "✅ Confirmar: {{ .Num }}"
-"confirmNumberAdd" = "✅ Confirmar adicionar: {{ .Num }}"
 "limitTraffic" = "🚧 Limite de tráfego"
 "getBanLogs" = "Obter logs de banimento"
 "allClients" = "Todos os clientes"
