@@ -17,6 +17,7 @@ func TestInboundStorageSafety(t *testing.T) {
 	t.Cleanup(func() { database.CloseDB() })
 	db := database.GetDB()
 	s := &InboundService{}
+	p = xray.NewProcess(&xray.Config{}) // never started: live API calls just fail
 
 	// a posted id must not overwrite an existing inbound
 	for port := 1001; port <= 1002; port++ {
@@ -66,5 +67,24 @@ func TestInboundStorageSafety(t *testing.T) {
 	db.Model(model.Inbound{}).Where("enable = ?", true).Pluck("id", &enabled)
 	if len(enabled) != 1 || enabled[0] != 1 {
 		t.Error("enabled after reset:", enabled)
+	}
+
+	// neither a request without clients nor an update without credentials may break anything
+	if _, err := s.AddInboundClient(&model.Inbound{Id: 1, Settings: `{}`}); err == nil {
+		t.Error("a request without clients was accepted")
+	}
+	db.Model(model.Inbound{}).Where("id = 1").Update("settings", `{"clients":[{"id":"uuid-1","email":"gone"}]}`)
+	if _, err := s.UpdateInboundClient(&model.Inbound{Id: 1, Settings: `{"clients":[{"email":"gone","comment":"c"}]}`}, "uuid-1"); err != nil {
+		t.Fatal(err)
+	}
+	var updated model.Inbound
+	db.First(&updated, 1)
+	if !strings.Contains(updated.Settings, "uuid-1") {
+		t.Error("credentials lost:", updated.Settings)
+	}
+
+	// the core's API port is taken
+	if exists, err := s.checkPortExist("", 62789, 0); err != nil || !exists {
+		t.Error("API port accepted", err)
 	}
 }

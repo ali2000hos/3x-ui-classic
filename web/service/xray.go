@@ -257,7 +257,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 			}
 
 			// filter and clean clients
-			var final_clients []any
+			final_clients := []any{} // null would be refused by the core
 			for _, client := range clients {
 				c, ok := client.(map[string]any)
 				if !ok {

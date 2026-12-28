@@ -106,7 +106,32 @@ func (s *InboundService) GetInboundsByTrafficReset(period string) ([]*model.Inbo
 	return inbounds, nil
 }
 
+// apiPortOf returns the port of the template's "api" inbound, or 0.
+func apiPortOf(template string) int {
+	var config struct {
+		Inbounds []struct {
+			Tag  string `json:"tag"`
+			Port int    `json:"port"`
+		} `json:"inbounds"`
+	}
+	_ = json.Unmarshal([]byte(template), &config)
+	for _, inbound := range config.Inbounds {
+		if inbound.Tag == "api" {
+			return inbound.Port
+		}
+	}
+	return 0
+}
+
 func (s *InboundService) checkPortExist(listen string, port int, ignoreId int) (bool, error) {
+	// the core's own API listens on loopback; a second listener there stops the core
+	switch listen {
+	case "", "0.0.0.0", "::", "::0", "127.0.0.1":
+		template, err := (&SettingService{}).GetXrayConfigTemplate()
+		if err == nil && port == apiPortOf(template) {
+			return true, nil
+		}
+	}
 	db := database.GetDB()
 	if listen == "" || listen == "0.0.0.0" || listen == "::" || listen == "::0" {
 		db = db.Model(model.Inbound{}).Where("port = ?", port)
@@ -830,6 +855,9 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if len(clients) == 0 {
+		return false, common.NewError("no client in the request")
+	}
 
 	var settings map[string]any
 	err = json.Unmarshal([]byte(data.Settings), &settings)
@@ -837,7 +865,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		return false, err
 	}
 
-	interfaceClients := settings["clients"].([]any)
+	interfaceClients, _ := settings["clients"].([]any)
 	// Add timestamps for new clients being appended
 	nowTs := time.Now().Unix() * 1000
 	for i := range interfaceClients {
@@ -898,7 +926,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 		return false, err
 	}
 
-	oldClients := oldSettings["clients"].([]any)
+	oldClients, _ := oldSettings["clients"].([]any)
 	oldClients = append(oldClients, interfaceClients...)
 
 	oldSettings["clients"] = oldClients
@@ -929,7 +957,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 			if client.Enable {
 				cipher := ""
 				if oldInbound.Protocol == "shadowsocks" {
-					cipher = oldSettings["method"].(string)
+					cipher, _ = oldSettings["method"].(string)
 				}
 				err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, map[string]any{
 					"email":    client.Email,
@@ -1176,7 +1204,7 @@ func (s *InboundService) DelInboundClient(inboundId int, clientId string) (bool,
 		client_key = "auth"
 	}
 
-	interfaceClients := settings["clients"].([]any)
+	interfaceClients, _ := settings["clients"].([]any)
 	var newClients []any
 	needApiDel := false
 	clientFound := false
@@ -1255,6 +1283,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	if err != nil {
 		return false, err
 	}
+	if len(clients) == 0 {
+		return false, common.NewError("no client in the request")
+	}
 
 	var settings map[string]any
 	err = json.Unmarshal([]byte(data.Settings), &settings)
@@ -1262,7 +1293,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		return false, err
 	}
 
-	interfaceClients := settings["clients"].([]any)
+	interfaceClients, _ := settings["clients"].([]any)
 
 	oldInbound, err := s.GetInbound(data.Id)
 	if err != nil {
@@ -1300,6 +1331,22 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		}
 	}
 
+	// an API update that leaves the credentials out keeps them
+	if clientIndex >= 0 && len(interfaceClients) > 0 {
+		if updated, ok := interfaceClients[0].(map[string]any); ok {
+			old := oldClients[clientIndex]
+			for _, credential := range []struct {
+				key, previous string
+				current       *string
+			}{{"id", old.ID, &clients[0].ID}, {"password", old.Password, &clients[0].Password}, {"auth", old.Auth, &clients[0].Auth}} {
+				if *credential.current == "" && credential.previous != "" {
+					*credential.current, updated[credential.key] = credential.previous, credential.previous
+					newClientId = clientId
+				}
+			}
+		}
+	}
+
 	// Validate new client ID
 	if newClientId == "" || clientIndex == -1 {
 		return false, common.NewError("empty client ID")
@@ -1332,7 +1379,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	if err != nil {
 		return false, err
 	}
-	settingsClients := oldSettings["clients"].([]any)
+	settingsClients, _ := oldSettings["clients"].([]any)
 	if len(interfaceClients) > 0 {
 		oldMap, _ := settingsClients[clientIndex].(map[string]any)
 		if newMap, ok := interfaceClients[0].(map[string]any); ok && keepReverse(oldMap, newMap) {
@@ -1423,7 +1470,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 		if clients[0].Enable {
 			cipher := ""
 			if oldInbound.Protocol == "shadowsocks" {
-				cipher = oldSettings["method"].(string)
+				cipher, _ = oldSettings["method"].(string)
 			}
 			err1 := s.xrayApi.AddUser(string(oldInbound.Protocol), oldInbound.Tag, map[string]any{
 				"email":    clients[0].Email,
@@ -1692,7 +1739,7 @@ func (s *InboundService) autoRenewClients(tx *gorm.DB) (bool, int64, error) {
 	for inbound_index := range inbounds {
 		settings := map[string]any{}
 		json.Unmarshal([]byte(inbounds[inbound_index].Settings), &settings)
-		clients := settings["clients"].([]any)
+		clients, _ := settings["clients"].([]any)
 		for client_index := range clients {
 			c := clients[client_index].(map[string]any)
 			for traffic_index, traffic := range traffics {
@@ -2070,7 +2117,7 @@ func (s *InboundService) SetClientTelegramUserID(trafficId int, tgId int64) (boo
 	if err != nil {
 		return false, err
 	}
-	clients := settings["clients"].([]any)
+	clients, _ := settings["clients"].([]any)
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2157,7 +2204,7 @@ func (s *InboundService) ToggleClientEnableByEmail(clientEmail string) (bool, bo
 	if err != nil {
 		return false, false, err
 	}
-	clients := settings["clients"].([]any)
+	clients, _ := settings["clients"].([]any)
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2237,7 +2284,7 @@ func (s *InboundService) ResetClientIpLimitByEmail(clientEmail string, count int
 	if err != nil {
 		return false, err
 	}
-	clients := settings["clients"].([]any)
+	clients, _ := settings["clients"].([]any)
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2296,7 +2343,7 @@ func (s *InboundService) ResetClientExpiryTimeByEmail(clientEmail string, expiry
 	if err != nil {
 		return false, err
 	}
-	clients := settings["clients"].([]any)
+	clients, _ := settings["clients"].([]any)
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2358,7 +2405,7 @@ func (s *InboundService) ResetClientTrafficLimitByEmail(clientEmail string, tota
 	if err != nil {
 		return false, err
 	}
-	clients := settings["clients"].([]any)
+	clients, _ := settings["clients"].([]any)
 	var newClients []any
 	for client_index := range clients {
 		c := clients[client_index].(map[string]any)
@@ -2489,7 +2536,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 					if err != nil {
 						return false, err
 					}
-					cipher = oldSettings["method"].(string)
+					cipher, _ = oldSettings["method"].(string)
 				}
 				err1 := s.xrayApi.AddUser(string(inbound.Protocol), inbound.Tag, map[string]any{
 					"email":    client.Email,
@@ -2658,7 +2705,7 @@ func (s *InboundService) DelDepletedClients(id int) (err error) {
 			return err
 		}
 
-		oldClients := oldSettings["clients"].([]any)
+		oldClients, _ := oldSettings["clients"].([]any)
 		var newClients []any
 		for _, client := range oldClients {
 			deplete := false
