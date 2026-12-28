@@ -219,11 +219,12 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	case model.VLESS:
 		proxy["type"] = "vless"
 		proxy["uuid"] = client.ID
-		if client.Flow != "" && network == "tcp" {
-			proxy["flow"] = client.Flow
-		}
 		var inboundSettings map[string]any
 		json.Unmarshal([]byte(inbound.Settings), &inboundSettings)
+		security, _ := stream["security"].(string)
+		if client.Flow != "" && service.VLESSFlowAllowed(network, security, inboundSettings) {
+			proxy["flow"] = client.Flow
+		}
 		if encryption, _ := inboundSettings["encryption"].(string); encryption != "" && encryption != "none" {
 			proxy["encryption"] = encryption
 		}

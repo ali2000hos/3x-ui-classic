@@ -1106,6 +1106,7 @@ func (s *InboundService) AddInboundClient(data *model.Inbound) (bool, error) {
 					"reverse":  client.Reverse,
 					"password": client.Password,
 					"cipher":   cipher,
+					"testseed": oldSettings["testseed"],
 				})
 				if err1 == nil {
 					logger.Debug("Client added by api:", client.Email)
@@ -1682,6 +1683,7 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 				"auth":     clients[0].Auth,
 				"password": clients[0].Password,
 				"cipher":   cipher,
+				"testseed": oldSettings["testseed"],
 			})
 			if err1 == nil {
 				logger.Debug("Client edited by api:", clients[0].Email)
@@ -1891,10 +1893,12 @@ func (s *InboundService) adjustTraffics(tx *gorm.DB, dbClientTraffics []*xray.Cl
 	return dbClientTraffics, nil
 }
 
-// withCipher adds what the live AddUser needs for Shadowsocks to a copy of a client.
+// withCipher adds what the live AddUser takes from the inbound to a copy of a client:
+// the Shadowsocks cipher and the Vision seed.
 func withCipher(client map[string]any, settings map[string]any) map[string]any {
 	out := maps.Clone(client)
 	out["cipher"], _ = settings["method"].(string)
+	out["testseed"] = settings["testseed"]
 	return out
 }
 
@@ -2773,13 +2777,12 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 		for _, client := range clients {
 			if client.Email == clientEmail && client.Enable {
 				s.xrayApi.Init(p.GetAPIPort())
+				var oldSettings map[string]any
+				if err = json.Unmarshal([]byte(inbound.Settings), &oldSettings); err != nil {
+					return false, err
+				}
 				cipher := ""
 				if string(inbound.Protocol) == "shadowsocks" {
-					var oldSettings map[string]any
-					err = json.Unmarshal([]byte(inbound.Settings), &oldSettings)
-					if err != nil {
-						return false, err
-					}
 					cipher, _ = oldSettings["method"].(string)
 				}
 				err1 := s.xrayApi.AddUser(string(inbound.Protocol), inbound.Tag, map[string]any{
@@ -2791,6 +2794,7 @@ func (s *InboundService) ResetClientTraffic(id int, clientEmail string) (bool, e
 					"reverse":  client.Reverse,
 					"password": client.Password,
 					"cipher":   cipher,
+					"testseed": oldSettings["testseed"],
 				})
 				if err1 == nil {
 					logger.Debug("Client enabled due to reset traffic:", clientEmail)

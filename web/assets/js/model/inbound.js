@@ -1804,10 +1804,10 @@ class Inbound extends XrayCommonClass {
 
     //this is used for xtls-rprx-vision
     canEnableTlsFlow() {
-        if (((this.stream.security === 'tls') || (this.stream.security === 'reality')) && (this.network === "tcp")) {
-            return this.protocol === Protocols.VLESS;
-        }
-        return false;
+        if (this.protocol !== Protocols.VLESS) return false;
+        if (this.network === "tcp") return this.stream.security === 'tls' || this.stream.security === 'reality';
+        // over XHTTP, VLESS encryption takes the place of the outer TLS layer
+        return this.network === "xhttp" && [this.settings.encryption, this.settings.decryption].some(v => v && v !== 'none');
     }
 
     // Vision seed applies only when vision flow is selected

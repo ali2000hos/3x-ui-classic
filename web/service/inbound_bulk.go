@@ -38,8 +38,25 @@ func flowFits(inbound *model.Inbound) bool {
 		Security string `json:"security"`
 	}
 	json.Unmarshal([]byte(inbound.StreamSettings), &stream)
-	return inbound.Protocol == model.VLESS && (stream.Network == "tcp" || stream.Network == "raw") &&
-		(stream.Security == "tls" || stream.Security == "reality")
+	var settings map[string]any
+	json.Unmarshal([]byte(inbound.Settings), &settings)
+	return inbound.Protocol == model.VLESS && VLESSFlowAllowed(stream.Network, stream.Security, settings)
+}
+
+// VLESSFlowAllowed reports whether clients of a VLESS inbound can use XTLS Vision: raw TCP
+// with TLS or REALITY, or XHTTP when VLESS encryption takes the place of the outer layer.
+func VLESSFlowAllowed(network, security string, settings map[string]any) bool {
+	switch network {
+	case "tcp", "raw":
+		return security == "tls" || security == "reality"
+	case "xhttp":
+		for _, key := range []string{"encryption", "decryption"} {
+			if value, _ := settings[key].(string); value != "" && value != "none" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // adjustLimits moves the expiry and the quota of a client. Unlimited stays unlimited, a
