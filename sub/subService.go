@@ -715,17 +715,42 @@ func unmarshalStreamSettings(streamSettings string) map[string]any {
 
 // websocketALPN drops "h2" from what a WebSocket client offers: the server would pick it,
 // and the core then refuses the connection. The panel's TLS form offers it by default.
+// An external proxy entry may name its own list, so those are filtered too.
 func websocketALPN(stream map[string]any) {
-	tlsSettings, _ := stream["tlsSettings"].(map[string]any)
-	offered, _ := tlsSettings["alpn"].([]any)
-	if stream["network"] != "ws" || !slices.Contains(offered, any("h2")) {
+	if stream["network"] != "ws" {
 		return
 	}
-	tlsSettings["alpn"] = slices.DeleteFunc(offered, func(v any) bool { return v == "h2" })
+	entries, _ := stream["externalProxy"].([]any)
+	tlsSettings, _ := stream["tlsSettings"].(map[string]any)
+	for _, entry := range append(entries, any(tlsSettings)) {
+		holder, _ := entry.(map[string]any)
+		if offered, _ := holder["alpn"].([]any); slices.Contains(offered, any("h2")) {
+			holder["alpn"] = slices.DeleteFunc(offered, func(v any) bool { return v == "h2" })
+		}
+	}
+}
+
+// API-created and imported inbounds may leave optional keys out; a missing one must not
+// panic and take the whole subscription with it.
+func pathOf(settings map[string]any) string {
+	if path, ok := settings["path"].(string); ok {
+		return path
+	}
+	return "/"
+}
+
+func firstPath(request map[string]any) string {
+	list, _ := request["path"].([]any)
+	if len(list) > 0 {
+		if path, ok := list[0].(string); ok {
+			return path
+		}
+	}
+	return "/"
 }
 
 func applyPathAndHostParams(settings map[string]any, params map[string]string) {
-	params["path"] = settings["path"].(string)
+	params["path"] = pathOf(settings)
 	if host, ok := settings["host"].(string); ok && len(host) > 0 {
 		params["host"] = host
 	} else {
@@ -735,7 +760,7 @@ func applyPathAndHostParams(settings map[string]any, params map[string]string) {
 }
 
 func applyPathAndHostObj(settings map[string]any, obj map[string]any) {
-	obj["path"] = settings["path"].(string)
+	obj["path"] = pathOf(settings)
 	if host, ok := settings["host"].(string); ok && len(host) > 0 {
 		obj["host"] = host
 	} else {
@@ -751,9 +776,8 @@ func applyShareNetworkParams(stream map[string]any, streamNetwork string, params
 		header, _ := tcp["header"].(map[string]any)
 		typeStr, _ := header["type"].(string)
 		if typeStr == "http" {
-			request := header["request"].(map[string]any)
-			requestPath, _ := request["path"].([]any)
-			params["path"] = requestPath[0].(string)
+			request, _ := header["request"].(map[string]any)
+			params["path"] = firstPath(request)
 			headers, _ := request["headers"].(map[string]any)
 			params["host"] = searchHost(headers)
 			params["headerType"] = "http"
@@ -819,9 +843,8 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 			obj["type"] = typeStr
 		}
 		if typeStr == "http" {
-			request := header["request"].(map[string]any)
-			requestPath, _ := request["path"].([]any)
-			obj["path"] = requestPath[0].(string)
+			request, _ := header["request"].(map[string]any)
+			obj["path"] = firstPath(request)
 			headers, _ := request["headers"].(map[string]any)
 			obj["host"] = searchHost(headers)
 		}
