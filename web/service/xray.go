@@ -270,7 +270,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 
 				// check users active or not via stats
 				if enable, exists := enableMap[email]; exists && !enable {
-					logger.Infof("Remove Inbound User %s due to expiration or traffic limit", email)
+					logger.Debugf("Remove Inbound User %s due to expiration or traffic limit", email)
 					continue
 				}
 
