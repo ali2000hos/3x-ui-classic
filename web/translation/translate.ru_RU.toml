@@ -337,6 +337,7 @@
 "speed" = "Скорость"
 "refresh" = "Обновить"
 "trafficResetDay" = "День месяца для сброса"
+"keepClientUsage" = "Сохранять трафик клиентов при сбросе"
 
 [pages.client]
 "add" = "Добавить клиента"

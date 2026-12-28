@@ -337,6 +337,7 @@
 "speed" = "سرعت"
 "refresh" = "تازه‌سازی"
 "trafficResetDay" = "روز ریست در ماه"
+"keepClientUsage" = "حفظ مصرف کلاینت‌ها هنگام ریست"
 
 [pages.client]
 "add" = "کاربر جدید"

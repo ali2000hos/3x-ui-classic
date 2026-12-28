@@ -337,6 +337,7 @@
 "speed" = "Hız"
 "refresh" = "Yenile"
 "trafficResetDay" = "Ayın sıfırlama günü"
+"keepClientUsage" = "Sıfırlamada istemci kullanımını koru"
 
 [pages.client]
 "add" = "Müşteri Ekle"

@@ -337,6 +337,7 @@
 "speed" = "速度"
 "refresh" = "刷新"
 "trafficResetDay" = "每月重置日"
+"keepClientUsage" = "重置时保留客户端用量"
 
 [pages.client]
 "add" = "添加客户端"

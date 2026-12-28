@@ -337,6 +337,7 @@
 "speed" = "Tốc độ"
 "refresh" = "Làm mới"
 "trafficResetDay" = "Ngày đặt lại trong tháng"
+"keepClientUsage" = "Giữ mức dùng của khách khi đặt lại"
 
 [pages.client]
 "add" = "Thêm người dùng"

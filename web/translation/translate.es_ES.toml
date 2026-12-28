@@ -337,6 +337,7 @@
 "speed" = "Velocidad"
 "refresh" = "Actualizar"
 "trafficResetDay" = "Día del mes para reiniciar"
+"keepClientUsage" = "Conservar el consumo de los clientes"
 
 [pages.client]
 "add" = "Agregar Cliente"

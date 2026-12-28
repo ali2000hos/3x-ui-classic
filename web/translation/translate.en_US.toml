@@ -337,6 +337,7 @@
 "speed" = "Speed"
 "refresh" = "Refresh"
 "trafficResetDay" = "Day of month to reset"
+"keepClientUsage" = "Keep client usage on reset"
 
 [pages.client]
 "add" = "Add Client"

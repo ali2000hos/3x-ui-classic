@@ -252,7 +252,7 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 	}
 	// added after 2.9: a client of the API that does not send these keeps them
 	if old, err := a.inboundService.GetInbound(id); err == nil {
-		inbound.TrafficResetDay = old.TrafficResetDay
+		inbound.TrafficResetDay, inbound.KeepClientUsage = old.TrafficResetDay, old.KeepClientUsage
 	}
 	err = c.ShouldBind(inbound)
 	if err != nil {

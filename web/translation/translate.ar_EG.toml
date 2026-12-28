@@ -337,6 +337,7 @@
 "speed" = "السرعة"
 "refresh" = "تحديث"
 "trafficResetDay" = "يوم التصفير في الشهر"
+"keepClientUsage" = "الاحتفاظ باستهلاك العملاء عند التصفير"
 
 [pages.client]
 "add" = "أضف عميل"

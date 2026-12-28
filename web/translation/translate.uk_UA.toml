@@ -337,6 +337,7 @@
 "speed" = "Швидкість"
 "refresh" = "Оновити"
 "trafficResetDay" = "День місяця для скидання"
+"keepClientUsage" = "Зберігати трафік клієнтів при скиданні"
 
 [pages.client]
 "add" = "Додати клієнта"

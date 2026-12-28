@@ -806,6 +806,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	oldInbound.ExpiryTime = inbound.ExpiryTime
 	oldInbound.TrafficReset = inbound.TrafficReset
 	oldInbound.TrafficResetDay = inbound.TrafficResetDay
+	oldInbound.KeepClientUsage = inbound.KeepClientUsage
 	oldInbound.Listen = inbound.Listen
 	oldInbound.Port = inbound.Port
 	oldInbound.Protocol = inbound.Protocol
@@ -3011,11 +3012,18 @@ func (s *InboundService) ResetInboundTraffic(id int) error {
 }
 
 // ResetPeriodicClientTraffics is the client half of a scheduled inbound reset. With
-// periodicResetKeepUsage it only records the reset time.
+// periodicResetKeepUsage, or the inbound's own switch, it only records the reset time.
 func (s *InboundService) ResetPeriodicClientTraffics(id int) error {
 	keep, err := (&SettingService{}).GetPeriodicResetKeepUsage()
 	if err != nil {
 		return err // never zero usage the admin may have asked to keep
+	}
+	if !keep {
+		inbound, err := s.GetInbound(id)
+		if err != nil {
+			return err
+		}
+		keep = inbound.KeepClientUsage
 	}
 	if !keep {
 		return s.ResetAllClientTraffics(id)
@@ -3029,7 +3037,7 @@ const noOwnCycle = " and coalesce(client_traffics.traffic_reset, '') in ('', 'ne
 
 const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle +
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
-	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
+	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never') and not coalesce(inbounds.keep_client_usage, 0))))"
 
 // with periodicResetKeepUsage no reset gives a used-up quota back, so periodic inbounds are no exception
 const depletedKeptUsageClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total > 0 and up + down >= total" + noOwnCycle + "))"

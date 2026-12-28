@@ -337,6 +337,7 @@
 "speed" = "Kecepatan"
 "refresh" = "Segarkan"
 "trafficResetDay" = "Tanggal reset tiap bulan"
+"keepClientUsage" = "Pertahankan pemakaian klien saat reset"
 
 [pages.client]
 "add" = "Tambah Klien"

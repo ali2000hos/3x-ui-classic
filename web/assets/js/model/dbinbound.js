@@ -13,6 +13,7 @@ class DBInbound {
         this.trafficReset = "never";
         this.lastTrafficResetTime = 0;
         this.trafficResetDay = 1;
+        this.keepClientUsage = false;
 
         this.listen = "";
         this.port = 0;

@@ -337,6 +337,7 @@
 "speed" = "Rýchlosť"
 "refresh" = "Obnoviť"
 "trafficResetDay" = "Deň mesiaca na vynulovanie"
+"keepClientUsage" = "Zachovať spotrebu klientov pri vynulovaní"
 
 [pages.client]
 "add" = "Pridať klienta"
