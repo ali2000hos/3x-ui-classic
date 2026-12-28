@@ -32,6 +32,8 @@
       <a-input :style="{ width: '50%' }" v-model.trim="row.dialerProxy"
         placeholder='{{ i18n "pages.settings.subJsonDialerProxy" }}'></a-input>
     </a-tooltip>
+    <a-input v-if="row.forceTls !== 'none' && (row.forceTls === 'tls' || inbound.stream.isTls)"
+      :style="{ width: '95%', marginTop: '4px' }" v-model.trim="row.echConfigList" addon-before="ECH"></a-input>
   </a-input-group>
 </a-form>
 {{end}}

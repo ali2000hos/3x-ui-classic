@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -26,6 +27,7 @@ type SUBController struct {
 	subAnnounce      string
 	subEnableRouting bool
 	subRoutingRules  string
+	remoteRouting    *remoteRouting // set when subRoutingRules is a URL
 	subPath          string
 	subJsonPath      string
 	subClashPath     string
@@ -41,16 +43,21 @@ type SUBController struct {
 
 // SubOptions are the opt-in subscription features; the zero value changes nothing.
 type SubOptions struct {
-	HideSettings    bool   // ask Happ to hide the server settings
-	InfoNode        bool   // usage and expiry as a separate display-only config
-	IncyRouting     string // incy:// line added to Incy's links
-	IncyHeaders     string // "Name: value" lines sent to Incy
-	ThemeDir        string // folder of the admin's own info page template
-	ThemeFuncs      template.FuncMap
-	ClashRules      string // custom rules or YAML merged into Clash profiles
-	JsonFinalMask   string // finalmask JSON added to every JSON proxy
-	JsonDns         string // Xray dns object replacing the JSON default
-	JsonBalancer    string // {"strategy","remarks","weights"}: an extra load balancing profile
+	HideSettings  bool   // ask Happ to hide the server settings
+	InfoNode      bool   // usage and expiry as a separate display-only config
+	IncyRouting   string // incy:// line added to Incy's links
+	IncyHeaders   string // "Name: value" lines sent to Incy
+	ThemeDir      string // folder of the admin's own info page template
+	ThemeFuncs    template.FuncMap
+	ClashRules    string // custom rules or YAML merged into Clash profiles
+	JsonFinalMask string // finalmask JSON added to every JSON proxy
+	JsonDns       string // Xray dns object replacing the JSON default
+	JsonBalancer  string // {"strategy","remarks","weights"}: an extra load balancing profile
+	HappHeaders   string // "Name: value" lines sent to Happ
+	// panel time zone; when set, a day-1 midnight expiry is reported one second early
+	MonthEndZone    *time.Location
+	RemarkTemplate  string // names links instead of the remark model
+	Zone            *time.Location
 	ClashLegacyPath string // extra route for Clash apps that predate Mihomo
 	// apps whose User-Agent matches get that format on the plain sub URL; nil is off
 	ClashUserAgent *regexp.Regexp
@@ -83,6 +90,7 @@ func NewSUBController(
 ) *SUBController {
 	sub := NewSubService(showInfo, rModel)
 	sub.infoNode = options.InfoNode
+	sub.remarkTemplate, sub.zone = options.RemarkTemplate, options.Zone
 	a := &SUBController{
 		options:          options,
 		subTitle:         subTitle,
@@ -105,6 +113,12 @@ func NewSUBController(
 	}
 	a.subClashService.rules = options.ClashRules
 	a.subJsonService.setOptions(options)
+	if source, ok := remoteRoutingURL(subRoutingRules); ok {
+		a.remoteRouting = newRemoteRouting(source)
+		if subEnableRouting {
+			a.remoteRouting.get() // have the rules ready for the first client
+		}
+	}
 	a.initRouter(g)
 	return a
 }
@@ -385,6 +399,22 @@ func (a *SUBController) serveByUserAgent(c *gin.Context) bool {
 	return json && a.options.JsonUserAgent.MatchString(userAgent) && a.tryJson(c)
 }
 
+// monthEndExpiry reports an expiry at 00:00 on the 1st as the last second of the month
+// before, so apps show that date. The real cutoff does not move (upstream c90996ed).
+func monthEndExpiry(header string, zone *time.Location) string {
+	head, value, found := strings.Cut(header, "expire=")
+	expire, err := strconv.ParseInt(value, 10, 64)
+	if zone == nil || !found || err != nil || expire <= 0 {
+		return header
+	}
+	at := time.Unix(expire, 0).In(zone)
+	// the month check keeps a midnight repeated by a clock change on its own day
+	if at.Day() != 1 || at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 || at.Add(-time.Second).Month() == at.Month() {
+		return header
+	}
+	return head + "expire=" + strconv.FormatInt(expire-1, 10)
+}
+
 // ApplyCommonHeaders sets common HTTP headers for subscription responses including user info, update interval, and profile title.
 func (a *SUBController) ApplyCommonHeaders(
 	c *gin.Context,
@@ -397,10 +427,11 @@ func (a *SUBController) ApplyCommonHeaders(
 	profileEnableRouting bool,
 	profileRoutingRules string,
 ) {
-	c.Writer.Header().Set("Subscription-Userinfo", header)
+	c.Writer.Header().Set("Subscription-Userinfo", monthEndExpiry(header, a.options.MonthEndZone))
 	c.Writer.Header().Set("Profile-Update-Interval", updateInterval)
 
 	//Basics
+	profileTitle = a.subService.expandTitle(profileTitle, c.Param("subid"))
 	if profileTitle != "" {
 		c.Writer.Header().Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte(profileTitle)))
 	}
@@ -420,6 +451,16 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 	if incyAgent.MatchString(c.GetHeader("User-Agent")) {
 		setIncyHeaders(c.Writer.Header(), a.options.IncyHeaders)
+	}
+	if happAgent.MatchString(c.GetHeader("User-Agent")) {
+		setAppHeaders(c.Writer.Header(), happHeaderNames, a.options.HappHeaders, false)
+	}
+	// the URL itself is never sent: it is replaced even while routing is off
+	if a.remoteRouting != nil {
+		profileRoutingRules = ""
+		if profileEnableRouting {
+			profileRoutingRules = a.remoteRouting.get()
+		}
 	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {

@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"maps"
+	"math"
 	"net"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -32,6 +34,8 @@ type SubService struct {
 	showInfo       bool
 	infoNode       bool // usage and expiry go into a config of their own
 	remarkModel    string
+	remarkTemplate string         // names links by itself when set
+	zone           *time.Location // of the dates in names; nil is the server's
 	datepicker     string
 	inboundService service.InboundService
 	settingService service.SettingService
@@ -414,10 +418,17 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 		applyShareTLSParams(stream, params)
 	}
 
-	encPart := fmt.Sprintf("%s:%s", method, clients[clientIndex].Password)
-	if method[0] == '2' {
+	var encPart string
+	switch {
+	case method == "2022-blake3-chacha20-poly1305": // single user: the inbound's key only
+		encPart = fmt.Sprintf("%s:%s", method, inboundPassword)
+	case method[0] == '2':
 		encPart = fmt.Sprintf("%s:%s:%s", method, inboundPassword, clients[clientIndex].Password)
+	default:
+		encPart = fmt.Sprintf("%s:%s", method, clients[clientIndex].Password)
 	}
+	// URL-safe: a "/" of standard base64 would end the host part of the link
+	userInfo := base64.RawURLEncoding.EncodeToString([]byte(encPart))
 
 	externalProxies, _ := stream["externalProxy"].([]any)
 
@@ -429,7 +440,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 			proxyParams,
 			security,
 			func(dest string, port int) string {
-				return fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(dest, port))
+				return fmt.Sprintf("ss://%s@%s", userInfo, hostPort(dest, port))
 			},
 			func(ep map[string]any) string {
 				return s.genRemark(inbound, email, ep["remark"].(string))
@@ -437,7 +448,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 		)
 	}
 
-	link := fmt.Sprintf("ss://%s@%s", base64.StdEncoding.EncodeToString([]byte(encPart)), hostPort(address, inbound.Port))
+	link := fmt.Sprintf("ss://%s@%s", userInfo, hostPort(address, inbound.Port))
 	return buildLinkWithParams(link, params, s.genRemark(inbound, email, ""))
 }
 
@@ -456,6 +467,10 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		}
 	}
 	auth := clients[clientIndex].Auth
+	if auth == "" {
+		hysteria, _ := stream["hysteriaSettings"].(map[string]any)
+		auth, _ = hysteria["auth"].(string)
+	}
 	params := make(map[string]string)
 
 	params["security"] = "tls"
@@ -484,6 +499,13 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		}
 	}
 
+	if pins := certPins(tlsSetting); pins != "" {
+		params["pinSHA256"] = pins
+	}
+	if ech := echConfig(tlsSetting); ech != "" {
+		params["ech"] = ech
+	}
+
 	// salamander obfs (Hysteria2). The panel-side link generator already
 	// emits these; keep the subscription output in sync so a client has
 	// the obfs password to match the server.
@@ -503,6 +525,11 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 				}
 			}
 		}
+	}
+
+	// for apps that do not read fm
+	if ports := hysteriaHopPorts(stream); ports != "" {
+		params["mport"] = ports
 	}
 
 	var settings map[string]any
@@ -539,6 +566,9 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			for k, v := range params {
 				q.Add(k, v)
 			}
+			if ech := proxyECH(ep); ech != "" {
+				q.Set("ech", ech)
+			}
 			u.RawQuery = q.Encode()
 			u.Fragment = s.genRemark(inbound, email, epRemark)
 			links = append(links, u.String())
@@ -547,7 +577,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	}
 
 	// No external proxy configured — fall back to the request host.
-	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.address, inbound.Port))
+	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.resolveInboundAddress(inbound), inbound.Port))
 	url, _ := url.Parse(link)
 	q := url.Query()
 	for k, v := range params {
@@ -556,6 +586,27 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	url.RawQuery = q.Encode()
 	url.Fragment = s.genRemark(inbound, email, "")
 	return url.String()
+}
+
+// hysteriaHopPorts returns the UDP port hopping range, "" when hopping is off. A udphop
+// mask is where current cores keep it; the panel's form writes quicParams.udpHop.
+func hysteriaHopPorts(stream map[string]any) string {
+	finalmask, _ := stream["finalmask"].(map[string]any)
+	masks, _ := finalmask["udp"].([]any)
+	for _, raw := range masks {
+		mask, _ := raw.(map[string]any)
+		if mask["type"] != "udphop" {
+			continue
+		}
+		settings, _ := mask["settings"].(map[string]any)
+		if ports, _ := settings["remotePorts"].(string); strings.TrimSpace(ports) != "" {
+			return strings.TrimSpace(ports)
+		}
+	}
+	quic, _ := finalmask["quicParams"].(map[string]any)
+	hop, _ := quic["udpHop"].(map[string]any)
+	ports, _ := hop["ports"].(string)
+	return strings.TrimSpace(ports)
 }
 
 // hostPort brackets IPv6 addresses; without that the link cannot be parsed.
@@ -645,6 +696,14 @@ func applyShareNetworkParams(stream map[string]any, streamNetwork string, params
 }
 
 func applyXhttpPaddingObj(xhttp map[string]any, obj map[string]any) {
+	for _, field := range xhttpPlacementFields {
+		if v, _ := xhttp[field].(string); v != "" {
+			obj[field] = v
+		}
+	}
+	for key, value := range xhttpSessionExtra(xhttp) {
+		obj[key] = value
+	}
 	// VMess base64 JSON supports arbitrary keys; copy the padding
 	// settings through so clients can match the server's xhttp
 	// xPaddingBytes range and, when the admin opted into obfs
@@ -696,6 +755,9 @@ func applyVmessNetworkParams(stream map[string]any, network string, obj map[stri
 		xhttp, _ := stream["xhttpSettings"].(map[string]any)
 		applyPathAndHostObj(xhttp, obj)
 		obj["mode"], _ = xhttp["mode"].(string)
+		if mode, _ := obj["mode"].(string); mode != "" {
+			obj["type"] = mode // where v2rayN looks for it
+		}
 		applyXhttpPaddingObj(xhttp, obj)
 	}
 }
@@ -721,6 +783,10 @@ func applyShareTLSParams(stream map[string]any, params map[string]string) {
 			params["fp"], _ = fpValue.(string)
 		}
 	}
+	maps.Copy(params, tlsShareExtras(tlsSetting))
+	if params["cs"] != "" {
+		params["fp"] = fingerprintForCipherSuites(params["fp"], params["cs"])
+	}
 }
 
 func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
@@ -742,6 +808,13 @@ func applyVmessTLSParams(stream map[string]any, obj map[string]any) {
 		if fpValue, ok := searchKey(tlsSettings, "fingerprint"); ok {
 			obj["fp"], _ = fpValue.(string)
 		}
+	}
+	for key, value := range tlsShareExtras(tlsSetting) {
+		obj[key] = value
+	}
+	if cs, _ := obj["cs"].(string); cs != "" {
+		fp, _ := obj["fp"].(string)
+		obj["fp"] = fingerprintForCipherSuites(fp, cs)
 	}
 }
 
@@ -795,7 +868,7 @@ func buildVmessLink(obj map[string]any) string {
 func cloneVmessShareObj(baseObj map[string]any, newSecurity string) map[string]any {
 	newObj := map[string]any{}
 	for key, value := range baseObj {
-		if !(newSecurity == "none" && (key == "alpn" || key == "sni" || key == "fp")) {
+		if !(newSecurity == "none" && tlsOnlyParam(key)) {
 			newObj[key] = value
 		}
 	}
@@ -814,6 +887,9 @@ func (s *SubService) buildVmessExternalProxyLinks(externalProxies []any, baseObj
 
 		if newSecurity != "same" {
 			newObj["tls"] = newSecurity
+		}
+		if ech := proxyECH(ep); ech != "" && newObj["tls"] == "tls" {
+			newObj["ech"] = ech
 		}
 		if index > 0 {
 			links.WriteString("\n")
@@ -841,7 +917,7 @@ func buildLinkWithParamsAndSecurity(link string, params map[string]string, fragm
 		if k == "security" {
 			v = security
 		}
-		if omitTLSFields && (k == "alpn" || k == "sni" || k == "fp") {
+		if omitTLSFields && tlsOnlyParam(k) {
 			continue
 		}
 		q.Add(k, v)
@@ -870,11 +946,17 @@ func (s *SubService) buildExternalProxyURLLinks(
 			securityToApply = newSecurity
 		}
 
+		proxyParams := params
+		if ech := proxyECH(ep); ech != "" && securityToApply == "tls" {
+			proxyParams = cloneStringMap(params)
+			proxyParams["ech"] = ech
+		}
+
 		links = append(
 			links,
 			buildLinkWithParamsAndSecurity(
 				makeLink(dest, port),
-				params,
+				proxyParams,
 				makeRemark(ep),
 				securityToApply,
 				newSecurity == "none",
@@ -891,6 +973,9 @@ func cloneStringMap(source map[string]string) map[string]string {
 }
 
 func (s *SubService) genRemark(inbound *model.Inbound, email string, extra string) string {
+	if s.remarkTemplate != "" {
+		return s.templateRemark(inbound, email, extra)
+	}
 	separationChar := string(s.remarkModel[0])
 	orderChars := s.remarkModel[1:]
 	orders := map[byte]string{
@@ -1047,6 +1132,59 @@ var xhttpPlacementFields = []string{
 	"uplinkDataPlacement", "uplinkDataKey",
 }
 
+// xhttpSessionExtra is the session settings under the names current cores read; the old
+// names stay beside them for older client apps.
+func xhttpSessionExtra(xhttp map[string]any) map[string]string {
+	extra := map[string]string{}
+	for from, to := range map[string]string{"sessionPlacement": "sessionIDPlacement", "sessionKey": "sessionIDKey"} {
+		if v, _ := xhttp[from].(string); v != "" {
+			extra[to] = v
+		}
+	}
+	table, _ := xhttp["sessionIDTable"].(string)
+	length, _ := xhttp["sessionIDLength"].(string)
+	if length = strings.TrimSpace(length); validSessionID(table, length) {
+		extra["sessionIDTable"], extra["sessionIDLength"] = table, length
+	}
+	return extra
+}
+
+var (
+	sessionIDTableChars = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
+	sessionIDRange      = regexp.MustCompile(`^(\d{1,3})(?:-(\d{1,3}))?$`)
+	sessionIDTableSizes = map[string]int{
+		"ALPHABET": 26, "Alphabet": 52, "BASE36": 36, "Base62": 62, "HEX": 16,
+		"alphabet": 26, "base36": 36, "hex": 16, "number": 10,
+	}
+)
+
+// validSessionID mirrors the panel's xhttpSessionId: the core does not start with fewer
+// than 2^31 possible ids, a zero length or odd characters.
+func validSessionID(table, length string) bool {
+	parts := sessionIDRange.FindStringSubmatch(length)
+	if parts == nil || !sessionIDTableChars.MatchString(table) {
+		return false
+	}
+	from, _ := strconv.Atoi(parts[1])
+	to := from
+	if parts[2] != "" {
+		to, _ = strconv.Atoi(parts[2])
+	}
+	from, to = min(from, to), max(from, to)
+	if from <= 0 {
+		return false
+	}
+	size, ok := sessionIDTableSizes[table]
+	if !ok {
+		size = len(table)
+	}
+	room := 0.0
+	for k := from; k <= to && room < 1<<31; k++ {
+		room += math.Pow(float64(size), float64(k))
+	}
+	return room >= 1<<31
+}
+
 // applyXhttpPaddingParams copies the xPadding* fields from an xhttpSettings
 // map into the URL query params of a vless:// / trojan:// / ss:// link.
 //
@@ -1098,6 +1236,10 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 		if v, ok := xhttp[field].(string); ok && len(v) > 0 {
 			extra[field] = v
 		}
+	}
+
+	for key, value := range xhttpSessionExtra(xhttp) {
+		extra[key] = value
 	}
 
 	if len(extra) > 0 {

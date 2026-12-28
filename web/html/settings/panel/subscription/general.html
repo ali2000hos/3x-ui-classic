@@ -10,6 +10,13 @@
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.happLinkEnable"}}</template>
+            <template #description>{{ i18n "pages.settings.happLinkEnableDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.happLinkEnable"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
             <template #title>JSON Subscription</template>
             <template #description>{{ i18n
                 "pages.settings.subJsonEnable"}}</template>
@@ -96,6 +103,25 @@
                 <a-switch v-model="allSetting.subInfoNode"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subExpireInclusive"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subExpireInclusiveDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subExpireInclusive"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subRemarkTemplate"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subRemarkTemplateDesc"}}
+                <div dir="ltr">{{ "{{INBOUND}} {{EMAIL}} {{HOST}} {{PROTOCOL}} {{TRANSPORT}} {{SECURITY}} {{STATUS}} {{STATUS_EMOJI}} {{DAYS_LEFT}} {{TIME_LEFT}} {{EXPIRE_DATE}} {{JALALI_EXPIRE_DATE}} {{TRAFFIC_USED}} {{TRAFFIC_LEFT}} {{TRAFFIC_TOTAL}} {{UP}} {{DOWN}} {{USAGE_PERCENTAGE}}" }}</div>
+            </template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subRemarkTemplate"
+                    placeholder='{{ "{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}" }}'></a-input>
+            </template>
+        </a-setting-list-item>
         <a-divider>{{ i18n "pages.xray.basicTemplate"}}</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subTitle"}}</template>
@@ -153,7 +179,8 @@
             <template #description>{{ i18n
                 "pages.settings.subRoutingRulesDesc"}}</template>
             <template #control>
-                <a-textarea v-model="allSetting.subRoutingRules" placeholder="happ://routing/add/..."></a-textarea>
+                <a-textarea v-model="allSetting.subRoutingRules" placeholder="happ://routing/add/...  |  https://..."></a-textarea>
+                <a-button size="small" icon="edit" @click="editHappRouting">{{ i18n "pages.settings.happEditor" }}</a-button>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
@@ -162,6 +189,14 @@
                 "pages.settings.subHideSettingsDesc"}}</template>
             <template #control>
                 <a-switch v-model="allSetting.subHideSettings"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subHappHeaders"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subHappHeadersDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subHappHeaders" placeholder="Ping-Type: tcp" :auto-size="{ minRows: 2, maxRows: 8 }"></a-textarea>
             </template>
         </a-setting-list-item>
         <a-divider>Incy</a-divider>
@@ -178,7 +213,7 @@
             <template #description>{{ i18n
                 "pages.settings.subIncyRoutingRulesDesc"}}</template>
             <template #control>
-                <a-textarea v-model="allSetting.subIncyRoutingRules" placeholder="incy://routing/onadd/..."></a-textarea>
+                <a-textarea v-model="allSetting.subIncyRoutingRules" placeholder="incy://routing/onadd/...  |  https://..."></a-textarea>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">

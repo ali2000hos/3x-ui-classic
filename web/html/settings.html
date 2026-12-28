@@ -102,10 +102,12 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/otpauth/otpauth.umd.min.js?{{ .cur_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/setting.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/happ_routing.js?{{ .cur_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
 {{template "component/aSettingListItem" .}}
 {{template "modals/twoFactorModal" .}}
+{{template "modals/happRoutingModal" .}}
 <script data-cfasync="false">
   const app = new Vue({
     delimiters: ['[[', ']]'],
@@ -280,6 +282,9 @@
       }
     },
     methods: {
+      editHappRouting() {
+        happModal.show(this.allSetting.subRoutingRules, link => this.allSetting.subRoutingRules = link);
+      },
       // the model's constructor holds the shipped defaults (service/setting.go)
       isDefault(key) {
         return this.allSetting[key] === this.shippedSetting[key];

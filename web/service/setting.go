@@ -74,6 +74,10 @@ var defaultValueMap = map[string]string{
 	"subEncrypt":                  "true",
 	"subShowInfo":                 "true",
 	"subInfoNode":                 "false",
+	"subExpireInclusive":          "false",
+	"subRemarkTemplate":           "",
+	"subHappHeaders":              "",
+	"happLinkEnable":              "false",
 	"subHideSettings":             "false",
 	"subURI":                      "",
 	"subJsonPath":                 "/json/",
@@ -870,6 +874,7 @@ func (s *SettingService) GetDefaultSettings(host string) (any, error) {
 		"subClashEnable": func() (any, error) { return s.GetSubClashEnable() },
 		"subTitle":       func() (any, error) { return s.GetSubTitle() },
 		"subURI":         func() (any, error) { return s.GetSubURI() },
+		"happLinkEnable": func() (any, error) { return s.GetHappLinkEnable() },
 		"subJsonURI":     func() (any, error) { return s.GetSubJsonURI() },
 		"subClashURI":    func() (any, error) { return s.GetSubClashURI() },
 		"remarkModel":    func() (any, error) { return s.GetRemarkModel() },
@@ -942,4 +947,20 @@ func (s *SettingService) GetDefaultSettings(host string) (any, error) {
 	}
 
 	return result, nil
+}
+
+func (s *SettingService) GetSubExpireInclusive() (bool, error) {
+	return s.getBool("subExpireInclusive")
+}
+
+func (s *SettingService) GetSubRemarkTemplate() (string, error) {
+	return s.getString("subRemarkTemplate")
+}
+
+func (s *SettingService) GetSubHappHeaders() (string, error) {
+	return s.getString("subHappHeaders")
+}
+
+func (s *SettingService) GetHappLinkEnable() (bool, error) {
+	return s.getBool("happLinkEnable")
 }

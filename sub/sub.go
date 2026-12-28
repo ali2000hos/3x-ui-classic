@@ -192,15 +192,28 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	var options SubOptions
 	options.HideSettings, _ = s.settingService.GetSubHideSettings()
 	options.InfoNode, _ = s.settingService.GetSubInfoNode()
+	if on, _ := s.settingService.GetSubExpireInclusive(); on {
+		zone, err := s.settingService.GetTimeLocation()
+		if err != nil {
+			return nil, err
+		}
+		options.MonthEndZone = zone
+	}
+	options.RemarkTemplate, _ = s.settingService.GetSubRemarkTemplate()
+	options.Zone, _ = s.settingService.GetTimeLocation()
 	options.ClashLegacyPath, _ = s.settingService.GetSubClashLegacyPath()
 	options.ClashRules, _ = s.settingService.GetSubClashRules()
 	options.JsonFinalMask, _ = s.settingService.GetSubJsonFinalMask()
 	options.JsonDns, _ = s.settingService.GetSubJsonDns()
 	options.JsonBalancer, _ = s.settingService.GetSubJsonBalancer()
+	options.HappHeaders, _ = s.settingService.GetSubHappHeaders()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {
 		rules, _ := s.settingService.GetSubIncyRoutingRules()
 		options.IncyRouting = strings.TrimSpace(rules)
+		if source, ok := remoteRoutingURL(options.IncyRouting); ok {
+			options.IncyRouting = "incy://autorouting/onadd/" + source // Incy reads it itself
+		}
 	}
 
 	clashAgent, _ := s.settingService.GetSubClashUserAgentRegex()

@@ -62,6 +62,10 @@
     <a-form-item label="Session Resumption">
       <a-switch v-model="inbound.stream.tls.enableSessionResumption"></a-switch>
     </a-form-item>
+    <a-form-item label="Pinned Peer Cert SHA256">
+      <a-input v-model.trim="inbound.stream.tls.settings.pinnedPeerCertSha256"
+        placeholder="hex, comma separated"></a-input>
+    </a-form-item>
     <a-divider :style="{ margin: '3px 0' }"></a-divider>
     <template v-for="cert,index in inbound.stream.tls.certs">
       <a-form-item label='{{ i18n "certificate" }}'>
