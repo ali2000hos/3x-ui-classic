@@ -10,13 +10,15 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"golang.org/x/text/language"
 )
 
 const torPath = "/usr/bin/tor"
 
 func init() {
 	Register(Driver{Kind: "tor", Title: "Tor", Notice: "Linux system package /usr/bin/tor. Each instance has its own private client directory. The system service stays unchanged.", Releases: []Release{{Version: "system"}}, Fields: []Field{
-		{Key: "exitCountry", Label: "Exit country", Hint: "Two-letter country (DE, NL, …) or blank for automatic. Availability varies."},
+		{Key: "exitCountry", Label: "Exit country", Hint: "Enter a two-letter code, XX to pick once at random, or leave blank for automatic selection. Availability varies."},
 	}, Validate: validateTor, Proxy: func(Instance) bool { return true }, Prepare: prepareTor})
 }
 func validateTor(i Instance) error {
@@ -24,6 +26,19 @@ func validateTor(i Instance) error {
 		if k != "exitCountry" || v != "" && !aetherRegion.MatchString(v) {
 			return errors.New("expected a two-letter Tor exit country or blank")
 		}
+	}
+	return nil
+}
+
+// Keep loading older instance files with unknown two-letter codes. Validate
+// on edits and launch so an invalid exit cannot disable other managed cores.
+func checkTorCountry(code string) error {
+	if code == "" {
+		return nil
+	}
+	region, err := language.ParseRegion(code)
+	if err != nil || !region.IsCountry() || !aetherRegion.MatchString(code) || region.String() != strings.ToUpper(code) {
+		return errors.New("choose a valid two-letter Tor exit country or leave blank")
 	}
 	return nil
 }
@@ -36,6 +51,9 @@ func installedTor() error {
 }
 func prepareTor(i Instance, dir, _ string) (Launch, error) {
 	if e := validateTor(i); e != nil {
+		return Launch{}, e
+	}
+	if e := checkTorCountry(i.Options["exitCountry"]); e != nil {
 		return Launch{}, e
 	}
 	rc := filepath.Join(dir, "client.torrc")

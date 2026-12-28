@@ -34,7 +34,8 @@ type View struct {
 	Ranges                             int
 	Updated                            int64
 	Revision, Problem, LastMaintenance string
-	CanRollback, Managed               bool
+	CanRollback, Managed, NeedsApply   bool
+	PreviousDomains                    []string
 }
 type Preview struct {
 	Text, Token  string
@@ -65,6 +66,15 @@ func (h Host) View(targets []Target) (View, error) {
 	v := View{Targets: targets, Managed: runtime.GOOS == "linux" && os.Getenv("XUI_MANAGE_NGINX") == "true", Revision: revision(st), Ranges: len(st.Ranges), Updated: st.Updated, Problem: st.Problem, LastMaintenance: st.LastMaintenance, CanRollback: st.Previous != nil}
 	if st.Active != nil {
 		v.Policy = st.Active.Policy
+		if len(v.Policy.Sites) > 0 {
+			rendered, err := Render(v.Policy, targets, st.Ranges)
+			v.NeedsApply = err != nil || rendered != st.Active.Text
+		}
+	}
+	if st.Previous != nil {
+		for _, s := range st.Previous.Policy.Sites {
+			v.PreviousDomains = append(v.PreviousDomains, s.Domain)
+		}
 	}
 	if v.Policy.Sites == nil {
 		v.Policy.Sites = []Site{}
@@ -229,41 +239,24 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 		return nil
 	}
 	st.LastMaintenance = day
+	if err := h.unchanged(st.Active.Text); err != nil {
+		st.Problem = err.Error()
+		return errors.Join(err, saveJSON(h.path(), st))
+	}
 	var problem error
 	for _, s := range p.Sites {
 		if s.AutoRenew {
 			cert, _ := Cert(s.Domain)
 			if cert.Problem != "" || cert.Expires < now.Add(30*24*time.Hour).Unix() {
 				problem = errors.Join(problem, h.Issue(ctx, st, s.Domain, p.Email, p.IPv6))
-			} else if h.Probe(s.Domain) != nil {
+			} else if h.probe(st.Active, s.Domain) != nil {
 				// The host's Certbot timer may already have renewed files on disk.
-				if err := h.reload(ctx); err != nil {
+				if err := h.unchanged(st.Active.Text); err != nil {
+					problem = errors.Join(problem, err)
+				} else if err := h.reload(ctx); err != nil {
 					problem = errors.Join(problem, err)
 				} else {
-					problem = errors.Join(problem, h.Probe(s.Domain))
-				}
-			}
-		}
-	}
-	if p.RefreshCDN && UsesCDN(p) && problem == nil {
-		var ranges []string
-		ranges, problem = Refresh(ctx, c)
-		if problem == nil {
-			st.Ranges = ranges
-			st.Updated = now.Unix()
-			if !slices.Equal(st.Active.Ranges, ranges) {
-				old, err := Render(p, targets, st.Active.Ranges)
-				if err != nil || old != st.Active.Text {
-					problem = errors.New("local services changed; preview and apply again")
-				} else {
-					text, err := Render(p, targets, ranges)
-					if err == nil {
-						err = h.replace(ctx, st, &Generation{Policy: p, Ranges: ranges, Text: text, Applied: now.Unix()})
-					}
-					if err == nil {
-						return nil
-					}
-					problem = err
+					problem = errors.Join(problem, h.probe(st.Active, s.Domain))
 				}
 			}
 		}
@@ -271,6 +264,33 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 	st.Problem = ""
 	if problem != nil {
 		st.Problem = problem.Error()
+	}
+	// A temporary ACME failure should not prevent refreshing the edge allowlist.
+	if p.RefreshCDN && UsesCDN(p) {
+		ranges, err := Refresh(ctx, c)
+		if err == nil {
+			st.Ranges = ranges
+			st.Updated = now.Unix()
+			if !slices.Equal(st.Active.Ranges, ranges) {
+				old, renderErr := Render(p, targets, st.Active.Ranges)
+				if renderErr != nil || old != st.Active.Text {
+					err = errors.New("local services changed; preview and apply again")
+				} else {
+					var text string
+					text, err = Render(p, targets, ranges)
+					if err == nil {
+						err = h.activate(ctx, st, &Generation{Policy: p, Ranges: ranges, Text: text, Applied: now.Unix()})
+						if err == nil {
+							return problem
+						}
+					}
+				}
+			}
+		}
+		if err != nil {
+			problem = errors.Join(problem, err)
+			st.Problem = problem.Error()
+		}
 	}
 	return errors.Join(problem, saveJSON(h.path(), st))
 }

@@ -89,5 +89,5 @@ func (cmd CoreCommand) Run(ctx context.Context) (string, error) {
 			}
 		}
 	}
-	return m.Action(cmd.Action, i)
+	return m.ConfirmedAction(cmd.Action, i, cmd.Confirm)
 }

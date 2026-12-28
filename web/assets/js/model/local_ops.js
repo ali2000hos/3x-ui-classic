@@ -11,16 +11,17 @@ const LocalOpsMixin = {
             try {
                 const r=await HttpUtil.get('/panel/api/local');
                 if(!r.success) throw Error(r.msg);
-                this.localView=r.obj;
+                if(this.localView?.Revision!==r.obj.Revision)this.localProof=null;
+                this.localView=r.obj;this.localError='';
                 if(reset || !this.localPolicy){this.localPolicy=JSON.parse(JSON.stringify(r.obj.Policy));this.localProof=null;}
-                if(reset || !this.localBackup)this.localBackup={...r.obj.Schedule.Plan};
+                if(reset===true || !this.localBackup)this.localBackup={...r.obj.Schedule.Plan};
             }catch(e){this.localError=e.message;}
         },
         localConfirm(title,fn){
             this.$confirm({title,okText:this.ct('Confirm','تأیید'),cancelText:this.ct('Cancel','انصراف'),onOk:fn});
         },
         localAdd(){
-            const s={Domain:'',Routes:[],AutoRenew:false};
+            const s={Domain:'',Routes:[],AutoRenew:false,LandingPage:false};
             this.localRoute(s);
             this.localPolicy.Sites.push(s);
         },
@@ -29,9 +30,14 @@ const LocalOpsMixin = {
             r.Countries=value?value.split(','):[];
         },
         localRoute(s){
-            const t=this.localView.Targets.find(t=>!s.Routes.some(x=>x.Target===t.ID));
-            if(t)s.Routes.push({Target:t.ID,CDN:false,Countries:[]});
+            const t=(this.localView.Targets||[]).find(t=>!s.Routes.some(x=>x.Target===t.ID));
+            if(t)s.Routes.push({Target:t.ID,BasicAuth:false,PortPrefix:false,CDN:false,Countries:[]});
         },
+        localOpenPorts(site){
+            return [...new Set((this.localView.Targets||[]).filter(t=>t.Exposed && site.Routes.some(r=>r.Target===t.ID)).map(t=>t.Port))].join(', ');
+        },
+        localType(r){return (this.localView.Targets||[]).find(t=>t.ID===r.Target)?.Protocol;},
+        localChangeTarget(r){r.BasicAuth=false;r.PortPrefix=false;},
         localTarget(t){return [t.Label,t.Protocol,'127.0.0.1:'+t.Port,t.Path,t.Domain].filter(Boolean).join(' · ');},
         localCertificate(domain){return (this.localValidProof?this.localProof.Certificates:this.localView.Certificates).find(c=>c.Domain===domain);},
         localExpiry(c){return c.Problem || new Date(c.Expires*1000).toLocaleDateString(this.coreFA?'fa-IR':'en-GB');},
@@ -39,7 +45,9 @@ const LocalOpsMixin = {
             if(action==='preview')return this.localSend(action);
             const titles={
                 apply:this.ct('Apply this configuration and reload Nginx? Confirming automatic renewal accepts the ACME terms.','این تنظیمات روی Nginx اعمال و بارگذاری شود؟ تأیید تمدید خودکار به معنی پذیرش شرایط ACME است.'),
-                rollback:this.ct('Restore the previous managed Nginx file?','فایل قبلی Nginx بازگردانی شود؟'),
+                rollback:this.localView.PreviousDomains?.length ?
+                    this.ct('Restore the previous domains? ','دامنه‌های قبلی بازگردانی شوند؟ ')+this.localView.PreviousDomains.join(', ') :
+                    this.ct('Remove all managed routes and restore the empty configuration?','همهٔ مسیرهای تحت مدیریت پنل حذف و تنظیمات خالی قبلی بازیابی شود؟'),
                 issue:this.ct('Accept Let’s Encrypt terms and request a certificate for ','شرایط Let’s Encrypt را می‌پذیرید و برای این دامنه گواهی درخواست می‌کنید؟ ')+domain,
                 refresh:this.ct('Fetch the official Cloudflare IP lists?','فهرست رسمی IPهای Cloudflare دریافت شود؟'),
                 backup:this.ct('Create a backup now? Retention applies immediately.','بکاپ ساخته شود؟ تعداد نسخه‌های نگهداری‌شده بلافاصله اعمال می‌شود.'),
@@ -66,8 +74,13 @@ const LocalOpsMixin = {
                 const msg=await (await this.localRequest('',body)).json();
                 if(!msg.success)throw Error(msg.msg||'Request failed');
                 if(action==='preview'){this.localProof={...msg.obj,input};return;}
-                if(action==='refresh'||action==='issue')this.localProof=null;
-                await this.localLoad(action==='rollback'||action==='apply');
+                if(action==='refresh')this.localProof=null;
+                await this.localLoad(action==='rollback'||action==='apply'?'sites':false);
+                if(action==='issue' && input===JSON.stringify(this.localPolicy)){
+                    const result=await (await this.localRequest('',{Action:'preview',Policy:this.localPolicy})).json();
+                    if(!result.success)throw Error(result.msg);
+                    this.localProof={...result.obj,input};
+                }
                 this.localMessage=this.ct('Done','انجام شد')+(action==='backup'?' · '+msg.obj:'');
             }catch(e){this.localError=e.message;}
             finally{this.localBusy=false;}

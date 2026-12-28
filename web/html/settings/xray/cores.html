@@ -66,6 +66,7 @@
             <div class="cores-row cores-metrics" dir="ltr">
                 <code v-if="i.Proxy">core-[[i.Name]] · 127.0.0.1:[[i.Port]]</code>
                 <code v-else>[[i.Port]]</code>
+                <span v-if="i.Kind==='tor'">[[ct('Exit country','کشور خروجی')]] [[i.Options.exitCountry || ct('automatic','خودکار')]]</span>
                 <template v-if="i.Running">
                     <span>PID [[i.PID]]</span><span>CPU [[i.CPU.toFixed(1)]]%</span>
                     <span>RSS [[(i.RSS/1048576).toFixed(1)]] MiB</span>
@@ -106,6 +107,7 @@
                 </a-select>
                 <a-input v-else dir="ltr" v-model="coreForm.Options[f.Key]" :type="f.Secret?'password':'text'"
                     :autocomplete="f.Secret?'new-password':'off'" :placeholder="f.Secret && coreEditing ? ct('Leave blank to keep','خالی بگذارید تا حفظ شود'):''"></a-input>
+                <a-button v-if="coreForm.Kind==='tor' && f.Key==='exitCountry'" size="small" @click="coreTorRandom">[[ct('Pick a random country','انتخاب کشور تصادفی')]]</a-button>
             </a-form-item>
             <a-checkbox v-model="coreForm.AutoRestart">[[ct('Restart automatically after a crash','اجرای مجدد خودکار پس از توقف ناخواسته')]]</a-checkbox>
             <p v-if="!coreEditing">[[ct('New instances start stopped.','نمونهٔ جدید به‌صورت خاموش ساخته می‌شود.')]]</p>

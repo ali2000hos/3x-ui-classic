@@ -73,7 +73,7 @@ const CoreManagerMixin = {
                 key:['کلید مشترک','کلید تصادفی مشترک بین ۱۶ تا ۲۵۶ بایت'],
                 conn:['تعداد اتصال‌ها','بین ۱ تا ۲۵۶، پیش‌فرض ۱'], mtu:['MTU در KCP','بین ۵۷۶ تا ۱۵۰۰، پیش‌فرض ۱۳۵۰'],
                 mode:i.Kind === 'aether'?['حالت اتصال','در ترکیب X-over-Y خروجی نهایی X است.']:['حالت KCP'],
-                exitCountry:['کشور خروجی Tor','کد دوحرفی مثل DE یا خالی برای انتخاب خودکار'],
+                exitCountry:['کشور خروجی Tor','کد دوحرفی مثل DE، مقدار XX برای قرعه‌کشی یک‌باره یا خالی برای انتخاب خودکار'],
                 country:['کشور سایفون','کد دوحرفی مانند DE، خالی برای انتخاب خودکار'],
                 psiphonMode:['نوع اتصال سایفون','فقط برای حالت‌های سایفون'],
                 family:['نسخهٔ IP وارپ','پیش‌فرض IPv4 است.'],
@@ -140,7 +140,13 @@ const CoreManagerMixin = {
         },
         coreLaunch(action,i) {
             if (i.Kind !== 'tor') return this.coreSend(action,{Name:i.Name});
-            this.coreTorPreview(i, () => this.coreSend(action,{Name:i.Name},true));
+            this.coreTorPreview(i, () => this.coreSend(action,{
+                Name:i.Name,Kind:i.Kind,Port:i.Port,Options:{exitCountry:i.Options.exitCountry},
+            },true));
+        },
+        coreTorRandom() {
+            const countries = 'AT BE BG BR CA CH CZ DE DK EE ES FI FR GB HR HU IE IN IT JP LV NL NO PL PT RO RS SE SG SK UA US'.split(' ');
+            this.coreForm.Options.exitCountry = countries[Math.floor(Math.random() * countries.length)];
         },
         coreTorPreview(i,apply) {
             const country = i.Options.exitCountry || this.ct('automatic','خودکار');
@@ -163,9 +169,15 @@ const CoreManagerMixin = {
                 i.Options.peer = '';
             }
             if (i.Kind === 'aether' && !i.Options.mode.includes('psiphon')) i.Options.country = '';
-            if (i.Kind === 'tor') return this.coreTorPreview(i, async () => {
-                if (await this.coreSend(this.coreEditing ? 'edit':'create',{...i,Port:Number(i.Port || 0)},true)) this.coreForm = null;
-            });
+            if (i.Kind === 'tor') {
+                i.Options.exitCountry = (i.Options.exitCountry || '').trim().toUpperCase();
+                if (i.Options.exitCountry === 'XX') this.coreTorRandom();
+                const draft = {...i,Port:Number(i.Port || 0),Options:{...i.Options}};
+                const action = this.coreEditing ? 'edit':'create';
+                return this.coreTorPreview(draft, async () => {
+                    if (await this.coreSend(action,draft,true)) this.coreForm = null;
+                });
+            }
             if (await this.coreSend(this.coreEditing ? 'edit':'create',{...i,Port:Number(i.Port || 0)})) this.coreForm = null;
         },
         coreConfirm(action,i,label) {

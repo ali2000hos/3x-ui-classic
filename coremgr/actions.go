@@ -9,6 +9,12 @@ import (
 )
 
 func (m *Manager) Action(action string, x Instance) (string, error) {
+	return m.ConfirmedAction(action, x, false)
+}
+
+// ConfirmedAction checks the stored instance under the same lock as the change.
+// A name-only request must never bypass confirmation by omitting the Tor kind.
+func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
@@ -18,6 +24,21 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 	i := old
 	if !exists && action != "create" {
 		return "", errors.New("unknown instance")
+	}
+	if old.Kind == "tor" || x.Kind == "tor" {
+		switch action {
+		case "create", "edit", "start", "restart":
+			if !confirmed {
+				return "", errors.New("Tor confirmation required")
+			}
+			if action == "start" || action == "restart" {
+				if x.Port != old.Port || x.Options["exitCountry"] != old.Options["exitCountry"] {
+					return "", errors.New("Tor settings changed; preview again")
+				}
+			} else if err := checkTorCountry(x.Options["exitCountry"]); err != nil {
+				return "", err
+			}
+		}
 	}
 	c := m.jobs[x.Name]
 	switch action {

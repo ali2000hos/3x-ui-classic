@@ -14,17 +14,19 @@ import (
 type Target struct {
 	ID, Label, Path, Protocol, Domain string
 	Port                              int
-	TLS                               bool
+	TLS, Exposed                      bool
 }
 type Route struct {
-	Target    string
-	CDN       bool
-	Countries []string
+	Target                string
+	CDN                   bool
+	Countries             []string
+	BasicAuth, PortPrefix bool
 }
 type Site struct {
-	Domain    string
-	Routes    []Route
-	AutoRenew bool
+	Domain      string
+	Routes      []Route
+	AutoRenew   bool
+	LandingPage bool
 }
 type Policy struct {
 	IPv6       bool
@@ -80,6 +82,8 @@ func UsesCDN(p Policy) bool {
 }
 func Fingerprint(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }
 
+const maxConfigSize = 8 << 20
+
 const Header = "# Managed by 3X-UI Classic / local sites v1\n"
 const ChallengeRoot = "/var/lib/x-ui/acme"
 const Challenge = "location ^~ /.well-known/acme-challenge/ { root " + ChallengeRoot + "; try_files $uri =404; }"
@@ -89,7 +93,7 @@ func HTTPServer(h string, dual bool) string {
 	if dual {
 		extra = " listen [::]:80;"
 	}
-	return fmt.Sprintf("server {\n listen 80;%s\n server_tokens off;\n server_name %s;\n %s\n location / { return 308 https://%s$request_uri; }\n}\n", extra, h, Challenge, h)
+	return fmt.Sprintf("server {\n listen 80;%s\n server_tokens off;\n server_name %s;\n if ($host != %s) { return 421; }\n %s\n location / { return 308 https://%s$request_uri; }\n}\n", extra, h, h, Challenge, h)
 }
 func Render(p Policy, targets []Target, ranges []string) (string, error) {
 	if len(p.Sites) > 64 {
@@ -104,6 +108,9 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 	if UsesCDN(p) {
 		if len(ranges) == 0 {
 			return "", fmt.Errorf("refresh Cloudflare IPs before applying CDN restrictions")
+		}
+		if len(ranges) > 1024 {
+			return "", fmt.Errorf("too many Cloudflare ranges")
 		}
 		b.WriteString("geo $realip_remote_addr $xui_edge { default 0;\n")
 		for _, s := range ranges {
@@ -132,17 +139,28 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 			extra = " listen [::]:443 ssl http2;"
 		}
 		fmt.Fprintf(&b, "server {\n listen 443 ssl http2;%s\n server_tokens off;\n server_name %s;\n ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n ssl_protocols TLSv1.2 TLSv1.3;\n if ($host != %s) { return 421; }\n if ($ssl_server_name != $host) { return 421; }\n", extra, h, h, h, h)
-		fmt.Fprintf(&b, " location = /__xui_check { allow 127.0.0.1; deny all; empty_gif; add_header X-XUI-Site %s; }\n", h)
+		fmt.Fprintf(&b, " location = /__xui_check { allow 127.0.0.1; deny all; empty_gif; add_header X-XUI-Site %s; add_header X-XUI-Generation %s; }\n", h, strings.Repeat("0", 64))
 		paths := map[string]bool{}
+		rootPrefix := false
 		for _, r := range s.Routes {
 			t, ok := inventory[r.Target]
 			if !ok || t.Port < 1 || t.Port > 65535 || t.Port == 443 || t.Port == 80 || !ValidPath(t.Path) || t.Domain != "" && t.Domain != h {
 				return "", fmt.Errorf("unavailable target, domain mismatch or unsafe path: %s", r.Target)
 			}
-			if paths[t.Path] {
-				return "", fmt.Errorf("duplicate path %s on %s", t.Path, h)
+			publicPaths := []string{t.Path}
+			if r.PortPrefix {
+				if t.Protocol != "subscription" || !strings.HasSuffix(t.Path, "/") {
+					return "", fmt.Errorf("port aliases require a subscription directory")
+				}
+				// Keep the original route for absolute links in the subscription UI.
+				publicPaths = append(publicPaths, fmt.Sprintf("/%d%s", t.Port, t.Path))
 			}
-			paths[t.Path] = true
+			for _, path := range publicPaths {
+				if paths[path] {
+					return "", fmt.Errorf("duplicate path %s on %s", path, h)
+				}
+				paths[path] = true
+			}
 			if !r.CDN && len(r.Countries) > 0 {
 				return "", fmt.Errorf("country rules require Cloudflare-only access")
 			}
@@ -154,49 +172,73 @@ func Render(p Policy, targets []Target, ranges []string) (string, error) {
 					return "", fmt.Errorf("invalid country: %s", code)
 				}
 			}
-			// Prefix matches for directories; a bare WebSocket path must match exactly.
-			op := "^~"
-			if !strings.HasSuffix(t.Path, "/") && (t.Protocol == "ws" || t.Protocol == "httpupgrade") {
-				op = "="
-			}
-			fmt.Fprintf(&b, " location %s %s {\n", op, t.Path)
-			if r.CDN {
-				for _, cidr := range ranges {
-					fmt.Fprintf(&b, "  set_real_ip_from %s;\n", cidr)
+			for _, path := range publicPaths {
+				// Xray's WebSocket and HTTPUpgrade listeners compare the full URL path.
+				op := "^~"
+				if t.Protocol == "ws" || t.Protocol == "httpupgrade" {
+					op = "="
 				}
-				b.WriteString("  real_ip_header CF-Connecting-IP;\n  if ($xui_edge = 0) { return 403; }\n")
-				if len(r.Countries) > 0 {
-					fmt.Fprintf(&b, "  if ($http_cf_ipcountry !~* ^(%s)$) { return 403; }\n", strings.Join(r.Countries, "|"))
+				if path == "/" && op != "=" {
+					rootPrefix = true
+				}
+				fmt.Fprintf(&b, " location %s %s {\n", op, path)
+				if err := siteOptions(&b, r, t); err != nil {
+					return "", err
+				}
+				if r.CDN {
+					for _, cidr := range ranges {
+						fmt.Fprintf(&b, "  set_real_ip_from %s;\n", cidr)
+					}
+					b.WriteString("  real_ip_header CF-Connecting-IP;\n  if ($xui_edge = 0) { return 403; }\n")
+					if len(r.Countries) > 0 {
+						fmt.Fprintf(&b, "  if ($http_cf_ipcountry !~* ^(%s)$) { return 403; }\n", strings.Join(r.Countries, "|"))
+					}
+				}
+				if !slices.Contains([]string{"panel", "subscription", "grpc", "ws", "httpupgrade", "xhttp"}, t.Protocol) {
+					return "", fmt.Errorf("invalid local protocol")
+				}
+				if t.Protocol == "panel" {
+					b.WriteString("  client_max_body_size 128m;\n")
+				} else if t.Protocol != "subscription" {
+					b.WriteString("  client_max_body_size 0;\n  client_body_timeout 1d;\n")
+				}
+				method, scheme := "proxy", "http"
+				if t.Protocol == "grpc" {
+					method = "grpc"
+					scheme = "grpc"
+				} else {
+					b.WriteString("  proxy_http_version 1.1;\n  proxy_set_header Upgrade $http_upgrade;\n  proxy_set_header Connection $xui_connection;\n  proxy_buffering off;\n  proxy_request_buffering off;\n")
+				}
+				if t.TLS {
+					scheme += "s"
+					fmt.Fprintf(&b, "  %s_ssl_verify on;\n  %s_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n  %s_ssl_server_name on;\n  %s_ssl_name %s;\n", method, method, method, method, h)
+				}
+				for _, kv := range []string{"Host $host", "X-Real-IP $remote_addr", "X-Forwarded-For $remote_addr", "X-Forwarded-Proto https", "X-Forwarded-Host $host", "CF-Connecting-IP \"\"", "CF-IPCountry \"\"", "Forwarded \"\""} {
+					fmt.Fprintf(&b, "  %s_set_header %s;\n", method, kv)
+				}
+				uri := ""
+				if path != t.Path {
+					// Nginx replaces only the matched prefix, retaining the ID and query.
+					uri = t.Path
+				}
+				fmt.Fprintf(&b, "  %s_socket_keepalive on;\n  %s_read_timeout 1d;\n  %s_send_timeout 3600s;\n  %s_pass %s://127.0.0.1:%d%s;\n }\n", method, method, method, method, scheme, t.Port, uri)
+				if b.Len() > maxConfigSize {
+					return "", fmt.Errorf("Nginx configuration exceeds 8 MiB")
 				}
 			}
-			if !slices.Contains([]string{"panel", "subscription", "grpc", "ws", "httpupgrade", "xhttp"}, t.Protocol) {
-				return "", fmt.Errorf("invalid local protocol")
-			}
-			if t.Protocol == "panel" {
-				b.WriteString("  client_max_body_size 128m;\n")
-			} else if t.Protocol != "subscription" {
-				b.WriteString("  client_max_body_size 0;\n  client_body_timeout 1d;\n")
-			}
-			method, scheme := "proxy", "http"
-			if t.Protocol == "grpc" {
-				method = "grpc"
-				scheme = "grpc"
-			} else {
-				b.WriteString("  proxy_http_version 1.1;\n  proxy_set_header Upgrade $http_upgrade;\n  proxy_set_header Connection $xui_connection;\n  proxy_buffering off;\n  proxy_request_buffering off;\n")
-			}
-			if t.TLS {
-				scheme += "s"
-				fmt.Fprintf(&b, "  %s_ssl_verify on;\n  %s_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;\n  %s_ssl_server_name on;\n  %s_ssl_name %s;\n", method, method, method, method, h)
-			}
-			for _, kv := range []string{"Host $host", "X-Real-IP $remote_addr", "X-Forwarded-For $remote_addr", "X-Forwarded-Proto https", "X-Forwarded-Host $host", "CF-Connecting-IP \"\"", "CF-IPCountry \"\"", "Forwarded \"\""} {
-				fmt.Fprintf(&b, "  %s_set_header %s;\n", method, kv)
-			}
-			fmt.Fprintf(&b, "  %s_socket_keepalive on;\n  %s_read_timeout 1d;\n  %s_send_timeout 3600s;\n  %s_pass %s://127.0.0.1:%d;\n }\n", method, method, method, method, scheme, t.Port)
 		}
-		if !paths["/"] {
-			b.WriteString(" location / { return 404; }\n")
+		if paths["/"] && s.LandingPage {
+			return "", fmt.Errorf("landing page conflicts with root path on %s", h)
+		}
+		if !rootPrefix {
+			siteFallback(&b, s)
 		}
 		b.WriteString("}\n")
 	}
-	return b.String(), nil
+	if b.Len() > maxConfigSize {
+		return "", fmt.Errorf("Nginx configuration exceeds 8 MiB")
+	}
+	// Tie reload probes to this rendered configuration, not only to its hostname.
+	raw := b.String()
+	return strings.ReplaceAll(raw, "add_header X-XUI-Generation "+strings.Repeat("0", 64)+";", "add_header X-XUI-Generation "+Fingerprint(raw)+";"), nil
 }

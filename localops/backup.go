@@ -82,7 +82,28 @@ func loadJSON(path string, v any) error {
 	}
 	return json.Unmarshal(b, v)
 }
+
+// Refuse a redirected archive directory before listing, pruning or opening files.
+func checkBackupDir(dir string) error {
+	for _, d := range []string{filepath.Dir(dir), dir} {
+		info, e := os.Lstat(d)
+		if errors.Is(e, fs.ErrNotExist) {
+			continue
+		}
+		if e != nil {
+			return e
+		}
+		if !info.IsDir() || info.Mode().Perm()&0022 != 0 {
+			return errors.New("unsafe backup directory")
+		}
+	}
+	return nil
+}
+
 func listBackups(dir string) ([]File, error) {
+	if err := checkBackupDir(dir); err != nil {
+		return nil, err
+	}
 	files := []File{}
 	entries, e := os.ReadDir(dir)
 	if errors.Is(e, fs.ErrNotExist) {
@@ -194,6 +215,12 @@ func createBackup(root string, p BackupPlan, db []byte, now time.Time) (string, 
 	if p.Encrypted {
 		name += ".age"
 	}
+	if e := checkBackupDir(dir); e != nil {
+		return "", e
+	}
+	if _, err := os.Lstat(filepath.Join(dir, name)); !errors.Is(err, fs.ErrNotExist) {
+		return "", errors.New("backup file already exists or is inaccessible")
+	}
 	if e := atomicFile(filepath.Join(dir, name), func(f *os.File) error { return archive(f, root, p, db, now) }); e != nil {
 		return "", e
 	}
@@ -201,7 +228,16 @@ func createBackup(root string, p BackupPlan, db []byte, now time.Time) (string, 
 	if e != nil {
 		return name, e
 	}
-	for _, old := range files[min(len(files), p.Keep):] {
+	// Even if the clock moved backwards, never prune the archive just created.
+	kept := 1
+	for _, old := range files {
+		if old.Name == name {
+			continue
+		}
+		if kept < p.Keep {
+			kept++
+			continue
+		}
 		if e = os.Remove(filepath.Join(dir, old.Name)); e != nil {
 			return name, e
 		}
@@ -212,7 +248,11 @@ func OpenBackup(root, name string, acceptRisk bool) (*os.File, error) {
 	if !backupName.MatchString(name) || (!strings.HasSuffix(name, ".age") && !acceptRisk) {
 		return nil, errors.New("invalid backup or missing plaintext acknowledgement")
 	}
-	r, e := os.OpenRoot(filepath.Join(root, "local", "backups"))
+	dir := filepath.Join(root, "local", "backups")
+	if err := checkBackupDir(dir); err != nil {
+		return nil, err
+	}
+	r, e := os.OpenRoot(dir)
 	if e != nil {
 		return nil, e
 	}

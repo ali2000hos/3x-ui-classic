@@ -12,9 +12,10 @@
     <a-spin :spinning="localBusy||!localView">
     <template v-if="localView && localBackup && localPolicy">
         <template v-if="localSection==='sites'">
-            <p>[[ct('Only services on this machine are listed. Nginx keeps the original path on port 443. Direct access to the original ports is outside these rules.','فقط سرویس‌های همین سرور نمایش داده می‌شوند. مسیر روی پورت ۴۴۳ حفظ می‌شود. دسترسی مستقیم به پورت‌های اصلی مشمول این قوانین نیست.')]]</p>
+            <p>[[ct('Only services on this machine are listed. Nginx uses port 443. Direct access to the original ports is outside these rules.','فقط سرویس‌های همین سرور نمایش داده می‌شوند. پورت ورودی Nginx برابر ۴۴۳ است. دسترسی مستقیم به پورت‌های اصلی مشمول این قوانین نیست.')]]</p>
             <a-alert v-if="!localView.Managed" type="info" show-icon :message="ct('Preview only. To change Nginx, enable XUI_MANAGE_NGINX=true on the Linux host.','فقط پیش‌نمایش. برای اعمال روی لینوکس XUI_MANAGE_NGINX=true را در محیط پنل فعال کنید.')"></a-alert>
-            <a-alert v-if="localView.Problem" type="warning" :message="localView.Problem"></a-alert>
+            <a-alert v-if="localView.NeedsApply" type="warning" show-icon :message="ct('The saved Nginx configuration differs from the current routes or IP lists. Review a new preview before applying.','تنظیمات ذخیره‌شدهٔ Nginx با خروجی فعلی مسیرها یا فهرست IPها متفاوت است. پیش از اعمال، پیش‌نمایش تازه بگیرید.')"></a-alert>
+            <a-alert v-if="localView.Problem"  type="warning" :message="localView.Problem"></a-alert>
             <div class="cores-grid">
                 <div class="cores-panel">
                     <h3>Cloudflare</h3>
@@ -34,19 +35,25 @@
                 <div class="cores-row">
                     <a-input style="max-width:330px" dir="ltr" aria-label="Domain" placeholder="panel.example.org" v-model.trim="site.Domain"></a-input>
                     <a-checkbox v-model="site.AutoRenew">[[ct('Auto-renew TLS','تمدید خودکار گواهی')]]</a-checkbox>
+                    <a-checkbox v-model="site.LandingPage">[[ct('Static home page','صفحهٔ اصلی ثابت')]]</a-checkbox>
                     <a-tag v-if="localCertificate(site.Domain)" :color="localCertificate(site.Domain).Problem?'orange':'green'">[[localExpiry(localCertificate(site.Domain))]]</a-tag>
                     <a-button size="small" class="cores-end" type="danger" ghost @click="localPolicy.Sites.splice(si,1)">[[ct('Remove domain','حذف دامنه')]]</a-button>
                 </div>
+                <a-alert v-if="localOpenPorts(site)" type="warning" show-icon :message="ct('These listeners may accept direct connections outside Nginx. Check the firewall or bind to loopback. ','این پورت‌ها ممکن است خارج از Nginx مستقیماً در دسترس باشند. فایروال یا محدودیت شنود محلی را بررسی کنید. ')+localOpenPorts(site)"></a-alert>
+                <p v-if="site.LandingPage" >[[ct('Reserve / for the local HTML file','مسیر / مخصوص فایل محلی است')]] <code dir="ltr">/var/www/3x-ui-classic/[[site.Domain || 'example.org']]/index.html</code></p>
+                <a-alert v-if="site.Routes.some(r=>r.BasicAuth)" type="warning" show-icon :message="ct('Requires /etc/nginx/3x-ui-classic.htpasswd readable by Nginx. Bearer API tokens cannot use this route.','فایل /etc/nginx/3x-ui-classic.htpasswd باید برای Nginx خواندنی باشد. توکن Bearer در این مسیر کار نمی‌کند.')"></a-alert>
                 <div class="cores-row cores-version" v-for="(route,ri) in site.Routes" :key="ri">
-                    <a-select dir="ltr" style="flex:2 1 270px;min-width:0" v-model="route.Target" aria-label="Local service">
+                    <a-select dir="ltr" style="flex:2 1 270px;min-width:0" v-model="route.Target" @change="localChangeTarget(route)" aria-label="Local service">
                         <a-select-option v-for="t in localView.Targets" :value="t.ID" :key="t.ID">[[localTarget(t)]]</a-select-option>
                     </a-select>
-                    <a-checkbox v-model="route.CDN" @change="e=>{if(!e.target.checked)route.Countries=[]}">[[ct('Cloudflare only','فقط Cloudflare')]]</a-checkbox>
+                    <a-checkbox v-if="localType(route)==='panel'" v-model="route.BasicAuth">[[ct('Nginx login','ورود دوم Nginx')]]</a-checkbox>
+                    <a-checkbox v-if="localType(route)==='subscription'" v-model="route.PortPrefix">[[ct('Also allow /port/path','مسیر دوم با پیشوند پورت')]]</a-checkbox>
+                    <a-checkbox v-model="route.CDN"  @change="e=>{if(!e.target.checked)route.Countries=[]}">[[ct('Cloudflare only','فقط Cloudflare')]]</a-checkbox>
                     <a-input v-if="route.CDN" dir="ltr" style="flex:1 1 145px" :placeholder="ct('All or DE,NL','همه یا DE,NL')" :aria-label="ct('Allowed countries','کشورهای مجاز')" :value="(route.Countries||[]).join(',')" @change="e=>localCountries(route,e.target.value)"></a-input>
                     <a-button icon="minus" size="small" aria-label="Remove route" @click="site.Routes.splice(ri,1)"></a-button>
                 </div>
                 <div class="cores-row cores-version">
-                    <a-button size="small" icon="plus" :disabled="site.Routes.length>=localView.Targets.length" @click="localRoute(site)">[[ct('Local service','سرویس محلی')]]</a-button>
+                    <a-button size="small" icon="plus" :disabled="site.Routes.length>=(localView.Targets||[]).length" @click="localRoute(site)">[[ct('Local service','سرویس محلی')]]</a-button>
                     <a-button size="small" icon="safety-certificate" :disabled="!localValidProof||!localView.Managed||!localPolicy.Email" @click="localAsk('issue',site.Domain)">[[ct('Request / renew TLS','صدور یا تمدید گواهی')]]</a-button>
                 </div>
             </article>
