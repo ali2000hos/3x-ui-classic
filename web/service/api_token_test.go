@@ -75,3 +75,31 @@ func TestNamedAPITokens(t *testing.T) {
 		t.Fatal("unknown names")
 	}
 }
+
+func TestRotateNamedAPIToken(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	s := &SettingService{}
+	old, err := s.NewNamedAPIToken("bot", APITokenRead, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := s.RotateNamedAPIToken("bot")
+	if err != nil || s.APITokenScope(old) != "" || s.APITokenScope(next) != APITokenRead {
+		t.Fatal("rotate", err)
+	}
+	if tokens, err := s.NamedAPITokens(); err != nil || len(tokens) != 1 || tokens[0].Expires == 0 {
+		t.Fatal("lifetime kept", tokens, err)
+	}
+	if err := s.SetAPITokenScope("bot", APITokenFull); err != nil || s.APITokenScope(next) != APITokenFull {
+		t.Fatal("scope", err)
+	}
+	if s.SetAPITokenScope("bot", "admin") == nil {
+		t.Fatal("unknown scope")
+	}
+	if _, err := s.RotateNamedAPIToken("none"); err == nil {
+		t.Fatal("unknown name")
+	}
+}

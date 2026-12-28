@@ -462,7 +462,7 @@ func main() {
 	var getCert bool
 	var resetTwoFactor bool
 	var rotateSecret, revokeToken bool
-	var newToken, tokenName, enableToken, disableToken string
+	var newToken, tokenName, enableToken, disableToken, rotateToken, tokenScope string
 	var listTokens bool
 	var tokenDays int
 	settingCmd.StringVar(&newToken, "newApiToken", "", "Create the API token, replacing the old one: read or full")
@@ -472,6 +472,8 @@ func main() {
 	settingCmd.StringVar(&enableToken, "enableApiToken", "", "Switch the named API token on")
 	settingCmd.StringVar(&disableToken, "disableApiToken", "", "Switch the named API token off")
 	settingCmd.BoolVar(&listTokens, "listApiTokens", false, "List the named API tokens")
+	settingCmd.StringVar(&rotateToken, "rotateApiToken", "", "Give the named API token a new secret; the old one stops working")
+	settingCmd.StringVar(&tokenScope, "setApiTokenScope", "", "With -apiTokenName: change its scope to read or full")
 	settingCmd.BoolVar(&rotateSecret, "rotateSessionSecret", false, "Replace the session cookie key; everyone signs in again after a restart")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
@@ -543,6 +545,7 @@ func main() {
 		apiTokens(apiTokenCommand{
 			create: newToken, name: tokenName, days: tokenDays, revoke: revokeToken,
 			enable: enableToken, disable: disableToken, list: listTokens,
+			rotate: rotateToken, scope: tokenScope,
 		})
 		if webCertFile != "" || webKeyFile != "" {
 			updateCert(webCertFile, webKeyFile)

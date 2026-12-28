@@ -10,6 +10,7 @@ import (
 // apiTokenCommand is what the "setting" flags ask to do with the API tokens.
 type apiTokenCommand struct {
 	create, name, enable, disable string
+	rotate, scope                 string
 	days                          int
 	revoke, list                  bool
 }
@@ -44,6 +45,13 @@ func apiTokens(cmd apiTokenCommand) {
 	}
 	if cmd.disable != "" {
 		report(s.SetAPITokenEnabled(cmd.disable, false), "API token off: "+cmd.disable)
+	}
+	if cmd.rotate != "" {
+		token, err := s.RotateNamedAPIToken(cmd.rotate)
+		report(err, shownOnce+token)
+	}
+	if cmd.scope != "" {
+		report(s.SetAPITokenScope(cmd.name, cmd.scope), "API token "+cmd.name+" now has scope "+cmd.scope)
 	}
 	if cmd.list {
 		tokens, err := s.NamedAPITokens()

@@ -96,3 +96,22 @@ func (s *SettingService) RevokeNamedAPIToken(name string) error {
 	}
 	return s.saveNamedAPITokens(left)
 }
+
+// RotateNamedAPIToken gives the token a new secret, keeping its name, scope and lifetime;
+// the old secret stops working at once.
+func (s *SettingService) RotateNamedAPIToken(name string) (string, error) {
+	token := ""
+	err := s.changeNamedAPIToken(name, func(t *NamedAPIToken) { token = t.renew() })
+	if err != nil {
+		return "", err
+	}
+	return token, nil
+}
+
+// SetAPITokenScope narrows or widens what a token reaches without changing its secret.
+func (s *SettingService) SetAPITokenScope(name, scope string) error {
+	if err := checkAPIToken(scope, 0); err != nil {
+		return err
+	}
+	return s.changeNamedAPIToken(name, func(t *NamedAPIToken) { t.Scope = scope })
+}
