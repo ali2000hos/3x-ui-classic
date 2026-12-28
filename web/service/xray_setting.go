@@ -118,7 +118,7 @@ func testOutbounds(binary string, outbounds []byte) error {
 	if err != nil {
 		return err
 	}
-	managed, err := panelOpenVPN.TransformRedacted(converted)
+	managed, err := panelOpenVPN.TransformRedacted(json.RawMessage(converted))
 	if err != nil {
 		return err
 	}
