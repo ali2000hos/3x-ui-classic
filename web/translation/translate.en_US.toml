@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Outbound"
 "outboundDownThreshold" = "Outbound down alert"
 "outboundDownThresholdDesc" = "Failed probes in a row before an alert. 0 turns it off. Needs Observatory or Burst Observatory in the Xray config."
+"tgBotInvite" = "Telegram invite links"
+"tgBotInviteDesc" = "A client links their Telegram account by opening a link. The link is built from the subscription ID, so anyone who has the subscription link can claim an unlinked client."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Create it again in the Reverse tab."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…and {{ .Count }} more"
 "eventOutboundDown" = "Outbound {{ .Tag }} is DOWN"
 "eventOutboundUp" = "Outbound {{ .Tag }} is UP"
+"inviteBound" = "✅ Your Telegram account is now linked to <code>{{ .Email }}</code>.\r\n"
+"inviteInvalid" = "❗ This invite link is invalid or has already been used.\r\n"
+"inviteRateLimited" = "⏳ Too many invite attempts. Please try again later.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ Invite attempts blocked for {{ .User }} (<code>{{ .ID }}</code>): more than {{ .Limit }} tries in an hour. Someone may be guessing Subscription IDs."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Close Keyboard"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Flow"
 "ResetAllTraffics" = "Reset All Traffics"
 "SortedTrafficUsageReport" = "Sorted Traffic Usage Report"
+"inviteLink" = "🔗 Invite Link"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Operation successful!"

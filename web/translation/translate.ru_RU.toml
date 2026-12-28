@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Исходящие"
 "outboundDownThreshold" = "Оповещение о сбое исходящего"
 "outboundDownThresholdDesc" = "Число неудачных проверок подряд до оповещения. 0 — выключено. Нужен Observatory или Burst Observatory в конфигурации Xray."
+"tgBotInvite" = "Ссылки-приглашения Telegram"
+"tgBotInviteDesc" = "Клиент привязывает Telegram, открыв ссылку. Она строится из ID подписки, поэтому любой, у кого есть ссылка подписки, может занять непривязанного клиента."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Создайте его заново на вкладке «Реверс»."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…и ещё {{ .Count }}"
 "eventOutboundDown" = "Исходящее подключение {{ .Tag }} НЕДОСТУПНО"
 "eventOutboundUp" = "Исходящее подключение {{ .Tag }} РАБОТАЕТ"
+"inviteBound" = "✅ Ваш аккаунт Telegram привязан к <code>{{ .Email }}</code>.\r\n"
+"inviteInvalid" = "❗ Эта ссылка-приглашение недействительна или уже использована.\r\n"
+"inviteRateLimited" = "⏳ Слишком много попыток приглашения. Попробуйте позже.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ Попытки приглашения заблокированы для {{ .User }} (<code>{{ .ID }}</code>): более {{ .Limit }} попыток за час. Возможно, кто-то подбирает ID подписок."
+"inviteHint" = "Отправьте эту ссылку клиенту: первый аккаунт Telegram, который её откроет, будет привязан к клиенту."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Закрыть клавиатуру"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Поток"
 "ResetAllTraffics" = "Сбросить весь трафик"
 "SortedTrafficUsageReport" = "Отсортированный отчет об использовании трафика"
+"inviteLink" = "🔗 Ссылка-приглашение"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Успешно!"

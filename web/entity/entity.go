@@ -119,6 +119,8 @@ type AllSetting struct {
 
 	OutboundDownThreshold int `json:"outboundDownThreshold" form:"outboundDownThreshold"` // Failed probes in a row before an outbound down alert, 0 is off
 
+	TgBotInvite bool `json:"tgBotInvite" form:"tgBotInvite"` // Let clients link their Telegram account by invite link
+
 	// LDAP settings
 	LdapEnable     bool   `json:"ldapEnable" form:"ldapEnable"`
 	LdapHost       string `json:"ldapHost" form:"ldapHost"`

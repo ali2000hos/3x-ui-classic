@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Outbound"
 "outboundDownThreshold" = "Cảnh báo outbound ngừng hoạt động"
 "outboundDownThresholdDesc" = "Số lần kiểm tra lỗi liên tiếp trước khi cảnh báo. 0 là tắt. Cần Observatory hoặc Burst Observatory trong cấu hình Xray."
+"tgBotInvite" = "Liên kết mời Telegram"
+"tgBotInviteDesc" = "Khách hàng liên kết Telegram bằng cách mở một liên kết. Liên kết được tạo từ ID đăng ký, nên ai có liên kết đăng ký đều có thể nhận client chưa liên kết."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Hãy tạo lại trong tab Reverse."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…và {{ .Count }} khách hàng khác"
 "eventOutboundDown" = "Outbound {{ .Tag }} đã NGỪNG HOẠT ĐỘNG"
 "eventOutboundUp" = "Outbound {{ .Tag }} đã HOẠT ĐỘNG"
+"inviteBound" = "✅ Tài khoản Telegram của bạn đã được liên kết với <code>{{ .Email }}</code>.\r\n"
+"inviteInvalid" = "❗ Liên kết mời này không hợp lệ hoặc đã được sử dụng.\r\n"
+"inviteRateLimited" = "⏳ Quá nhiều lần thử lời mời. Vui lòng thử lại sau.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ Đã chặn các lần thử lời mời của {{ .User }} (<code>{{ .ID }}</code>): hơn {{ .Limit }} lần trong một giờ. Có thể ai đó đang đoán ID đăng ký."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Đóng Bàn Phím"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Flow"
 "ResetAllTraffics" = "Đặt lại tất cả lưu lượng"
 "SortedTrafficUsageReport" = "Báo cáo sử dụng lưu lượng đã sắp xếp"
+"inviteLink" = "🔗 Liên kết mời"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Thành công!"

@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Giden Bağlantı"
 "outboundDownThreshold" = "Giden bağlantı kesildi uyarısı"
 "outboundDownThresholdDesc" = "Uyarıdan önceki ardışık başarısız denetim sayısı. 0 kapatır. Xray yapılandırmasında Observatory veya Burst Observatory gerekir."
+"tgBotInvite" = "Telegram davet bağlantıları"
+"tgBotInviteDesc" = "İstemci bir bağlantıyı açarak Telegram hesabını bağlar. Bağlantı abonelik kimliğinden oluşur; abonelik bağlantısına sahip herkes bağlanmamış istemciyi sahiplenebilir."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Ters Proxy sekmesinden yeniden oluşturun."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…ve {{ .Count }} kullanıcı daha"
 "eventOutboundDown" = "{{ .Tag }} giden bağlantısı ÇEVRİMDIŞI"
 "eventOutboundUp" = "{{ .Tag }} giden bağlantısı ÇEVRİMİÇİ"
+"inviteBound" = "✅ Telegram hesabınız <code>{{ .Email }}</code> ile bağlandı.\r\n"
+"inviteInvalid" = "❗ Bu davet bağlantısı geçersiz veya daha önce kullanılmış.\r\n"
+"inviteRateLimited" = "⏳ Çok fazla davet denemesi. Lütfen daha sonra tekrar deneyin.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ {{ .User }} (<code>{{ .ID }}</code>) için davet denemeleri engellendi: bir saatte {{ .Limit }} denemeden fazla. Birisi abonelik kimliklerini tahmin etmeye çalışıyor olabilir."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Klavyeyi Kapat"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Akış"
 "ResetAllTraffics" = "Tüm Trafikleri Sıfırla"
 "SortedTrafficUsageReport" = "Sıralı Trafik Kullanım Raporu"
+"inviteLink" = "🔗 Davet Bağlantısı"
 
 [tgbot.answers]
 "successfulOperation" = "✅ İşlem başarılı!"

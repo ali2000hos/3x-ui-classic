@@ -84,6 +84,7 @@ class AllSetting {
         this.trafficAlertMB = 0;
         this.trafficAlertMinutes = 60;
         this.outboundDownThreshold = 0;
+        this.tgBotInvite = false;
 
         // LDAP settings
         this.ldapEnable = false;

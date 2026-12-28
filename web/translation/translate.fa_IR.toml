@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "خروجی"
 "outboundDownThreshold" = "هشدار قطع‌شدن خروجی"
 "outboundDownThresholdDesc" = "تعداد بررسی‌های ناموفق پشت‌سرهم پیش از هشدار. ۰ یعنی خاموش. به Observatory یا Burst Observatory در پیکربندی Xray نیاز دارد."
+"tgBotInvite" = "لینک دعوت تلگرام"
+"tgBotInviteDesc" = "کاربر با باز کردن یک لینک، حساب تلگرامش را وصل می‌کند. لینک از شناسه‌ی اشتراک ساخته می‌شود؛ پس هر کسی که لینک اشتراک را داشته باشد می‌تواند کلاینتِ وصل‌نشده را به نام خود کند."
 
 [pages.xray]
 "legacyReverseOff" = "تونل ریورس قدیمی خاموش است: هسته‌ی فعلی Xray دیگر آن را پشتیبانی نمی‌کند. تنظیماتش نگه داشته شده. آن را در تب ریورس دوباره بسازید."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…و {{ .Count }} کاربر دیگر"
 "eventOutboundDown" = "خروجی {{ .Tag }} قطع است"
 "eventOutboundUp" = "خروجی {{ .Tag }} وصل است"
+"inviteBound" = "✅ حساب تلگرام شما به <code>{{ .Email }}</code> متصل شد.\r\n"
+"inviteInvalid" = "❗ این لینک دعوت نامعتبر است یا قبلاً استفاده شده است.\r\n"
+"inviteRateLimited" = "⏳ تعداد تلاش‌های دعوت بیش از حد مجاز است. لطفاً بعداً دوباره امتحان کنید.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ تلاش‌های دعوت برای {{ .User }} (<code>{{ .ID }}</code>) مسدود شد: بیش از {{ .Limit }} تلاش در یک ساعت. ممکن است کسی در حال حدس زدن شناسه‌های اشتراک باشد."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ بستن کیبورد"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 جریان"
 "ResetAllTraffics" = "بازنشانی همه ترافیک‌ها"
 "SortedTrafficUsageReport" = "گزارش استفاده از ترافیک مرتب‌شده"
+"inviteLink" = "🔗 لینک دعوت"
 
 [tgbot.answers]
 "successfulOperation" = "✅ انجام شد!"

@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "出站"
 "outboundDownThreshold" = "出站中断告警"
 "outboundDownThresholdDesc" = "连续探测失败多少次后告警。0 表示关闭。需要在 Xray 配置中启用 Observatory 或 Burst Observatory。"
+"tgBotInvite" = "Telegram 邀请链接"
+"tgBotInviteDesc" = "客户打开链接即可绑定 Telegram。链接由订阅 ID 生成，因此持有订阅链接的任何人都能认领未绑定的客户端。"
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. 请在反向代理标签页重新创建。"
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…以及另外 {{ .Count }} 个"
 "eventOutboundDown" = "出站 {{ .Tag }} 已断开"
 "eventOutboundUp" = "出站 {{ .Tag }} 已恢复"
+"inviteBound" = "✅ 您的 Telegram 账号已绑定到 <code>{{ .Email }}</code>。\r\n"
+"inviteInvalid" = "❗ 此邀请链接无效或已被使用。\r\n"
+"inviteRateLimited" = "⏳ 邀请尝试次数过多，请稍后再试。\r\n"
+"inviteRateLimitedAdmin" = "⚠️ 已阻止 {{ .User }}（<code>{{ .ID }}</code>）的邀请尝试：一小时内超过 {{ .Limit }} 次。可能有人在猜测订阅 ID。"
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ 关闭键盘"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 流控"
 "ResetAllTraffics" = "重置所有流量"
 "SortedTrafficUsageReport" = "排序的流量使用报告"
+"inviteLink" = "🔗 邀请链接"
 
 [tgbot.answers]
 "successfulOperation" = "✅ 成功！"

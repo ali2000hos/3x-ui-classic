@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Outbound"
 "outboundDownThreshold" = "Peringatan outbound mati"
 "outboundDownThresholdDesc" = "Jumlah pemeriksaan gagal berturut-turut sebelum peringatan. 0 untuk nonaktif. Memerlukan Observatory atau Burst Observatory di konfigurasi Xray."
+"tgBotInvite" = "Tautan undangan Telegram"
+"tgBotInviteDesc" = "Klien menautkan akun Telegram dengan membuka tautan. Tautan dibuat dari ID langganan, jadi siapa pun yang punya tautan langganan dapat mengklaim klien yang belum tertaut."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Buat lagi di tab Reverse."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…dan {{ .Count }} lainnya"
 "eventOutboundDown" = "Outbound {{ .Tag }} MATI"
 "eventOutboundUp" = "Outbound {{ .Tag }} AKTIF"
+"inviteBound" = "✅ Akun Telegram Anda kini tertaut ke <code>{{ .Email }}</code>.\r\n"
+"inviteInvalid" = "❗ Tautan undangan ini tidak valid atau sudah digunakan.\r\n"
+"inviteRateLimited" = "⏳ Terlalu banyak percobaan undangan. Silakan coba lagi nanti.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ Percobaan undangan diblokir untuk {{ .User }} (<code>{{ .ID }}</code>): lebih dari {{ .Limit }} percobaan dalam satu jam. Seseorang mungkin sedang menebak ID langganan."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Tutup Papan Ketik"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Flow"
 "ResetAllTraffics" = "Reset Semua Lalu Lintas"
 "SortedTrafficUsageReport" = "Laporan Penggunaan Lalu Lintas yang Terurut"
+"inviteLink" = "🔗 Tautan Undangan"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Operasi berhasil!"

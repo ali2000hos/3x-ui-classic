@@ -65,6 +65,7 @@ var defaultValueMap = map[string]string{
 	"trafficAlertMB":              "0",
 	"trafficAlertMinutes":         "60",
 	"outboundDownThreshold":       "0",
+	"tgBotInvite":                 "false",
 	"tgLang":                      "en-US",
 	"twoFactorEnable":             "false",
 	"twoFactorToken":              "",

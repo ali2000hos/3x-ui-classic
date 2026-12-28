@@ -569,6 +569,8 @@
 "eventGroupOutbound" = "Outbound"
 "outboundDownThreshold" = "Alerta de saída fora do ar"
 "outboundDownThresholdDesc" = "Verificações com falha seguidas antes do alerta. 0 desativa. Requer Observatory ou Burst Observatory na configuração do Xray."
+"tgBotInvite" = "Links de convite do Telegram"
+"tgBotInviteDesc" = "O cliente vincula o Telegram abrindo um link. O link vem do ID da assinatura, então quem tiver o link de assinatura pode reivindicar um cliente sem vínculo."
 
 [pages.xray]
 "legacyReverseOff" = "The old reverse tunnel is off: the current Xray core no longer supports it. Its settings are kept. Crie novamente na aba Reverse."
@@ -903,6 +905,11 @@
 "clientTrafficMore" = "…e mais {{ .Count }}"
 "eventOutboundDown" = "O outbound {{ .Tag }} está INATIVO"
 "eventOutboundUp" = "O outbound {{ .Tag }} está ATIVO"
+"inviteBound" = "✅ Sua conta do Telegram agora está vinculada a <code>{{ .Email }}</code>.\r\n"
+"inviteInvalid" = "❗ Este link de convite é inválido ou já foi utilizado.\r\n"
+"inviteRateLimited" = "⏳ Muitas tentativas de convite. Tente novamente mais tarde.\r\n"
+"inviteRateLimitedAdmin" = "⚠️ Tentativas de convite bloqueadas para {{ .User }} (<code>{{ .ID }}</code>): mais de {{ .Limit }} tentativas em uma hora. Alguém pode estar tentando adivinhar IDs de assinatura."
+"inviteHint" = "Send this link to the client: the first Telegram account to open it is bound to the client."
 
 [tgbot.buttons]
 "closeKeyboard" = "❌ Fechar teclado"
@@ -947,6 +954,7 @@
 "change_flow" = "⚙️🚦 Fluxo"
 "ResetAllTraffics" = "Redefinir Todo o Tráfego"
 "SortedTrafficUsageReport" = "Relatório de Uso de Tráfego Ordenado"
+"inviteLink" = "🔗 Link de convite"
 
 [tgbot.answers]
 "successfulOperation" = "✅ Operação bem-sucedida!"
