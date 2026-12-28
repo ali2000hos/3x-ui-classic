@@ -4,6 +4,8 @@ package controller
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/locale"
@@ -21,12 +23,22 @@ func (a *BaseController) checkLogin(c *gin.Context) {
 		if isAjax(c) {
 			pureJsonMsg(c, http.StatusUnauthorized, false, I18nWeb(c, "pages.login.loginAgain"))
 		} else {
-			c.Redirect(http.StatusTemporaryRedirect, c.GetString("base_path"))
+			c.Redirect(http.StatusTemporaryRedirect, loginURL(c))
 		}
 		c.Abort()
 	} else {
 		c.Next()
 	}
+}
+
+// loginURL is the login page, told which page was asked for.
+func loginURL(c *gin.Context) string {
+	base := c.GetString("base_path")
+	page, ok := strings.CutPrefix(c.Request.URL.Path, base)
+	if !ok || c.Request.Method != http.MethodGet || page == "panel/" || !strings.HasPrefix(page, "panel/") {
+		return base
+	}
+	return base + "?next=" + url.QueryEscape(page)
 }
 
 // I18nWeb retrieves an internationalized message for the web interface based on the current locale.
