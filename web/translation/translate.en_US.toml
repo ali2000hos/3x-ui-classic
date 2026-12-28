@@ -534,6 +534,8 @@
 "subExpireInclusiveDesc" = "A subscription that expires at 00:00 on the 1st is reported to client apps one second earlier, so they show the last day of the month. The real expiry does not change. Restart the panel to apply."
 "subRemarkTemplate" = "Link name template"
 "subRemarkTemplateDesc" = "Names subscription links from these variables instead of the remark model. A part between | whose variables are all empty or unlimited is left out. Variables also work in the subscription title. Restart the panel to apply."
+"subHappHeaders" = "Happ headers"
+"subHappHeadersDesc" = "One \"Name: value\" per line, sent only to the Happ app, for example Sub-Info-Text for a banner or Ping-Type. Unknown names are ignored. Restart the panel to apply."
 "subIncyEnableRouting" = "Enable routing"
 "subIncyEnableRoutingDesc" = "Inject a routing profile into the subscription body for the Incy client. (Only for Incy)"
 "subIncyRoutingRules" = "Routing rules"

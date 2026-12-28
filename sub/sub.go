@@ -202,6 +202,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	options.RemarkTemplate, _ = s.settingService.GetSubRemarkTemplate()
 	options.Zone, _ = s.settingService.GetTimeLocation()
 	options.ClashLegacyPath, _ = s.settingService.GetSubClashLegacyPath()
+	options.HappHeaders, _ = s.settingService.GetSubHappHeaders()
 	options.IncyHeaders, _ = s.settingService.GetSubIncyHeaders()
 	if on, _ := s.settingService.GetSubIncyEnableRouting(); on {
 		rules, _ := s.settingService.GetSubIncyRoutingRules()

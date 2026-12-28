@@ -534,6 +534,8 @@
 "subExpireInclusiveDesc" = "Una suscripción que vence a las 00:00 del día 1 se comunica a las apps un segundo antes, para que muestren el último día del mes. El vencimiento real no cambia. Reinicie el panel para aplicar."
 "subRemarkTemplate" = "Plantilla del nombre de enlaces"
 "subRemarkTemplateDesc" = "Nombra los enlaces con estas variables en lugar del modelo de observación. Se omite una parte entre | si todas sus variables están vacías o son ilimitadas. También funcionan en el título. Reinicie el panel para aplicar."
+"subHappHeaders" = "Cabeceras de Happ"
+"subHappHeadersDesc" = "Una línea \"Name: value\", enviada solo a la app Happ, por ejemplo Sub-Info-Text para un aviso o Ping-Type. Los nombres desconocidos se ignoran. Reinicie el panel para aplicar."
 "subIncyEnableRouting" = "Habilitar enrutamiento"
 "subIncyEnableRoutingDesc" = "Inyectar un perfil de enrutamiento en el cuerpo de la suscripción para el cliente Incy. (Solo para Incy)"
 "subIncyRoutingRules" = "Reglas de enrutamiento"

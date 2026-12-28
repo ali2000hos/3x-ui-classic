@@ -46,6 +46,7 @@ type SubOptions struct {
 	InfoNode     bool   // usage and expiry as a separate display-only config
 	IncyRouting  string // incy:// line added to Incy's links
 	IncyHeaders  string // "Name: value" lines sent to Incy
+	HappHeaders  string // "Name: value" lines sent to Happ
 	ThemeDir     string // folder of the admin's own info page template
 	ThemeFuncs   template.FuncMap
 	// panel time zone; when set, a day-1 midnight expiry is reported one second early
@@ -437,6 +438,9 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 	if incyAgent.MatchString(c.GetHeader("User-Agent")) {
 		setIncyHeaders(c.Writer.Header(), a.options.IncyHeaders)
+	}
+	if happAgent.MatchString(c.GetHeader("User-Agent")) {
+		setAppHeaders(c.Writer.Header(), happHeaderNames, a.options.HappHeaders, false)
 	}
 	c.Writer.Header().Set("Routing-Enable", strconv.FormatBool(profileEnableRouting))
 	if profileRoutingRules != "" {

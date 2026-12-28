@@ -183,6 +183,14 @@
                 <a-switch v-model="allSetting.subHideSettings"></a-switch>
             </template>
         </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subHappHeaders"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subHappHeadersDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subHappHeaders" placeholder="Ping-Type: tcp" :auto-size="{ minRows: 2, maxRows: 8 }"></a-textarea>
+            </template>
+        </a-setting-list-item>
         <a-divider>Incy</a-divider>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subIncyEnableRouting"}}</template>

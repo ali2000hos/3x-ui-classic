@@ -57,6 +57,7 @@ class AllSetting {
         this.subInfoNode = false;
         this.subExpireInclusive = false;
         this.subRemarkTemplate = "";
+        this.subHappHeaders = "";
         this.subHideSettings = false;
         this.subURI = "";
         this.subJsonURI = "";

@@ -534,6 +534,8 @@
 "subExpireInclusiveDesc" = "在每月 1 日 00:00 到期的订阅会提前一秒告知客户端应用，使其显示当月最后一天。实际到期时间不变。重启面板后生效。"
 "subRemarkTemplate" = "链接名称模板"
 "subRemarkTemplateDesc" = "用这些变量代替备注模型生成订阅链接名称。| 之间的部分若其变量全部为空或无限制，则省略。订阅标题中也可使用变量。重启面板后生效。"
+"subHappHeaders" = "Happ 请求头"
+"subHappHeadersDesc" = "每行一个 \"Name: value\"，仅发送给 Happ 应用，例如用于横幅的 Sub-Info-Text 或 Ping-Type。未知名称将被忽略。重启面板后生效。"
 "subIncyEnableRouting" = "启用路由"
 "subIncyEnableRoutingDesc" = "为 Incy 客户端将路由配置注入订阅内容中。（仅限 Incy）"
 "subIncyRoutingRules" = "路由规则"

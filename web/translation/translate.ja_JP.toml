@@ -534,6 +534,8 @@
 "subExpireInclusiveDesc" = "毎月1日の00:00に期限切れとなるサブスクリプションは、アプリには1秒早く通知され、月末日が表示されます。実際の期限は変わりません。適用するにはパネルを再起動してください。"
 "subRemarkTemplate" = "リンク名のテンプレート"
 "subRemarkTemplateDesc" = "備考モデルの代わりに、これらの変数でリンク名を作成します。| で区切られた部分は、変数がすべて空か無制限の場合は省略されます。変数はサブスクリプションのタイトルでも使えます。適用するにはパネルを再起動してください。"
+"subHappHeaders" = "Happ ヘッダー"
+"subHappHeadersDesc" = "1 行に 1 つの \"Name: value\"。Happ アプリにのみ送信されます（例: バナー用の Sub-Info-Text、Ping-Type）。不明な名前は無視されます。適用するにはパネルを再起動してください。"
 "subIncyEnableRouting" = "ルーティングを有効化"
 "subIncyEnableRoutingDesc" = "Incyクライアント用に、サブスクリプション本文へルーティングプロファイルを挿入します。(Incyのみ)"
 "subIncyRoutingRules" = "ルーティングルール"
