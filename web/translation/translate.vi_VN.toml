@@ -318,6 +318,7 @@
 "realityMlkemNote" = "Lõi Xray này từ chối kết nối REALITY từ ứng dụng không gửi khóa X25519MLKEM768 (nhật ký: REALITY: processed invalid connection). Hãy cập nhật ứng dụng cũ; với cấu hình Mihomo/Clash viết tay, đặt support-x25519mlkem768: true trong reality-opts."
 "realIp" = "IP thật của khách"
 "realIpDesc" = "Điền các trường bên dưới: CDN đọc CF-Connecting-IP; Relay nhận header PROXY protocol mà máy chuyển tiếp phải gửi."
+"h2FrameSizeDesc" = "Khung HTTP/2 lớn nhất mà máy chủ công bố. Giá trị nhỏ như 16384 giúp ứng dụng di động (nhất là iOS) tốn ít bộ nhớ hơn. Để trống là mặc định 1 MiB."
 
 [pages.client]
 "add" = "Thêm người dùng"

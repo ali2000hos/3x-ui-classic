@@ -318,6 +318,7 @@
 "realityMlkemNote" = "此 Xray 核心會拒絕未傳送 X25519MLKEM768 金鑰共享的用戶端的 REALITY 交握（記錄中顯示 REALITY: processed invalid connection）。請更新舊版用戶端；手寫的 Mihomo/Clash 設定需在 reality-opts 下設定 support-x25519mlkem768: true。"
 "realIp" = "訪客真實 IP"
 "realIpDesc" = "自動填寫下方欄位：CDN 讀取 CF-Connecting-IP；Relay 接受中轉必須傳送的 PROXY protocol 標頭。"
+"h2FrameSizeDesc" = "伺服器宣告的最大 HTTP/2 訊框。16384 之類的小值可降低行動用戶端（尤其是 iOS）的記憶體用量。留空為預設 1 MiB。"
 
 [pages.client]
 "add" = "新增客戶端"

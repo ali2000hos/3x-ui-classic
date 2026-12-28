@@ -318,6 +318,7 @@
 "realityMlkemNote" = "این هسته‌ی Xray اتصال REALITY برنامه‌هایی را که اشتراک کلید X25519MLKEM768 نمی‌فرستند رد می‌کند (در لاگ: REALITY: processed invalid connection). برنامه‌های قدیمی کاربران را به‌روز کنید؛ در پیکربندی دستی Mihomo/Clash زیر reality-opts مقدار support-x25519mlkem768: true بگذارید."
 "realIp" = "IP واقعی بازدیدکننده"
 "realIpDesc" = "فیلدهای پایین را پر می‌کند: CDN سرآیند CF-Connecting-IP را می‌خواند و Relay سرآیند PROXY protocol را می‌پذیرد که relay باید آن را بفرستد."
+"h2FrameSizeDesc" = "بزرگ‌ترین فریم HTTP/2 که سرور اعلام می‌کند. مقدار کوچک مثل 16384 مصرف حافظه‌ی کلاینت‌های موبایل (به‌ویژه iOS) را کم می‌کند. خالی یعنی پیش‌فرض ۱ مگابایت."
 
 [pages.client]
 "add" = "کاربر جدید"

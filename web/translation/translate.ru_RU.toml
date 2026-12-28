@@ -318,6 +318,7 @@
 "realityMlkemNote" = "Это ядро Xray отклоняет REALITY-подключения клиентов, не передающих X25519MLKEM768 (в журнале: REALITY: processed invalid connection). Обновите старые клиентские приложения; в написанном вручную конфиге Mihomo/Clash укажите support-x25519mlkem768: true в reality-opts."
 "realIp" = "Реальный IP посетителя"
 "realIpDesc" = "Заполняет поля ниже: CDN читает CF-Connecting-IP; Relay принимает заголовок PROXY protocol, который должен отправлять ретранслятор."
+"h2FrameSizeDesc" = "Максимальный HTTP/2-кадр, объявляемый сервером. Малое значение, например 16384, снижает расход памяти на мобильных клиентах (особенно iOS). Пусто — 1 МиБ."
 
 [pages.client]
 "add" = "Добавить клиента"

@@ -496,8 +496,10 @@ class xHTTPStreamSettings extends XrayCommonClass {
         uplinkDataPlacement = '',
         uplinkDataKey = '',
         uplinkChunkSize = 0,
+        h2Params = {},
     ) {
         super();
+        this.h2Params = h2Params;
         this.path = path;
         this.host = host;
         this.headers = headers;
@@ -530,6 +532,17 @@ class xHTTPStreamSettings extends XrayCommonClass {
         this.headers.splice(index, 1);
     }
 
+    // the server advertises this HTTP/2 frame size; the core wants a whole number
+    get maxReadFrameSize() {
+        return this.h2Params.MaxReadFrameSize;
+    }
+
+    set maxReadFrameSize(size) {
+        const rest = { ...this.h2Params };
+        delete rest.MaxReadFrameSize;
+        this.h2Params = Number.isInteger(size) ? { ...rest, MaxReadFrameSize: size } : rest;
+    }
+
     static fromJson(json = {}) {
         return new xHTTPStreamSettings(
             json.path,
@@ -554,6 +567,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.uplinkDataPlacement,
             json.uplinkDataKey,
             json.uplinkChunkSize,
+            json.h2Params,
         );
     }
 
@@ -581,6 +595,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             uplinkDataPlacement: this.uplinkDataPlacement,
             uplinkDataKey: this.uplinkDataKey,
             uplinkChunkSize: this.uplinkChunkSize,
+            h2Params: Object.keys(this.h2Params).length > 0 ? this.h2Params : undefined,
         };
     }
 }

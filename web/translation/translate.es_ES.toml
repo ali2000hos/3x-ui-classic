@@ -318,6 +318,7 @@
 "realityMlkemNote" = "Este núcleo Xray rechaza las conexiones REALITY de clientes que no envían una clave X25519MLKEM768 (REALITY: processed invalid connection en el registro). Actualice las aplicaciones antiguas; en una configuración de Mihomo/Clash escrita a mano ponga support-x25519mlkem768: true en reality-opts."
 "realIp" = "IP real del visitante"
 "realIpDesc" = "Rellena los campos de abajo: CDN lee CF-Connecting-IP; Relay acepta la cabecera PROXY protocol, que el relay debe enviar."
+"h2FrameSizeDesc" = "Trama HTTP/2 máxima que anuncia el servidor. Un valor pequeño como 16384 reduce la memoria de los clientes móviles (sobre todo iOS). Vacío: 1 MiB."
 
 [pages.client]
 "add" = "Agregar Cliente"

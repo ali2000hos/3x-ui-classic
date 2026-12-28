@@ -318,6 +318,7 @@
 "realityMlkemNote" = "This Xray core rejects REALITY handshakes from clients that do not send an X25519MLKEM768 key share (REALITY: processed invalid connection in the log). Update old client apps; in a hand-written Mihomo/Clash config set support-x25519mlkem768: true under reality-opts."
 "realIp" = "Real visitor IP"
 "realIpDesc" = "Fills the fields below: CDN reads CF-Connecting-IP; Relay accepts the PROXY protocol header, which the relay must send."
+"h2FrameSizeDesc" = "Largest HTTP/2 frame the server advertises. A small value such as 16384 makes mobile clients (iOS above all) use less memory. Empty means the 1 MiB default."
 
 [pages.client]
 "add" = "Add Client"
