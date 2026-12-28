@@ -165,6 +165,22 @@
         <a-form-item label="Inbound Tag">
           <a-input v-model.trim="outbound.settings.inboundTag"></a-input>
         </a-form-item>
+        <a-form-item label='Sniffing'>
+          <a-switch v-model="outbound.settings.sniffing.enabled"></a-switch>
+        </a-form-item>
+        <template v-if="outbound.settings.sniffing.enabled">
+          <a-form-item :wrapper-col="{span:24}">
+            <a-checkbox-group v-model="outbound.settings.sniffing.destOverride">
+              <a-checkbox v-for="key,value in SNIFFING_OPTION" :value="key">[[ value ]]</a-checkbox>
+            </a-checkbox-group>
+          </a-form-item>
+          <a-form-item label="Metadata Only">
+            <a-switch v-model="outbound.settings.sniffing.metadataOnly"></a-switch>
+          </a-form-item>
+          <a-form-item label="Route Only">
+            <a-switch v-model="outbound.settings.sniffing.routeOnly"></a-switch>
+          </a-form-item>
+        </template>
       </template>
 
       <!-- blackhole settings -->
@@ -714,7 +730,15 @@
               <a-form-item label="Delay">
                 <a-input v-model.trim="mask.settings.delay" placeholder="e.g. 10-20" />
               </a-form-item>
-              <a-form-item label="Max Split">
+              <a-form-item label="Lengths">
+            <a-select mode="tags" v-model="mask.settings.lengths" :token-separators="[',']" :style="{ width: '100%' }"
+              placeholder="100-200, 10-20"></a-select>
+          </a-form-item>
+          <a-form-item label="Delays">
+            <a-select mode="tags" v-model="mask.settings.delays" :token-separators="[',']" :style="{ width: '100%' }"
+              placeholder="10-20, 0"></a-select>
+          </a-form-item>
+          <a-form-item label="Max Split">
                 <a-input v-model.trim="mask.settings.maxSplit" placeholder="e.g. 3-6" />
               </a-form-item>
             </template>
@@ -840,8 +864,10 @@
               <a-select v-model="mask.type"
                 @change="(type) => { mask.settings = mask._getDefaultSettings(type, {}); if(outbound.stream.network === 'kcp') { outbound.stream.kcp.mtu = type === 'xdns' ? 900 : 1350; } }"
                 :dropdown-class-name="themeSwitcher.currentTheme">
-                <a-select-option v-if="outbound.protocol === Protocols.Hysteria" value="salamander">
-                  Salamander (Hysteria2)</a-select-option>
+                <template v-if="outbound.protocol === Protocols.Hysteria">
+                  <a-select-option value="salamander">Salamander (Hysteria2)</a-select-option>
+                  <a-select-option value="realm">Realm</a-select-option>
+                </template>
                 <template v-else>
                   <a-select-option value="mkcp-aes128gcm">mKCP AES-128-GCM</a-select-option>
                   <a-select-option value="header-dns">Header DNS</a-select-option>
@@ -870,6 +896,21 @@
           </a-form-item>
           <a-form-item label="Value">
             <a-input v-model.trim="mask.settings.value" :placeholder="mask.settings.header === 'dns' ? 'example.com' : 'password'"></a-input>
+          </a-form-item>
+        </template>
+        <a-form-item label="Gecko Packet Size" v-if="mask.type === 'salamander'">
+          <a-input v-model.trim="mask.settings.packetSize" placeholder="512-1200"></a-input>
+        </a-form-item>
+        <template v-if="mask.type === 'realm'">
+          <a-form-item label="Realm URL">
+            <a-input v-model.trim="mask.settings.url" placeholder="realm://token@host/id"></a-input>
+          </a-form-item>
+          <a-form-item label="STUN Servers">
+            <a-select mode="tags" v-model="mask.settings.stunServers" :style="{ width: '100%' }" :token-separators="[',']"
+              placeholder="stun.l.google.com:19302"></a-select>
+          </a-form-item>
+          <a-form-item label="TLS SNI">
+            <a-input v-model.trim="mask.settings.tlsConfig.serverName"></a-input>
           </a-form-item>
         </template>
         <a-form-item label="Domain" v-if="mask.type === 'header-dns'">

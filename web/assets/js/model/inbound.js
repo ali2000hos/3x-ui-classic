@@ -1148,8 +1148,16 @@ class UdpMask extends XrayCommonClass {
     _getDefaultSettings(type, settings = {}) {
         switch (type) {
             case 'salamander':
+                return { password: settings.password || '', packetSize: settings.packetSize || '' };
             case 'mkcp-aes128gcm':
                 return { password: settings.password || '' };
+            case 'realm':
+                return {
+                    ...settings,
+                    url: settings.url || '',
+                    stunServers: Array.isArray(settings.stunServers) ? settings.stunServers : [],
+                    tlsConfig: { serverName: '', ...settings.tlsConfig },
+                };
             case 'header-dns':
                 return { domain: settings.domain || '' };
             case 'mkcp-legacy':
@@ -1210,6 +1218,12 @@ class UdpMask extends XrayCommonClass {
             };
         }
 
+        if (this.type === 'salamander' && !settings.packetSize) {
+            settings = { password: settings.password };
+        } else if (this.type === 'realm' && !settings.tlsConfig?.serverName) {
+            settings = { ...settings, tlsConfig: undefined };
+        }
+
         return {
             type: this.type,
             settings: (settings && Object.keys(settings).length > 0) ? settings : undefined
@@ -1232,6 +1246,8 @@ class TcpMask extends XrayCommonClass {
                     length: settings.length ?? '',
                     delay: settings.delay ?? '',
                     maxSplit: settings.maxSplit ?? '',
+                    lengths: Array.isArray(settings.lengths) ? settings.lengths : [],
+                    delays: Array.isArray(settings.delays) ? settings.delays : [],
                 };
             case 'sudoku':
                 return {
@@ -1279,6 +1295,13 @@ class TcpMask extends XrayCommonClass {
                 clients: Array.isArray(settings.clients) ? settings.clients.map(cleanGroup) : settings.clients,
                 servers: Array.isArray(settings.servers) ? settings.servers.map(cleanGroup) : settings.servers,
             };
+        }
+
+        if (this.type === 'fragment') {
+            settings = { ...settings };
+            for (const key of ['lengths', 'delays']) {
+                if (!(settings[key]?.length > 0)) delete settings[key];
+            }
         }
 
         return {
@@ -2325,6 +2348,12 @@ class Inbound extends XrayCommonClass {
             if (typeof obfsPassword === 'string' && obfsPassword.length > 0) {
                 params.set("obfs", "salamander");
                 params.set("obfs-password", obfsPassword);
+                const gecko = /^(\d+)-(\d+)$/.exec(salamanderMask.settings.packetSize ?? '');
+                if (gecko) {
+                    params.set("obfs", "gecko");
+                    params.set("minPacketSize", gecko[1]);
+                    params.set("maxPacketSize", gecko[2]);
+                }
             }
         }
 

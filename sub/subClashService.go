@@ -328,6 +328,10 @@ func (s *SubClashService) buildHysteriaProxy(inbound *model.Inbound, client mode
 				if pw, ok := settings["password"].(string); ok && pw != "" {
 					proxy["obfs"] = "salamander"
 					proxy["obfs-password"] = pw
+					if lo, hi, ok := geckoSizes(settings); ok {
+						proxy["obfs"] = "gecko"
+						proxy["obfs-min-packet-size"], proxy["obfs-max-packet-size"] = lo, hi
+					}
 					break
 				}
 			}

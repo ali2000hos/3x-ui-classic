@@ -500,6 +500,10 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 				if pw, ok := settings["password"].(string); ok && pw != "" {
 					params["obfs"] = "salamander"
 					params["obfs-password"] = pw
+					if lo, hi, ok := geckoSizes(settings); ok {
+						params["obfs"] = "gecko"
+						params["minPacketSize"], params["maxPacketSize"] = strconv.Itoa(lo), strconv.Itoa(hi)
+					}
 					break
 				}
 			}
