@@ -89,6 +89,7 @@
 "noExpiry" = "无到期"
 
 [menu]
+"skipContent" = "跳转到主要内容"
 "apiDocs" = "API"
 "theme" = "主题"
 "dark" = "暗色"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "数字小的链接排在前面；相同数字按创建顺序。"
 
 [pages.client]
+"deleteAll" = "删除所有客户端"
+"deleteAllHint" = "包括隐藏的客户端。反向隧道客户端将被保留，空入站将被禁用。"
 "add" = "添加客户端"
 "edit" = "编辑客户端"
 "submitAdd" = "添加客户端"

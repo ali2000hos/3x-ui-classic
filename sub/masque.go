@@ -26,7 +26,7 @@ func masqueALPN(offered string) string {
 // In the v2rayNG link format only WARP puts a key in userinfo.
 // Basic authentication is carried by the headers query parameter.
 func (s *SubService) genMasqueLink(in *model.Inbound, email string) string {
-	clients, _ := s.inboundService.GetClients(in)
+	clients, _ := subscriptionClients(in)
 	i := findClientIndex(clients, email)
 	if i < 0 || clients[i].Password == "" {
 		return ""

@@ -89,6 +89,7 @@
 "noExpiry" = "無到期"
 
 [menu]
+"skipContent" = "跳至主要內容"
 "apiDocs" = "API"
 "theme" = "主題"
 "dark" = "深色"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "數字小的連結排在前面；相同數字依建立順序。"
 
 [pages.client]
+"deleteAll" = "刪除所有用戶端"
+"deleteAllHint" = "包含隱藏的用戶端。反向通道用戶端將保留，空的入站將停用。"
 "add" = "新增客戶端"
 "edit" = "編輯客戶端"
 "submitAdd" = "新增客戶端"

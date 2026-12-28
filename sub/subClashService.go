@@ -44,7 +44,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 	var proxies []map[string]any
 
 	for _, inbound := range inbounds {
-		clients, err := s.inboundService.GetClients(inbound)
+		clients, err := subscriptionClients(inbound)
 		if err != nil {
 			logger.Error("SubClashService - GetClients: Unable to get clients from inbound")
 		}

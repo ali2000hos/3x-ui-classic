@@ -75,7 +75,7 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 		s.datepicker = "gregorian"
 	}
 	for _, inbound := range inbounds {
-		clients, err := s.inboundService.GetClients(inbound)
+		clients, err := subscriptionClients(inbound)
 		if err != nil {
 			logger.Error("SubService - GetClients: Unable to get clients from inbound")
 		}
@@ -177,7 +177,7 @@ func (s *SubService) subClients(subId string) []xray.ClientTraffic {
 	}
 	var rows []xray.ClientTraffic
 	for _, inbound := range inbounds {
-		clients, err := s.inboundService.GetClients(inbound)
+		clients, err := subscriptionClients(inbound)
 		if err != nil {
 			continue
 		}
@@ -276,7 +276,7 @@ func (s *SubService) getLink(inbound *model.Inbound, email string) string {
 
 // genMTProtoLink is the link Telegram itself opens; the client's id is its secret.
 func (s *SubService) genMTProtoLink(inbound *model.Inbound, email string) string {
-	clients, err := s.inboundService.GetClients(inbound)
+	clients, err := subscriptionClients(inbound)
 	if err != nil {
 		return ""
 	}
@@ -316,7 +316,7 @@ func (s *SubService) genVmessLink(inbound *model.Inbound, email string) string {
 		applyVmessTLSParams(stream, obj)
 	}
 
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 	clientIndex := findClientIndex(clients, email)
 	obj["id"] = clients[clientIndex].ID
 	obj["scy"] = clients[clientIndex].Security
@@ -337,7 +337,7 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 	}
 	address := s.resolveInboundAddress(inbound)
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 	clientIndex := findClientIndex(clients, email)
 	uuid := clients[clientIndex].ID
 	port := inbound.Port
@@ -395,7 +395,7 @@ func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string 
 	}
 	address := s.resolveInboundAddress(inbound)
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 	clientIndex := findClientIndex(clients, email)
 	password := clients[clientIndex].Password
 	port := inbound.Port
@@ -449,7 +449,7 @@ func (s *SubService) genShadowsocksLink(inbound *model.Inbound, email string) st
 	if isRealityStream(stream) { // no ss:// client reads REALITY; the JSON subscription carries it
 		return ""
 	}
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 
 	var settings map[string]any
 	json.Unmarshal([]byte(inbound.Settings), &settings)
@@ -523,7 +523,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	}
 	var stream map[string]any
 	json.Unmarshal([]byte(inbound.StreamSettings), &stream)
-	clients, _ := s.inboundService.GetClients(inbound)
+	clients, _ := subscriptionClients(inbound)
 	clientIndex := -1
 	for i, client := range clients {
 		if client.Email == email {

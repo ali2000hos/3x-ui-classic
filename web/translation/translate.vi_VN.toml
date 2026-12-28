@@ -89,6 +89,7 @@
 "noExpiry" = "Không hết hạn"
 
 [menu]
+"skipContent" = "Chuyển đến nội dung chính"
 "apiDocs" = "API"
 "theme" = "Chủ đề"
 "dark" = "Tối"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "Liên kết có số nhỏ hơn đứng trước; số bằng nhau giữ thứ tự tạo."
 
 [pages.client]
+"deleteAll" = "Xóa tất cả máy khách"
+"deleteAllHint" = "Bao gồm cả máy khách ẩn. Giữ lại máy khách đường hầm ngược và tắt các đầu vào trống."
 "add" = "Thêm người dùng"
 "edit" = "Chỉnh sửa người dùng"
 "submitAdd" = "Thêm"

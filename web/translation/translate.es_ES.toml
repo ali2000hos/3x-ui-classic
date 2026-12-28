@@ -89,6 +89,7 @@
 "noExpiry" = "Sin caducidad"
 
 [menu]
+"skipContent" = "Ir al contenido principal"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Oscuro"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "Los enlaces con número menor van primero; los iguales mantienen el orden de creación."
 
 [pages.client]
+"deleteAll" = "Eliminar todos los clientes"
+"deleteAllHint" = "Incluye los clientes ocultos. Se conservan los clientes del túnel inverso y se desactivan las entradas vacías."
 "add" = "Agregar Cliente"
 "edit" = "Editar Cliente"
 "submitAdd" = "Agregar Cliente"

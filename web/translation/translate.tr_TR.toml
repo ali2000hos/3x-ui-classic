@@ -89,6 +89,7 @@
 "noExpiry" = "Süresiz"
 
 [menu]
+"skipContent" = "Ana içeriğe geç"
 "apiDocs" = "API"
 "theme" = "Tema"
 "dark" = "Koyu"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "Küçük numaralı bağlantılar önce gelir; eşit olanlar oluşturma sırasında kalır."
 
 [pages.client]
+"deleteAll" = "Tüm istemcileri sil"
+"deleteAllHint" = "Gizli istemciler de silinir. Ters tünel istemcileri korunur ve boş gelen bağlantılar kapatılır."
 "add" = "Müşteri Ekle"
 "edit" = "Müşteriyi Düzenle"
 "submitAdd" = "Müşteri Ekle"

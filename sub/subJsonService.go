@@ -134,7 +134,7 @@ func (s *SubJsonService) GetJson(subId string, host string) (string, string, err
 		if inbound.Protocol == model.TUIC || inbound.Protocol == model.MTProto || inbound.Protocol == model.AmneziaWG { // no native Xray client profile
 			continue
 		}
-		clients, err := s.inboundService.GetClients(inbound)
+		clients, err := subscriptionClients(inbound)
 		if err != nil {
 			logger.Error("SubJsonService - GetClients: Unable to get clients from inbound")
 		}

@@ -89,6 +89,7 @@
 "noExpiry" = "期限なし"
 
 [menu]
+"skipContent" = "本文へ移動"
 "apiDocs" = "API"
 "theme" = "テーマ"
 "dark" = "ダーク"
@@ -343,6 +344,8 @@
 "subSortIndexDesc" = "小さい番号のリンクが先になります。同じ番号は作成順です。"
 
 [pages.client]
+"deleteAll" = "全クライアントを削除"
+"deleteAllHint" = "非表示のクライアントも削除します。リバーストンネルのクライアントは残り、空のインバウンドは無効になります。"
 "add" = "クライアント追加"
 "edit" = "クライアント編集"
 "submitAdd" = "クライアント追加"
