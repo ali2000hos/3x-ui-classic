@@ -95,6 +95,43 @@ var (
 
 var userStates = make(map[int64]string)
 
+// clientDraft is the half-filled "add client" form of one admin.
+type clientDraft struct {
+	inboundID, limitIP, reset                       int
+	id, flow, email, tgID, subID, comment, security string
+	shPassword, trPassword, method                  string
+	totalGB, expiryTime                             int64
+	enable                                          bool
+}
+
+var (
+	draftMu sync.Mutex // also guards userStates
+	drafts  = map[int64]clientDraft{}
+)
+
+// withDraft runs an admin's step on that admin's own form. The handlers work on the
+// package variables, so admin steps run one at a time.
+func withDraft(adminID int64, step func()) {
+	draftMu.Lock()
+	defer draftMu.Unlock()
+	d := drafts[adminID]
+	receiver_inbound_ID, client_LimitIP, client_Reset = d.inboundID, d.limitIP, d.reset
+	client_Id, client_Flow, client_Email, client_TgID = d.id, d.flow, d.email, d.tgID
+	client_SubID, client_Comment, client_Security = d.subID, d.comment, d.security
+	client_ShPassword, client_TrPassword, client_Method = d.shPassword, d.trPassword, d.method
+	client_TotalGB, client_ExpiryTime, client_Enable = d.totalGB, d.expiryTime, d.enable
+	defer func() {
+		drafts[adminID] = clientDraft{
+			inboundID: receiver_inbound_ID, limitIP: client_LimitIP, reset: client_Reset,
+			id: client_Id, flow: client_Flow, email: client_Email, tgID: client_TgID,
+			subID: client_SubID, comment: client_Comment, security: client_Security,
+			shPassword: client_ShPassword, trPassword: client_TrPassword, method: client_Method,
+			totalGB: client_TotalGB, expiryTime: client_ExpiryTime, enable: client_Enable,
+		}
+	}()
+	step()
+}
+
 // LoginStatus represents the result of a login attempt.
 type LoginStatus byte
 
@@ -467,7 +504,7 @@ func (t *Tgbot) OnReceive() {
 		tgBotMutex.Unlock()
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
-			delete(userStates, message.Chat.ID)
+			withDraft(message.From.ID, func() { delete(userStates, message.Chat.ID) })
 			t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.keyboardClosed"), tu.ReplyKeyboardRemove())
 			return nil
 		}, th.TextEqual(t.I18nBot("tgbot.buttons.closeKeyboard")))
@@ -481,10 +518,14 @@ func (t *Tgbot) OnReceive() {
 				defer recoverBotHandler()
 
 				isAdmin := checkAdmin(message.From.ID)
-				if isAdmin { // another group member must not cancel an admin's steps
-					delete(userStates, message.Chat.ID)
+				if !isAdmin {
+					t.answerCommand(&message, message.Chat.ID, false)
+					return
 				}
-				t.answerCommand(&message, message.Chat.ID, isAdmin)
+				withDraft(message.From.ID, func() {
+					delete(userStates, message.Chat.ID) // another group member must not cancel an admin's steps
+					t.answerCommand(&message, message.Chat.ID, true)
+				})
 			}()
 			return nil
 		}, th.AnyCommand())
@@ -498,158 +539,169 @@ func (t *Tgbot) OnReceive() {
 				defer recoverBotHandler()
 
 				isAdmin := checkAdmin(query.From.ID)
-				if isAdmin {
-					delete(userStates, query.Message.GetChat().ID)
+				if !isAdmin {
+					t.answerCallback(&query, false)
+					return
 				}
-				t.answerCallback(&query, isAdmin)
+				withDraft(query.From.ID, func() {
+					delete(userStates, query.Message.GetChat().ID)
+					t.answerCallback(&query, true)
+				})
 			}()
 			return nil
 		}, th.AnyCallbackQueryWithMessage())
 
 		h.HandleMessage(func(ctx *th.Context, message telego.Message) error {
-			defer recoverBotHandler()
-			// only an admin starts these steps; in a group others must not finish them
-			if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
-				switch userState {
-				case "awaiting_id":
-					if client_Id == strings.TrimSpace(message.Text) {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-						t.addClient(message.Chat.ID, message_text)
-						return nil
-					}
-
-					client_Id = strings.TrimSpace(message.Text)
-					if t.isSingleWord(client_Id) {
-						userStates[message.Chat.ID] = "awaiting_id"
-
-						cancel_btn_markup := tu.InlineKeyboard(
-							tu.InlineKeyboardRow(
-								tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
-							),
-						)
-
-						t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
-					} else {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_id"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-						t.addClient(message.Chat.ID, message_text)
-					}
-				case "awaiting_password_tr":
-					if client_TrPassword == strings.TrimSpace(message.Text) {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						return nil
-					}
-
-					client_TrPassword = strings.TrimSpace(message.Text)
-					if t.isSingleWord(client_TrPassword) {
-						userStates[message.Chat.ID] = "awaiting_password_tr"
-
-						cancel_btn_markup := tu.InlineKeyboard(
-							tu.InlineKeyboardRow(
-								tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
-							),
-						)
-
-						t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
-					} else {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_password"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-						t.addClient(message.Chat.ID, message_text)
-					}
-				case "awaiting_password_sh":
-					if client_ShPassword == strings.TrimSpace(message.Text) {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						return nil
-					}
-
-					client_ShPassword = strings.TrimSpace(message.Text)
-					if t.isSingleWord(client_ShPassword) {
-						userStates[message.Chat.ID] = "awaiting_password_sh"
-
-						cancel_btn_markup := tu.InlineKeyboard(
-							tu.InlineKeyboardRow(
-								tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
-							),
-						)
-
-						t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
-					} else {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_password"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-						t.addClient(message.Chat.ID, message_text)
-					}
-				case "awaiting_email":
-					if client_Email == strings.TrimSpace(message.Text) {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						return nil
-					}
-
-					client_Email = strings.TrimSpace(message.Text)
-					if t.isSingleWord(client_Email) {
-						userStates[message.Chat.ID] = "awaiting_email"
-
-						cancel_btn_markup := tu.InlineKeyboard(
-							tu.InlineKeyboardRow(
-								tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
-							),
-						)
-
-						t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
-					} else {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_email"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-						t.addClient(message.Chat.ID, message_text)
-					}
-				case "awaiting_comment":
-					if client_Comment == strings.TrimSpace(message.Text) {
-						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
-						delete(userStates, message.Chat.ID)
-						return nil
-					}
-
-					client_Comment = strings.TrimSpace(message.Text)
-					t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_comment"), 3, tu.ReplyKeyboardRemove())
-					delete(userStates, message.Chat.ID)
-					inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
-					message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
-					t.addClient(message.Chat.ID, message_text)
-				}
-
-			} else {
-				if message.UsersShared != nil {
-					if checkAdmin(message.From.ID) {
-						for _, sharedUser := range message.UsersShared.Users {
-							userID := sharedUser.UserID
-							needRestart, err := t.inboundService.SetClientTelegramUserID(message.UsersShared.RequestID, userID)
-							if needRestart {
-								t.xrayService.SetToNeedRestart()
-							}
-							output := ""
-							if err != nil {
-								output += t.I18nBot("tgbot.messages.selectUserFailed")
-							} else {
-								output += t.I18nBot("tgbot.messages.userSaved")
-							}
-							t.SendMsgToTgbot(message.Chat.ID, output, tu.ReplyKeyboardRemove())
+			handle := func() {
+				defer recoverBotHandler()
+				// only an admin starts these steps; in a group others must not finish them
+				if userState, exists := userStates[message.Chat.ID]; exists && checkAdmin(message.From.ID) {
+					switch userState {
+					case "awaiting_id":
+						if client_Id == strings.TrimSpace(message.Text) {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+							message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+							t.addClient(message.Chat.ID, message_text)
+							return
 						}
-					} else {
-						t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.noResult"), tu.ReplyKeyboardRemove())
+
+						client_Id = strings.TrimSpace(message.Text)
+						if t.isSingleWord(client_Id) {
+							userStates[message.Chat.ID] = "awaiting_id"
+
+							cancel_btn_markup := tu.InlineKeyboard(
+								tu.InlineKeyboardRow(
+									tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
+								),
+							)
+
+							t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
+						} else {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_id"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+							message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+							t.addClient(message.Chat.ID, message_text)
+						}
+					case "awaiting_password_tr":
+						if client_TrPassword == strings.TrimSpace(message.Text) {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							return
+						}
+
+						client_TrPassword = strings.TrimSpace(message.Text)
+						if t.isSingleWord(client_TrPassword) {
+							userStates[message.Chat.ID] = "awaiting_password_tr"
+
+							cancel_btn_markup := tu.InlineKeyboard(
+								tu.InlineKeyboardRow(
+									tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
+								),
+							)
+
+							t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
+						} else {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_password"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+							message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+							t.addClient(message.Chat.ID, message_text)
+						}
+					case "awaiting_password_sh":
+						if client_ShPassword == strings.TrimSpace(message.Text) {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							return
+						}
+
+						client_ShPassword = strings.TrimSpace(message.Text)
+						if t.isSingleWord(client_ShPassword) {
+							userStates[message.Chat.ID] = "awaiting_password_sh"
+
+							cancel_btn_markup := tu.InlineKeyboard(
+								tu.InlineKeyboardRow(
+									tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
+								),
+							)
+
+							t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
+						} else {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_password"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+							message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+							t.addClient(message.Chat.ID, message_text)
+						}
+					case "awaiting_email":
+						if client_Email == strings.TrimSpace(message.Text) {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							return
+						}
+
+						client_Email = strings.TrimSpace(message.Text)
+						if t.isSingleWord(client_Email) {
+							userStates[message.Chat.ID] = "awaiting_email"
+
+							cancel_btn_markup := tu.InlineKeyboard(
+								tu.InlineKeyboardRow(
+									tu.InlineKeyboardButton(t.I18nBot("tgbot.buttons.use_default")).WithCallbackData("add_client_default_info"),
+								),
+							)
+
+							t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.messages.incorrect_input"), cancel_btn_markup)
+						} else {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_email"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+							message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+							t.addClient(message.Chat.ID, message_text)
+						}
+					case "awaiting_comment":
+						if client_Comment == strings.TrimSpace(message.Text) {
+							t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.using_default_value"), 3, tu.ReplyKeyboardRemove())
+							delete(userStates, message.Chat.ID)
+							return
+						}
+
+						client_Comment = strings.TrimSpace(message.Text)
+						t.SendMsgToTgbotDeleteAfter(message.Chat.ID, t.I18nBot("tgbot.messages.received_comment"), 3, tu.ReplyKeyboardRemove())
+						delete(userStates, message.Chat.ID)
+						inbound, _ := t.inboundService.GetInbound(receiver_inbound_ID)
+						message_text, _ := t.BuildInboundClientDataMessage(inbound.Remark, inbound.Protocol)
+						t.addClient(message.Chat.ID, message_text)
+					}
+
+				} else {
+					if message.UsersShared != nil {
+						if checkAdmin(message.From.ID) {
+							for _, sharedUser := range message.UsersShared.Users {
+								userID := sharedUser.UserID
+								needRestart, err := t.inboundService.SetClientTelegramUserID(message.UsersShared.RequestID, userID)
+								if needRestart {
+									t.xrayService.SetToNeedRestart()
+								}
+								output := ""
+								if err != nil {
+									output += t.I18nBot("tgbot.messages.selectUserFailed")
+								} else {
+									output += t.I18nBot("tgbot.messages.userSaved")
+								}
+								t.SendMsgToTgbot(message.Chat.ID, output, tu.ReplyKeyboardRemove())
+							}
+						} else {
+							t.SendMsgToTgbot(message.Chat.ID, t.I18nBot("tgbot.noResult"), tu.ReplyKeyboardRemove())
+						}
 					}
 				}
+			}
+			if message.From != nil && checkAdmin(message.From.ID) {
+				withDraft(message.From.ID, handle)
+			} else {
+				handle()
 			}
 			return nil
 		}, th.AnyMessage())
