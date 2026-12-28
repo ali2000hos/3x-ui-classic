@@ -142,6 +142,50 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	return inbounds, nil
 }
 
+// subClients returns the traffic row of every client that shares subId.
+func (s *SubService) subClients(subId string) []xray.ClientTraffic {
+	inbounds, err := s.getInboundsBySubId(subId)
+	if err != nil {
+		logger.Warning("sub: unable to list the subscription's clients:", err)
+		return nil
+	}
+	var rows []xray.ClientTraffic
+	for _, inbound := range inbounds {
+		clients, err := s.inboundService.GetClients(inbound)
+		if err != nil {
+			continue
+		}
+		for _, client := range clients {
+			if client.SubID == subId && client.Reverse == nil {
+				row := s.getClientTraffics(inbound.ClientStats, client.Email)
+				row.Email = client.Email
+				rows = append(rows, row)
+			}
+		}
+	}
+	return rows
+}
+
+// onlineClients is replaced in tests.
+var onlineClients = func() []string {
+	// the list is not cleared when Xray stops
+	if !(&service.XrayService{}).IsXrayRunning() {
+		return nil
+	}
+	return (&service.InboundService{}).GetOnlineClients()
+}
+
+// isOnline reports whether any client of the subscription is connected now.
+func (s *SubService) isOnline(subId string) bool {
+	online := onlineClients()
+	if len(online) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(s.subClients(subId), func(row xray.ClientTraffic) bool {
+		return slices.Contains(online, row.Email)
+	})
+}
+
 func (s *SubService) getClientTraffics(traffics []xray.ClientTraffic, email string) xray.ClientTraffic {
 	for _, traffic := range traffics {
 		if traffic.Email == email {

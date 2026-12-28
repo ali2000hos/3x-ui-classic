@@ -145,12 +145,35 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 	if !strings.Contains(strings.ToLower(accept), "text/html") && c.Query("html") != "1" && !strings.EqualFold(c.Query("view"), "html") {
 		return false
 	}
+	if data, ok := a.pageData(c); ok {
+		c.HTML(200, "subpage.html", data)
+	}
+	return true
+}
+
+// serveInfo answers ?format=info with what the info page shows, without the links.
+func (a *SUBController) serveInfo(c *gin.Context) bool {
+	if !strings.EqualFold(c.Query("format"), "info") {
+		return false
+	}
+	if data, ok := a.pageData(c); ok {
+		for _, key := range []string{"result", "title", "cur_ver", "host", "base_path"} {
+			delete(data, key)
+		}
+		c.JSON(200, data)
+	}
+	return true
+}
+
+// pageData builds what the info page shows. It answers the request itself and
+// reports false when there is no such subscription.
+func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, hostHeader := a.subService.ResolveRequest(c)
 	subs, lastOnline, traffic, err := a.subService.GetSubs(subId, host)
 	if err != nil || len(subs) == 0 {
 		c.String(400, "Error!")
-		return true
+		return nil, false
 	}
 	// Build page data in service
 	subURL, subJsonURL, subClashURL := a.subService.BuildURLs(scheme, hostWithPort, a.subPath, a.subJsonPath, a.subClashPath, subId)
@@ -174,7 +197,7 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 		basePathStr = strings.TrimRight(basePathStr, "/") + "/" + subId + "/"
 	}
 	page := a.subService.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, subURL, subJsonURL, subClashURL, basePathStr)
-	c.HTML(200, "subpage.html", gin.H{
+	return gin.H{
 		"title":        "subscription.title",
 		"cur_ver":      config.GetVersion(),
 		"host":         page.Host,
@@ -196,14 +219,14 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 		"subJsonUrl":   page.SubJsonUrl,
 		"subClashUrl":  page.SubClashUrl,
 		"announce":     a.subAnnounce,
+		"isOnline":     a.subService.isOnline(subId),
 		"result":       page.Result,
-	})
-	return true
+	}, true
 }
 
 // subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
 func (a *SUBController) subs(c *gin.Context) {
-	if a.servePage(c) || a.serveByUserAgent(c) {
+	if a.serveInfo(c) || a.servePage(c) || a.serveByUserAgent(c) {
 		return
 	}
 	subId := c.Param("subid")

@@ -1,6 +1,8 @@
 package sub
 
 import (
+	"encoding/json"
+	"fmt"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -142,5 +144,39 @@ func TestUserAgentSelectsFormat(t *testing.T) {
 	}
 	if !strings.HasPrefix(plain, "vmess://") || userAgentPattern("(") != nil {
 		t.Errorf("default output or bad pattern: %.40s", plain)
+	}
+}
+
+func TestInfoAndOnline(t *testing.T) {
+	testDB(t)
+	previous := onlineClients
+	t.Cleanup(func() { onlineClients = previous })
+	engine := testEngine(SubOptions{})
+
+	for _, online := range []bool{false, true} {
+		onlineClients = func() []string {
+			if online {
+				return []string{"b"}
+			}
+			return []string{"someone-else"}
+		}
+		var info map[string]any
+		body := get(engine, "/sub/s?format=info").Body.Bytes()
+		if err := json.Unmarshal(body, &info); err != nil {
+			t.Fatalf("%v: %s", err, body)
+		}
+		if info["isOnline"] != online || info["enabled"] != true || info["used"] == nil {
+			t.Errorf("online=%v: %s", online, body)
+		}
+		if info["result"] != nil || strings.Contains(string(body), testUUID) {
+			t.Errorf("info must not carry the links: %s", body)
+		}
+		page := get(engine, "/sub/s?html=1").Body.String()
+		if !strings.Contains(page, fmt.Sprintf(`data-isonline="%v"`, online)) {
+			t.Errorf("page does not say online=%v", online)
+		}
+	}
+	if got := get(engine, "/sub/nobody?format=info"); got.Code != 400 {
+		t.Errorf("unknown subscription: %d", got.Code)
 	}
 }

@@ -184,6 +184,7 @@
                                 <a-descriptions-item v-if="app.totalByte > 0" label='{{ i18n "remained" }}'>[[
                                     app.remained ]]</a-descriptions-item>
                                 <a-descriptions-item label='{{ i18n "lastOnline" }}'>
+                                    <a-tag v-if="app.isOnline" color="green">{{ i18n "online" }}</a-tag>
                                     <template v-if="app.lastOnlineMs > 0">
                                         [[ IntlUtil.formatDate(app.lastOnlineMs) ]]
                                     </template>
@@ -285,7 +286,7 @@
     data-used="{{ .used }}" data-total="{{ .total }}" data-remained="{{ .remained }}" data-expire="{{ .expire }}"
     data-lastonline="{{ .lastOnline }}" data-downloadbyte="{{ .downloadByte }}" data-uploadbyte="{{ .uploadByte }}"
     data-totalbyte="{{ .totalByte }}" data-datepicker="{{ .datepicker }}" data-enabled="{{ .enabled }}"
-    data-announce="{{ .announce }}"></template>
+    data-announce="{{ .announce }}" data-isonline="{{ .isOnline }}"></template>
 <textarea id="subscription-links" style="display:none">{{ range .result }}{{ . }}
 {{ end }}</textarea>
 

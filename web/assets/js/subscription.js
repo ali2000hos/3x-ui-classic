@@ -23,6 +23,7 @@
     totalByte: parseInt(el.getAttribute('data-totalbyte') || '0', 10) || 0,
     datepicker: el.getAttribute('data-datepicker') || 'gregorian',
     announce: el.getAttribute('data-announce') || '',
+    isOnline: el.getAttribute('data-isonline') === 'true',
   };
 
   // Normalize lastOnline to milliseconds if it looks like seconds
