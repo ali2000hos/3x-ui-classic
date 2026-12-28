@@ -345,6 +345,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	}
 	closeDeadBalancers(xrayConfig, portals)
 	dropRepeatedRuleTags(xrayConfig)
+	allowPrivateDNS(xrayConfig)
 	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
 	xrayConfig.OutboundConfigs = xraycompat.Outbounds(xrayConfig.OutboundConfigs)
 	panelOutbound, err := s.settingService.GetPanelOutbound()
