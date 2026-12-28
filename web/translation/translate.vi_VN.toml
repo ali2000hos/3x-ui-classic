@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Liên kết hỗ trợ kỹ thuật hiển thị trong ứng dụng VPN"
 "subProfileUrl" = "URL Hồ sơ"
 "subProfileUrlDesc" = "Liên kết đến trang web của bạn hiển thị trong ứng dụng VPN"
+"ipLimitAllowlist" = "Danh sách cho phép của giới hạn IP"
+"ipLimitAllowlistDesc" = "Các địa chỉ và mạng mà giới hạn IP không bao giờ tính hay chặn. Phân tách bằng dấu phẩy, IP hoặc CIDR."
 "subHideProfileUrl" = "Không công bố trang người dùng"
 "subHideProfileUrlDesc" = "Khi URL Hồ sơ trống, liên kết đến trang đăng ký của người dùng không được gửi cho ứng dụng."
 "ldapInsecureTLS" = "Bỏ qua kiểm tra chứng chỉ LDAP"

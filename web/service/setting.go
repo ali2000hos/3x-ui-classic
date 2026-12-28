@@ -28,6 +28,7 @@ var xrayTemplateConfig string
 var defaultValueMap = map[string]string{
 	"xrayTemplateConfig":          xrayTemplateConfig,
 	"webListen":                   "",
+	"ipLimitAllowlist":            "",
 	"webDomain":                   "",
 	"webPort":                     "2053",
 	"webCertFile":                 "",
@@ -607,6 +608,10 @@ func (s *SettingService) GetSubUpdates() (string, error) {
 
 func (s *SettingService) GetSubEncrypt() (bool, error) {
 	return s.getBool("subEncrypt")
+}
+
+func (s *SettingService) GetIpLimitAllowlist() (string, error) {
+	return s.getString("ipLimitAllowlist")
 }
 
 func (s *SettingService) GetSubHideProfileUrl() (bool, error) {

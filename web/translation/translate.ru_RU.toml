@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Ссылка на техническую поддержку, отображаемая в VPN-клиенте"
 "subProfileUrl" = "URL профиля"
 "subProfileUrlDesc" = "Ссылка на ваш сайт, отображаемая в VPN-клиенте"
+"ipLimitAllowlist" = "Белый список лимита IP"
+"ipLimitAllowlistDesc" = "Адреса и сети, которые лимит IP не учитывает и не блокирует. Через запятую, IP или CIDR."
 "subHideProfileUrl" = "Не сообщать страницу пользователя"
 "subHideProfileUrlDesc" = "Если URL профиля пуст, ссылка на страницу подписки пользователя не отправляется приложениям."
 "ldapInsecureTLS" = "Не проверять сертификат LDAP"

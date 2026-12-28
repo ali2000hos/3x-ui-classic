@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN istemcisinde gösterilen teknik destek bağlantısı"
 "subProfileUrl" = "Profil URL'si"
 "subProfileUrlDesc" = "VPN istemcisinde görüntülenen web sitenize giden bağlantı"
+"ipLimitAllowlist" = "IP sınırı izin listesi"
+"ipLimitAllowlistDesc" = "IP sınırının saymadığı ve engellemediği adresler ve ağlar. Virgülle ayrılmış IP veya CIDR."
 "subHideProfileUrl" = "Kullanıcı sayfasını duyurma"
 "subHideProfileUrlDesc" = "Profil URL'si boşsa kullanıcının abonelik sayfasının bağlantısı uygulamalara gönderilmez."
 "ldapInsecureTLS" = "LDAP sertifika denetimini atla"

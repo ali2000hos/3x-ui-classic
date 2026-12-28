@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "لینک پشتیبانی فنی که در کلاینت VPN نمایش داده می‌شود"
 "subProfileUrl" = "آدرس پروفایل"
 "subProfileUrlDesc" = "لینک وب‌سایت شما که در کلاینت VPN نمایش داده می‌شود"
+"ipLimitAllowlist" = "فهرست مجاز محدودیت IP"
+"ipLimitAllowlistDesc" = "نشانی‌ها و شبکه‌هایی که محدودیت IP هرگز آن‌ها را نمی‌شمارد و مسدود نمی‌کند. با ویرگول جدا کنید، IP یا CIDR."
 "subHideProfileUrl" = "اعلام نکردن صفحه‌ی کاربر"
 "subHideProfileUrlDesc" = "وقتی آدرس پروفایل خالی است، لینک صفحه‌ی اشتراک کاربر برای برنامه‌ها فرستاده نمی‌شود."
 "ldapInsecureTLS" = "رد کردن بررسی گواهی LDAP"

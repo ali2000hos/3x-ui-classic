@@ -27,13 +27,14 @@ type Msg struct {
 // AllSetting contains all configuration settings for the 3x-ui panel including web server, Telegram bot, and subscription settings.
 type AllSetting struct {
 	// Web server settings
-	WebListen     string `json:"webListen" form:"webListen"`         // Web server listen IP address
-	WebDomain     string `json:"webDomain" form:"webDomain"`         // Web server domain for domain validation
-	WebPort       int    `json:"webPort" form:"webPort"`             // Web server port number
-	WebCertFile   string `json:"webCertFile" form:"webCertFile"`     // Path to SSL certificate file for web server
-	WebKeyFile    string `json:"webKeyFile" form:"webKeyFile"`       // Path to SSL private key file for web server
-	WebBasePath   string `json:"webBasePath" form:"webBasePath"`     // Base path for web panel URLs
-	SessionMaxAge int    `json:"sessionMaxAge" form:"sessionMaxAge"` // Session maximum age in minutes
+	WebListen        string `json:"webListen" form:"webListen"`               // Web server listen IP address
+	IpLimitAllowlist string `json:"ipLimitAllowlist" form:"ipLimitAllowlist"` // addresses and CIDRs the IP limit ignores
+	WebDomain        string `json:"webDomain" form:"webDomain"`               // Web server domain for domain validation
+	WebPort          int    `json:"webPort" form:"webPort"`                   // Web server port number
+	WebCertFile      string `json:"webCertFile" form:"webCertFile"`           // Path to SSL certificate file for web server
+	WebKeyFile       string `json:"webKeyFile" form:"webKeyFile"`             // Path to SSL private key file for web server
+	WebBasePath      string `json:"webBasePath" form:"webBasePath"`           // Base path for web panel URLs
+	SessionMaxAge    int    `json:"sessionMaxAge" form:"sessionMaxAge"`       // Session maximum age in minutes
 
 	// UI settings
 	PageSize    int    `json:"pageSize" form:"pageSize"`       // Number of items per page in lists
@@ -175,6 +176,10 @@ func (s *AllSetting) CheckValid() error {
 		if ip == nil {
 			return common.NewError("web listen is not valid ip:", s.WebListen)
 		}
+	}
+
+	if _, err := ParseIPList(s.IpLimitAllowlist); err != nil {
+		return common.NewError("IP limit allowlist:", err)
 	}
 
 	if s.SubListen != "" {

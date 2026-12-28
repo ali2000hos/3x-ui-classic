@@ -59,6 +59,7 @@ class AllSetting {
 
     constructor(data) {
         this.webListen = "";
+        this.ipLimitAllowlist = "";
         this.webDomain = "";
         this.webPort = 2053;
         this.webCertFile = "";

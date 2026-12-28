@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPNクライアントに表示されるテクニカルサポートへのリンク"
 "subProfileUrl" = "プロフィールURL"
 "subProfileUrlDesc" = "VPNクライアントに表示されるWebサイトへのリンク"
+"ipLimitAllowlist" = "IP 制限の許可リスト"
+"ipLimitAllowlistDesc" = "IP 制限の対象にせず、ブロックもしないアドレスとネットワーク。カンマ区切り、IP または CIDR。"
 "subHideProfileUrl" = "ユーザーページを通知しない"
 "subHideProfileUrlDesc" = "プロフィール URL が空の場合、ユーザーのサブスクリプションページへのリンクをアプリに送りません。"
 "ldapInsecureTLS" = "LDAP 証明書の検証を省略"

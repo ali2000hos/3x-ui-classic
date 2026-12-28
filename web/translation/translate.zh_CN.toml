@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN 客户端中显示的技术支持链接"
 "subProfileUrl" = "个人资料链接"
 "subProfileUrlDesc" = "VPN 客户端中显示的网站链接"
+"ipLimitAllowlist" = "IP 限制白名单"
+"ipLimitAllowlistDesc" = "IP 限制永远不计数、不封禁的地址和网段。用逗号分隔，IP 或 CIDR。"
 "subHideProfileUrl" = "不公开用户页面"
 "subHideProfileUrlDesc" = "个人资料链接为空时，不向客户端发送用户订阅页面的链接。"
 "ldapInsecureTLS" = "跳过 LDAP 证书校验"

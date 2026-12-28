@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "VPN 用戶端中顯示的技術支援連結"
 "subProfileUrl" = "個人資料連結"
 "subProfileUrlDesc" = "VPN 用戶端中顯示的網站連結"
+"ipLimitAllowlist" = "IP 限制白名單"
+"ipLimitAllowlistDesc" = "IP 限制永遠不計數、不封鎖的位址和網段。以逗號分隔，IP 或 CIDR。"
 "subHideProfileUrl" = "不公開使用者頁面"
 "subHideProfileUrlDesc" = "個人資料連結為空時，不向用戶端傳送使用者訂閱頁面的連結。"
 "ldapInsecureTLS" = "略過 LDAP 憑證驗證"

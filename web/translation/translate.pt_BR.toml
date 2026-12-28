@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "Link de suporte técnico exibido no cliente VPN"
 "subProfileUrl" = "URL de Perfil"
 "subProfileUrlDesc" = "Um link para o seu site exibido no cliente VPN"
+"ipLimitAllowlist" = "Lista de permissões do limite de IP"
+"ipLimitAllowlistDesc" = "Endereços e redes que o limite de IP nunca conta nem bloqueia. Separados por vírgulas, IP ou CIDR."
 "subHideProfileUrl" = "Não anunciar a página do usuário"
 "subHideProfileUrlDesc" = "Com a URL de Perfil vazia, o link da página de assinatura do usuário não é enviado aos aplicativos."
 "ldapInsecureTLS" = "Ignorar verificação do certificado LDAP"

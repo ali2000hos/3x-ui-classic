@@ -503,6 +503,8 @@
 "subSupportUrlDesc" = "رابط الدعم الفني المعروض في عميل VPN"
 "subProfileUrl" = "رابط الملف الشخصي"
 "subProfileUrlDesc" = "رابط لموقعك الإلكتروني يظهر في عميل VPN"
+"ipLimitAllowlist" = "القائمة المسموحة لحد IP"
+"ipLimitAllowlistDesc" = "العناوين والشبكات التي لا يحسبها حد IP ولا يحظرها أبدًا. مفصولة بفواصل، IP أو CIDR."
 "subHideProfileUrl" = "عدم إعلان صفحة المستخدم"
 "subHideProfileUrlDesc" = "عندما يكون عنوان الملف الشخصي فارغًا، لا يتم إرسال رابط صفحة اشتراك المستخدم إلى التطبيقات."
 "ldapInsecureTLS" = "تخطي التحقق من شهادة LDAP"
