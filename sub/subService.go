@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"maps"
+	"math"
 	"net"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -681,6 +683,9 @@ func applyShareNetworkParams(stream map[string]any, streamNetwork string, params
 }
 
 func applyXhttpPaddingObj(xhttp map[string]any, obj map[string]any) {
+	for key, value := range xhttpSessionExtra(xhttp) {
+		obj[key] = value
+	}
 	// VMess base64 JSON supports arbitrary keys; copy the padding
 	// settings through so clients can match the server's xhttp
 	// xPaddingBytes range and, when the admin opted into obfs
@@ -1103,6 +1108,59 @@ var xhttpPlacementFields = []string{
 	"uplinkDataPlacement", "uplinkDataKey",
 }
 
+// xhttpSessionExtra is the session settings under the names current cores read; the old
+// names stay beside them for older client apps.
+func xhttpSessionExtra(xhttp map[string]any) map[string]string {
+	extra := map[string]string{}
+	for from, to := range map[string]string{"sessionPlacement": "sessionIDPlacement", "sessionKey": "sessionIDKey"} {
+		if v, _ := xhttp[from].(string); v != "" {
+			extra[to] = v
+		}
+	}
+	table, _ := xhttp["sessionIDTable"].(string)
+	length, _ := xhttp["sessionIDLength"].(string)
+	if length = strings.TrimSpace(length); validSessionID(table, length) {
+		extra["sessionIDTable"], extra["sessionIDLength"] = table, length
+	}
+	return extra
+}
+
+var (
+	sessionIDTableChars = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
+	sessionIDRange      = regexp.MustCompile(`^(\d{1,3})(?:-(\d{1,3}))?$`)
+	sessionIDTableSizes = map[string]int{
+		"ALPHABET": 26, "Alphabet": 52, "BASE36": 36, "Base62": 62, "HEX": 16,
+		"alphabet": 26, "base36": 36, "hex": 16, "number": 10,
+	}
+)
+
+// validSessionID mirrors the panel's xhttpSessionId: the core does not start with fewer
+// than 2^31 possible ids, a zero length or odd characters.
+func validSessionID(table, length string) bool {
+	parts := sessionIDRange.FindStringSubmatch(length)
+	if parts == nil || !sessionIDTableChars.MatchString(table) {
+		return false
+	}
+	from, _ := strconv.Atoi(parts[1])
+	to := from
+	if parts[2] != "" {
+		to, _ = strconv.Atoi(parts[2])
+	}
+	from, to = min(from, to), max(from, to)
+	if from <= 0 {
+		return false
+	}
+	size, ok := sessionIDTableSizes[table]
+	if !ok {
+		size = len(table)
+	}
+	room := 0.0
+	for k := from; k <= to && room < 1<<31; k++ {
+		room += math.Pow(float64(size), float64(k))
+	}
+	return room >= 1<<31
+}
+
 // applyXhttpPaddingParams copies the xPadding* fields from an xhttpSettings
 // map into the URL query params of a vless:// / trojan:// / ss:// link.
 //
@@ -1154,6 +1212,10 @@ func applyXhttpPaddingParams(xhttp map[string]any, params map[string]string) {
 		if v, ok := xhttp[field].(string); ok && len(v) > 0 {
 			extra[field] = v
 		}
+	}
+
+	for key, value := range xhttpSessionExtra(xhttp) {
+		extra[key] = value
 	}
 
 	if len(extra) > 0 {
