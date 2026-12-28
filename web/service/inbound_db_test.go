@@ -113,4 +113,20 @@ func TestInboundStorageSafety(t *testing.T) {
 			t.Errorf("settings %q overwritten with %q", settings, after.Settings)
 		}
 	}
+
+	// purging keeps the statistics of a client whose quota a periodic reset brings back
+	periodic := model.Inbound{Tag: "periodic", Port: 5000, UserId: 1, TrafficReset: "daily",
+		Settings: `{"clients":[{"email":"kept"},{"email":"expired"},{"email":"fresh"}]}`}
+	db.Create(&periodic)
+	db.Create(&xray.ClientTraffic{InboundId: periodic.Id, Email: "kept", Total: 1, Up: 2})
+	db.Create(&xray.ClientTraffic{InboundId: periodic.Id, Email: "expired", ExpiryTime: 1})
+	db.Create(&xray.ClientTraffic{InboundId: periodic.Id, Email: "fresh"})
+	if err := s.DelDepletedClients(periodic.Id); err != nil {
+		t.Fatal(err)
+	}
+	var left []string
+	db.Model(xray.ClientTraffic{}).Where("inbound_id = ?", periodic.Id).Order("email").Pluck("email", &left)
+	if strings.Join(left, ",") != "fresh,kept" {
+		t.Error("statistics left:", left)
+	}
 }

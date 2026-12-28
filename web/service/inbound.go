@@ -2686,17 +2686,7 @@ const depletedClause = " and ((expiry_time > 0 and expiry_time <= ?) or (total >
 	" and not exists (select 1 from inbounds where inbounds.id = client_traffics.inbound_id" +
 	" and coalesce(inbounds.traffic_reset, '') not in ('', 'never'))))"
 
-func (s *InboundService) DelDepletedClients(id int) (err error) {
-	db := database.GetDB()
-	tx := db.Begin()
-	defer func() {
-		if err == nil {
-			tx.Commit()
-		} else {
-			tx.Rollback()
-		}
-	}()
-
+func (s *InboundService) DelDepletedClients(id int) error {
 	whereText := "reset = 0 and inbound_id "
 	if id < 0 {
 		whereText += "> ?"
@@ -2704,74 +2694,73 @@ func (s *InboundService) DelDepletedClients(id int) (err error) {
 		whereText += "= ?"
 	}
 
-	// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
-	// Only consider truly depleted clients: expired OR traffic exhausted
-	now := time.Now().Unix() * 1000
-	depletedClients := []xray.ClientTraffic{}
-	err = db.Model(xray.ClientTraffic{}).
-		Where(whereText+depletedClause, id, now).
-		Select("inbound_id, GROUP_CONCAT(email) as email").
-		Group("inbound_id").
-		Find(&depletedClients).Error
-	if err != nil {
-		return err
-	}
-
-	for _, depletedClient := range depletedClients {
-		emails := strings.Split(depletedClient.Email, ",")
-		oldInbound, err := s.GetInbound(depletedClient.InboundId)
-		if err != nil {
-			return err
-		}
-		var oldSettings map[string]any
-		err = json.Unmarshal([]byte(oldInbound.Settings), &oldSettings)
+	var emptied []int
+	err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		// A used-up quota comes back with the inbound's periodic traffic reset, so keep those clients.
+		now := time.Now().Unix() * 1000
+		depletedClients := []xray.ClientTraffic{}
+		err := tx.Model(xray.ClientTraffic{}).
+			Where(whereText+depletedClause, id, now).
+			Select("inbound_id, GROUP_CONCAT(email) as email").
+			Group("inbound_id").
+			Find(&depletedClients).Error
 		if err != nil {
 			return err
 		}
 
-		oldClients, ok := oldSettings["clients"].([]any)
-		if !ok { // never save over settings that have no readable client list
-			continue
-		}
-		var newClients []any
-		for _, client := range oldClients {
-			deplete := false
-			c := client.(map[string]any)
-			for _, email := range emails {
-				if email == c["email"].(string) {
-					deplete = true
-					break
+		for _, depletedClient := range depletedClients {
+			emails := strings.Split(depletedClient.Email, ",")
+			oldInbound := &model.Inbound{}
+			if err := tx.First(oldInbound, depletedClient.InboundId).Error; err != nil {
+				return err
+			}
+			var oldSettings map[string]any
+			if err := json.Unmarshal([]byte(oldInbound.Settings), &oldSettings); err != nil {
+				return err
+			}
+			oldClients, ok := oldSettings["clients"].([]any)
+			if !ok { // never save over settings that have no readable client list
+				continue
+			}
+			var newClients []any
+			for _, client := range oldClients {
+				c, _ := client.(map[string]any)
+				email, _ := c["email"].(string)
+				if !slices.Contains(emails, email) {
+					newClients = append(newClients, client)
 				}
 			}
-			if !deplete {
-				newClients = append(newClients, client)
+			if len(newClients) == 0 {
+				emptied = append(emptied, oldInbound.Id)
+				continue
 			}
-		}
-		if len(newClients) > 0 {
 			oldSettings["clients"] = newClients
-
 			newSettings, err := json.MarshalIndent(oldSettings, "", "  ")
 			if err != nil {
 				return err
 			}
-
 			oldInbound.Settings = string(newSettings)
-			err = tx.Save(oldInbound).Error
+			if err := tx.Save(oldInbound).Error; err != nil {
+				return err
+			}
+			// statistics go only for the clients removed here
+			err = tx.Where("inbound_id = ? and email in ?", oldInbound.Id, emails).Delete(xray.ClientTraffic{}).Error
 			if err != nil {
 				return err
 			}
-		} else {
-			// Delete inbound if no client remains
-			s.DelInbound(depletedClient.InboundId)
 		}
-	}
-
-	// Delete stats only for truly depleted clients
-	err = tx.Where(whereText+" and ((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?))", id, now).Delete(xray.ClientTraffic{}).Error
+		return nil
+	})
 	if err != nil {
 		return err
 	}
 
+	// an inbound with no client left goes as a whole, outside the transaction
+	for _, inboundId := range emptied {
+		if _, err := s.DelInbound(inboundId); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
