@@ -98,6 +98,15 @@ func HTTPServer(h string, dual bool) string {
 	}
 	return fmt.Sprintf("server {\n listen 80;%s\n server_tokens off;\n server_name %s;\n if ($host != %s) { return 421; }\n %s\n location / { return 308 https://%s$request_uri; }\n}\n", extra, h, h, Challenge, h)
 }
+
+// lines a newer renderer added or recomputes; they say nothing about the local services
+var rendererOnly = regexp.MustCompile(`(?m)^ *(proxy|grpc)_ssl_verify_depth \d+;\n| add_header X-XUI-Generation [0-9a-f]{64};`)
+
+// sameRoutes reports that two configs differ, at most, by what an upgrade changes.
+func sameRoutes(a, b string) bool {
+	return rendererOnly.ReplaceAllString(a, "") == rendererOnly.ReplaceAllString(b, "")
+}
+
 func Render(p Policy, targets []Target, ranges []string) (string, error) {
 	if len(p.Sites) > 64 {
 		return "", fmt.Errorf("up to 64 domains")

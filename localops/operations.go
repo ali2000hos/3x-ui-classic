@@ -236,7 +236,10 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 		return nil
 	}
 	p := st.Active.Policy
-	if !p.RefreshCDN && !slices.ContainsFunc(p.Sites, func(s Site) bool { return s.AutoRenew }) {
+	// after a panel upgrade, bring the applied config up to date without asking the admin
+	current, renderErr := Render(p, targets, st.Active.Ranges)
+	upgraded := renderErr == nil && current != st.Active.Text && sameRoutes(current, st.Active.Text)
+	if !upgraded && !p.RefreshCDN && !slices.ContainsFunc(p.Sites, func(s Site) bool { return s.AutoRenew }) {
 		return nil
 	}
 	st.LastMaintenance = day
@@ -267,6 +270,15 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 		st.Problem = problem.Error()
 	}
 	// A temporary ACME failure should not prevent refreshing the edge allowlist.
+	if upgraded {
+		g := &Generation{Policy: p, Ranges: st.Active.Ranges, Text: current, Applied: now.Unix()}
+		if next, err := h.reapply(ctx, st, g); err != nil {
+			problem = errors.Join(problem, err)
+			st.Problem = problem.Error()
+		} else {
+			st = next
+		}
+	}
 	if p.RefreshCDN && UsesCDN(p) {
 		ranges, err := Refresh(ctx, c)
 		if err == nil {
@@ -274,20 +286,15 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 			st.Updated = now.Unix()
 			if !slices.Equal(st.Active.Ranges, ranges) {
 				old, renderErr := Render(p, targets, st.Active.Ranges)
-				if renderErr != nil || old != st.Active.Text {
+				if renderErr != nil || !sameRoutes(old, st.Active.Text) {
 					err = errors.New("local services changed; preview and apply again")
 				} else {
 					var text string
 					text, err = Render(p, targets, ranges)
 					if err == nil {
-						err = h.activate(ctx, st, &Generation{Policy: p, Ranges: ranges, Text: text, Applied: now.Unix()})
+						_, err = h.reapply(ctx, st, &Generation{Policy: p, Ranges: ranges, Text: text, Applied: now.Unix()})
 						if err == nil {
-							saved, readErr := h.Read()
-							if readErr == nil {
-								saved.Previous = st.Previous
-								readErr = saveJSON(h.path(), saved)
-							}
-							return errors.Join(problem, readErr)
+							return problem
 						}
 					}
 				}
@@ -299,4 +306,17 @@ func (h Host) Maintenance(ctx context.Context, targets []Target, c *http.Client,
 		}
 	}
 	return errors.Join(problem, saveJSON(h.path(), st))
+}
+
+// reapply activates a config the admin did not edit, so the rollback point stays theirs.
+func (h Host) reapply(ctx context.Context, st State, g *Generation) (State, error) {
+	if e := h.activate(ctx, st, g); e != nil {
+		return st, e
+	}
+	saved, e := h.Read()
+	if e != nil {
+		return st, e
+	}
+	saved.Previous = st.Previous
+	return saved, saveJSON(h.path(), saved)
 }
