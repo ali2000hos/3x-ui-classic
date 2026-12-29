@@ -158,11 +158,7 @@ jobs:
           unzip Xray-linux-$XRAY.zip
           rm -f Xray-linux-$XRAY.zip
           rm -f geoip.dat geosite.dat
-          GEO=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612
-          wget -q $GEO/geoip.dat
-          wget -q $GEO/geosite.dat
-          check geoip.dat
-          check geosite.dat
+          sh ../scripts/release-geo.sh ../scripts/downloads.sha256
           mv xray xray-linux-${{ matrix.platform }}
           cd ..
 
@@ -250,8 +246,8 @@ jobs:
           Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
           Remove-Item "Xray-windows-64.zip"
           Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
-          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612/geoip.dat" -OutFile "geoip.dat"
-          Invoke-WebRequest -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612/geosite.dat" -OutFile "geosite.dat"
+          & "C:/Program Files/Git/bin/bash.exe" ../../scripts/release-geo.sh ../../scripts/downloads.sha256
+          if ($LASTEXITCODE -ne 0) { throw "Geo extraction failed" }
           Check "geoip.dat"
           Check "geosite.dat"
           Rename-Item xray.exe xray-windows-amd64.exe
@@ -305,6 +301,7 @@ jobs:
     if: vars.ENABLE_GHCR == 'true'
     permissions:
       contents: read
+      actions: read
       packages: write
     uses: ./.github/workflows/docker.yml
 

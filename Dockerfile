@@ -24,7 +24,7 @@ RUN --mount=from=classic-go,target=/classic-go \
     go mod download && go mod verify
 
 COPY DockerInit.sh ./
-COPY scripts/downloads.sha256 scripts/
+COPY scripts/downloads.sha256 scripts/release-geo.sh scripts/
 RUN --mount=from=classic-assets,target=/classic-assets \
     ./DockerInit.sh "$TARGETARCH$TARGETVARIANT"
 

@@ -1,54 +1,106 @@
 name: Build Classic container
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing verified Classic release tag
+        required: true
+        type: string
+  workflow_call:
 
 permissions:
   contents: read
+  actions: read
   packages: write
-
-on:
-  workflow_dispatch:
-  workflow_call:
 
 jobs:
   build:
+    if: github.repository == 'ali2000hos/3x-ui-classic' && vars.ENABLE_GHCR == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag'))
     runs-on: ubuntu-latest
-
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      IMAGE: ghcr.io/ali2000hos/3x-ui-classic
     steps:
+      - name: Verify release tag and successful main build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^c-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          sha=$(gh api "$repo/git/ref/tags/$TAG" | jq -er '.object | select(.type=="commit") | .sha')
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$sha" = "$GITHUB_SHA"; fi
+          run_id=$(gh api "$repo/actions/workflows/release.yml/runs?branch=main&event=push&head_sha=$sha" |
+            jq -er --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+              .workflow_runs[0] | select(.head_sha==$sha and .head_branch=="main" and
+              .head_repository.full_name==$repo and .event=="push" and .conclusion=="success") | .id')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
+          ref: ${{ steps.source.outputs.sha }}
           persist-credentials: false
-          submodules: true
 
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
+      - uses: actions/download-artifact@v8
         with:
-          images: ghcr.io/${{ github.repository }}
-          flavor: latest=false
-          tags: |
-            type=ref,event=branch
-            type=ref,event=tag
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          pattern: x-ui-linux-*
+          merge-multiple: true
+          path: archives
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+      - name: Prepare verified static binaries and the tagged runtime stage
+        run: |
+          set -euo pipefail
+          mkdir image
+          cp LICENSE DockerEntrypoint.sh x-ui.sh image/
+          for arch in amd64 arm64 armv7 armv6 386; do
+            file="x-ui-linux-$arch.tar.gz"
+            (cd archives && sha256sum "$file" | cmp - "$file.sha256")
+            dest="image/$arch"
+            mkdir "$dest"
+            tar -xzf "archives/$file" --strip-components=1 -C "$dest" x-ui/x-ui x-ui/bin
+            (cd "$dest/bin" && grep -E '  (geoip|geosite)\.dat$' ../../../scripts/downloads.sha256 | sha256sum -c -)
+            case "$arch" in armv*) mv "$dest/bin/xray-linux-$arch" "$dest/bin/xray-linux-arm";; esac
+          done
+          mv image/arm64 image/arm64v8
+          cp -a image/arm64v8 image/arm64
+          grep -q '^FROM alpine:' Dockerfile
+          cat > image/Dockerfile <<'EOF'
+          FROM scratch AS builder
+          ARG TARGETARCH
+          ARG TARGETVARIANT
+          COPY ${TARGETARCH}${TARGETVARIANT}/ /app/build/
+          COPY LICENSE DockerEntrypoint.sh x-ui.sh /app/
+          EOF
+          sed -n '/^FROM alpine:/,$p' Dockerfile >> image/Dockerfile
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Smoke test native runtime
+        run: |
+          docker build -t classic:test image
+          docker run --rm --network none --entrypoint /app/x-ui classic:test -v
+          docker run --rm --network none --entrypoint /app/bin/xray-linux-amd64 classic:test version
 
-      - name: Login to GHCR
-        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/c-')
-        uses: docker/login-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build image and publish only for release tags
-        uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@v7
         with:
-          context: .
-          push: ${{ github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/c-') }}
+          context: ./image
+          push: true
           provenance: mode=max
           sbom: true
           platforms: linux/amd64,linux/arm64/v8,linux/arm/v7,linux/arm/v6,linux/386
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.TAG }}
+            org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
+            org.opencontainers.image.title=3X-UI Classic

@@ -40,13 +40,16 @@ fetch_verified() {
     sha256sum -c .download-check
     rm .download-check
 }
-geo=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612281612
 mkdir -p build/bin
 cd build/bin
 fetch_verified "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-${ARCH}.zip"
 unzip "Xray-linux-${ARCH}.zip"
 rm -f "Xray-linux-${ARCH}.zip" geoip.dat geosite.dat
 mv xray "xray-linux-${FNAME}"
-fetch_verified "$geo/geoip.dat"
-fetch_verified "$geo/geosite.dat"
+if [ -f /classic-assets/geoip.dat ] && [ -f /classic-assets/geosite.dat ]; then
+    fetch_verified geoip.dat
+    fetch_verified geosite.dat
+else
+    sh "$root/scripts/release-geo.sh" "$root/scripts/downloads.sha256"
+fi
 cd ../../
