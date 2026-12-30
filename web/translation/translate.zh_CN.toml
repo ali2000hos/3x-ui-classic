@@ -93,6 +93,13 @@
 "inactive" = "停用"
 "unlimited" = "无限制"
 "noExpiry" = "无到期"
+"addToApp" = "添加到应用"
+"linkFormat" = "链接和二维码格式"
+"standard" = "标准"
+"openInApp" = "在应用中打开"
+"pasteHint" = "这些应用不支持直接导入。链接已复制，请在应用中粘贴。"
+"allProtocols" = "所有协议"
+"qrTooLong" = "此链接过长，无法生成二维码。"
 
 [menu]
 "skipContent" = "跳转到主要内容"

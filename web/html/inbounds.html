@@ -517,7 +517,7 @@
                         <span v-if="row.subs.length>5">+[[ row.subs.length-5 ]]</span>
                       </template>
                       <template slot="state" slot-scope="text,row">
-                        <a-switch v-if="row.children" size="small" :checked="row.children.some(r=>r.client.enable)" aria-label='{{ i18n "enable" }}' @change="changeDirectoryUsers($event?'enable':'disable',row.children.map(r=>r.key))"></a-switch>
+                        <a-switch v-if="row.children" size="small" :checked="row.rows.some(r=>r.client.enable)" aria-label='{{ i18n "enable" }}' @change="changeDirectoryUsers($event?'enable':'disable',row.rows.map(r=>r.key),row.rows)"></a-switch>
                         <a-switch v-else size="small" :checked="row.client.enable" @change="switchEnableClient(row.inbound.id,row.client,$event)"></a-switch>
                         <a-tag :color="row.active ? 'green' : undefined">[[ row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}' ]]</a-tag>
                       </template>
@@ -1646,30 +1646,31 @@
         const known=people.find(p=>p.account)?.account;
         const rows=this.directoryRows.filter(r=>picked.has(r.key)&&r.id);
         this.accountEdit(known||null);
-        const d=this.accountDraft;
-        d.Name=d.Name||people[0].email;
-        d.Members=[...new Set([...d.Members,...rows.map(r=>r.id)])];
-        d.Protocols=[...new Set([...d.Protocols,...rows.map(r=>r.inbound.protocol)])];
+        this.accountDraft.Name=this.accountDraft.Name||people[0].email;
+        this.accountAdd(rows);
         this.directoryKeys=[];
         this.accountsOpen=true;
       },
-      async changeDirectoryUsers(action,keys=this.directorySelected){
-        const groups=directoryGroups(this.directoryRows,keys);
+      async changeDirectoryUsers(action,keys=this.directorySelected,rows=this.directoryRows){
+        const groups=directoryGroups(rows,keys);
         const extra=action==='adjust'?this.clientAdjustment():{};
         if(!groups.size||this.loadingStates.spinning)return;
         this.loading();
-        const done={changed:0,skipped:0};
+        const done={changed:0,skipped:0}, left=new Set(groups.keys());
         try{
           for(const [id,emails] of groups){
             const result=await this.postBulk(id,action,extra,emails);
             if(!result)break;
+            left.delete(id);
             done.changed+=result.changed;
             done.skipped+=result.skipped;
           }
         }finally{
-          this.showBulk(done);
-          this.directoryKeys=[];
-          this.adjust={days:0,gb:0};
+          if(done.changed||done.skipped||!left.size)this.showBulk(done);
+          // a second try must not repeat what was done
+          this.directoryKeys=rows.filter(r=>left.has(r.inbound.id)&&keys.includes(r.key)).map(r=>r.key);
+          if(left.size)this.$message.warning(this.healthText('Not done on: ','انجام نشد روی: ')+[...left].map(id=>'#'+id).join(', '));
+          else this.adjust={days:0,gb:0};
           this.loading(false);
           await this.getDBInbounds();
         }
@@ -2039,31 +2040,47 @@
         if(!ids.length)return;
         this.clientPicker=false;
         if(this.clientAction==='copy'){
-          const row=this.copyFrom.children ? this.copyFrom.children.find(r=>r.client.subId) : this.copyFrom;
-          return this.copyClient(row.inbound.id,row.client,ids);
+          const row=this.copyFrom.rows ? this.copyFrom.rows.find(r=>r.client.subId) : this.copyFrom;
+          return this.copyClient(row.inbound.id,row.client,ids,this.people.find(p=>p.rows.some(r=>r.key===row.key))?.account);
         }
         const actions={add:id=>this.openAddClient(id,ids.slice(1)),bulk:this.openAddBulkClient,import:this.importClients,export:this.exportClients};
         actions[this.clientAction](ids[0]);
       },
       // The same person on more inbounds: the server gives each copy its own keys and keeps the subscription ID.
-      async copyClient(sourceInboundId,{email,flow},targets) {
+      async copyClient(sourceInboundId,{email,flow},targets,account) {
         this.loading();
-        const failed=[];
-        let added=0;
+        const failed=[], added=[];
         try {
           for(const id of targets){
             const target=this.dbInbounds.find(ib=>ib.id===id)?.toInbound();
             const msg=await HttpUtil.post(`/panel/api/inbounds/${id}/copyClients`,
               {sourceInboundId,clientEmails:[email],...(flow&&target?.canEnableTlsFlow?.()?{flow}:{})});
-            added+=msg.obj?.added?.length||0;
+            added.push(...(msg.obj?.added||[]));
             failed.push(...(msg.success?msg.obj?.errors||[]:[`#${id}`]));
           }
         } finally {
           this.loading(false);
           await this.getDBInbounds();
         }
-        if(added)this.$message.success(`${email} · {{ i18n "menu.inbounds" }}: +${added}`);
+        if(added.length)this.$message.success(`${email} · {{ i18n "menu.inbounds" }}: +${added.length}`);
+        if(added.length&&account)await this.joinAccount(account.ID,added);
         if(failed.length)this.$message.error(`{{ i18n "pages.client.copyResultErrors" }}: ${failed.join('; ')}`);
+      },
+      // The limits of a shared account must also hold for the new clients of its person.
+      async joinAccount(id,emails){
+        await this.accountLoad();
+        const account=this.accounts.find(a=>a.ID===id);
+        if(!account)return;
+        const rows=clientDirectory(this.dbInbounds,{text:''},[],Date.now()).filter(r=>r.id&&emails.includes(r.email));
+        this.accountEdit(account);
+        this.accountAdd(rows);
+        await this.accountSave('save');
+        if(this.accountDraft)this.accountsOpen=true; // refused: the admin decides in the form
+      },
+      accountAdd(rows){
+        const d=this.accountDraft;
+        d.Members=[...new Set([...d.Members,...rows.map(r=>r.id)])];
+        d.Protocols=[...new Set([...d.Protocols,...rows.map(r=>r.inbound.protocol)])];
       },
       openInboundView(){
         if(!this.loadingStates.fetched)return;
@@ -3018,7 +3035,7 @@
       async manualRefresh() {
         if (!this.refreshing) {
           this.loadingStates.spinning = true;
-          await this.getDBInbounds();
+          await Promise.all([this.getDBInbounds(),this.accountLoad()]);
           this.loadingStates.spinning = false;
         }
       },
@@ -3059,8 +3076,15 @@
         this.directoryOpen = text ? this.directoryPeople.filter(p => p.children).map(p => p.key) : [];
       },
     },
-    beforeDestroy(){window.removeEventListener('hashchange',this.openInboundView);},
+    beforeDestroy(){
+      clearInterval(this._accountTimer);
+      window.removeEventListener('hashchange',this.openInboundView);
+    },
     mounted() {
+      // the usage of a shared account comes from the server's own count, every 10 seconds
+      this._accountTimer=setInterval(()=>{
+        if(this.directory&&!document.hidden&&this.accounts.some(a=>a.Quota))this.accountLoad();
+      },10000);
       // the quick search of the sidebar opens this page at #search=...
       window.addEventListener('hashchange', this.openInboundView);
       if (window.location.protocol !== "https:") {
@@ -3209,7 +3233,7 @@
       diagnosticRows(){return this.dbInbounds.filter(i=>[i.id,i.port,i.protocol,i.remark,i.tag].join(' ').toLowerCase().includes(this.diagnosticFilter.trim().toLowerCase()));},
       severalInbounds(){return this.clientAction==='add'||this.clientAction==='copy';},
       clientDestinations(){
-        const has=new Set((this.copyFrom?.children||(this.copyFrom?[this.copyFrom]:[])).map(r=>r.inbound.id));
+        const has=new Set((this.copyFrom?rowClients(this.copyFrom,this.people):[]).map(r=>r.inbound.id));
         return clientTargets(this.dbInbounds,this.clientAction==='copy'?'add':this.clientAction).filter(ib=>!has.has(ib.id));
       },
       people(){return clientPeople(clientDirectory(this.dbInbounds,{text:''},this.onlineClients,Date.now()),this.accounts);},

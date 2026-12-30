@@ -93,6 +93,13 @@
 "inactive" = "Không hoạt động"
 "unlimited" = "Không giới hạn"
 "noExpiry" = "Không hết hạn"
+"addToApp" = "Thêm vào ứng dụng"
+"linkFormat" = "Định dạng liên kết và QR"
+"standard" = "Tiêu chuẩn"
+"openInApp" = "Mở trong ứng dụng"
+"pasteHint" = "Các ứng dụng này không hỗ trợ nhập trực tiếp. Liên kết được sao chép: hãy dán vào ứng dụng."
+"allProtocols" = "Tất cả giao thức"
+"qrTooLong" = "Liên kết này quá dài cho mã QR."
 
 [menu]
 "skipContent" = "Chuyển đến nội dung chính"

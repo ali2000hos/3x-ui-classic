@@ -93,6 +93,13 @@
 "inactive" = "Inativo"
 "unlimited" = "Ilimitado"
 "noExpiry" = "Sem validade"
+"addToApp" = "Adicionar ao aplicativo"
+"linkFormat" = "Formato do link e do QR"
+"standard" = "Padrão"
+"openInApp" = "Abrir em um aplicativo"
+"pasteHint" = "Estes aplicativos não têm importação direta. O link é copiado: cole-o no aplicativo."
+"allProtocols" = "Todos os protocolos"
+"qrTooLong" = "Este link é longo demais para um código QR."
 
 [menu]
 "skipContent" = "Ir para o conteúdo principal"

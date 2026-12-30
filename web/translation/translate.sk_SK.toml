@@ -93,6 +93,13 @@
 "inactive" = "Neaktívne"
 "unlimited" = "Bez obmedzenia"
 "noExpiry" = "Bez obmedzenia platnosti"
+"addToApp" = "Pridať do aplikácie"
+"linkFormat" = "Formát odkazu a QR"
+"standard" = "Štandardný"
+"openInApp" = "Otvoriť v aplikácii"
+"pasteHint" = "Tieto aplikácie nepodporujú priamy import. Odkaz sa skopíruje: vložte ho v aplikácii."
+"allProtocols" = "Všetky protokoly"
+"qrTooLong" = "Tento odkaz je na QR kód príliš dlhý."
 
 [menu]
 "skipContent" = "Prejsť na hlavný obsah"

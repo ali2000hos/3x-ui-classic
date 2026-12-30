@@ -93,6 +93,13 @@
 "inactive" = "停用"
 "unlimited" = "無限制"
 "noExpiry" = "無到期"
+"addToApp" = "加入應用程式"
+"linkFormat" = "連結與 QR 碼格式"
+"standard" = "標準"
+"openInApp" = "在應用程式中開啟"
+"pasteHint" = "這些應用程式不支援直接匯入。連結已複製，請在應用程式中貼上。"
+"allProtocols" = "所有協定"
+"qrTooLong" = "此連結過長，無法產生 QR 碼。"
 
 [menu]
 "skipContent" = "跳至主要內容"

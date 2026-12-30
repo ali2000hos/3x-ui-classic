@@ -93,6 +93,13 @@
 "inactive" = "Nonaktif"
 "unlimited" = "Tanpa batas"
 "noExpiry" = "Tanpa kedaluwarsa"
+"addToApp" = "Tambahkan ke aplikasi"
+"linkFormat" = "Format tautan dan QR"
+"standard" = "Standar"
+"openInApp" = "Buka di aplikasi"
+"pasteHint" = "Aplikasi ini tidak mendukung impor langsung. Tautan disalin: tempelkan di aplikasi."
+"allProtocols" = "Semua protokol"
+"qrTooLong" = "Tautan ini terlalu panjang untuk kode QR."
 
 [menu]
 "skipContent" = "Lewati ke konten utama"

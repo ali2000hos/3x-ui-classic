@@ -93,6 +93,13 @@
 "inactive" = "Pasif"
 "unlimited" = "Sınırsız"
 "noExpiry" = "Süresiz"
+"addToApp" = "Uygulamaya ekle"
+"linkFormat" = "Bağlantı ve QR biçimi"
+"standard" = "Standart"
+"openInApp" = "Uygulamada aç"
+"pasteHint" = "Bu uygulamalar doğrudan içe aktarmayı desteklemez. Bağlantı kopyalanır, uygulamaya yapıştırın."
+"allProtocols" = "Tüm protokoller"
+"qrTooLong" = "Bu bağlantı bir QR kodu için çok uzun."
 
 [menu]
 "skipContent" = "Ana içeriğe geç"

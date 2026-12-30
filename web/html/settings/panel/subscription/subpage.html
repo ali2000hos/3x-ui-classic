@@ -105,20 +105,20 @@
 
             <div class="sub-block sub-connect">
                 <div>
-                    <h2>[[say('Add to your app', 'افزودن به برنامه')]]</h2>
+                    <h2>{{ i18n "subscription.addToApp" }}</h2>
                     <div class="sub-row">
                         <a-button class="grow sub-main" type="primary" icon="copy" @click="copy(subFormats[subFormat])">{{ i18n "subscription.copyLink" }}</a-button>
                         <a-button v-if="isMobile" class="sub-main" icon="qrcode" :aria-expanded="String(qrOpen)" @click="qrOpen=!qrOpen">{{ i18n "qrCode" }}</a-button>
                     </div>
                     <div v-if="Object.keys(subFormats).length>1" class="sub-row">
-                        <span class="grow">[[say('Link and QR format', 'نوع لینک و QR')]]</span>
+                        <span class="grow">{{ i18n "subscription.linkFormat" }}</span>
                         <a-radio-group v-model="subFormat" button-style="solid" size="small" dir="ltr">
-                            <a-radio-button v-for="(url, name) in subFormats" :key="name" :value="name">[[ name==='links' ? say('Standard', 'معمولی') : name ]]</a-radio-button>
+                            <a-radio-button v-for="(url, name) in subFormats" :key="name" :value="name"><template v-if="name==='links'">{{ i18n "subscription.standard" }}</template><template v-else>[[ name ]]</template></a-radio-button>
                         </a-radio-group>
                     </div>
                     <img v-if="isMobile && qrOpen" class="sub-qr" :src="qrImage(subFormats[subFormat])" alt='{{ i18n "qrCode" }}'>
                     <div class="sub-row">
-                        <span class="grow">[[say('Open in an app', 'باز کردن در برنامه')]]</span>
+                        <span class="grow">{{ i18n "subscription.openInApp" }}</span>
                         <a-radio-group v-model="platform" button-style="solid" size="small" dir="ltr">
                             <a-radio-button value="android"><a-icon type="android"></a-icon> Android</a-radio-button>
                             <a-radio-button value="ios"><a-icon type="apple"></a-icon> iOS</a-radio-button>
@@ -127,7 +127,7 @@
                     <div class="app-grid">
                         <a-button v-for="a in apps[platform]" :key="a.name" :icon="a.url ? 'export' : 'copy'" @click="a.url ? open(a.url) : copy(app.subUrl)">[[ a.name ]]</a-button>
                     </div>
-                    <small style="display:block;margin-top:8px"><a-icon type="copy"></a-icon> [[say('These apps have no direct import. The link is copied: paste it in the app.', 'این برنامه‌ها افزودن مستقیم ندارند. لینک کپی می‌شود و باید آن را در برنامه بچسبانید.')]]</small>
+                    <small style="display:block;margin-top:8px"><a-icon type="copy"></a-icon> {{ i18n "subscription.pasteHint" }}</small>
                 </div>
                 <img v-if="!isMobile" class="sub-qr" :src="qrImage(subFormats[subFormat])" alt='{{ i18n "qrCode" }}'>
             </div>
@@ -137,7 +137,7 @@
                 <div v-if="links.length > pageSize" class="sub-row">
                     <a-input class="grow" v-model="search" allow-clear placeholder='{{ i18n "search" }}' aria-label='{{ i18n "search" }}' @change="page=1"></a-input>
                     <a-select v-if="protocols.length > 1" class="grow" v-model="protocol" :dropdown-class-name="themeSwitcher.currentTheme" aria-label='{{ i18n "filter" }}' @change="page=1">
-                        <a-select-option value="">[[say('All protocols', 'همهٔ پروتکل‌ها')]]</a-select-option>
+                        <a-select-option value="">{{ i18n "subscription.allProtocols" }}</a-select-option>
                         <a-select-option v-for="p in protocols" :key="p" :value="p">[[ p ]] ([[ configs.filter(c => c.protocol === p).length ]])</a-select-option>
                     </a-select>
                 </div>
@@ -209,7 +209,7 @@
         <a-modal :visible="!!picked" :title="picked && picked.name" :footer="null" :width="360" :class="themeSwitcher.currentTheme" @cancel="picked=null">
             <template v-if="picked">
                 <img v-if="qrImage(picked.link)" class="sub-qr" style="width:100%" :src="qrImage(picked.link)" alt='{{ i18n "qrCode" }}'>
-                <p v-else>[[say('This link is too long for a QR code.', 'این لینک برای کد QR بیش از حد بلند است.')]]</p>
+                <p v-else>{{ i18n "subscription.qrTooLong" }}</p>
                 <code class="link-text" dir="ltr">[[ picked.link ]]</code>
                 <a-button type="primary" icon="copy" block @click="copy(picked.link)">{{ i18n "copy" }}</a-button>
             </template>

@@ -87,9 +87,6 @@ func transportCheck(in *model.Inbound) (healthStream, error) {
 	if s.Security == "reality" && (s.Network == "ws" || s.Network == "httpupgrade") {
 		return s, errors.New("WebSocket / HTTP Upgrade cannot use REALITY")
 	}
-	if s.Security == "reality" && in.Protocol == model.VMESS {
-		return s, errors.New("VMess cannot use REALITY: share links have no fields for it")
-	}
 	return s, nil
 }
 

@@ -90,8 +90,14 @@ func TestClashReachesXray(t *testing.T) {
 	mask := func(kind string) string {
 		return `{"network":"tcp","security":"none","finalmask":{"tcp":[{"type":"` + kind + `"}]}}`
 	}
-	if build(model.VLESS, `{}`, mask("fragment")) == nil {
-		t.Error("fragment needs nothing from the client")
+	for _, kind := range []string{"fragment", "filter", "proxy-protocol"} {
+		if build(model.VLESS, `{}`, mask(kind)) == nil {
+			t.Error("needs nothing from the client:", kind)
+		}
+	}
+	vmess := &model.Inbound{Listen: "e.example", Port: 443, Protocol: model.VMESS, Settings: `{"clients":[{"email":"a","id":"` + testUUID + `"}]}`, StreamSettings: reality}
+	if link := s.SubService.genVmessLink(vmess, "a"); link != "" || build(model.VMESS, `{}`, reality)["reality-opts"] == nil {
+		t.Error("VMess with REALITY belongs in Clash only:", link)
 	}
 	for name, p := range map[string]map[string]any{
 		"sudoku":  build(model.VLESS, `{}`, mask("sudoku")),

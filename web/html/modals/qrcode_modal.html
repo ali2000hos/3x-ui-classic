@@ -235,10 +235,16 @@
           })
       },
       setQrCode(elementId, content) {
+        const text = qrText(content), element = document.querySelector('#' + elementId);
+        if (!text) {
+          element.width = 0; // drops a code drawn for another format
+          app.$message.warning('{{ i18n "subscription.qrTooLong" }}');
+          return;
+        }
         new QRious({
-          element: document.querySelector('#' + elementId),
+          element,
           size: 400,
-          value: content,
+          value: text,
           background: 'white',
           backgroundAlpha: 0,
           foreground: 'black',

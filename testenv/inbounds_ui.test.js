@@ -92,6 +92,14 @@ assert.equal(context.inboundDestination('#user=client%40test'),'users');
   assert.deepEqual(pick([], ['sub:s1']), ['2:ali_2']);
   assert.deepEqual(pick(['sub:s1', '2:ali_2'], ['2:ali_2']), []);
   assert.deepEqual(pick(['sub:s1', '2:ali_2'], ['sub:s1', '2:ali_2', '2:sara_2']), ['2:ali_2', '2:sara_2']);
+  // "add to more inbounds" must know the inbounds a filter hides
+  const people = context.clientPeople(context.clientDirectory(all, { text: '' }, [], 1000), []);
+  const ids = row => plain(context.rowClients(row, people).map(r => r.inbound.id));
+  assert.deepEqual([ids(rows[0]), ids({ ...people[3].rows[0], subs: ['s2'] })], [[1, 2], [3]]);
+  // a start that has not begun does not hide the client that ends first
+  const soon = Date.now() + 1e8;
+  const late = context.clientPeople([-30 * 864e5, soon].map((expiry, n) => ({ key: String(n), email: 'z' + n, client: { subId: 'z' }, expiry, used: 0, total: 0 })), []);
+  assert.equal(late[0].expiry, soon);
   assert.equal(context.commonName(['c0', 'c1']), '');
   assert.equal(context.commonName(['user1', 'user2']), 'user');
 }
@@ -115,6 +123,12 @@ method('exportClients', { txtModal: { show: (title, body) => { exported = JSON.p
 }, 1);
 assert.strictEqual(exported.clients[0].resetCount, 5);
 (async () => {
+  // a bulk change that stops half way keeps what is left selected and says so
+  const said = [], users = [1, 2, 3].map(id => ({ key: id + ':u', email: 'u', inbound: { id } }));
+  const bulk = { loadingStates: {}, loading() {}, async getDBInbounds() {}, clientAdjustment: () => ({}), healthText: en => en, adjust: { days: 5, gb: 0 },
+    postBulk: async id => id === 2 ? null : { changed: 1, skipped: 0 }, showBulk: d => said.push(d.changed), $message: { warning: t => said.push(t) } };
+  await method('changeDirectoryUsers', { directoryGroups: context.directoryGroups }).call(bulk, 'adjust', users.map(r => r.key), users);
+  assert.deepStrictEqual([said, Array.from(bulk.directoryKeys), bulk.adjust.days], [[1, 'Not done on: #2, #3'], ['2:u', '3:u'], 5]);
   let reply = { success: false }, rows;
   const list = method('getDBInbounds', { HttpUtil: { get: async () => reply }, setTimeout: run => run() });
   const state = { getLastOnlineMap() {}, getOnlineUsers() {}, setInbounds: r => { rows = r; } };

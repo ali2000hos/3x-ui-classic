@@ -45,11 +45,8 @@
 
   // Empty when the text does not fit in a QR code.
   function qrImage(value) {
-    try {
-      return new QRious({ value, size: 480 }).toDataURL();
-    } catch (e) {
-      return '';
-    }
+    const text = qrText(value);
+    return text && new QRious({ value: text, size: 480, level: 'L' }).toDataURL();
   }
 
   const schemes = { vless: 'VLESS', vmess: 'VMess', trojan: 'Trojan', ss: 'Shadowsocks', hysteria2: 'Hysteria2', hy2: 'Hysteria2',
@@ -62,7 +59,7 @@
     const protocol = schemes[scheme] || scheme;
     let name = '';
     try {
-      name = scheme === 'vmess' ? JSON.parse(Base64.decode(link.slice(8))).ps : decodeURIComponent(link.split('#')[1] || '');
+      name = scheme === 'vmess' ? JSON.parse(Base64.decode(link.slice(8))).ps : decodeURIComponent(link.includes('#') ? link.slice(link.indexOf('#') + 1) : '');
     } catch (e) { /* a name is optional */ }
     return { link, protocol, name: name || `${protocol} ${idx + 1}` };
   }
@@ -167,7 +164,6 @@
         URL.revokeObjectURL(url);
       },
       qrImage,
-      say(en, fa) { return this.lang.startsWith('fa') ? fa : en; },
     },
   });
 })();

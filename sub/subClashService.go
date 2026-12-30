@@ -549,13 +549,17 @@ func plainShadowsocks(settings string, stream map[string]any) bool {
 	return s.Network != "udp" && (network == "" || network == "tcp") && (security == "" || security == "none")
 }
 
-// clashTCPMasks reports whether a client without Final Mask can reach the inbound:
-// fragment only changes what the sender does, the other masks change the wire format.
+// clashTCPMasks reports whether a client without Final Mask can reach the inbound: fragment
+// only changes what the sender does, filter blocks source addresses, and proxy-protocol talks
+// to the relay in front. The other masks change what the client must send.
 func clashTCPMasks(stream map[string]any) bool {
 	finalmask, _ := stream["finalmask"].(map[string]any)
 	masks, _ := finalmask["tcp"].([]any)
 	for _, m := range masks {
-		if mask, _ := m.(map[string]any); mask["type"] != "fragment" {
+		mask, _ := m.(map[string]any)
+		switch mask["type"] {
+		case "fragment", "filter", "proxy-protocol":
+		default:
 			return false
 		}
 	}

@@ -525,6 +525,13 @@ class Wireguard {
     }
 }
 
+// What QRious draws correctly: it takes one byte per character and silently cuts the text
+// at the size of the largest code. Empty when the text does not fit.
+function qrText(value) {
+    const bytes = unescape(encodeURIComponent(value));
+    return bytes.length > 2953 ? '' : bytes;
+}
+
 class ClipboardManager {
     static copyText(content = "") {
         // !! here old way of copying is used because not everyone can afford https connection

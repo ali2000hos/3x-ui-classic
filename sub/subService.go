@@ -335,6 +335,9 @@ func (s *SubService) genVmessLink(inbound *model.Inbound, email string) string {
 		"type": "none",
 	}
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
+	if isRealityStream(stream) {
+		return "" // a vmess link has no fields for the REALITY key; the other formats carry it
+	}
 	network, _ := stream["network"].(string)
 	applyVmessNetworkParams(stream, network, obj)
 	if finalmask, ok := stream["finalmask"].(map[string]any); ok {

@@ -83,7 +83,7 @@ function commonName(names) {
 // One entry per person: the clients of a shared account, else those with the same subscription ID.
 // A shared account may join several subscriptions. PanelOverview counts by the same rule.
 function clientPeople(rows, accounts) {
-    const linked = new Map(), joined = new Map(), people = new Map();
+    const linked = new Map(), joined = new Map(), people = new Map(), now = Date.now();
     for (const account of accounts) for (const c of account.Clients || []) linked.set(c.InboundID + ':' + c.Email, account);
     for (const { key, client } of rows) {
         if (client.subId && linked.has(key) && !joined.has(client.subId)) joined.set(client.subId, linked.get(key));
@@ -101,7 +101,7 @@ function clientPeople(rows, accounts) {
         // as on the subscription page: one unlimited client makes the whole unlimited
         const person = { key, account, rows, subs, email: account?.Name || commonName(rows.map(r => r.email)) || subs[0] || rows[0].email,
             used: sum(r => r.used), total: rows.every(r => r.total > 0) ? sum(r => r.total) : 0,
-            expiry: rows.reduce((first, r) => expiryRank(r.expiry, 0) < expiryRank(first, 0) ? r.expiry : first, 0),
+            expiry: rows.reduce((first, r) => expiryRank(r.expiry, now) < expiryRank(first, now) ? r.expiry : first, 0),
             mixedExpiry: rows.some(r => r.expiry !== rows[0].expiry),
             enabled: rows.some(r => r.enabled), active: rows.some(r => r.active), spent: rows.every(r => r.spent) };
         if (account?.Quota) Object.assign(person, { used: account.Used, total: account.Quota });
@@ -123,6 +123,11 @@ function directoryTree(inbounds, filters, online, now, accounts) {
         if (person.rows.length === 1) return [{ ...person.rows[0], account: person.account, subs: person.subs }];
         return [{ ...person, source: String(person.rows.length), children: children.map(r => ({ ...r, subs: person.subs.length > 1 && r.client.subId ? [r.client.subId] : [] })) }];
     });
+}
+
+// All clients that share the subscriptions of a row of the users table, also those a filter hides.
+function rowClients(row, people) {
+    return row.rows || people.flatMap(p => p.rows).filter(r => r.key === row.key || row.subs.includes(r.client.subId));
 }
 
 // Ticking a person ticks the clients shown under them.

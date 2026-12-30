@@ -115,8 +115,12 @@ async function run() {
     data.exportProfile='A&B';
     assert.equal(data.exportUrl,'https://example.org/sub/a?export=sing-box&profile=A%26B');
     assert.equal(data.isMobile,true);
-    data.links=['vmess://'+Buffer.from('{"ps":"سرور"}').toString('base64'),'hysteria2://x@y:1?a=1#%D8%A2','tuic://a@b','vless://a@b#%zz'];
-    assert.deepEqual(Array.from(data.configs,c=>c.name),['سرور','آ','TUIC 3','VLESS 4']);
+    data.links=['vmess://'+Buffer.from('{"ps":"سرور"}').toString('base64'),'hysteria2://x@y:1?a=1#%D8%A2','tuic://a@b','vless://a@b#%zz','ss://a@b#Germany #2'];
+    assert.deepEqual(Array.from(data.configs,c=>c.name),['سرور','آ','TUIC 3','VLESS 4','Germany #2']);
+    const qrText=vm.runInNewContext(source('util/index.js')+'\nqrText',{window:{},document:{},navigator:{},axios:{},Vue:{}});
+    assert.equal(Buffer.from(qrText('vless://a@b#آ'),'latin1').toString(),'vless://a@b#آ');
+    assert.equal(qrText('x'.repeat(2953)).length,2953);
+    assert.equal(qrText('x'.repeat(2954)),'');
     data.search='hysteria';
     assert.deepEqual(Array.from(data.shown,c=>c.name),['آ']);
     assert.equal(data.usedPercent,100);

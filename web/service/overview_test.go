@@ -70,7 +70,7 @@ func TestPanelOverview(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if o, e := PanelOverview(4); e != nil || o.Clients != 3 || o.Expired != 2 || o.NearLimit != 0 {
+	if o, e := PanelOverview(4); e != nil || o.Clients != 3 || o.Expired != 2 || o.NearLimit != 1 {
 		t.Fatal(o, e)
 	}
 	result := PanelNavigation(2)

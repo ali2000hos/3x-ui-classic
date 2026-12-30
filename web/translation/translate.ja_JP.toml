@@ -93,6 +93,13 @@
 "inactive" = "無効"
 "unlimited" = "無制限"
 "noExpiry" = "期限なし"
+"addToApp" = "アプリに追加"
+"linkFormat" = "リンクとQRの形式"
+"standard" = "標準"
+"openInApp" = "アプリで開く"
+"pasteHint" = "これらのアプリは直接インポートに対応していません。リンクがコピーされるので、アプリに貼り付けてください。"
+"allProtocols" = "すべてのプロトコル"
+"qrTooLong" = "このリンクは長すぎるためQRコードにできません。"
 
 [menu]
 "skipContent" = "本文へ移動"

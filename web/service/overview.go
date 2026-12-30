@@ -169,12 +169,8 @@ func PanelOverview(owner int) (Overview, error) {
 			near[c.person] = true
 		}
 	}
-	o.Clients, o.Online, o.Expired = len(people), len(online), len(expired)
-	for person := range near {
-		if !expired[person] {
-			o.NearLimit++
-		}
-	}
+	// a person can be in both of the last two, like on the inbounds page
+	o.Clients, o.Online, o.Expired, o.NearLimit = len(people), len(online), len(expired), len(near)
 	if stats, err := net.IOCounters(true); err == nil {
 		for _, nic := range stats {
 			o.Interfaces = append(o.Interfaces, interfaceTraffic{nic.Name, nic.BytesSent, nic.BytesRecv})
