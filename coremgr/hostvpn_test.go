@@ -67,18 +67,16 @@ func TestCharonStaleFiles(t *testing.T) {
 			t.Fatal("charon would still refuse this file")
 		}
 	}
-	sleep, e := exec.LookPath("sleep")
-	if e != nil {
-		t.Skip(e)
+	// A script, because a renamed coreutils program may refuse to run (Ubuntu 26.04).
+	if e := os.WriteFile(filepath.Join(dir, "charon"), []byte("#!/bin/sh\nread wait\n"), 0700); e != nil {
+		t.Fatal(e)
 	}
-	raw, e := os.ReadFile(sleep)
+	cmd := exec.Command(filepath.Join(dir, "charon"))
+	stdin, e := cmd.StdinPipe()
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = os.WriteFile(filepath.Join(dir, "charon"), raw, 0700); e != nil {
-		t.Fatal(e)
-	}
-	cmd := exec.Command(filepath.Join(dir, "charon"), "60")
+	defer stdin.Close()
 	if e = cmd.Start(); e != nil {
 		t.Fatal(e)
 	}
