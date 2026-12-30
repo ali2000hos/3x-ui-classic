@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
@@ -123,6 +124,9 @@ func (s *WarpService) ChangeIP() (bool, error) {
 		return false, err
 	}
 	if changed {
+		if err := checkWarpOutbound(context.Background(), updated); err != nil {
+			return false, common.NewError("the new WARP account carries no traffic, nothing changed:", err)
+		}
 		if err := (&XraySettingService{}).SaveXraySetting(updated, ""); err != nil {
 			return false, err
 		}
@@ -148,7 +152,7 @@ func (s *WarpService) deleteDevice(warpData map[string]string) {
 		return
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
-	if resp, err := (externalClient(15 * time.Second)).Do(req); err == nil {
+	if resp, err := (s.client()).Do(req); err == nil {
 		resp.Body.Close()
 	}
 }

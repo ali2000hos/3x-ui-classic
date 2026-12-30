@@ -100,6 +100,26 @@
                 </a-form-item>
             </a-form>
         </template>
+        <a-divider :style="{ margin: '10px 0' }">{{ i18n "pages.xray.warp.scanTitle" }}</a-divider>
+        <p>{{ i18n "pages.xray.warp.scanHint" }}</p>
+        <a-button icon="search" @click="startScan(false)" :loading="scan.running">{{ i18n "pages.xray.warp.scanStart" }}</a-button>
+        <div role="status" :style="{ marginTop: '10px' }">
+            <template v-if="scan.running || scan.tried">{{ i18n "pages.xray.warp.scanTried" }}: [[ scan.tried ]] · {{ i18n "pages.xray.warp.scanFound" }}: [[ scan.found ]]</template>
+            <a-alert v-if="scan.reason==='blocked'" type="warning" message='{{ i18n "pages.xray.warp.scanBlocked" }}'></a-alert>
+            <a-alert v-else-if="scan.reason==='unstable'" type="warning" message='{{ i18n "pages.xray.warp.scanUnstable" }}'></a-alert>
+            <a-alert v-else-if="scan.reason==='shared'" type="warning">
+                <template slot="message">{{ i18n "pages.xray.warp.scanShared" }}
+                    <a-button size="small" @click="startScan(true)">{{ i18n "pages.xray.warp.scanAnyway" }}</a-button></template>
+            </a-alert>
+            <a-alert v-else-if="scan.reason" type="error" :message="scan.reason"></a-alert>
+        </div>
+        <a-list v-if="scan.results && scan.results.length" size="small" :data-source="scan.results">
+            <a-list-item slot="renderItem" slot-scope="row">
+                <span><bdi dir="ltr">[[ row.endpoint ]]</bdi> · <bdi dir="ltr">[[ row.latencyMs ]] ms</bdi>
+                    <a-tag v-if="row.noise">{{ i18n "pages.xray.warp.scanNoise" }}</a-tag></span>
+                <a-button slot="actions" size="small" type="primary" :disabled="warpOutboundIndex<0" @click="useEndpoint(row)">{{ i18n "pages.xray.warp.scanUse" }}</a-button>
+            </a-list-item>
+        </a-list>
     </template>
 </a-modal>
 <script data-cfasync="false">
@@ -141,6 +161,11 @@
         data: {
             warpModal: warpModal,
             warpPlus: '',
+            scan: { running: false, tried: 0, found: 0, reason: '', results: [] },
+        },
+        watch: {
+            // a scan goes on after the window is closed
+            'warpModal.visible'(open) { if (open) this.followScan(); },
         },
         methods: {
             collectConfig() {
@@ -200,6 +225,24 @@
                     this.collectConfig();
                 }
                 warpModal.loading(false);
+            },
+            async startScan(useLive) {
+                await this.followScan('scan', { useLive });
+            },
+            async followScan(action = 'scanStatus', data) {
+                clearTimeout(this._scanTimer);
+                const msg = await HttpUtil.post('/panel/xray/warp/' + action, data);
+                if (msg.success) this.scan = msg.obj;
+                if (msg.success && msg.obj.running && warpModal.visible) {
+                    this._scanTimer = setTimeout(() => this.followScan(), 2000);
+                }
+            },
+            useEndpoint(row) {
+                const outbounds = app.templateSettings.outbounds;
+                outbounds[this.warpOutboundIndex] = warpWithEndpoint(outbounds[this.warpOutboundIndex], row);
+                app.outboundSettings = JSON.stringify(outbounds);
+                this.$message.success('{{ i18n "pages.xray.warp.scanUsed" }}');
+                warpModal.close();
             },
             async updateLicense(l) {
                 warpModal.loading(true);

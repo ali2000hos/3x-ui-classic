@@ -899,6 +899,20 @@
 "tagDesc" = "Benzersiz Etiket"
 "balancerDesc" = "Dengeleyici Etiketi ve Giden Etiketi aynı anda kullanılamaz. Aynı anda kullanıldığında yalnızca giden etiketi çalışır."
 
+[pages.xray.warp]
+"scanTitle" = "WARP adresi"
+"scanHint" = "Bazı ağlar Cloudflare’in verdiği adresi engeller. Bu seçenek diğer adresleri gerçek trafikle dener ve en fazla yaklaşık bir dakika sürer."
+"scanStart" = "Çalışan adres bul"
+"scanTried" = "Denenen"
+"scanFound" = "Çalışan"
+"scanUse" = "Kullan"
+"scanUsed" = "Adres ayarlandı. Uygulamak için kaydedip Xray’i yeniden başlatın."
+"scanNoise" = "gürültülü"
+"scanBlocked" = "Hiçbir adres yanıt vermedi. Bu ağda WARP’a giden WireGuard engellenmiş görünüyor. HTTPS üzerinden WARP çalışabilir: Çekirdek yönetimi, Aether, masque-h2."
+"scanUnstable" = "Adresler bağlanıyor ama kısa süre sonra kesiliyor. Daha sonra yeniden deneyin."
+"scanShared" = "Cloudflare hesap hizmetine ulaşılamıyor, bu yüzden arama etkin çıkışın anahtarlarını kullanmalı. WARP arama bitene kadar, en fazla yaklaşık bir dakika durur."
+"scanAnyway" = "Yine de ara"
+
 [pages.xray.wireguard]
 "toClient" = "İstemciye dönüştür"
 "autoAddress" = "Otomatik"

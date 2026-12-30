@@ -899,6 +899,20 @@
 "tagDesc" = "Jedinečný tag"
 "balancerDesc" = "Nie je možné použiť balancerTag a outboundTag súčasne. Ak sa použijú oba, bude fungovať iba outboundTag."
 
+[pages.xray.warp]
+"scanTitle" = "Adresa WARP"
+"scanHint" = "Niektoré siete blokujú adresu od Cloudflare. Táto voľba skúša iné adresy skutočnou prevádzkou a trvá najviac asi minútu."
+"scanStart" = "Nájsť funkčnú adresu"
+"scanTried" = "Vyskúšané"
+"scanFound" = "Funkčné"
+"scanUse" = "Použiť"
+"scanUsed" = "Adresa je nastavená. Uložte ju a reštartujte Xray."
+"scanNoise" = "so šumom"
+"scanBlocked" = "Žiadna adresa neodpovedala. WireGuard k WARP je v tejto sieti zrejme blokovaný. WARP cez HTTPS môže fungovať: Správa jadier, Aether, masque-h2."
+"scanUnstable" = "Adresy sa pripoja, ale krátko nato sa spojenie preruší. Skúste to neskôr."
+"scanShared" = "Služba účtov Cloudflare nie je dostupná, preto hľadanie potrebuje kľúče aktívneho odchádzajúceho pripojenia. WARP sa do konca hľadania zastaví, najviac asi na minútu."
+"scanAnyway" = "Aj tak hľadať"
+
 [pages.xray.wireguard]
 "toClient" = "Zmeniť na klienta"
 "autoAddress" = "Automaticky"

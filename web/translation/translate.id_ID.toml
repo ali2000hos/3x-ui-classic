@@ -899,6 +899,20 @@
 "tagDesc" = "Label Unik"
 "balancerDesc" = "BalancerTag dan outboundTag tidak dapat digunakan secara bersamaan. Jika digunakan secara bersamaan, hanya outboundTag yang akan berfungsi."
 
+[pages.xray.warp]
+"scanTitle" = "Alamat WARP"
+"scanHint" = "Beberapa jaringan memblokir alamat dari Cloudflare. Opsi ini mencoba alamat lain dengan lalu lintas nyata dan memakan waktu paling lama sekitar satu menit."
+"scanStart" = "Cari alamat yang berfungsi"
+"scanTried" = "Dicoba"
+"scanFound" = "Berfungsi"
+"scanUse" = "Gunakan"
+"scanUsed" = "Alamat diatur. Simpan dan mulai ulang Xray untuk menerapkannya."
+"scanNoise" = "dengan derau"
+"scanBlocked" = "Tidak ada alamat yang menjawab. WireGuard ke WARP tampaknya diblokir di jaringan ini. WARP melalui HTTPS mungkin masih berfungsi: Pengelola inti, Aether, masque-h2."
+"scanUnstable" = "Alamat tersambung tetapi segera terputus. Coba lagi nanti."
+"scanShared" = "Layanan akun Cloudflare tidak dapat dijangkau, jadi pencarian memerlukan kunci outbound yang aktif. WARP berhenti sampai selesai, paling lama sekitar satu menit."
+"scanAnyway" = "Tetap cari"
+
 [pages.xray.wireguard]
 "toClient" = "Jadikan klien"
 "autoAddress" = "Otomatis"

@@ -899,6 +899,20 @@
 "tagDesc" = "تاج فريد"
 "balancerDesc" = "ماينفعش تستخدم balancerTag و outboundTag مع بعض. لو اتستخدموا مع بعض، outboundTag هو اللي هيشتغل."
 
+[pages.xray.warp]
+"scanTitle" = "عنوان WARP"
+"scanHint" = "تحظر بعض الشبكات العنوان الذي تقدمه Cloudflare. يجرّب هذا الخيار عناوين أخرى بحركة بيانات حقيقية ويستغرق دقيقة تقريبًا على الأكثر."
+"scanStart" = "البحث عن عنوان يعمل"
+"scanTried" = "تمت تجربته"
+"scanFound" = "يعمل"
+"scanUse" = "استخدام"
+"scanUsed" = "تم ضبط العنوان. احفظ وأعد تشغيل Xray لتطبيقه."
+"scanNoise" = "مع ضوضاء"
+"scanBlocked" = "لم يستجب أي عنوان. يبدو أن WireGuard إلى WARP محظور على هذه الشبكة. قد يعمل WARP عبر HTTPS: إدارة الأنوية، Aether، masque-h2."
+"scanUnstable" = "تتصل العناوين ثم تنقطع بعد قليل. حاول لاحقًا."
+"scanShared" = "تعذر الوصول إلى خدمة حسابات Cloudflare، لذا يحتاج البحث إلى مفاتيح المنفذ النشط. سيتوقف WARP حتى انتهاء البحث، دقيقة تقريبًا على الأكثر."
+"scanAnyway" = "ابحث على أي حال"
+
 [pages.xray.wireguard]
 "toClient" = "حوّله إلى عميل"
 "autoAddress" = "تلقائي"

@@ -899,6 +899,20 @@
 "tagDesc" = "一意のタグ"
 "balancerDesc" = "balancerTagとoutboundTagは同時に使用できません。同時に使用された場合、outboundTagのみが有効になります。"
 
+[pages.xray.warp]
+"scanTitle" = "WARP アドレス"
+"scanHint" = "Cloudflare が返すアドレスを遮断するネットワークがあります。ほかのアドレスを実際の通信で試します。最長で約1分かかります。"
+"scanStart" = "使えるアドレスを探す"
+"scanTried" = "試行"
+"scanFound" = "動作"
+"scanUse" = "使用"
+"scanUsed" = "アドレスを設定しました。保存して Xray を再起動すると反映されます。"
+"scanNoise" = "ノイズあり"
+"scanBlocked" = "応答したアドレスはありません。このネットワークでは WARP への WireGuard が遮断されているようです。HTTPS 経由の WARP は使える可能性があります: コア管理、Aether、masque-h2。"
+"scanUnstable" = "接続はできますが、すぐに切断されます。時間をおいて再試行してください。"
+"scanShared" = "Cloudflare のアカウントサービスに接続できないため、使用中のアウトバウンドの鍵が必要です。終わるまで WARP は停止します（最長約1分）。"
+"scanAnyway" = "それでも探す"
+
 [pages.xray.wireguard]
 "toClient" = "クライアントに変換"
 "autoAddress" = "自動"

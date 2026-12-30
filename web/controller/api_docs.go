@@ -44,7 +44,7 @@ var apiDocs = map[string]string{
 	"GET /panel/xray/geo":                    "Geo files, their categories (file) or the entries of one (file, code, query)",
 	"POST /panel/xray/":                      "The stored Xray template, inbound tags and reverse data",
 	"POST /panel/xray/update":                "Save the Xray template (xraySetting, outboundTestUrl)",
-	"POST /panel/xray/warp/:action":          "WARP account: data, del, config, reg, license, rotate, schedule (days)",
+	"POST /panel/xray/warp/:action":          "WARP account: data, del, config, reg, license, rotate, schedule (days), scan (looks for addresses that work, useLive=true allows the live keys), scanStatus",
 	"POST /panel/xray/nord/:action":          "NordVPN account: countries, servers, reg, setKey, data, del",
 	"POST /panel/xray/pia/:action":           "PIA: regions, outbound (username, password, region, ca)",
 	"POST /panel/xray/resetOutboundsTraffic": "Reset the traffic of one outbound (tag), or all with -alltags-",

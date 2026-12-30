@@ -57,6 +57,32 @@ func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings stri
 	return nil
 }
 
+// openProxy tells whether anyone may use the HTTP proxy of an inbound. Xray skips the
+// password of HTTP requests when the account list is empty, also on a "mixed" inbound
+// that asks for one.
+func openProxy(in *model.Inbound) bool {
+	var s struct {
+		Auth            string
+		Accounts, Users []json.RawMessage
+	}
+	_ = json.Unmarshal([]byte(in.Settings), &s)
+	listen := strings.Trim(in.Listen, "[]")
+	ip, _ := netip.ParseAddr(listen)
+	if ip.IsLoopback() || ip.IsPrivate() || netip.MustParsePrefix("100.64.0.0/10").Contains(ip) || listen == "localhost" || strings.HasPrefix(listen, "/") || strings.HasPrefix(listen, "@") || len(s.Accounts)+len(s.Users) > 0 {
+		return false
+	}
+	return in.Protocol == model.HTTP || (in.Protocol == model.Mixed || in.Protocol == "socks") && s.Auth == "password"
+}
+
+// checkOpenProxy refuses to open a proxy to everyone by accident. "mixed" without a password
+// stays possible, there it is a choice in the form. One that is open already can be edited.
+func checkOpenProxy(old, new *model.Inbound) error {
+	if openProxy(new) && !openProxy(old) {
+		return common.NewError("without accounts anyone on the internet can use this proxy: add an account or listen on a local address")
+	}
+	return nil
+}
+
 // checkMTProto: a client's id is its FakeTLS secret, and a routed inbound needs a
 // port for the SOCKS server in the core.
 func checkMTProto(settings string) error {

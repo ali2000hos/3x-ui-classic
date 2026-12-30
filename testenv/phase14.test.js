@@ -121,6 +121,11 @@ async function run() {
     assert.equal(Buffer.from(qrText('vless://a@b#آ'),'latin1').toString(),'vless://a@b#آ');
     assert.equal(qrText('x'.repeat(2953)).length,2953);
     assert.equal(qrText('x'.repeat(2954)),'');
+    const withEndpoint=vm.runInNewContext(source('util/index.js')+'\nwarpWithEndpoint',{window:{},document:{},navigator:{},axios:{},Vue:{}});
+    const warpOut={tag:'warp',settings:{mtu:1420,peers:[{publicKey:'p',endpoint:'a:1'}]},streamSettings:{sockopt:{domainStrategy:'ForceIPv4v6'},finalmask:{udp:[1]}}};
+    const plain=JSON.parse(JSON.stringify(withEndpoint(warpOut,{endpoint:'b:2'})));
+    assert.deepEqual(plain,{tag:'warp',settings:{mtu:1280,peers:[{publicKey:'p',endpoint:'b:2'}]},streamSettings:{sockopt:{domainStrategy:'ForceIPv4v6'}}});
+    assert.deepEqual(JSON.parse(JSON.stringify(withEndpoint(warpOut,{endpoint:'b:2',mask:{udp:[2]}}))).streamSettings.finalmask,{udp:[2]});
     data.search='hysteria';
     assert.deepEqual(Array.from(data.shown,c=>c.name),['آ']);
     assert.equal(data.usedPercent,100);

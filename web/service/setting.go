@@ -138,6 +138,7 @@ var defaultValueMap = map[string]string{
 	"warp":                        "",
 	"warpRotateDays":              "0",
 	"warpRotatedAt":               "0",
+	"warpScanDevice":              "",
 	"nord":                        "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",

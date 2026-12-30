@@ -144,7 +144,8 @@ func probeReality(ctx context.Context, task realityScanTask) *RealityScanResult 
 		ServerName:         sni,
 		InsecureSkipVerify: true, // verified below, to report why
 		NextProtos:         []string{"h2", "http/1.1"},
-		CurvePreferences:   []tls.CurveID{tls.X25519MLKEM768, tls.X25519},
+		// what a browser offers: a site that then asks for another curve breaks REALITY
+		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519, tls.CurveP256, tls.CurveP384},
 	}}).DialContext(ctx, "tcp", result.Target)
 	if err != nil {
 		if task.fromCIDR {
@@ -184,6 +185,8 @@ func probeReality(ctx context.Context, task realityScanTask) *RealityScanResult 
 		result.Reason = "no TLS 1.3"
 	case state.NegotiatedProtocol != "h2":
 		result.Reason = "no HTTP/2"
+	case state.HelloRetryRequest:
+		result.Reason = "asks for a second handshake message (HelloRetryRequest), REALITY clients fail"
 	case state.CurveID != tls.X25519 && state.CurveID != tls.X25519MLKEM768:
 		result.Reason = "no X25519 key exchange"
 	case name == "":

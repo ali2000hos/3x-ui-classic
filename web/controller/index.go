@@ -3,6 +3,7 @@ package controller
 import (
 	"fmt"
 	"net/http"
+	"net/netip"
 	"sync"
 	"text/template"
 	"time"
@@ -88,8 +89,7 @@ func (a *IndexController) login(c *gin.Context) {
 	}
 
 	// counted before the check, so a burst cannot outrun it; a success clears the count
-	ip := c.GetString(middleware.ClientIPKey)
-	attempt := ip + "\x00" + form.Username
+	attempt := loginNetwork(c.GetString(middleware.ClientIPKey)) + "\x00" + form.Username
 	middleware.LimitSkipped(c, a.logins() != nil)
 	if !c.GetBool(middleware.UnlimitedKey) && !a.logins().Allow(attempt) {
 		logger.Warningf("login limit reached for \"%s\", IP: \"%s\"", template.HTMLEscapeString(form.Username), getRemoteIp(c))
@@ -146,4 +146,13 @@ func (a *IndexController) getTwoFactorEnable(c *gin.Context) {
 	if err == nil {
 		jsonObj(c, status, nil)
 	}
+}
+
+// loginNetwork is what failed logins are counted by: one IPv6 host has a whole /64.
+func loginNetwork(ip string) string {
+	if addr, err := netip.ParseAddr(ip); err == nil && addr.Unmap().Is6() {
+		network, _ := addr.Prefix(64)
+		return network.String()
+	}
+	return ip
 }

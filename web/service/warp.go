@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -17,6 +18,15 @@ type WarpService struct {
 	SettingService
 }
 
+// client reaches Cloudflare's account service through the outbound chosen for the panel's
+// own requests: some networks block that service. WARP itself cannot carry its own repair.
+func (s *WarpService) client() *http.Client {
+	if tag, err := s.SettingService.GetPanelOutbound(); err != nil || tag == "warp" {
+		return externalClient(15 * time.Second)
+	}
+	return panelHTTPClient(15 * time.Second)
+}
+
 func (s *WarpService) GetWarpData() (string, error) {
 	warp, err := s.SettingService.GetWarp()
 	if err != nil {
@@ -26,11 +36,7 @@ func (s *WarpService) GetWarpData() (string, error) {
 }
 
 func (s *WarpService) DelWarpData() error {
-	err := s.SettingService.SetWarp("")
-	if err != nil {
-		return err
-	}
-	return nil
+	return errors.Join(s.SettingService.SetWarp(""), s.SettingService.setString("warpScanDevice", ""))
 }
 
 func (s *WarpService) GetWarpConfig() (string, error) {
@@ -52,7 +58,7 @@ func (s *WarpService) GetWarpConfig() (string, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
 
-	client := externalClient(15 * time.Second)
+	client := s.client()
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -110,7 +116,7 @@ func (s *WarpService) register(publicKey string) (*warpRegistration, error) {
 	req.Header.Add("CF-Client-Version", "a-7.21-0721")
 	req.Header.Add("Content-Type", "application/json")
 
-	client := externalClient(15 * time.Second)
+	client := s.client()
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -199,7 +205,7 @@ func (s *WarpService) applyLicense(warpData map[string]string, license string) e
 	}
 	req.Header.Set("Authorization", "Bearer "+warpData["access_token"])
 
-	client := externalClient(15 * time.Second)
+	client := s.client()
 	resp, err := client.Do(req)
 	if err != nil {
 		return err

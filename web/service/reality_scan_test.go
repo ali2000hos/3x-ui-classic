@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"crypto/tls"
 	"crypto/x509"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -32,6 +34,11 @@ func TestScanReality(t *testing.T) {
 	scanRoots.AddCert(server.Certificate())
 	results, _ = ScanReality(context.Background(), address)
 	if !results[0].Feasible || len(results[0].ServerNames) != 1 || results[0].CertChainBytes != len(server.Certificate().Raw) {
+		t.Fatal(results[0])
+	}
+
+	server.TLS.CurvePreferences = []tls.CurveID{tls.CurveP256} // needs a second hello
+	if results, _ = ScanReality(context.Background(), address); results[0].Feasible || !strings.Contains(results[0].Reason, "HelloRetryRequest") {
 		t.Fatal(results[0])
 	}
 

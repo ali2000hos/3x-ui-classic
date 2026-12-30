@@ -207,6 +207,13 @@ func (a *XraySettingController) warp(c *gin.Context) {
 	var resp string
 	var err error
 	switch action {
+	case "scan":
+		jsonObj(c, a.WarpService.StartScan(c.PostForm("useLive") == "true"), nil)
+		return
+	case "scanStatus":
+		c.Set("auditRead", true)
+		jsonObj(c, a.WarpService.ScanStatus(), nil)
+		return
 	case "data":
 		c.Set("auditRead", true)
 		resp, err = a.WarpService.GetWarpData()

@@ -899,6 +899,20 @@
 "tagDesc" = "唯一標籤"
 "balancerDesc" = "無法同時使用 balancerTag 和 outboundTag。如果同時使用，則只有 outboundTag 會生效。"
 
+[pages.xray.warp]
+"scanTitle" = "WARP 位址"
+"scanHint" = "有些網路會封鎖 Cloudflare 提供的位址。此功能以真實流量測試其他位址，最多約需一分鐘。"
+"scanStart" = "尋找可用位址"
+"scanTried" = "已測試"
+"scanFound" = "可用"
+"scanUse" = "使用"
+"scanUsed" = "位址已設定。儲存並重新啟動 Xray 後生效。"
+"scanNoise" = "含雜訊"
+"scanBlocked" = "沒有位址回應。此網路可能封鎖了連往 WARP 的 WireGuard。透過 HTTPS 的 WARP 也許可用：核心管理、Aether、masque-h2。"
+"scanUnstable" = "位址可以連線，但很快就被切斷。請稍後再試。"
+"scanShared" = "無法連線到 Cloudflare 帳戶服務，因此尋找需要使用目前出站的金鑰。結束前 WARP 會中斷，最多約一分鐘。"
+"scanAnyway" = "仍然尋找"
+
 [pages.xray.wireguard]
 "toClient" = "轉為用戶端"
 "autoAddress" = "自動"

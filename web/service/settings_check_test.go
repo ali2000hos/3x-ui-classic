@@ -40,3 +40,30 @@ func TestShortObfsPasswordIsRefused(t *testing.T) {
 		t.Fatal("salamander password check")
 	}
 }
+
+func TestOpenProxyIsRefused(t *testing.T) {
+	in := func(protocol model.Protocol, listen, settings string) *model.Inbound {
+		return &model.Inbound{Protocol: protocol, Listen: listen, Settings: settings}
+	}
+	open := in(model.HTTP, "", `{"accounts":[]}`)
+	for name, c := range map[string]struct {
+		in      *model.Inbound
+		refused bool
+	}{
+		"http":            {open, true},
+		"http account":    {in(model.HTTP, "", `{"accounts":[{"user":"a","pass":"b"}]}`), false},
+		"http local":      {in(model.HTTP, "127.0.0.1", `{}`), false},
+		"http lan":        {in(model.HTTP, "192.168.1.1", `{}`), false},
+		"http public":     {in(model.HTTP, "8.8.8.8", `{}`), true},
+		"http socket":     {in(model.HTTP, "/run/p.sock", `{}`), false},
+		"mixed password":  {in(model.Mixed, "0.0.0.0", `{"auth":"password","accounts":[]}`), true},
+		"mixed by choice": {in(model.Mixed, "", `{"auth":"noauth"}`), false},
+	} {
+		if err := checkOpenProxy(&model.Inbound{}, c.in); (err != nil) != c.refused {
+			t.Error(name, err)
+		}
+	}
+	if checkOpenProxy(open, open) != nil {
+		t.Error("one that is open already must stay editable")
+	}
+}

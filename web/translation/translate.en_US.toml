@@ -899,6 +899,20 @@
 "tagDesc" = "Unique Tag"
 "balancerDesc" = "It is not possible to use balancerTag and outboundTag at the same time. If used at the same time, only outboundTag will work."
 
+[pages.xray.warp]
+"scanTitle" = "WARP address"
+"scanHint" = "Some networks block the address Cloudflare gives. This tries others with real traffic and takes about a minute at most."
+"scanStart" = "Find a working address"
+"scanTried" = "Tried"
+"scanFound" = "Working"
+"scanUse" = "Use"
+"scanUsed" = "Address set. Save and restart Xray to apply it."
+"scanNoise" = "with noise"
+"scanBlocked" = "No address answered. WireGuard to WARP looks blocked on this network. WARP over HTTPS may still work: Core Manager, Aether, masque-h2."
+"scanUnstable" = "Addresses connect but are cut soon after. Try again later."
+"scanShared" = "Cloudflare’s account service cannot be reached, so the search needs the keys of the live outbound. WARP stops until it ends, about a minute at most."
+"scanAnyway" = "Search anyway"
+
 [pages.xray.wireguard]
 "toClient" = "Make it a client"
 "autoAddress" = "Automatic"

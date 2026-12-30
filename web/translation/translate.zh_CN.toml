@@ -899,6 +899,20 @@
 "tagDesc" = "唯一标签"
 "balancerDesc" = "无法同时使用 balancerTag 和 outboundTag。如果同时使用，则只有 outboundTag 会生效。"
 
+[pages.xray.warp]
+"scanTitle" = "WARP 地址"
+"scanHint" = "有些网络会封锁 Cloudflare 提供的地址。此功能用真实流量测试其他地址，最多约需一分钟。"
+"scanStart" = "查找可用地址"
+"scanTried" = "已测试"
+"scanFound" = "可用"
+"scanUse" = "使用"
+"scanUsed" = "地址已设置。保存并重启 Xray 后生效。"
+"scanNoise" = "带噪声"
+"scanBlocked" = "没有地址响应。此网络可能封锁了连接 WARP 的 WireGuard。通过 HTTPS 的 WARP 也许可用：核心管理、Aether、masque-h2。"
+"scanUnstable" = "地址可以连接，但很快被切断。请稍后重试。"
+"scanShared" = "无法访问 Cloudflare 账户服务，因此查找需要使用当前出站的密钥。查找结束前 WARP 会中断，最多约一分钟。"
+"scanAnyway" = "仍然查找"
+
 [pages.xray.wireguard]
 "toClient" = "转为客户端"
 "autoAddress" = "自动"

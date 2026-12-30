@@ -525,6 +525,16 @@ class Wireguard {
     }
 }
 
+// The "warp" outbound with an address the scan found. The scan ran with this MTU and Final
+// Mask, so all three belong together.
+function warpWithEndpoint(outbound, { endpoint, mask }) {
+    const next = JSON.parse(JSON.stringify(outbound));
+    next.settings.mtu = 1280;
+    next.settings.peers[0].endpoint = endpoint;
+    next.streamSettings = { ...next.streamSettings, finalmask: mask };
+    return JSON.parse(JSON.stringify(next));
+}
+
 // What QRious draws correctly: it takes one byte per character and silently cuts the text
 // at the size of the largest code. Empty when the text does not fit.
 function qrText(value) {

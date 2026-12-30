@@ -899,6 +899,20 @@
 "tagDesc" = "thẻ duy nhất"
 "balancerDesc" = "Không thể sử dụng balancerTag và outboundTag cùng một lúc. Nếu sử dụng cùng lúc thì chỉ outboundTag mới hoạt động."
 
+[pages.xray.warp]
+"scanTitle" = "Địa chỉ WARP"
+"scanHint" = "Một số mạng chặn địa chỉ mà Cloudflare cấp. Tùy chọn này thử các địa chỉ khác bằng lưu lượng thật và mất tối đa khoảng một phút."
+"scanStart" = "Tìm địa chỉ hoạt động"
+"scanTried" = "Đã thử"
+"scanFound" = "Hoạt động"
+"scanUse" = "Dùng"
+"scanUsed" = "Đã đặt địa chỉ. Hãy lưu và khởi động lại Xray để áp dụng."
+"scanNoise" = "có nhiễu"
+"scanBlocked" = "Không địa chỉ nào phản hồi. Có vẻ WireGuard tới WARP bị chặn trên mạng này. WARP qua HTTPS có thể vẫn dùng được: Quản lý lõi, Aether, masque-h2."
+"scanUnstable" = "Các địa chỉ kết nối được nhưng bị ngắt ngay sau đó. Hãy thử lại sau."
+"scanShared" = "Không truy cập được dịch vụ tài khoản của Cloudflare nên cần dùng khóa của outbound đang chạy. WARP sẽ dừng đến khi tìm xong, tối đa khoảng một phút."
+"scanAnyway" = "Vẫn tìm"
+
 [pages.xray.wireguard]
 "toClient" = "Chuyển thành client"
 "autoAddress" = "Tự động"

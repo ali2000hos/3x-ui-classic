@@ -94,6 +94,7 @@ a, .ant-btn-link, .ant-tabs-nav .ant-tabs-tab-active { color:#007462; }
 :where(.dark) a, .dark :is(.ant-table-tbody,.ant-table-thead) :is(a,.ant-btn-link), .dark .ant-tabs-nav .ant-tabs-tab-active { color:#69dfc8; }
 :where(.dark) a:hover { color:#9af0dd; }
 .dark :is(h3,h4,.ant-badge-status-text) { color:var(--dark-color-text-primary); }
+.dark .ant-list { color:inherit; }
 .ant-statistic-title, .ant-list-item-meta-description, .ant-card-actions>li, .ant-card-actions>li>span a:not(.ant-btn) { color:rgba(0,0,0,.65); }
 .dark :is(.ant-statistic-title,.ant-list-item-meta-description), .index-page.dark .ant-card-actions>li, .dark .ant-card-actions>li>span a:not(.ant-btn) { color:rgba(255,255,255,.75); }
 .ant-form-explain, .ant-form-extra { color:rgba(0,0,0,.65); }

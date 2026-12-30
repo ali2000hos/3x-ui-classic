@@ -899,6 +899,20 @@
 "tagDesc" = "etiqueta única"
 "balancerDesc" = "No es posible utilizar balancerTag y outboundTag al mismo tiempo. Si se utilizan al mismo tiempo, sólo funcionará outboundTag."
 
+[pages.xray.warp]
+"scanTitle" = "Dirección de WARP"
+"scanHint" = "Algunas redes bloquean la dirección que da Cloudflare. Esta opción prueba otras con tráfico real y tarda como máximo un minuto aproximadamente."
+"scanStart" = "Buscar una dirección que funcione"
+"scanTried" = "Probadas"
+"scanFound" = "Funcionan"
+"scanUse" = "Usar"
+"scanUsed" = "Dirección configurada. Guarda y reinicia Xray para aplicarla."
+"scanNoise" = "con ruido"
+"scanBlocked" = "Ninguna dirección respondió. Parece que WireGuard hacia WARP está bloqueado en esta red. WARP sobre HTTPS puede funcionar: Gestor de núcleos, Aether, masque-h2."
+"scanUnstable" = "Las direcciones conectan, pero se cortan poco después. Inténtalo más tarde."
+"scanShared" = "No se puede acceder al servicio de cuentas de Cloudflare, así que la búsqueda necesita las claves de la salida activa. WARP se detiene hasta que termine, como máximo un minuto aproximadamente."
+"scanAnyway" = "Buscar de todos modos"
+
 [pages.xray.wireguard]
 "toClient" = "Convertir en cliente"
 "autoAddress" = "Automático"
