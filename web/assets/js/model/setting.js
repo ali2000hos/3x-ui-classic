@@ -31,6 +31,30 @@ const SubJsonRules = {
     },
 };
 
+// A public template never contains names, rule sources, keys or client endpoints.
+function shareProfileDefaults(text) {
+    const profiles = JSON.parse(text || '[]');
+    if (!Array.isArray(profiles) || !profiles.length || profiles.length > 32) throw Error('Check the profile list');
+    function clientTemplate(t) {
+        const safe = {};
+        for (const [k,min,max] of [['mixedPort',1024,65535],['httpPort',1024,65535],['socksPort',1024,65535],['connIdle',10,86400],['keepAlive',5,3600]]) {
+            if (Number.isInteger(t?.[k]) && t[k]>=min && t[k]<=max) safe[k]=t[k];
+        }
+        if (['on','off'].includes(t?.sniffing)) safe.sniffing=t.sniffing;
+        if (['info','warn','error'].includes(t?.logLevel)) safe.logLevel=t.logLevel;
+        for (const k of ['tcpConcurrent','unifiedDelay']) if (typeof t?.[k]==='boolean') safe[k]=t[k];
+        return Object.keys(safe).length ? safe : undefined;
+    }
+    return profiles.map((p, index) => ({
+        template: clientTemplate(p.template),
+        name: 'Template ' + (index + 1), explicitOnly: true,
+        strategy: ['leastPing','leastLoad','roundRobin','random'].includes(p.strategy) ? p.strategy : '',
+        fakeDNS: p.fakeDNS === true,
+        filters: ['ads','malware','phishing','mining','adult','udp443'].filter(f => Array.isArray(p.filters) && p.filters.includes(f)),
+        warp: ['warp','warp-pro','wow'].includes(p.warp) ? p.warp : '',
+    }));
+}
+
 // The one balancer of subJsonBalancer, edited field by field. No strategy is off.
 const SubJsonBalancer = {
     parse(text) {
@@ -101,6 +125,7 @@ class AllSetting {
         this.subSupportUrl = "";
         this.subProfileUrl = "";
         this.subAnnounce = "";
+        this.subPageStyle = "";
         this.subThemeDir = "";
         this.subEnableRouting = true;
         this.subRoutingRules = "";
@@ -207,3 +232,74 @@ class AllSetting {
         return ObjectUtil.equals(this, other);
     }
 }
+// Both editors use the same setting. Only replace fields the administrator touched.
+const SubscriptionProfilesMixin = {
+    data: () => ({ profileIndex: 0, profileRemarks: [] }),
+    computed: {
+        profileList() {
+            const object = v => v && typeof v === 'object' && !Array.isArray(v);
+            const strings = v => v == null || Array.isArray(v) && v.every(x => typeof x === 'string');
+            try {
+                const list = JSON.parse(this.allSetting.subJsonProfiles?.trim() || '[]', (_, v) => {
+                    if (typeof v === 'number' && !(Math.abs(v) <= Number.MAX_SAFE_INTEGER)) throw Error();
+                    return v;
+                });
+                if (Array.isArray(list) && list.length <= 32 && list.every(p => object(p)
+                    && [p.inbounds, p.filters, p.warpEndpoints].every(strings)
+                    && [p.weights, p.fragment, p.test, p.warpTest, p.template].every(v => v == null || object(v))
+                    && (p.rules == null || Array.isArray(p.rules) && p.rules.every(r => object(r) && strings(r.ip) && strings(r.domain))))) {
+                    return list;
+                }
+            } catch { /* Keep malformed input in the advanced editor. */ }
+            return null;
+        },
+        currentProfile() {
+            return this.profileList?.[this.profileIndex];
+        },
+        profileHops() {
+            const names = this.currentProfile?.inbounds;
+            return names?.length ? names : this.profileRemarks;
+        },
+        profileWeights() {
+            return [...new Set([...this.profileHops, ...Object.keys(this.currentProfile?.weights || {})])];
+        },
+    },
+    methods: {
+        profileText(en, fa) { return this.lang.startsWith('fa') ? fa : en; },
+        writeProfiles(list, index) {
+            this.profileIndex = index;
+            this.allSetting.subJsonProfiles = JSON.stringify(list, null, 2);
+        },
+        addSubProfile() {
+            const list = this.profileList;
+            if (!list || list.length >= 32) return;
+            let i = 1;
+            while (list.some(p => p.name === 'Profile ' + i)) i++;
+            this.writeProfiles([...list, {name:'Profile '+i, explicitOnly:true, inbounds:[], strategy:'leastPing', filters:[], fakeDNS:false}], list.length);
+        },
+        moveProfile(step) {
+            const list = this.profileList.slice();
+            const [p] = list.splice(this.profileIndex, 1);
+            if (step) list.splice(this.profileIndex + step, 0, p);
+            this.writeProfiles(list, Math.max(0, Math.min(this.profileIndex + step, list.length - 1)));
+        },
+        setProfile(patch) {
+            const list = this.profileList.slice();
+            list[this.profileIndex] = { ...this.currentProfile, ...patch };
+            this.writeProfiles(list, this.profileIndex);
+        },
+        setProfileOption(section, field, value) {
+            const options = { ...this.currentProfile[section], [field]: value == null || value === '' ? undefined : value };
+            this.setProfile({ [section]: Object.values(options).some(v => v !== undefined) ? options : undefined });
+        },
+        editProfileRule(index, patch, step = 0) {
+            const rules = (this.currentProfile.rules || []).slice();
+            if (patch) rules[index] = { ...rules[index], ...patch };
+            else {
+                const [rule] = rules.splice(index, 1);
+                if (step) rules.splice(index + step, 0, rule);
+            }
+            this.setProfile({ rules });
+        },
+    },
+};

@@ -1,6 +1,26 @@
 {{ template "page/head_start" .}}
 <link rel="manifest" href="{{ .base_path }}assets/manifest.json">
 <link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
+<style>
+  .settings-page .ant-divider-inner-text { white-space:normal; overflow-wrap:break-word; }
+  .settings-page .ant-divider-with-text { display:flex; }
+  .settings-page .ant-divider-with-text::before, .settings-page .ant-divider-with-text::after { width:auto; flex:1; }
+  @media (prefers-reduced-motion: reduce) {
+    /* Ant can retain the opening height when a transition ends before its listener attaches. */
+    .settings-page .ant-collapse-item-active > .ant-collapse-content { height:auto!important; opacity:1!important; }
+  }
+  .sub-profiles { padding: 12px; }
+  .sub-profiles details { margin-top: 12px; }
+  .sub-profiles summary { cursor: pointer; font-weight: 600; padding-block: 6px; }
+  .sub-profiles .profile-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 12px; margin-block: 12px; }
+  .sub-profiles .profile-grid > * { min-width: 0; }
+  .sub-profiles .profile-grid .ant-select, .sub-profiles .ant-input-number { width: 100%; }
+  .sub-profiles .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .settings-links { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .subscriber-preview { overflow-wrap:anywhere; }
+  .subscriber-preview.ocean { border-top:4px solid #168879; border-radius:16px; background:linear-gradient(115deg,#16887922,#1677ff14); }
+  .subscriber-preview.compact .ant-card-body { padding:10px; }
+</style>
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -10,21 +30,13 @@
     <a-layout-content>
       <a-spin :spinning="loadingStates.spinning" :delay="500" tip='{{ i18n "loading"}}' size="large">
         <transition name="list" appear>
-          <a-alert type="error" v-if="confAlerts.length>0 && loadingStates.fetched" :style="{ marginBottom: '10px' }"
-            message='{{ i18n "secAlertTitle" }}' color="red" show-icon closable>
-            <template slot="description">
-              <b>{{ i18n "secAlertConf" }}</b>
-              <ul>
-                <li v-for="a in confAlerts">[[ a ]]</li>
-              </ul>
-            </template>
-          </a-alert>
+          <a-security-alert v-if="confAlerts.length>0 && loadingStates.fetched" class="mb-10" :items="confAlerts">
+            {{ i18n "secAlertConf" }}
+          </a-security-alert>
         </transition>
         <transition name="list" appear>
           <template>
-            <a-row v-if="!loadingStates.fetched">
-              <div :style="{ minHeight: 'calc(100vh - 120px)' }"></div>
-            </a-row>
+            {{ template "page/loading" . }}
             <a-row :gutter="[isMobile ? 8 : 16, isMobile ? 0 : 12]" v-else>
               <a-col>
                 <a-card hoverable>
@@ -33,8 +45,6 @@
                       <a-space direction="horizontal">
                         <a-button type="primary" :disabled="saveBtnDisable" @click="updateAllSetting">{{ i18n
                           "pages.settings.save" }}</a-button>
-                        <a-button type="danger" :disabled="!saveBtnDisable" @click="restartPanel">{{ i18n
-                          "pages.settings.restartPanel" }}</a-button>
                       </a-space>
                     </a-col>
                     <a-col :xs="24" :sm="14">
@@ -52,51 +62,34 @@
                 </a-card>
               </a-col>
               <a-col>
-                <a-tabs default-active-key="1">
-                  <a-tab-pane key="1" :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="setting"></a-icon>
-                      <span>{{ i18n "pages.settings.panelSettings" }}</span>
-                    </template>
+                <section v-show="settingsSection === 'general'">
                     {{ template "settings/panel/general" . }}
-                  </a-tab-pane>
-                  <a-tab-pane key="2" :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="safety"></a-icon>
-                      <span>{{ i18n "pages.settings.securitySettings" }}</span>
-                    </template>
+                </section>
+                <section v-show="settingsSection === 'security'">
                     {{ template "settings/panel/security" . }}
-                  </a-tab-pane>
-                  <a-tab-pane key="3" :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="message"></a-icon>
-                      <span>{{ i18n "pages.settings.TGBotSettings" }}</span>
-                    </template>
-                    {{ template "settings/panel/telegram" . }}
-                  </a-tab-pane>
-                  <a-tab-pane key="6" :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="notification"></a-icon>
-                      <span>{{ i18n "pages.settings.notifications" }}</span>
-                    </template>
-                    {{ template "settings/panel/notifications" . }}
-                  </a-tab-pane>
-                  <a-tab-pane key="4" :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="cloud-server"></a-icon>
-                      <span>{{ i18n "pages.settings.subSettings" }}</span>
-                    </template>
+                </section>
+                <section v-show="settingsSection === 'subscription'">
                     {{ template "settings/panel/subscription/general" . }}
-                  </a-tab-pane>
-                  <a-tab-pane key="5" v-if="allSetting.subJsonEnable || allSetting.subClashEnable"
-                    :style="{ paddingTop: '20px' }">
-                    <template #tab>
-                      <a-icon type="code"></a-icon>
-                      <span>{{ i18n "pages.settings.subSettings" }} (Formats)</span>
-                    </template>
-                    {{ template "settings/panel/subscription/json" . }}
-                  </a-tab-pane>
-                </a-tabs>
+                    <div v-if="allSetting.subJsonEnable || allSetting.subClashEnable">
+                        <a-divider>{{ i18n "nav.formats" }} · Xray JSON / sing-box / Clash / Mihomo</a-divider>
+                        {{ template "settings/panel/subscription/json" . }}
+                    </div>
+                </section>
+                <section v-show="settingsSection === 'subscriber'">
+                    {{ template "settings/panel/subscription/appearance" . }}
+                </section>
+                <section v-show="settingsSection === 'notifications'">
+                    {{ template "settings/panel/notifications" . }}
+                </section>
+                <section v-show="settingsSection === 'telegram'">
+                    {{ template "settings/panel/telegram" . }}
+                </section>
+                <section v-show="settingsSection === 'system'">
+                    {{ template "settings/panel/system" . }}
+                </section>
+                <section v-show="settingsSection === 'api'">
+                    {{ template "settings/panel/api" . }}
+                </section>
               </a-col>
             </a-row>
           </template>
@@ -106,12 +99,13 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
-<script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/otpauth/otpauth.umd.min.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/setting.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/happ_routing.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/otpauth/otpauth.umd.min.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/setting.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/happ_routing.js?{{ .asset_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
+{{template "component/aSecurityAlert" .}}
 {{template "component/aSettingListItem" .}}
 {{template "component/aNotifyEvents" .}}
 {{template "modals/twoFactorModal" .}}
@@ -119,18 +113,23 @@
 <script data-cfasync="false">
   const app = new Vue({
     delimiters: ['[[', ']]'],
-    mixins: [MediaQueryMixin],
+    mixins: [MediaQueryMixin, SubscriptionProfilesMixin],
     el: '#app',
     data: {
       themeSwitcher,
       loadingStates: {
         fetched: false,
+        failed: false,
         spinning: false
       },
       oldAllSetting: new AllSetting(),
       allSetting: new AllSetting(),
       shippedSetting: new AllSetting(),
-      saveBtnDisable: true,
+      settingsSection: 'general',
+      tokens: [], tokenBusy: false, tokenSecret: '', tokenGeneration: 0,
+      tokenForm: {name:'', scope:'read', days:90},
+      tokensSecure: !!document.querySelector('meta[name="csrf-token"]') &&
+        (location.protocol==='https:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)),
       entryHost: null,
       entryPort: null,
       entryProtocol: null,
@@ -289,7 +288,66 @@
         this.remarkSample = sample.length == 0 ? '' : sample.join(this.remarkSeparator);
       }
     },
+    watch: {
+      settingsSection(section) {
+        this.tokenGeneration++;
+        this.tokenSecret = '';
+        if (section === 'api' && this.tokensSecure) this.manageToken('list');
+      },
+    },
     methods: {
+      async manageToken(action, token = {}) {
+        if (this.tokenBusy || !this.tokensSecure || this.settingsSection !== 'api') return;
+        const generation = this.tokenGeneration;
+        this.tokenSecret = '';
+        this.tokenBusy = true;
+        try {
+          if (action !== 'list') {
+            const msg = await HttpUtil.post('/panel/setting/tokens', {
+              action, name: token.name, scope: token.scope, days: token.days,
+            });
+            if (!msg?.success) return;
+            if (action === 'create') this.tokenForm = {name:'', scope:'read', days:90};
+            if (generation === this.tokenGeneration && this.settingsSection === 'api' && msg.obj) this.tokenSecret = msg.obj;
+          }
+          const msg = await HttpUtil.post('/panel/setting/tokens', {action:'list'});
+          this.tokens = msg?.success ? msg.obj : [];
+        } finally { this.tokenBusy = false; }
+      },
+      openSettingsSection() {
+        const [hash, topic] = window.location.hash.slice(1).split('=');
+        this.settingsSection = ['security', 'subscription', 'subscriber', 'notifications', 'telegram', 'system', 'api'].includes(hash) ? hash : 'general';
+        document.getElementById('content-layout').scrollTop = 0;
+        if (topic && this.loadingStates.fetched && topic.startsWith(this.settingsSection + '-')) this.$nextTick(() => {
+          if (topic.startsWith('subscription-json-') && !this.allSetting.subJsonEnable && !this.allSetting.subClashEnable) {
+            this.$message.info('{{ i18n "nav.formats" }} · JSON / Clash · {{ i18n "disabled" }}');
+          }
+          const panel = document.getElementById('topic-' + topic) ||
+            (topic.startsWith('subscription-json-') && document.getElementById('topic-subscription-general-1'));
+          if (!panel || !panel.offsetWidth) return;
+          const header = panel.querySelector('.ant-collapse-header');
+          if (!panel.classList.contains('ant-collapse-item-active')) header?.click();
+          header?.focus({preventScroll:true});
+          panel.scrollIntoView({block:'center'});
+        });
+      },
+      warnSettingsExit(e) {
+        if (!this.saveBtnDisable || Object.values(this.user).some(Boolean)) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      },
+      shareProfiles() {
+        try {
+          const profiles = shareProfileDefaults(this.allSetting.subJsonProfiles);
+          const url = URL.createObjectURL(new Blob([JSON.stringify(profiles, null, 2)], {type:'application/json'}));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'profile-templates.json';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        } catch { this.$message.error(this.lang.startsWith('fa') ? 'فهرست پروفایل‌ها را بررسی کنید' : 'Check the profile list'); }
+      },
       editHappRouting() {
         happModal.show(this.allSetting.subRoutingRules, link => this.allSetting.subRoutingRules = link);
       },
@@ -330,18 +388,21 @@
 
         if (msg.success) {
           if (!this.loadingStates.fetched) {
-            this.loadingStates.fetched = true
+            this.loadingStates.fetched = true;
+            this.$nextTick(this.openSettingsSection);
           }
 
           this.oldAllSetting = new AllSetting(msg.obj);
           this.allSetting = new AllSetting(msg.obj);
           app.changeRemarkSample();
-          this.saveBtnDisable = true;
+        } else {
+          this.loadingStates.failed = true;
         }
       },
       async loadInboundTags() {
         const msg = await HttpUtil.get("/panel/api/inbounds/options");
         if (msg && msg.success && Array.isArray(msg.obj)) {
+          this.profileRemarks = [...new Set(msg.obj.map(ib => ib.remark).filter(Boolean))];
           this.inboundOptions = msg.obj.map(ib => ({
             label: `${ib.tag} (${ib.protocol}@${ib.port})`,
             value: ib.tag,
@@ -548,6 +609,7 @@
       },
     },
     computed: {
+      saveBtnDisable() { return this.oldAllSetting.equals(this.allSetting); },
       ldapInboundTagList: {
         get: function() {
           const csv = this.allSetting.ldapInboundTags || "";
@@ -756,27 +818,25 @@
               this.allSetting.subJsonPath;
             if (subJsonPath == '/json/') alerts.push('{{ i18n "secAlertSubJsonURI" }}');
           }
+          if ({{ if .limit_skipped }}true{{ else }}false{{ end }}) alerts.push('{{ i18n "secAlertLimitSkipped" }}');
           return alerts
         }
       }
     },
     async mounted() {
-      window.addEventListener('beforeunload', (e) => {
-        if (!this.saveBtnDisable) {
-          e.preventDefault();
-          e.returnValue = '';
-        }
-      });
+      this.openSettingsSection();
+      window.addEventListener('hashchange', this.openSettingsSection);
+      window.addEventListener('beforeunload', this.warnSettingsExit);
       this.entryHost = window.location.hostname;
       this.entryPort = window.location.port;
       this.entryProtocol = window.location.protocol;
       this.entryIsIP = this._isIp(this.entryHost);
       await this.getAllSetting();
       await this.loadInboundTags();
-      while (true) {
-        await PromiseUtil.sleep(1000);
-        this.saveBtnDisable = this.oldAllSetting.equals(this.allSetting);
-      }
+    },
+    beforeDestroy() {
+      window.removeEventListener('hashchange', this.openSettingsSection);
+      window.removeEventListener('beforeunload', this.warnSettingsExit);
     }
   });
 </script>

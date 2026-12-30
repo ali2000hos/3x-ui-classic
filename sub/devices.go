@@ -19,6 +19,7 @@ const (
 	deviceLinks deviceFormat = iota
 	deviceJSON
 	deviceClash
+	deviceExport
 )
 
 // admitDevice applies the device limit of a subscription. A refused device is answered
@@ -58,6 +59,8 @@ func (a *SUBController) admitDevice(c *gin.Context, format deviceFormat) bool {
 	c.Header("Profile-Update-Interval", a.updateInterval)
 
 	switch format {
+	case deviceExport:
+		c.Status(http.StatusForbidden)
 	case deviceJSON:
 		c.Data(http.StatusOK, "text/plain; charset=utf-8", a.subJsonService.infoConfig(reason))
 	case deviceClash:

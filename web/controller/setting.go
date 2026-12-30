@@ -2,6 +2,10 @@ package controller
 
 import (
 	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/util/crypto"
@@ -28,6 +32,7 @@ type SettingController struct {
 	settingService service.SettingService
 	userService    service.UserService
 	panelService   service.PanelService
+	tokenMu        sync.Mutex
 }
 
 // NewSettingController creates a new SettingController and initializes its routes.
@@ -42,6 +47,7 @@ func (a *SettingController) initRouter(g *gin.RouterGroup) {
 	g = g.Group("/setting")
 
 	g.POST("/all", a.getAllSetting)
+	g.POST("/tokens", a.tokens)
 	g.POST("/defaultSettings", a.getDefaultSettings)
 	g.POST("/update", a.updateSetting)
 	g.POST("/updateUser", a.updateUser)
@@ -91,6 +97,15 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 		rearmed = !enabled || token != allSetting.TwoFactorToken
 	}
 	if err == nil {
+		if prev, e := a.settingService.GetAllSetting(); e == nil {
+			summary := fmt.Sprintf("panel port %d -> %d, subscription port %d -> %d, 2FA %t -> %t, panel TLS %t -> %t, subscription TLS %t -> %t, profiles changed %t",
+				prev.WebPort, allSetting.WebPort, prev.SubPort, allSetting.SubPort, prev.TwoFactorEnable, allSetting.TwoFactorEnable,
+				prev.WebCertFile != "", allSetting.WebCertFile != "", prev.SubCertFile != "", allSetting.SubCertFile != "", prev.SubJsonProfiles != allSetting.SubJsonProfiles)
+			summary += auditChanges(prev.SubJsonProfiles, allSetting.SubJsonProfiles, "name", "inbounds", "filters", "rules", "strategy", "template", "localDNS", "remoteDNS", "chain", "test", "warp")
+			summary += auditChanges(prev.SubJsonDns, allSetting.SubJsonDns, "servers", "hosts")
+			summary += fmt.Sprintf(", JSON rules changed %t, Clash rules changed %t", prev.SubJsonRules != allSetting.SubJsonRules, prev.SubClashRules != allSetting.SubClashRules)
+			c.Set("auditDiff", summary)
+		}
 		err = a.settingService.UpdateAllSetting(allSetting)
 	}
 	if err == nil && rearmed {
@@ -149,4 +164,64 @@ func (a *SettingController) getDefaultXrayConfig(c *gin.Context) {
 		return
 	}
 	jsonObj(c, defaultJsonConfig, nil)
+}
+
+// tokens shares the named CLI tokens. Never serialize the stored hashes.
+func (a *SettingController) tokens(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if strings.HasPrefix(c.GetHeader("Authorization"), "Bearer ") || securePanelCookie(c) == "" {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+	var cmd struct {
+		Action string `form:"action" binding:"required"`
+		Name   string `form:"name"`
+		Scope  string `form:"scope"`
+		Days   *int   `form:"days"`
+	}
+	if c.ContentType() != "application/x-www-form-urlencoded" || c.ShouldBind(&cmd) != nil {
+		jsonObj(c, nil, errors.New("invalid token command"))
+		return
+	}
+	// Named tokens share one settings row, so serialize read-modify-write.
+	a.tokenMu.Lock()
+	defer a.tokenMu.Unlock()
+	s := &a.settingService
+	var secret string
+	var err error
+	switch cmd.Action {
+	case "list":
+		c.Set("auditRead", true)
+		tokens, e := s.NamedAPITokens()
+		rows := make([]gin.H, 0, len(tokens))
+		for _, t := range tokens {
+			rows = append(rows, gin.H{"name": t.Name, "scope": t.Scope, "disabled": t.Disabled, "expires": t.Expires})
+		}
+		jsonObj(c, rows, e)
+		return
+	case "create":
+		if cmd.Days == nil || *cmd.Days < 1 {
+			jsonObj(c, nil, errors.New("choose a lifetime of 1 to 3650 days"))
+			return
+		}
+		secret, err = s.NewNamedAPIToken(cmd.Name, cmd.Scope, *cmd.Days)
+	case "rotate":
+		secret, err = s.RotateNamedAPIToken(cmd.Name)
+	case "enable", "disable":
+		err = s.SetAPITokenEnabled(cmd.Name, cmd.Action == "enable")
+	case "scope":
+		err = s.SetAPITokenScope(cmd.Name, cmd.Scope)
+	case "revoke":
+		err = s.RevokeNamedAPIToken(cmd.Name)
+	default:
+		jsonObj(c, nil, errors.New("invalid token action"))
+		return
+	}
+	c.Set("auditAction", "token-"+cmd.Action)
+	if err != nil {
+		jsonObj(c, nil, errors.New("could not update API token"))
+		return
+	}
+	jsonObj(c, secret, nil)
 }

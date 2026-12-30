@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"maps"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -56,8 +57,54 @@ func privateDNSServer(entry any) (string, int, bool) {
 	return ip.String(), port, true
 }
 
+// openOutbound returns an outbound for the panel's own traffic through tag: tag itself, or a
+// copy without its dial-time rules when those block something, as on the default direct
+// outbound. Proxy users are never routed to the copy.
+func openOutbound(config *xray.Config, tag string) string {
+	var list []json.RawMessage
+	if json.Unmarshal(config.OutboundConfigs, &list) != nil {
+		return tag
+	}
+	for _, raw := range list {
+		var outbound map[string]any
+		if json.Unmarshal(raw, &outbound) != nil || outbound["tag"] != tag || outbound["protocol"] != "freedom" {
+			continue
+		}
+		settings, _ := outbound["settings"].(map[string]any)
+		rules, ok := settings["firewall"].([]any)
+		if !ok {
+			rules, _ = settings["finalRules"].([]any)
+		}
+		if !slices.ContainsFunc(rules, func(r any) bool {
+			rule, _ := r.(map[string]any)
+			action, _ := rule["action"].(string)
+			return strings.EqualFold(action, "block")
+		}) {
+			return tag
+		}
+		maps.DeleteFunc(settings, func(key string, _ any) bool { return key == "firewall" || key == "finalRules" })
+		open := "~panel-open-" + tag
+		outbound["tag"] = open
+		copied, err := json.Marshal(outbound)
+		if err != nil {
+			return tag
+		}
+		if !slices.ContainsFunc(list, func(raw json.RawMessage) bool {
+			var other struct{ Tag string }
+			return json.Unmarshal(raw, &other) == nil && other.Tag == open
+		}) {
+			list = append(list, copied)
+			if config.OutboundConfigs, err = json.Marshal(list); err != nil {
+				return tag
+			}
+		}
+		return open
+	}
+	return tag
+}
+
 // allowPrivateDNS lets the core reach its own DNS servers on private addresses past the
-// rule that blocks geoip:private. The added rules match only the tag of the core's DNS
+// rule that blocks geoip:private, in routing or on the direct outbound itself. The added rules match only the tag of the core's DNS
 // queries, so proxy users stay blocked. The stored template is not touched.
 func allowPrivateDNS(config *xray.Config) {
 	var dns, routing map[string]any
@@ -84,8 +131,15 @@ func allowPrivateDNS(config *xray.Config) {
 		ips, _ := rule["ip"].([]any)
 		return blocked[tag] && slices.Contains(ips, any("geoip:private"))
 	})
-	if direct == "" || at < 0 {
+	if direct == "" {
 		return
+	}
+	routed := at >= 0
+	if !routed { // only the default outbound itself may block them, so only what no rule matches needs help
+		if outbounds[0].Tag != direct {
+			return
+		}
+		at = len(rules)
 	}
 
 	defaultTag, _ := dns["tag"].(string)
@@ -106,11 +160,18 @@ func allowPrivateDNS(config *xray.Config) {
 			tag, untagged = dnsOwnTag, true
 		}
 		allow = append(allow, map[string]any{
-			"type": "field", "inboundTag": []any{tag}, "ip": []any{ip}, "port": strconv.Itoa(port), "outboundTag": direct,
+			"type": "field", "inboundTag": []any{tag}, "ip": []any{ip}, "port": strconv.Itoa(port),
 		})
 	}
 	if len(allow) == 0 {
 		return
+	}
+	open := openOutbound(config, direct)
+	if !routed && open == direct {
+		return
+	}
+	for _, rule := range allow {
+		rule.(map[string]any)["outboundTag"] = open
 	}
 	routing["rules"] = slices.Insert(rules, at, allow...)
 	raw, err := json.Marshal(routing)

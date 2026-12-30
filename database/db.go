@@ -42,7 +42,11 @@ func initModels() error {
 		&model.ClientExternalLink{},
 		&model.ClientDeviceLimit{},
 		&model.ClientDevice{},
+		&model.AdminEvent{},
 		&model.ClientUsagePeriod{},
+		&model.ProtocolHour{},
+		&model.InboundDay{},
+		&model.AccountPolicy{}, &model.AccountMember{}, &model.AccountEvent{},
 		&model.ClientChange{},
 	}
 	for _, model := range models {
@@ -99,6 +103,18 @@ func initUser() error {
 	return nil
 }
 
+// privateDialMark is written once, into a database this version creates.
+const privateDialMark = "BlockPrivateDial"
+
+// BlocksPrivateDial says whether the built-in Xray template may refuse private destinations
+// when the core connects. A panel older than that rule may never have stored its template,
+// and its users keep reaching what they reached.
+func BlocksPrivateDial() bool {
+	var count int64
+	db.Model(&model.HistoryOfSeeders{}).Where("seeder_name = ?", privateDialMark).Count(&count)
+	return count > 0
+}
+
 // runSeeders migrates user passwords to bcrypt and records seeder execution to prevent re-running.
 func runSeeders(isUsersEmpty bool) error {
 	empty, err := isTableEmpty("history_of_seeders")
@@ -108,10 +124,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		hashSeeder := &model.HistoryOfSeeders{
-			SeederName: "UserPasswordHash",
-		}
-		return db.Create(hashSeeder).Error
+		return db.Create([]model.HistoryOfSeeders{{SeederName: "UserPasswordHash"}, {SeederName: privateDialMark}}).Error
 	} else {
 		var seedersHistory []string
 		db.Model(&model.HistoryOfSeeders{}).Pluck("seeder_name", &seedersHistory)

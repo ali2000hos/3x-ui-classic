@@ -36,8 +36,16 @@ func verboseLoggerIfEnabled(inboundID int) *device.Logger {
 // Desired pairs an amneziawg.Instance (the shared, DB-backed shape) with
 // this package's embedded-only DeviceOptions -- see DeviceOptions' doc.
 type Desired struct {
-	Instance amneziawg.Instance
-	Options  DeviceOptions
+	Instance  amneziawg.Instance
+	Options   DeviceOptions
+	RelayPort int // loopback port of the relay in Xray; 0 is SOCKSPortForInbound
+}
+
+func (d Desired) relayPort() int {
+	if d.RelayPort != 0 {
+		return d.RelayPort
+	}
+	return SOCKSPortForInbound(d.Instance.Id)
 }
 
 // managed is one running embedded interface: the live Device, its UDP relay
@@ -168,7 +176,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 	if opts.Logger == nil {
 		opts.Logger = verboseLoggerIfEnabled(inst.Id)
 	}
-	structFP := addressFingerprint(inst)
+	structFP := fmt.Sprintf("%s|%d", addressFingerprint(inst), d.relayPort())
 
 	cur, exists := m.ifaces[inst.Id]
 	// Captured before either branch below: peers/AllowedIPs can change
@@ -231,7 +239,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 		return err
 	}
 
-	relay := socksRelayForInstance(inst)
+	relay := SocksRelay{Addr: fmt.Sprintf("127.0.0.1:%d", d.relayPort()), Password: SocksPassword()}
 	udpRelay := NewUDPRelay(relay, dev.Stack)
 	portForwards := NewPortForwardSet(dev.Stack, inst.Id)
 	next := &managed{
@@ -279,17 +287,6 @@ func (m *Manager) ensureLocked(d Desired) error {
 	portForwards.Reconcile(inst)
 	logger.Infof("amneziawgnet: started embedded interface %s for inbound %d", inst.InterfaceName, inst.Id)
 	return nil
-}
-
-// socksRelayForInstance derives the loopback SOCKS5 relay address/password
-// for inst -- both fully determined by its id and the process-wide
-// password (SOCKSPortForInbound/SocksPassword), so no per-instance state
-// needs threading through Desired/DeviceOptions for this.
-func socksRelayForInstance(inst amneziawg.Instance) SocksRelay {
-	return SocksRelay{
-		Addr:     fmt.Sprintf("127.0.0.1:%d", SOCKSPortForInbound(inst.Id)),
-		Password: SocksPassword(),
-	}
 }
 
 // addressFingerprint captures Bind/netstack identity IpcSet cannot change.

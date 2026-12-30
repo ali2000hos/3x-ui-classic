@@ -1,0 +1,44 @@
+{{define "component/overview"}}
+<a-col :span="24" v-if="!['quality','system-status'].includes(dashboardSection)">
+  <a-card size="small">
+    <div class="dashboard-actions">
+      <a href="{{ .base_path }}panel/inbounds#add-inbound"><a-icon type="plus-circle"></a-icon>{{ i18n "nav.addInbound" }}</a>
+      <a href="{{ .base_path }}panel/inbounds#add-client"><a-icon type="user-add"></a-icon>{{ i18n "nav.addClient" }}</a>
+      <a href="{{ .base_path }}panel/xray#add-outbound"><a-icon type="export"></a-icon>{{ i18n "nav.addOutbound" }}</a>
+      <a href="{{ .base_path }}panel/xray#outbound-test"><a-icon type="radar-chart"></a-icon>{{ i18n "nav.outboundTest" }}</a>
+    </div>
+    <div class="dashboard-metrics" v-if="overview">
+      <a href="{{ .base_path }}panel/inbounds#users">{{ i18n "clients" }}<b>[[overview.clients]]</b></a>
+      <a href="{{ .base_path }}panel/inbounds#sessions">{{ i18n "online" }}<b>[[overview.online]]</b></a>
+      <a href="{{ .base_path }}panel/inbounds#quotas" :class="{fail:overview.expired}">{{ i18n "depleted" }}<b>[[overview.expired]]</b></a>
+      <a href="{{ .base_path }}panel/inbounds#quotas" :class="{warn:overview.nearLimit}">{{ i18n "depletingSoon" }}<b>[[overview.nearLimit]]</b></a>
+      <a href="{{ .base_path }}panel/inbounds#traffic">{{ i18n "nav.traffic24h" }}<b>[[SizeFormatter.sizeFormat(overview.traffic24h)]]</b></a>
+    </div>
+    <small v-else>{{ i18n "noData" }}</small>
+  </a-card>
+</a-col>
+<a-col :span="24" v-if="dashboardSection !== 'quality' && overview">
+  <a-card size="small" title='{{ i18n "nav.cores" }}'>
+    <div class="dashboard-metrics" v-if="overview.coresAvailable">
+      <a href="{{ .base_path }}panel/xray#cores">{{ i18n "nav.running" }}<b>[[overview.running]]</b></a>
+      <a href="{{ .base_path }}panel/xray#cores">{{ i18n "nav.stopped" }}<b>[[overview.stopped]]</b></a>
+      <a href="{{ .base_path }}panel/xray#cores" :class="{fail:overview.failed}">{{ i18n "fail" }}<b>[[overview.failed]]</b></a>
+      <a href="{{ .base_path }}panel/xray#versions" :class="{warn:overview.updates}">{{ i18n "nav.updates" }}<b>[[overview.updates]]</b></a>
+      <a href="{{ .base_path }}panel/xray#vpn">{{ i18n "nav.vpn" }}<b dir="ltr">[[overview.vpnRunning]] / [[overview.vpn]]</b></a>
+    </div>
+    <small v-else>{{ i18n "noData" }}</small>
+  </a-card>
+</a-col>
+<a-col :span="24" v-if="dashboardSection==='system-status'">
+  <a-card size="small" title='{{ i18n "nav.interfaces" }}'>
+    <div v-if="overview && overview.interfaces" class="dashboard-metrics">
+      <div v-for="nic in overview.interfaces" :key="nic.name" style="overflow-wrap:anywhere">
+        <b dir="ltr">[[nic.name]]</b>
+        <span>{{ i18n "pages.index.sent" }} ↑ [[SizeFormatter.sizeFormat(nic.sent)]]</span><br>
+        <span>{{ i18n "pages.index.received" }} ↓ [[SizeFormatter.sizeFormat(nic.received)]]</span>
+      </div>
+    </div>
+    <small v-else>{{ i18n "noData" }}</small>
+  </a-card>
+</a-col>
+{{end}}

@@ -90,6 +90,7 @@ func (a *IndexController) login(c *gin.Context) {
 	// counted before the check, so a burst cannot outrun it; a success clears the count
 	ip := c.GetString(middleware.ClientIPKey)
 	attempt := ip + "\x00" + form.Username
+	middleware.LimitSkipped(c, a.logins() != nil)
 	if !c.GetBool(middleware.UnlimitedKey) && !a.logins().Allow(attempt) {
 		logger.Warningf("login limit reached for \"%s\", IP: \"%s\"", template.HTMLEscapeString(form.Username), getRemoteIp(c))
 		pureJsonMsg(c, http.StatusOK, false, I18nWeb(c, "pages.login.toasts.tooManyAttempts"))

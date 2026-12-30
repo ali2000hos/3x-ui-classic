@@ -22,6 +22,7 @@
     uploadByte: parseInt(el.getAttribute('data-uploadbyte') || '0', 10) || 0,
     totalByte: parseInt(el.getAttribute('data-totalbyte') || '0', 10) || 0,
     datepicker: el.getAttribute('data-datepicker') || 'gregorian',
+    pageBrand: el.getAttribute('data-brand') || '',
     announce: el.getAttribute('data-announce') || '',
     isOnline: el.getAttribute('data-isonline') === 'true',
   };
@@ -95,11 +96,17 @@
       themeSwitcher,
       app: data,
       links: rawLinks,
+      exportProfiles: JSON.parse(el.getAttribute('data-export-profiles') || '[]') || [],
+      exportProfile: '',
+      dohProfiles: JSON.parse(el.getAttribute('data-doh-profiles') || '[]') || [],
+      exportFormat: 'zip',
       lang: '',
+      nowMs: Date.now(),
       viewportWidth: (typeof window !== 'undefined' ? window.innerWidth : 1024),
     },
     async mounted() {
       this.lang = LanguageManager.getLanguage();
+      this._clock = setInterval(() => { this.nowMs = Date.now(); }, 30000);
       const tpl = document.getElementById('subscription-data');
       const sj = tpl ? tpl.getAttribute('data-subjson-url') : '';
       const sc = tpl ? tpl.getAttribute('data-subclash-url') : '';
@@ -120,22 +127,28 @@
       window.addEventListener('resize', this._onResize);
     },
     beforeDestroy() {
+      clearInterval(this._clock);
       if (this._onResize) window.removeEventListener('resize', this._onResize);
     },
     computed: {
+      exportUrl() {
+        const url = new URL(this.app.subUrl, window.location.href);
+        url.searchParams.set('export', this.exportFormat);
+        if (this.exportProfile) url.searchParams.set('profile', this.exportProfile);
+        return url.href;
+      },
       isMobile() {
         return this.viewportWidth < 576;
       },
       isUnlimited() {
         return !this.app.totalByte;
       },
-      isActive() {
-        const now = Date.now();
-        const enabledOk = this.app.enabled;
-        const expiryOk = !this.app.expireMs || this.app.expireMs >= now;
-        const trafficOk = !this.app.totalByte || (this.app.uploadByte + this.app.downloadByte) <= this.app.totalByte;
-        return enabledOk && expiryOk && trafficOk;
+      expired() { return this.app.expireMs > 0 && this.app.expireMs <= this.nowMs; },
+      exhausted() { return this.app.totalByte > 0 && this.app.uploadByte + this.app.downloadByte >= this.app.totalByte; },
+      usedPercent() {
+        return this.app.totalByte > 0 ? Math.min(100, Math.floor(100 * (this.app.uploadByte + this.app.downloadByte) / this.app.totalByte)) : 0;
       },
+      isActive() { return this.app.enabled && !this.expired && !this.exhausted; },
       shadowrocketUrl() {
         const rawUrl = this.app.subUrl + '?flag=shadowrocket';
         // Shadowrocket reads the URL-safe alphabet without padding

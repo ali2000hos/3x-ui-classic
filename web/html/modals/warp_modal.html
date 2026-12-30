@@ -5,10 +5,10 @@
         <a-button icon="api" @click="register" :loading="warpModal.confirmLoading">{{ i18n "create" }}</a-button>
     </template>
     <template v-else>
-        <table :style="{ margin: '5px 0', width: '100%' }">
+        <table style="table-layout:fixed;overflow-wrap:anywhere" :style="{ margin: '5px 0', width: '100%' }">
             <tr class="client-table-odd-row">
                 <td>Access Token</td>
-                <td>[[ warpModal.warpData.access_token ]]</td>
+                <td><a-input-password :value="warpModal.warpData.access_token" size="small" readonly autocomplete="off"></a-input-password></td>
             </tr>
             <tr>
                 <td>Device ID</td>
@@ -16,11 +16,11 @@
             </tr>
             <tr class="client-table-odd-row">
                 <td>License Key</td>
-                <td>[[ warpModal.warpData.license_key ]]</td>
+                <td><a-input-password :value="warpModal.warpData.license_key" size="small" readonly autocomplete="off"></a-input-password></td>
             </tr>
             <tr>
                 <td>Private Key</td>
-                <td>[[ warpModal.warpData.private_key ]]</td>
+                <td><a-input-password :value="warpModal.warpData.private_key" size="small" readonly autocomplete="off"></a-input-password></td>
             </tr>
         </table>
         <a-button @click="delConfig" :loading="warpModal.confirmLoading" type="danger">{{ i18n "delete" }}</a-button>
@@ -38,7 +38,7 @@
             <a-collapse-panel header='WARP/WARP+ License Key'>
                 <a-form :colon="false" :label-col="{ md: {span:6} }" :wrapper-col="{ md: {span:14} }">
                     <a-form-item label="Key">
-                        <a-input v-model="warpPlus"></a-input>
+                        <a-input-password autocomplete="new-password" v-model="warpPlus"></a-input-password>
                         <a-button @click="updateLicense(warpPlus)" :disabled="warpPlus.length<26"
                             :loading="warpModal.confirmLoading">{{ i18n "update" }}</a-button>
                     </a-form-item>

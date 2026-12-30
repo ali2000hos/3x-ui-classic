@@ -9,7 +9,7 @@ import (
 )
 
 func testRelayGate() *RelayGate {
-	return &RelayGate{writer: make(chan struct{}, 1), changed: make(chan struct{})}
+	return &RelayGate{changed: make(chan struct{})}
 }
 
 func waitRelayWaiters(t *testing.T, gate *RelayGate, want int) {
@@ -63,46 +63,44 @@ func TestRelayWaitQueueRejectsOverflowAndCancelsEveryWaiter(t *testing.T) {
 	waitRelayWaiters(t, gate, 0)
 }
 
-func TestRelayUpdateDrainsAuthenticationAndCancellationRestoresAdmission(t *testing.T) {
+func TestRelayGateUpdateDoesNotWaitForAStalledOpen(t *testing.T) {
 	gate := testRelayGate()
-	initial, err := gate.BeginUpdate(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	initial.Finish(17, []string{"active@test"}, true)
-	release, err := gate.acquire(context.Background(), 17, "active@test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	updates := make(chan error, 1)
+	gate.Set(17, []string{"stalled@test", "revoked@test"})
+	stalled, stop := context.WithCancel(context.Background())
+	relay := &Relay{Gate: gate, InboundID: 17, Addr: "192.0.2.1:9"}
+	target := &Address{Type: AddrTypeIPv4, IP: net.IPv4(127, 0, 0, 1), Port: 9}
+	opened := make(chan struct{})
 	go func() {
-		update, err := gate.BeginUpdate(ctx)
-		if update != nil {
-			update.Cancel()
+		defer close(opened)
+		if conn, err := relay.DialTCP(stalled, "stalled@test", target); err == nil {
+			_ = conn.Close()
 		}
-		updates <- err
+	}()
+	defer func() { stop(); <-opened }()
+	time.Sleep(20 * time.Millisecond)
+
+	updated := make(chan struct{})
+	go func() {
+		gate.Set(17, []string{"stalled@test", "new@test"})
+		close(updated)
 	}()
 	select {
-	case err := <-updates:
-		t.Fatalf("relay replacement overtook active authentication: %v", err)
-	case <-time.After(50 * time.Millisecond):
+	case <-updated:
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("the update waited for a stalled open")
 	}
-	cancel()
-	if err := <-updates; !errors.Is(err, context.Canceled) {
-		t.Fatalf("cancel update = %v, want context.Canceled", err)
-	}
-	release()
-	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	release, err = gate.acquire(ctx, 17, "active@test")
-	if err != nil {
-		t.Fatalf("canceled update left admission paused: %v", err)
+	if err := gate.wait(ctx, 17, "new@test"); err != nil {
+		t.Fatal("a new client was not admitted:", err)
 	}
-	release()
-	if _, err := gate.acquire(ctx, 18, "active@test"); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("reused relay slot admitted another inbound: %v", err)
+	for _, refused := range []struct {
+		owner int
+		email string
+	}{{17, "revoked@test"}, {18, "new@test"}} {
+		if err := gate.wait(ctx, refused.owner, refused.email); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("inbound %d admitted %s: %v", refused.owner, refused.email, err)
+		}
 	}
 }
 

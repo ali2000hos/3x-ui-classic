@@ -2,15 +2,21 @@ package service
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawg"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
 func TestAWGRelayActiveUsers(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
 	raw := `{"server":{"subnetIp":"10.8.2.0","subnetCidr":24},"clients":[{"email":"on","enable":true},{"email":"depleted","enable":true},{"email":"off","enable":false}]}`
 	settings, err := prepareAWG("", raw)
 	if err != nil {
@@ -24,7 +30,7 @@ func TestAWGRelayActiveUsers(t *testing.T) {
 	if desired == nil || len(desired.Instance.Peers) != 1 || desired.Instance.Peers[0].Email != "on" || desired.Instance.Peers[0].AllowedIPs[0] != "10.8.2.2/32" {
 		t.Fatal("wrong peer set")
 	}
-	if relay == nil || relay.Tag != "awg" || string(relay.Listen) != `"127.0.0.1"` || strings.Contains(string(relay.Settings), "depleted") {
+	if relay == nil || relay.Tag != "awg" || relay.Port != desired.RelayPort || string(relay.Listen) != `"127.0.0.1"` || strings.Contains(string(relay.Settings), "depleted") {
 		t.Fatal("invalid SOCKS relay")
 	}
 	ib.ClientStats = append(ib.ClientStats, xray.ClientTraffic{Email: "on"})

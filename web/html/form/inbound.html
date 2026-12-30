@@ -1,18 +1,11 @@
 {{define "form/inbound"}}
-<!-- base -->
+<a-divider>{{ i18n "nav.general" }}</a-divider>
 <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
     <a-form-item label='{{ i18n "enable" }}'>
         <a-switch v-model="dbInbound.enable"></a-switch>
     </a-form-item>
     <a-form-item label='{{ i18n "remark" }}'>
         <a-input v-model.trim="dbInbound.remark"></a-input>
-    </a-form-item>
-
-    <a-form-item label='{{ i18n "protocol" }}'>
-        <a-select v-model="inbound.protocol" :disabled="isEdit" :dropdown-class-name="themeSwitcher.currentTheme">
-            <a-select-option v-for="p in Protocols" :key="p" :value="p">[[ p
-                ]]</a-select-option>
-        </a-select>
     </a-form-item>
 
     <a-form-item>
@@ -32,98 +25,71 @@
         <a-input-number v-model.number="inbound.port" :min="['/', '@'].includes(inbound.listen[0]) ? 0 : 1" :max="65535"></a-input-number>
     </a-form-item>
 
-    <a-form-item>
-        <template slot="label">
-            <a-tooltip>
-                <template slot="title">
-                    0 <span>{{ i18n "pages.inbounds.meansNoLimit" }}</span>
-                </template>
-                {{ i18n "pages.inbounds.totalFlow" }}
-                <a-icon type="question-circle"></a-icon>
-            </a-tooltip>
-        </template>
-        <a-input-number v-model.number="dbInbound.totalGB" :min="0"></a-input-number>
+    <a-form-item :label="singText('Core','هسته')">
+        <a-select :value="vpn.provider || (inbound.protocol===Protocols.SINGBOX?'sing-box':'default')" @change="vpnCore">
+            <a-select-option value="default" :disabled="isEdit && inbound.protocol===Protocols.SINGBOX">Xray / [[singText('existing cores','هسته‌های دیگر')]]</a-select-option>
+            <a-select-option value="sing-box" :disabled="isEdit && inbound.protocol!==Protocols.SINGBOX">sing-box</a-select-option>
+            <a-select-option v-for="p in coreData.Providers" :key="p.ID" :value="p.ID">[[p.Title]]</a-select-option>
+        </a-select>
     </a-form-item>
-
-    <a-form-item>
-        <template slot="label">
-            <a-tooltip>
-                <template slot="title">
-                    <span>{{ i18n "pages.inbounds.periodicTrafficResetDesc"
-                        }}</span>
-                    <br v-if="dbInbound.lastTrafficResetTime && dbInbound.lastTrafficResetTime > 0">
-                    <span v-if="dbInbound.lastTrafficResetTime && dbInbound.lastTrafficResetTime > 0">
-                        <strong>{{ i18n "pages.inbounds.lastReset" }}:</strong>
-                        <span>[[
-                            IntlUtil.formatDate(dbInbound.lastTrafficResetTime)
-                            ]]</span>
-                    </span>
-                </template>
-                {{ i18n "pages.inbounds.periodicTrafficResetTitle" }}
-                <a-icon type="question-circle"></a-icon>
-            </a-tooltip>
+    <template v-if="vpn.provider">
+        <a-form-item label='{{ i18n "protocol" }}'>
+            <a-select :value="vpn.method || undefined" @change="vpnSelect('method',$event)">
+                <a-select-option v-for="m in vpnProvider?.Methods" :key="m" :value="m">[[m]]</a-select-option>
+            </a-select>
+            <small>[[singText('Inbound','ورودی')]] · [[inbound.protocol]] · [[coreData.UDPMethods?.[vpn.provider]?.includes(vpn.method)?'TCP + UDP':singText('TCP only. UDP blocked.','فقط TCP. بسته‌های UDP رد می‌شوند.')]]</small>
+        </a-form-item>
+        <template v-if="vpn.method">
+            <a-divider>{{ i18n "nav.connectionSettings" }}</a-divider>
+            <a-form-item :label="singText('Account','حساب')">
+                <div style="display:flex;gap:6px">
+                    <a-select style="flex:1;min-width:0" :value="vpn.account || undefined" @change="vpnSelect('account',$event)">
+                        <a-select-option v-for="a in vpnOptions.account" :key="a" :value="a">[[vpnAccountLabel(a)]]</a-select-option>
+                    </a-select>
+                    <a-button icon="plus" :title="singText('Add account','افزودن حساب')" @click="vpnAdd"></a-button>
+                </div>
+            </a-form-item>
+            <template v-if="vpn.account">
+                <a-form-item v-for="k in ['country','city','server']" v-if="k==='country'||(!vpn.anti403 && vpnOptions[k].length)"  :key="k"
+                    :label="k==='country'?singText('Country','کشور'):k==='city'?singText('City','شهر'):singText('Server','سرور')">
+                    <a-select :value="k==='country' && vpnSavedOnly?0:k==='country' && vpn.anti403?'@anti403':vpn[k]" @change="vpnSelect(k,$event)">
+                        <a-select-option v-if="k==='country' && vpnSavedOnly" :value="0" disabled>
+                            [[vpn.anti403?'Anti-403':singText('Auto','خودکار')]] · [[singText('Saved profiles only','فقط پروفایل‌های ذخیره‌شده')]]
+                        </a-select-option>
+                        <a-select-option value="">[[singText('Auto','خودکار')]]</a-select-option>
+                        <a-select-option v-if="k==='country'" value="@anti403">Anti-403</a-select-option>
+                        <a-select-option v-for="item in vpnOptions[k]" :key="item" :value="item">[[item]]</a-select-option>
+                    </a-select>
+                </a-form-item>
+                <div v-if="vpn.dynamic"><small>[[singText('Servers come from the provider’s live list. Start one source profile below for this account.', 'سرورها از فهرست زندهٔ ارائه‌دهنده انتخاب می‌شوند. روشن بودن یک پروفایل از این حساب کافی است.')]]</small></div>
+                <div v-else-if="!vpn.country && !vpn.city && !vpn.server"><small>[[vpnSavedOnly
+                    ?singText('Select Auto or Anti-403 again to use the live server list.','برای استفاده از فهرست زنده، دوباره Auto یا Anti-403 را انتخاب کنید.')
+                    :singText('This account and method support saved profiles only.','برای این حساب و روش فقط پروفایل‌های ذخیره‌شده قابل انتخاب‌اند.')]]</small></div>
+                <small v-if="vpn.anti403">[[singText('Auto across countries. Checks 9 sites over the VPN before use. No direct fallback.','انتخاب خودکار بین کشورها با بررسی ۹ سایت از داخل VPN، بدون خروج مستقیم.')]]</small>
+                <div v-for="profile in vpnTargets" :key="profile.Name" class="cores-row">
+                    <span>[[profile.Name]] · [[coreStatus(profile)]]</span>
+                    <a-button size="small" :disabled="coreBusy || !!profile.Options?.revoked"
+                        @click="coreConfirm(profile.Enabled?'stop':'start',{Name:profile.Name},profile.Enabled?singText('Stop','توقف'):singText('Start','شروع'))">
+                        [[profile.Enabled?singText('Stop','توقف'):singText('Start','شروع')]]
+                    </a-button>
+                </div>
+                <a-form-item v-if="!vpn.anti403 && (vpn.dynamic || vpnOptions.server.length>1)"  :label="singText('Auto Failover','تعویض خودکار')">
+                    <a-switch v-model="vpn.failover"></a-switch>
+                    <div><small>[[singText('New streams only. Enable monitoring for quality scores.','فقط جریان‌های تازه. برای امتیاز کیفیت، پایش را فعال کنید.')]]</small></div>
+                </a-form-item>
+            </template>
         </template>
-        <a-select v-model="dbInbound.trafficReset" :dropdown-class-name="themeSwitcher.currentTheme">
-            <a-select-option value="never">{{ i18n
-                "pages.inbounds.periodicTrafficReset.never" }}</a-select-option>
-            <a-select-option value="hourly">{{ i18n
-                "pages.inbounds.periodicTrafficReset.hourly"
-                }}</a-select-option>
-            <a-select-option value="daily">{{ i18n
-                "pages.inbounds.periodicTrafficReset.daily" }}</a-select-option>
-            <a-select-option value="weekly">{{ i18n
-                "pages.inbounds.periodicTrafficReset.weekly"
-                }}</a-select-option>
-            <a-select-option value="monthly">{{ i18n
-                "pages.inbounds.periodicTrafficReset.monthly"
-                }}</a-select-option>
+    </template>
+    <a-form-item v-else-if="inbound.protocol!==Protocols.SINGBOX" label='{{ i18n "protocol" }}'>
+        <a-select v-model="inbound.protocol" :disabled="isEdit" :dropdown-class-name="themeSwitcher.currentTheme">
+            <a-select-option v-for="p in Protocols" v-if="p!==Protocols.SINGBOX" :key="p" :value="p">[[ p
+                ]]</a-select-option>
         </a-select>
     </a-form-item>
 
-    <a-form-item v-if="dbInbound.trafficReset === 'monthly'" label='{{ i18n "pages.inbounds.trafficResetDay" }}'>
-        <a-input-number v-model.number="dbInbound.trafficResetDay" :min="1" :max="31"></a-input-number>
-    </a-form-item>
-
-    <a-form-item v-if="dbInbound.trafficReset !== 'never'" label='{{ i18n "pages.inbounds.keepClientUsage" }}'>
-        <a-switch v-model="dbInbound.keepClientUsage"></a-switch>
-    </a-form-item>
-
-    <a-form-item v-if="['vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria'].includes(inbound.protocol)"
-        label='{{ i18n "pages.inbounds.excludeFromSub" }}'>
-        <a-switch v-model="dbInbound.excludeFromSub"></a-switch>
-    </a-form-item>
-
-    <a-form-item v-if="['vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria'].includes(inbound.protocol)">
-        <template slot="label">
-            <a-tooltip>
-                <template slot="title">{{ i18n "pages.inbounds.subSortIndexDesc" }}</template>
-                {{ i18n "pages.inbounds.subSortIndex" }}
-                <a-icon type="question-circle"></a-icon>
-            </a-tooltip>
-        </template>
-        <a-input-number v-model.number="dbInbound.subSortIndex" :precision="0"></a-input-number>
-    </a-form-item>
-
-    <a-form-item>
-        <template slot="label">
-            <a-tooltip>
-                <template slot="title">
-                    <span>{{ i18n "pages.inbounds.leaveBlankToNeverExpire"
-                        }}</span>
-                </template>
-                {{ i18n "pages.inbounds.expireDate" }}
-                <a-icon type="question-circle"></a-icon>
-            </a-tooltip>
-        </template>
-        <a-date-picker :style="{ width: '100%' }" v-if="datepicker == 'gregorian'" :show-time="{ format: 'HH:mm:ss' }"
-            format="YYYY-MM-DD HH:mm:ss" :dropdown-class-name="themeSwitcher.currentTheme"
-            v-model="dbInbound._expiryTime"></a-date-picker>
-        <a-persian-datepicker v-else placeholder='{{ i18n "pages.settings.datepickerPlaceholder" }}'
-            value="dbInbound._expiryTime" v-model="dbInbound._expiryTime">
-        </a-persian-datepicker>
-    </a-form-item>
 </a-form>
 
+<a-divider v-if="inbound.protocol!==Protocols.SINGBOX && inbound.clients">{{ i18n "clients" }}</a-divider>
 <!-- vmess settings -->
 <template v-if="inbound.protocol === Protocols.VMESS">
     {{template "form/vmess" .}}
@@ -204,6 +170,144 @@
 <template v-if="inbound.protocol === Protocols.TUIC">
     {{template "form/tuic" .}}
 </template>
+<template v-if="inbound.protocol === Protocols.MIERU">
+    <a-alert type="info" show-icon message='{{ i18n "nav.cores" }} → Mieru Server → {{ i18n "install" }}'
+      description='{{ i18n "pages.inbounds.mieruNote" }}'></a-alert>
+    <a-form-item label='{{ i18n "pages.inbounds.stream.tcp.version" }}'>
+      <a-select :value="inbound.settings.version" @change="inbound.settings.previous=inbound.settings.version;inbound.settings.version=$event">
+        <a-select-option value="v3.41.0">v3.41.0</a-select-option><a-select-option value="v3.40.0">v3.40.0</a-select-option>
+      </a-select>
+    </a-form-item>
+    <a-form-item label='{{ i18n "pages.inbounds.publicHost" }}'><a-input v-model.trim="inbound.settings.address" placeholder="vpn.example.org"></a-input></a-form-item>
+    <a-form-item label='{{ i18n "pages.inbounds.transportConfig" }}'>
+      <a-select v-model="inbound.settings.protocol"><a-select-option value="TCP">TCP</a-select-option><a-select-option value="UDP">UDP</a-select-option></a-select>
+    </a-form-item>
+    <a-collapse><a-collapse-panel v-for="(client,index) in inbound.settings.clients" :key="index" :header="client.email">
+      {{template "form/client" .}}
+    </a-collapse-panel></a-collapse>
+</template>
+<template v-if="inbound.protocol === Protocols.TRUSTTUNNEL">
+    <a-alert type="info" show-icon message='{{ i18n "nav.cores" }} → TrustTunnel Server → {{ i18n "install" }}'
+      description='{{ i18n "pages.inbounds.trustTunnelNote" }}'></a-alert>
+    <a-form-item label='{{ i18n "pages.inbounds.stream.tcp.version" }}'><a-input v-model.trim="inbound.settings.version"></a-input></a-form-item>
+    <a-form-item label="Hostname · TLS"><a-input v-model.trim="inbound.settings.hostname" placeholder="vpn.example.org"></a-input></a-form-item>
+    <a-form-item label="Public address"><a-input v-model.trim="inbound.settings.address" placeholder="192.0.2.1:443"></a-input></a-form-item>
+    <a-form-item label='{{ i18n "certificate" }}'><a-input v-model.trim="inbound.settings.certificate" placeholder="/etc/ssl/fullchain.pem"></a-input></a-form-item>
+    <a-form-item label='{{ i18n "pages.inbounds.privatekey" }}'><a-input v-model.trim="inbound.settings.privateKey" placeholder="/etc/ssl/key.pem"></a-input></a-form-item>
+    <a-form-item label='{{ i18n "pages.inbounds.transportConfig" }}'>
+      <a-select v-model="inbound.settings.protocol"><a-select-option value="http2">HTTP/2</a-select-option><a-select-option value="both">HTTP/2 + HTTP/3</a-select-option></a-select>
+    </a-form-item>
+    <a-form-item label="Metrics · 127.0.0.1"><a-input-number v-model="inbound.settings.metricsPort" :min="1024" :max="65535"></a-input-number></a-form-item>
+    <a-collapse><a-collapse-panel v-for="(client,index) in inbound.settings.clients" :key="index" :header="client.email">
+      {{template "form/client" .}}
+    </a-collapse-panel></a-collapse>
+</template>
+<template v-if="inbound.protocol===Protocols.SINGBOX">
+    <a-alert show-icon type="info" message="Core Manager → sing-box → Install"
+        :description="singText('One account per authenticated port. Editing credentials can close active flows. Outbounds and routes belong to this instance.','برای هر پورت احرازهویت‌شده یک حساب مجاز است. تغییر اعتبار ممکن است جریان‌های فعال را قطع کند. خروجی و مسیر متعلق به همین نمونه‌اند.')"></a-alert>
+    <a-form layout="vertical">
+        <a-form-item :label="singText('Installed version','نسخهٔ نصب‌شده')">
+            <a-select :value="inbound.settings.version" @change="inbound.settings.previous=inbound.settings.version;inbound.settings.version=$event">
+                <a-select-option v-for="v in inModal.sing.installed" :value="v" :key="v">[[v]]</a-select-option>
+            </a-select>
+            <small v-if="!inModal.sing.installed.includes(inbound.settings.version)">[[singText('Install the approved Linux build first.','ابتدا نسخهٔ تأییدشدهٔ لینوکس را نصب کنید.')]]</small>
+        </a-form-item>
+        <a-form-item label="Clash API · 127.0.0.1"><a-input-number v-model="inbound.settings.apiPort" :min="1024" :max="65535" :precision="0"></a-input-number></a-form-item>
+        <a-form-item label='{{ i18n "protocol" }}'>
+            <a-select :value="inbound.settings.type" :disabled="isEdit || !inbound.settings.graph" @change="singType">
+                <a-select-option v-for="t in Inbound.SingSettings.inboundTypes" :key="t" :value="t">[[t]]</a-select-option>
+            </a-select>
+            <small v-if="!inbound.settings.hasUser">[[singText('No account or per-user quota. TUN and transparent proxies may require NET_ADMIN. Configure the host manually. Use a reserved panel port for TUN or Cloudflared.','بدون حساب و سهمیهٔ کاربر. TUN و پروکسی‌های شفاف ممکن است به NET_ADMIN نیاز داشته باشند. شبکهٔ میزبان را دستی تنظیم کنید. برای TUN و Cloudflared یک پورت رزرو در پنل تعیین کنید.')]]</small>
+        </a-form-item>
+        <a-divider v-if="inbound.settings.hasUser">{{ i18n "clients" }}</a-divider>
+        <a-collapse v-if="inbound.settings.hasUser">
+            <a-collapse-panel v-for="(client,index) in inbound.settings.clients" :key="index" :header="client.email">
+                {{template "form/client" .}}
+            </a-collapse-panel>
+        </a-collapse>
+        <details style="margin-block:12px">
+            <summary>[[singText('Add outbound, DNS, endpoint or service','افزودن خروجی، DNS، نقطهٔ اتصال یا سرویس')]]</summary>
+            <p>[[singText('Edit below or in JSON. Tailscale and additional listeners require a port without user accounting.','الگو را در فرم زیر یا JSON تکمیل کنید. Tailscale و شنونده‌های اضافه به ورودی بدون حساب کاربر نیاز دارند.')]]</p>
+            <a-form-item v-for="(types,section) in Inbound.SingSettings.templates" :key="section" :label="'sing-box · '+section">
+                <a-select :value="undefined" show-search :disabled="!inbound.settings.graph" :placeholder="singText('Add template','افزودن الگو')" @change="singSelect(inbound.settings.append(section,$event))">
+                    <a-select-option v-for="t in types" :key="t" :value="t">[[t]]</a-select-option>
+                </a-select>
+            </a-form-item>
+        </details>
+        <details style="margin-block:12px">
+            <summary>[[singText('Edit configuration and dependencies','ویرایش تنظیمات و وابستگی‌ها')]]</summary>
+            <template v-if="singActive">
+                <a-form-item :label="singText('Edit item','ویرایش بخش')">
+                    <a-select show-search option-filter-prop="children" :value="singActive.key" @change="singSelect" dir="ltr">
+                        <a-select-option v-for="node in singNodes" :key="node.key" :value="node.key">[[node.label]]</a-select-option>
+                    </a-select>
+                </a-form-item>
+                <a-alert v-if="singActive.type==='bridge'" type="warning" show-icon
+                    :message="singText('Only in an isolated Linux network namespace. Acknowledging permits interface and route changes there.','فقط در فضای نام شبکهٔ ایزولهٔ لینوکس. تأیید، تغییر رابط و مسیر در آن فضا را مجاز می‌کند.')"></a-alert>
+                <a-alert v-if="singActive.type==='tor' && !inModal.sing.tor.length" type="info"
+                    :message="singText('Start a local Tor instance in Core Manager first.','ابتدا یک نمونهٔ محلی Tor در مدیریت هسته‌ها اجرا کنید.')"></a-alert>
+                <a-alert v-if="singActive.type==='derp'" type="warning"
+                    :message="singText('Restrict relay access with verify_client_endpoint or verify_client_url.','با verify_client_endpoint یا verify_client_url دسترسی به رله را محدود کنید.')"></a-alert>
+                <a-form-item v-if="singActive.named" label="Tag">
+                    <a-input v-model="inModal.sing.tag" :placeholder="singActive.tag" dir="ltr" autocomplete="off"></a-input>
+                    <a-button :disabled="!inModal.sing.tag || singActive.tag===inModal.sing.tag" @click="singEdit('rename')">[[singText('Rename and update references','تغییر نام و اصلاح ارجاع‌ها')]]</a-button>
+                    <p v-if="singReferences.length">[[singText('Used by','محل استفاده')]] <bdi>[[singReferences.join(', ')]]</bdi></p>
+                </a-form-item>
+                <template v-if="singActive.mutable">
+                    <a-button icon="arrow-up" aria-label="Move up" :disabled="!singActive.path.at(-1)" @click="singEdit('up')"></a-button>
+                    <a-button icon="arrow-down" aria-label="Move down" @click="singEdit('down')"></a-button>
+                    <a-button type="danger" icon="delete" :disabled="!!singReferences.length" @click="singEdit('delete')">[[singText('Remove','حذف')]]</a-button>
+                    <a-button v-for="child in singActive.append" :key="child" icon="plus" @click="singEdit(child)">[[child]]</a-button>
+                </template>
+                <a-form-item v-for="field in singFields" :key="field.path.join('.')" :label="field.name">
+                    <template v-if="field.kind==='hosts'">
+                        <a-input v-model="inModal.sing.host" placeholder="example.org" dir="ltr"></a-input>
+                        <a-button icon="plus" @click="singHost(field)">[[singText('Add host','افزودن میزبان')]]</a-button>
+                        <div v-for="(addresses,domain) in field.value" :key="domain">
+                            <bdi>[[domain]]</bdi>
+                            <a-select mode="tags" :value="[].concat(addresses)" @change="inbound.settings.setHost(field.path,domain,$event)"></a-select>
+                        </div>
+                    </template>
+                    <a-select v-else-if="field.kind==='cert'" :value="undefined" :disabled="!inModal.sing.certificates.length" :placeholder="singText('Use a panel certificate','انتخاب گواهی پنل')" @change="singField(field,$event)">
+                        <a-select-option v-for="(cert,index) in inModal.sing.certificates" :key="index" :value="index">[[cert.Name]] · [[cert.CertificatePath]] · [[(cert.Dependents || []).join(", ")]]</a-select-option>
+                    </a-select>
+                    <a-select v-else-if="field.kind==='pick' || field.kind==='tor'" allow-clear show-search :value="field.value" @change="singField(field,$event)">
+                        <a-select-option v-for="option in field.options || inModal.sing.tor" :key="option" :value="option">[[option]]</a-select-option>
+                    </a-select>
+                    <a-select v-else-if="['multiple','list','ports'].includes(field.kind)" :mode="field.kind==='multiple'?'multiple':'tags'"
+                        :placeholder="singText('Press Enter after each value','پس از هر مقدار Enter بزنید')" :value="field.value==null?[]:[].concat(field.value).map(String)"
+                        @change="singField(field,$event)">
+                        <a-select-option v-for="option in field.options" :key="option" :value="option">[[option]]</a-select-option>
+                    </a-select>
+                    <a-switch v-else-if="field.kind==='flag'" :aria-label="field.name" :checked="!!field.value" @change="singField(field,$event)"></a-switch>
+                    <a-input-number v-else-if="field.kind==='number'" :aria-label="field.name" :value="field.value" :min="0" :max="field.key.endsWith('port')?65535:2147483647" :precision="0" @change="singField(field,$event)"></a-input-number>
+                    <a-textarea v-else-if="field.kind==='pem' || field.name==='tls.client_key' || field.name==='static_key'" autocomplete="off" spellcheck="false"
+                        :aria-label="field.name" dir="ltr" :value="Array.isArray(field.value)?field.value.join('\n'):field.value" @change="singField(field,$event.target.value)"></a-textarea>
+                    <a-input v-else :type="field.kind==='secret'?'password':'text'" :aria-label="field.name" autocomplete="new-password" spellcheck="false" dir="ltr" :value="field.value" @change="singField(field,$event.target.value)"></a-input>
+                </a-form-item>
+            </template>
+        </details>
+        <details style="margin-block:12px">
+            <summary>[[singText('Import outbounds','ورود خروجی‌ها')]]</summary>
+            <p>[[singText('Preview sends the source to the panel. The panel fetches HTTPS subscription URLs. Review the returned tags before adding them.','با پیش‌نمایش، منبع برای پنل فرستاده می‌شود. پنل نشانی اشتراک HTTPS را دریافت می‌کند. پیش از افزودن، تگ‌های دریافتی را بررسی کنید.')]]</p>
+            <a-textarea aria-label="Source" v-model="inModal.sing.source" @change="inModal.sing.imported=[];inModal.sing.links=''" dir="ltr" :rows="3" placeholder="Link / HTTPS subscription / JSON / Clash" autocomplete="off" spellcheck="false"></a-textarea>
+            <a-button :loading="inModal.sing.busy" :disabled="!inModal.sing.source.trim()" @click="singCheck('singImport')">[[singText('Preview import','پیش‌نمایش ورود')]]</a-button>
+            <a-button :loading="inModal.sing.busy" :disabled="!inModal.sing.source.trim()" @click="singCheck('links')">[[singText('Preview private links','پیش‌نمایش لینک‌های خصوصی')]]</a-button>
+            <a-textarea v-if="inModal.sing.links" readonly dir="ltr" aria-label="Private links" :value="inModal.sing.links" :rows="4" spellcheck="false"></a-textarea>
+            <template v-if="inModal.sing.imported.length">
+                <ul><li v-for="(o,k) in inModal.sing.imported" :key="k"><bdi>[[o.type]] · [[o.tag]]</bdi></li></ul>
+                <a-button :disabled="!inbound.settings.graph" @click="singAppendImported">[[singText('Add to draft','افزودن به پیش‌نویس')]]</a-button>
+            </template>
+        </details>
+        <a-form-item :label="singText('Native JSON · keep credentials private','JSON بومی · اطلاعات ورود را محرمانه نگه دارید')">
+            <small>[[singText('Set TLS paths, DNS, route and groups here. The panel controls listener, tag, users, logging and API.','مسیر فایل‌های TLS، DNS، مسیریابی و گروه‌ها را اینجا تنظیم کنید. شنونده، تگ، کاربر، گزارش و API در اختیار پنل است.')]]</small>
+            <a-textarea v-model="inbound.settings.draft" aria-label="sing-box JSON" dir="ltr" :rows="13" autocomplete="off" spellcheck="false"></a-textarea>
+            <a-alert v-if="!inbound.settings.graph" type="error" :message="singText('Check JSON and provide exactly one inbound.','JSON باید معتبر و دارای دقیقاً یک ورودی باشد.')"></a-alert>
+        </a-form-item>
+        <a-button block icon="check-circle" :loading="inModal.sing.busy" :disabled="!inbound.settings.graph" @click="singCheck('singPreview')">[[singText('Validate and preview changes','اعتبارسنجی و پیش‌نمایش تغییرات')]]</a-button>
+        <pre role="status" v-if="inModal.sing.result" style="white-space:pre-wrap;overflow-wrap:anywhere">[[inModal.sing.result]]</pre>
+    </a-form>
+</template>
 <!-- mtproto -->
 <template v-if="inbound.protocol === Protocols.MTPROTO">
     {{template "form/mtproto" .}}
@@ -211,19 +315,120 @@
 
 <!-- stream settings -->
 <template v-if="inbound.canEnableStream()">
+    <a-divider>{{ i18n "transmission" }}</a-divider>
     {{template "form/streamSettings" .}}
     {{template "form/externalProxy" .}}
 </template>
 
 <!-- tls settings -->
 <template v-if="inbound.canEnableTls()">
+    <a-divider>{{ i18n "nav.security" }}</a-divider>
     {{template "form/tlsSettings" .}}
 </template>
 
+<a-divider>{{ i18n "nav.trafficExpiry" }}</a-divider>
+<a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+    <a-form-item>
+        <template slot="label">
+            <a-tooltip>
+                <template slot="title">
+                    0 <span>{{ i18n "pages.inbounds.meansNoLimit" }}</span>
+                </template>
+                {{ i18n "pages.inbounds.totalFlow" }}
+                <a-icon type="question-circle"></a-icon>
+            </a-tooltip>
+        </template>
+        <a-input-number v-model.number="dbInbound.totalGB" :min="0"></a-input-number>
+    </a-form-item>
+
+    <a-form-item>
+        <template slot="label">
+            <a-tooltip>
+                <template slot="title">
+                    <span>{{ i18n "pages.inbounds.periodicTrafficResetDesc"
+                        }}</span>
+                    <br v-if="dbInbound.lastTrafficResetTime && dbInbound.lastTrafficResetTime > 0">
+                    <span v-if="dbInbound.lastTrafficResetTime && dbInbound.lastTrafficResetTime > 0">
+                        <strong>{{ i18n "pages.inbounds.lastReset" }}:</strong>
+                        <span>[[
+                            IntlUtil.formatDate(dbInbound.lastTrafficResetTime)
+                            ]]</span>
+                    </span>
+                </template>
+                {{ i18n "pages.inbounds.periodicTrafficResetTitle" }}
+                <a-icon type="question-circle"></a-icon>
+            </a-tooltip>
+        </template>
+        <a-select v-model="dbInbound.trafficReset" :dropdown-class-name="themeSwitcher.currentTheme">
+            <a-select-option value="never">{{ i18n
+                "pages.inbounds.periodicTrafficReset.never" }}</a-select-option>
+            <a-select-option value="hourly">{{ i18n
+                "pages.inbounds.periodicTrafficReset.hourly"
+                }}</a-select-option>
+            <a-select-option value="daily">{{ i18n
+                "pages.inbounds.periodicTrafficReset.daily" }}</a-select-option>
+            <a-select-option value="weekly">{{ i18n
+                "pages.inbounds.periodicTrafficReset.weekly"
+                }}</a-select-option>
+            <a-select-option value="monthly">{{ i18n
+                "pages.inbounds.periodicTrafficReset.monthly"
+                }}</a-select-option>
+        </a-select>
+    </a-form-item>
+
+    <a-form-item v-if="dbInbound.trafficReset === 'monthly'" label='{{ i18n "pages.inbounds.trafficResetDay" }}'>
+        <a-input-number v-model.number="dbInbound.trafficResetDay" :min="1" :max="31"></a-input-number>
+    </a-form-item>
+
+    <a-form-item v-if="dbInbound.trafficReset !== 'never'" label='{{ i18n "pages.inbounds.keepClientUsage" }}'>
+        <a-switch v-model="dbInbound.keepClientUsage"></a-switch>
+    </a-form-item>
+
+    <a-form-item>
+        <template slot="label">
+            <a-tooltip>
+                <template slot="title">
+                    <span>{{ i18n "pages.inbounds.leaveBlankToNeverExpire"
+                        }}</span>
+                </template>
+                {{ i18n "pages.inbounds.expireDate" }}
+                <a-icon type="question-circle"></a-icon>
+            </a-tooltip>
+        </template>
+        <a-date-picker :style="{ width: '100%' }" v-if="datepicker == 'gregorian'" :show-time="{ format: 'HH:mm:ss' }"
+            format="YYYY-MM-DD HH:mm:ss" :dropdown-class-name="themeSwitcher.currentTheme"
+            v-model="dbInbound._expiryTime"></a-date-picker>
+        <a-persian-datepicker v-else placeholder='{{ i18n "pages.settings.datepickerPlaceholder" }}'
+            value="dbInbound._expiryTime" v-model="dbInbound._expiryTime">
+        </a-persian-datepicker>
+    </a-form-item>
+</a-form>
+
 <!-- sniffing -->
-<a-collapse>
+<a-collapse v-if="inbound.protocol!==Protocols.SINGBOX">
     <a-collapse-panel header='Sniffing'>
         {{template "form/sniffing" .}}
+    </a-collapse-panel>
+</a-collapse>
+
+<a-collapse v-if="['vmess','vless','trojan','shadowsocks','hysteria','sing-box'].includes(inbound.protocol)">
+    <a-collapse-panel header='{{ i18n "nav.advanced" }}'>
+        <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+            <a-form-item label='{{ i18n "pages.inbounds.excludeFromSub" }}'>
+                <a-switch v-model="dbInbound.excludeFromSub"></a-switch>
+            </a-form-item>
+
+            <a-form-item>
+                <template slot="label">
+                    <a-tooltip>
+                        <template slot="title">{{ i18n "pages.inbounds.subSortIndexDesc" }}</template>
+                        {{ i18n "pages.inbounds.subSortIndex" }}
+                        <a-icon type="question-circle"></a-icon>
+                    </a-tooltip>
+                </template>
+                <a-input-number v-model.number="dbInbound.subSortIndex" :precision="0"></a-input-number>
+            </a-form-item>
+        </a-form>
     </a-collapse-panel>
 </a-collapse>
 

@@ -75,3 +75,15 @@ func TestInjectPanelEgress(t *testing.T) {
 		}
 	}
 }
+
+func TestPanelEgressPassesPrivateRule(t *testing.T) {
+	config := &xray.Config{
+		OutboundConfigs: json_util.RawMessage(`[{"tag":"direct","protocol":"freedom","settings":{"firewall":[{"action":"block","ip":["geoip:private"]}]}}]`),
+		RouterConfig:    json_util.RawMessage(`{"rules":[]}`),
+	}
+	injectPanelEgress(config, "direct", func(string) bool { return true })
+	if !strings.Contains(string(config.RouterConfig), `"outboundTag":"~panel-open-direct"`) ||
+		!strings.Contains(string(config.OutboundConfigs), `{"protocol":"freedom","settings":{},"tag":"~panel-open-direct"}`) {
+		t.Fatal(string(config.RouterConfig), string(config.OutboundConfigs))
+	}
+}

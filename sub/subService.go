@@ -32,6 +32,7 @@ import (
 // SubService provides business logic for generating subscription links and managing subscription data.
 type SubService struct {
 	sip022         bool
+	linkReport     *subProfile
 	address        string
 	showInfo       bool
 	infoNode       bool // usage and expiry go into a config of their own
@@ -53,6 +54,14 @@ func NewSubService(showInfo bool, remarkModel string) *SubService {
 
 // GetSubs retrieves subscription links for a given subscription ID and host.
 func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.ClientTraffic, error) {
+	inbounds, err := s.getInboundsBySubId(subId)
+	if err != nil {
+		return nil, 0, xray.ClientTraffic{}, err
+	}
+	return s.linksFor(subId, host, inbounds)
+}
+func (s SubService) linksFor(subId, host string, inbounds []*model.Inbound) ([]string, int64, xray.ClientTraffic, error) {
+	var err error
 	s.address = host
 	var result []string
 	var traffic xray.ClientTraffic
@@ -60,10 +69,6 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 	var hasEnabledClient bool
 	var clientTraffics []xray.ClientTraffic
 	var inService []string // emails of the clients that may use their external links
-	inbounds, err := s.getInboundsBySubId(subId)
-	if err != nil {
-		return nil, 0, traffic, err
-	}
 
 	if len(inbounds) == 0 {
 		return nil, 0, traffic, common.NewError("No inbounds found with ", subId)
@@ -73,6 +78,7 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 	if err != nil {
 		s.datepicker = "gregorian"
 	}
+	counts := exportCounts{}
 	for _, inbound := range inbounds {
 		clients, err := subscriptionClients(inbound)
 		if err != nil {
@@ -94,7 +100,11 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 				if client.Enable {
 					hasEnabledClient = true
 				}
+				ordinal := counts.next(string(inbound.Protocol))
 				link := s.safeLink(inbound, client.Email)
+				if link == "" {
+					s.linkReport.omit(string(inbound.Protocol), ordinal, "no share link for protocol or invalid settings")
+				}
 				if link != "" {
 					result = append(result, link)
 				}
@@ -110,8 +120,19 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 		}
 	}
 
-	result = append(result, s.externalLinks(inService)...)
+	result = uniqueLinks(append(result, s.externalLinks(inService)...))
 
+	traffic = aggregateTraffic(clientTraffics)
+	traffic.Enable = hasEnabledClient
+	return result, lastOnline, traffic, nil
+}
+
+func trafficHeader(rows []xray.ClientTraffic) string {
+	t := aggregateTraffic(rows)
+	return fmt.Sprintf("upload=%d; download=%d; total=%d; expire=%d", t.Up, t.Down, t.Total, t.ExpiryTime/1000)
+}
+
+func aggregateTraffic(clientTraffics []xray.ClientTraffic) (traffic xray.ClientTraffic) {
 	// Prepare statistics
 	for index, clientTraffic := range clientTraffics {
 		if index == 0 {
@@ -134,8 +155,7 @@ func (s SubService) GetSubs(subId string, host string) ([]string, int64, xray.Cl
 			}
 		}
 	}
-	traffic.Enable = hasEnabledClient
-	return result, lastOnline, traffic, nil
+	return traffic
 }
 
 // stillInService reports a client that is enabled, not expired and not used up. The core
@@ -156,7 +176,7 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 		FROM inbounds,
 			JSON_EACH(JSON_EXTRACT(inbounds.settings, '$.clients')) AS client
 		WHERE
-			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2','wireguard','masque','amneziawg','tuic','mtproto')
+			protocol in ('vmess','vless','trojan','shadowsocks','hysteria','hysteria2','wireguard','masque','amneziawg','tuic','mtproto','trusttunnel','mieru','sing-box')
 			AND JSON_EXTRACT(client.value, '$.subId') = ? AND enable = ?
 	)`, subId, true).Find(&inbounds).Error
 	if err != nil {
@@ -245,7 +265,7 @@ func (s *SubService) getFallbackMaster(dest string, streamSettings string) (stri
 
 func (s *SubService) getLink(inbound *model.Inbound, email string) string {
 	// no share link describes XDRIVE; the JSON subscription carries it
-	if network, _ := unmarshalStreamSettings(inbound.StreamSettings)["network"].(string); network == "xdrive" {
+	if stream := unmarshalStreamSettings(inbound.StreamSettings); stream == nil || stream["network"] == "xdrive" {
 		return ""
 	}
 	switch inbound.Protocol {
@@ -267,6 +287,17 @@ func (s *SubService) getLink(inbound *model.Inbound, email string) string {
 		return s.genMasqueLink(inbound, email)
 	case "tuic":
 		return s.genTUICLink(inbound, email)
+	case model.SingBox:
+		return s.singLink(inbound, email)
+	case model.Mieru:
+		return service.MieruShare(inbound, email)
+	case "trusttunnel":
+		profile, e := service.TrustProfile(inbound, email)
+		if e != nil {
+			return ""
+		}
+		link, _ := profile.Link()
+		return link
 	case "mtproto":
 		return s.genMTProtoLink(inbound, email)
 	}
@@ -535,6 +566,11 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 		hysteria, _ := stream["hysteriaSettings"].(map[string]any)
 		auth, _ = hysteria["auth"].(string)
 	}
+	// the first ":" stays as it is, as in user:password
+	userinfo := url.User(auth).String()
+	if user, password, ok := strings.Cut(auth, ":"); ok {
+		userinfo = url.UserPassword(user, password).String()
+	}
 	params := make(map[string]string)
 
 	params["security"] = "tls"
@@ -631,7 +667,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 			}
 			epRemark, _ := ep["remark"].(string)
 
-			link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(dest, int(portF)))
+			link := fmt.Sprintf("%s://%s@%s", protocol, userinfo, hostPort(dest, int(portF)))
 			u, _ := url.Parse(link)
 			q := u.Query()
 			epParams := cloneStringMap(params)
@@ -650,7 +686,7 @@ func (s *SubService) genHysteriaLink(inbound *model.Inbound, email string) strin
 	}
 
 	// No external proxy configured — fall back to the request host.
-	link := fmt.Sprintf("%s://%s@%s", protocol, auth, hostPort(s.resolveInboundAddress(inbound), inbound.Port))
+	link := fmt.Sprintf("%s://%s@%s", protocol, userinfo, hostPort(s.resolveInboundAddress(inbound), inbound.Port))
 	url, _ := url.Parse(link)
 	q := url.Query()
 	for k, v := range params {
@@ -689,11 +725,12 @@ func hostPort(host string, port int) string {
 
 func (s *SubService) resolveInboundAddress(inbound *model.Inbound) string {
 	// wildcard, loopback and unix socket listeners are not addresses a client can dial
-	if ip := net.ParseIP(inbound.Listen); inbound.Listen == "" || (ip != nil && (ip.IsUnspecified() || ip.IsLoopback())) ||
-		inbound.Listen == "::0" || inbound.Listen == "localhost" || strings.HasPrefix(inbound.Listen, "/") || strings.HasPrefix(inbound.Listen, "@") {
+	listen := model.ListenHost(inbound.Listen)
+	if ip := net.ParseIP(listen); listen == "" || (ip != nil && (ip.IsUnspecified() || ip.IsLoopback())) ||
+		listen == "localhost" || strings.HasPrefix(listen, "/") || strings.HasPrefix(listen, "@") {
 		return s.address
 	}
-	return inbound.Listen
+	return listen
 }
 
 func findClientIndex(clients []model.Client, email string) int {
@@ -708,6 +745,12 @@ func findClientIndex(clients []model.Client, email string) int {
 func unmarshalStreamSettings(streamSettings string) map[string]any {
 	var stream map[string]any
 	json.Unmarshal([]byte(streamSettings), &stream)
+	if stream == nil {
+		return map[string]any{}
+	}
+	if service.NormalizeXHTTPDownload(stream) != nil {
+		return nil
+	}
 	websocketALPN(stream)
 	return stream
 }
@@ -1258,17 +1301,21 @@ func searchKey(data any, key string) (any, bool) {
 }
 
 var xhttpPlacementFields = []string{
-	"uplinkHTTPMethod", "sessionPlacement", "sessionKey", "seqPlacement", "seqKey",
+	"uplinkHTTPMethod", "seqPlacement", "seqKey",
 	"uplinkDataPlacement", "uplinkDataKey",
 }
 
-// xhttpSessionExtra is the session settings under the names current cores read; the old
-// names stay beside them for older client apps.
+// xhttpSessionExtra is the session settings under the names current cores read and, for
+// older client apps, the old ones; the inbound may be stored with either.
 func xhttpSessionExtra(xhttp map[string]any) map[string]string {
 	extra := map[string]string{}
 	for from, to := range map[string]string{"sessionPlacement": "sessionIDPlacement", "sessionKey": "sessionIDKey"} {
-		if v, _ := xhttp[from].(string); v != "" {
-			extra[to] = v
+		v, _ := xhttp[to].(string)
+		if v == "" {
+			v, _ = xhttp[from].(string)
+		}
+		if v != "" {
+			extra[from], extra[to] = v, v
 		}
 	}
 	table, _ := xhttp["sessionIDTable"].(string)

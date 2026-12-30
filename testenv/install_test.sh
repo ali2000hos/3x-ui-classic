@@ -54,7 +54,12 @@ fake() {
 }
 fake v3 3.0.0 'exit 0'
 fake v28 2.8.9 'exit 0'
-fake crash 2.9.9 'if [ "$1" = migrate ]; then echo junk > /etc/x-ui/x-ui.db; exit 0; fi; exit 1'
+fake crash 2.9.9 'if [ "$1" = migrate ]; then echo junk > /etc/x-ui/x-ui.db; echo junk > /etc/x-ui/cores/state-test; exit 0; fi; exit 1'
+mkdir "${work}/nocore"
+tar -xzf "${good}" -C "${work}/nocore"
+for core in "${work}"/nocore/x-ui/bin/xray-linux-*; do printf '#!/bin/sh\nexit 1\n' > "${core}"; done
+tar -czf "${work}/nocore/${name}" -C "${work}/nocore" x-ui
+(cd "${work}/nocore" && sha256sum "${name}" > "${name}.sha256")
 fake nomigrate 2.9.9 'echo junk > /etc/x-ui/x-ui.db; exit 1'
 
 wipe
@@ -86,11 +91,22 @@ check "version 2.8 refused" bash -c "! bash '${installer}' --no-fail2ban '${work
 check "same process still running" test "$(pid)" = "${old_pid}"
 
 echo "== failed updates are rolled back"
+mkdir -p /etc/x-ui/cores
+echo keep > /etc/x-ui/cores/state-test
 check "crashing panel: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/crash/${name}'"
 check "old version is back" test "$(/usr/local/x-ui/x-ui -v)" = 2.9.4
 check "old panel is running" pid
 check "database is back" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
+check "Core Manager state is back" grep -qx keep /etc/x-ui/cores/state-test
+check "core that does not start: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/nocore/${name}'"
+check "old core is running" bash -c 'readlink /proc/[0-9]*/exe | grep -q "^/usr/local/x-ui/bin/xray-"'
+mkdir "${work}/shim"
+printf '#!/bin/sh\ncase "$*" in *cores/state-test*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v cp)" > "${work}/shim/cp"
+chmod +x "${work}/shim/cp"
+check "incomplete backup: update fails" bash -c "! PATH='${work}/shim:${PATH}' bash '${installer}' --no-fail2ban '${good}'"
+check "Core Manager state is still there" grep -qx keep /etc/x-ui/cores/state-test
+check "old panel is running" pid
 check "failed migration: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/nomigrate/${name}'"
 check "database is back" login "${user}" "${pass}"
 check "a backup was kept" bash -c 'ls /etc/x-ui/backup/*/x-ui.db'
@@ -102,6 +118,25 @@ check "updates" test $? -eq 0
 check "login kept" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
 check "hand-added file kept" grep -qx keep /usr/local/x-ui/bin/mine/custom.dat
+
+echo "== folders set in the panel's own .env"
+service_do() { systemctl "$1" x-ui > /dev/null 2>&1 || rc-service x-ui "$1" > /dev/null 2>&1; }
+service_do stop
+mv /etc/x-ui /srv/panel-data
+mv /usr/local/x-ui/bin /srv/panel-bin
+printf 'XUI_DB_FOLDER=/srv/panel-data\nXUI_BIN_FOLDER="/srv/panel-bin"\n' > /usr/local/x-ui/.env
+service_do start
+sleep 8
+check "the same login" env XUI_DB_FOLDER=/srv/panel-data bash -c "$(declare -f setting login); login '${user}' '${pass}'"
+bash /usr/local/x-ui/update.sh --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
+check "updates" test $? -eq 0
+check "no second database" test ! -e /etc/x-ui/x-ui.db
+check "its own database was backed up" grep -q 'backed up to /srv/panel-data/' "${work}/out"
+service_do stop
+rm -rf /etc/x-ui /srv/panel-bin
+mv /srv/panel-data /etc/x-ui
+rm -f /usr/local/x-ui/.env
+service_do start
 
 echo "== reinstall over a kept database"
 rm -rf /usr/local/x-ui

@@ -1,0 +1,35 @@
+# Standalone project per tunnel. Never merge with the host-network panel.
+services:
+  ikev2:
+    build: ./docker/ikev2
+    init: true
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_BIND_SERVICE, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /run:rw,nosuid,nodev,noexec,mode=0755,size=8m
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=8m
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+      net.ipv4.ip_forward: "0"
+    environment:
+      IKEV2_SERVER: ${IKEV2_SERVER:?set the peer IPv4}
+      IKEV2_ID: ${IKEV2_ID:?set the expected certificate DNS name}
+      IKEV2_DNS: ${IKEV2_DNS:?set the tunnel DNS IPv4}
+    ports:
+      - "127.0.0.1:${IKEV2_PORT:-11080}:1080/tcp"
+    volumes:
+      - type: bind
+        source: ${IKEV2_SECRETS:?set a dedicated absolute path outside this checkout}
+        target: /keys
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/gateway", "health"]
+      interval: 20s
+      timeout: 5s
+      retries: 2
+      start_period: 30s

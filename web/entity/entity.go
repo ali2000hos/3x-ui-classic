@@ -71,12 +71,13 @@ type AllSetting struct {
 	TwoFactorToken     string `json:"twoFactorToken" form:"twoFactorToken"`         // Two-factor authentication token
 
 	// Subscription server settings
-	SubEnable                   bool   `json:"subEnable" form:"subEnable"`                                     // Enable subscription server
-	SubJsonEnable               bool   `json:"subJsonEnable" form:"subJsonEnable"`                             // Enable JSON subscription endpoint
-	SubTitle                    string `json:"subTitle" form:"subTitle"`                                       // Subscription title
-	SubSupportUrl               string `json:"subSupportUrl" form:"subSupportUrl"`                             // Subscription support URL
-	SubProfileUrl               string `json:"subProfileUrl" form:"subProfileUrl"`                             // Subscription profile URL
-	SubAnnounce                 string `json:"subAnnounce" form:"subAnnounce"`                                 // Subscription announce
+	SubEnable                   bool   `json:"subEnable" form:"subEnable"`         // Enable subscription server
+	SubJsonEnable               bool   `json:"subJsonEnable" form:"subJsonEnable"` // Enable JSON subscription endpoint
+	SubTitle                    string `json:"subTitle" form:"subTitle"`           // Subscription title
+	SubSupportUrl               string `json:"subSupportUrl" form:"subSupportUrl"` // Subscription support URL
+	SubProfileUrl               string `json:"subProfileUrl" form:"subProfileUrl"` // Subscription profile URL
+	SubAnnounce                 string `json:"subAnnounce" form:"subAnnounce"`     // Subscription announce
+	SubPageStyle                string `json:"subPageStyle" form:"subPageStyle"`
 	SubThemeDir                 string `json:"subThemeDir" form:"subThemeDir"`                                 // Folder of the admin's own info page template
 	SubEnableRouting            bool   `json:"subEnableRouting" form:"subEnableRouting"`                       // Enable routing for subscription
 	SubRoutingRules             string `json:"subRoutingRules" form:"subRoutingRules"`                         // Subscription global routing rules (Only for Happ)
@@ -95,7 +96,7 @@ type AllSetting struct {
 	ExternalTrafficInformEnable bool   `json:"externalTrafficInformEnable" form:"externalTrafficInformEnable"` // Enable external traffic reporting
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`       // URI for external traffic reporting
 	ExternalTrafficInformEvery  int    `json:"externalTrafficInformEvery" form:"externalTrafficInformEvery"`   // Seconds between reports, 0 is every traffic tick
-	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Restart Xray when clients are auto-disabled by expiry/traffic limit
+	RestartXrayOnClientDisable  bool   `json:"restartXrayOnClientDisable" form:"restartXrayOnClientDisable"`   // Immediate fallback when per-user revocation is unavailable
 	PeriodicResetKeepUsage      bool   `json:"periodicResetKeepUsage" form:"periodicResetKeepUsage"`           // Scheduled inbound resets leave client usage alone
 	PublicIpRefreshMinutes      int    `json:"publicIpRefreshMinutes" form:"publicIpRefreshMinutes"`           // 0 keeps the first detected public IP
 	PublicIpv6Disabled          bool   `json:"publicIpv6Disabled" form:"publicIpv6Disabled"`                   // Skip public IPv6 detection
@@ -340,6 +341,9 @@ func (s *AllSetting) CheckValid() error {
 		}
 	}
 
+	if s.SubPageStyle != "" && s.SubPageStyle != "compact" && s.SubPageStyle != "ocean" {
+		return common.NewError("invalid subscription page style")
+	}
 	if s.SubThemeDir != "" && !filepath.IsAbs(s.SubThemeDir) {
 		return common.NewError("subscription theme directory must be an absolute path:", s.SubThemeDir)
 	}

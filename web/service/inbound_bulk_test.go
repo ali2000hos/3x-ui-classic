@@ -169,10 +169,13 @@ func TestImportClients(t *testing.T) {
 	}
 	result, _, err := s.ImportClients(1, `{"protocol":"vless","clients":[`+
 		`{"id":"2","email":"here","up":99},`+
-		`{"id":"3","email":"new","enable":true,"flow":"xtls-rprx-vision","up":5,"down":6,"allTime":20},`+
+		`{"id":"3","email":"new","enable":true,"flow":"xtls-rprx-vision","up":5,"down":6,"allTime":20,"resetCount":4},`+
 		`{"id":"4","email":"tunnel","reverse":{"tag":"r"}}]}`)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if result.RowErrors[1] != "duplicate email" || result.RowErrors[3] != "reverse tunnel" {
+		t.Fatal(result)
 	}
 	if result.Changed != 1 || len(result.Skipped) != 2 {
 		t.Fatal(result)
@@ -180,12 +183,38 @@ func TestImportClients(t *testing.T) {
 	var row, old xray.ClientTraffic
 	db.Where("email = ?", "new").First(&row)
 	db.Where("email = ?", "Here").First(&old)
-	if row.Up != 5 || row.Down != 6 || row.AllTime != 20 || old.Up != 7 {
+	if row.Up != 5 || row.Down != 6 || row.AllTime != 20 || row.ResetCount != 4 || old.Up != 7 {
 		t.Error("counters:", row, old)
 	}
 	var in model.Inbound
 	db.First(&in, 1)
-	if strings.Contains(in.Settings, "flow") || strings.Contains(in.Settings, "allTime") {
+	if strings.Contains(in.Settings, "flow") || strings.Contains(in.Settings, "allTime") || strings.Contains(in.Settings, "resetCount") {
 		t.Error(in.Settings)
 	}
+	rows := []string{`{"email":"bad name"}`, `{"email":"missing"}`}
+	for i := range 250 {
+		rows = append(rows, fmt.Sprintf(`{"id":"u%d","email":"u%d","up":%d}`, i, i, i))
+	}
+	batch := `{"protocol":"vless","clients":[` + strings.Join(rows, ",") + `]}`
+	if err := db.Create(&xray.ClientTraffic{InboundId: 2, Email: "u247"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.ImportClients(1, batch); err == nil {
+		t.Fatal("expected conflicting counter")
+	}
+	var count int64
+	db.Model(&xray.ClientTraffic{}).Where("email = ?", "u1").Count(&count)
+	if count != 0 {
+		t.Fatal("partial batch")
+	}
+	db.Where("email = ?", "u247").Delete(&xray.ClientTraffic{})
+	result, _, err = s.ImportClients(1, batch)
+	if err != nil || result.Changed != 250 || result.RowErrors[1] != "invalid email" || result.RowErrors[2] != "missing credential" {
+		t.Fatal(result, err)
+	}
+	var last xray.ClientTraffic
+	if err := db.Where("email = ?", "u249").First(&last).Error; err != nil || last.Up != 249 {
+		t.Fatal(last, err)
+	}
+
 }

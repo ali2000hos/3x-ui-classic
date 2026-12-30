@@ -52,6 +52,8 @@ func CSRF(basePath, sessionCookie string) gin.HandlerFunc {
 		expected, _ := sessions.Default(c).Get(CSRFToken).(string)
 		if expected == "" || subtle.ConstantTimeCompare([]byte(expected), []byte(c.GetHeader("X-CSRF-Token"))) != 1 {
 			c.AbortWithStatus(http.StatusForbidden)
+			return
 		}
+		c.Set(CSRFToken, expected)
 	}
 }

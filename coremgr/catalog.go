@@ -26,16 +26,22 @@ type Field struct {
 	Secret           bool
 }
 type Release struct {
+	Raw                  bool
 	Version, URL, SHA256 string
 	// Archive path -> relative executable name. Primary executable is "core".
 	Files map[string]string
 }
 type Launch struct {
-	Args, Env []string
+	stdin        string
+	cleanup      func()
+	connectOnly  int // the only TCP port the child may connect to, where the kernel supports it
+	gostObserver *gostObserver
+	Args, Env    []string
 	// Optional preflight for machine prerequisites. Never install from here.
 	Check func() error
 }
 type Driver struct {
+	Ready               func(Instance) bool
 	Kind, Title, Notice string
 	Fields              []Field
 	Releases            []Release
@@ -64,7 +70,12 @@ func find(kind, v string) (Release, error) {
 	}
 	return Release{}, errors.New("unsupported core version or architecture")
 }
-func (m *Manager) bin(kind, v string) string { return filepath.Join(m.root, "releases", kind, v) }
+func (m *Manager) bin(kind, v string) string {
+	if kind == VPN {
+		kind = SingBox
+	}
+	return filepath.Join(m.root, "releases", kind, v)
+}
 func digest(path string) (string, error) {
 	f, e := os.Open(path)
 	if e != nil {
@@ -77,6 +88,9 @@ func digest(path string) (string, error) {
 }
 func verify(dir string, r Release) error {
 	if r.Version == "system" && r.URL == "" {
+		if kind := filepath.Base(filepath.Dir(dir)); hostVPN(kind) {
+			return hostVPNInstalled(kind)
+		}
 		return installedTor()
 	}
 	var hashes map[string]string
@@ -84,7 +98,7 @@ func verify(dir string, r Release) error {
 	if e != nil {
 		return e
 	}
-	if json.Unmarshal(b, &hashes) != nil || hashes["archive"] != r.SHA256 || hashes["core"] == "" {
+	if json.Unmarshal(b, &hashes) != nil || hashes["archive"] != r.SHA256 || hashes["core"] == "" || r.Raw && hashes["core"] != r.SHA256 {
 		return errors.New("invalid local manifest")
 	}
 	for _, p := range r.Files {
@@ -108,6 +122,19 @@ func extract(body io.Reader, dir string, r Release) error {
 	n, e := io.Copy(io.MultiWriter(f, h), io.LimitReader(body, maxSize+1))
 	if e != nil || n > maxSize || hex.EncodeToString(h.Sum(nil)) != r.SHA256 {
 		return errors.New("archive size or SHA-256 mismatch")
+	}
+	if r.Raw {
+		if n == 0 || r.Files["core"] != "core" || len(r.Files) != 1 {
+			return errors.New("invalid raw release")
+		}
+		if e = f.Chmod(0700); e != nil {
+			return e
+		}
+		if e = os.Rename(tmp, filepath.Join(dir, "core")); e != nil {
+			return e
+		}
+		b, _ := json.Marshal(map[string]string{"archive": r.SHA256, "core": r.SHA256})
+		return os.WriteFile(filepath.Join(dir, "manifest.json"), b, 0600)
 	}
 	if _, e = f.Seek(0, 0); e != nil {
 		return e
@@ -157,6 +184,9 @@ func extract(body io.Reader, dir string, r Release) error {
 	return os.WriteFile(filepath.Join(dir, "manifest.json"), b, 0600)
 }
 func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Client, remove bool) error {
+	if hostVPN(kind) {
+		return errors.New("VPN packages are installed by the Linux administrator")
+	}
 	if kind == "tor" {
 		return errors.New("Tor is managed by the host package manager")
 	}
@@ -175,8 +205,11 @@ func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Clie
 	}
 	if remove {
 		defer m.mu.Unlock()
+		if kind == "telemt" && v == m.telegramVersion() {
+			return errors.New("deactivate Telemt before uninstalling")
+		}
 		for _, i := range m.instances {
-			if i.Kind == kind && (i.Version == v || i.Previous == v) {
+			if m.bin(i.Kind, i.Version) == dest || i.Previous != "" && m.bin(i.Kind, i.Previous) == dest {
 				return errors.New("version still assigned or reserved for rollback")
 			}
 		}
@@ -188,7 +221,7 @@ func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Clie
 			return nil
 		}
 		for name, i := range m.instances {
-			if i.Kind == kind && i.Version == v && m.jobs[name].alive() {
+			if m.bin(i.Kind, i.Version) == dest && m.jobs[name].alive() {
 				m.mu.Unlock()
 				return errors.New("stop all instances of the damaged release before repairing")
 			}
@@ -208,10 +241,15 @@ func (m *Manager) Install(ctx context.Context, kind, v string, client *http.Clie
 	if e != nil {
 		return e
 	}
-	if req.URL.Scheme != "https" || req.URL.Host != "github.com" {
-		return errors.New("unexpected release origin")
+	var resp *http.Response
+	if strings.HasPrefix(kind, "dnstt-") {
+		resp, e = m.dnsttArchive(ctx, r)
+	} else {
+		if req.URL.Scheme != "https" || req.URL.Host != "github.com" {
+			return errors.New("unexpected release origin")
+		}
+		resp, e = client.Do(req)
 	}
-	resp, e := client.Do(req)
 	if e != nil {
 		return e
 	}

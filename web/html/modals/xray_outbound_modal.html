@@ -23,7 +23,7 @@
         tags: [],
         ok() {
             const stream = outModal.outbound.stream;
-            const problem = stream?.network === 'xdrive' ? xdriveError(stream.xdrive, outModal.outbound.protocol, outModal.outbound.settings.encryption) : '';
+            const problem = stream?.network === 'xdrive' ? xdriveError(stream.xdrive, outModal.outbound.protocol, outModal.outbound.settings.encryption) : stream?.network === 'xhttp' ? xhttpDownloadError(stream.xhttp) : '';
             if (problem) return Vue.prototype.$message.error(problem);
             ObjectUtil.execute(outModal.confirm, outModal.outbound.toJson());
         },
@@ -143,6 +143,12 @@
                 .canEnableTlsFlow()) {
                     delete this.outModal.outbound.settings.flow;
                 }
+                this.muxOff();
+            },
+            // XHTTP and Vision do their own multiplexing
+            muxOff() {
+                const outbound = this.outModal.outbound;
+                if (!outbound.canEnableMux()) outbound.mux.enabled = false;
             },
             canEnableTls() {
                 return this.outModal.outbound.canEnableTls();

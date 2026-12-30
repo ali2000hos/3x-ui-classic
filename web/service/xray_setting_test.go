@@ -2,8 +2,11 @@ package service
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mhsanaei/3x-ui/v2/database"
 )
 
 func TestUnwrapXrayTemplateConfig(t *testing.T) {
@@ -201,5 +204,53 @@ func TestEnsureStatsRouting_AcceptsInboundTagAsString(t *testing.T) {
 	}
 	if got := firstRuleOutbound(t, out); got != "api" {
 		t.Fatalf("api rule with string-form inboundTag should hoist to front, got %q\nfull: %s", got, out)
+	}
+}
+
+// The Reverse tab saves the rule first and creates the client that carries the tag after it.
+func TestPortalRuleSavesBeforeItsClient(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	service := &XraySettingService{}
+	template := strings.Replace(xrayTemplateConfig, `"rules": [`, `"rules": [{"type": "field", "inboundTag": ["in"], "outboundTag": "west"},`, 1)
+	if err := service.SaveXraySetting(template, ""); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := service.GetXrayConfigTemplate()
+	if err != nil || !strings.Contains(saved, `"west"`) {
+		t.Error(saved, err)
+	}
+}
+
+// Two admins: the page opened first must not put the older template back, but a WARP key
+// rotation in between is merged instead of refused.
+func TestStaleTemplateIsRefused(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.CloseDB() })
+	service := &XraySettingService{}
+	opened, err := service.GetXrayConfigTemplate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := XrayTemplateRevision(opened)
+	other := strings.Replace(opened, `"rules": [`, `"rules": [{"type": "field", "inboundTag": ["in"], "outboundTag": "west"},`, 1)
+	if err := service.SaveXraySetting(other, revision); err != nil {
+		t.Fatal(err)
+	}
+	if service.SaveXraySetting(opened, revision) == nil {
+		t.Error("a stale page replaced the template")
+	}
+	if saved, _ := service.GetXrayConfigTemplate(); !strings.Contains(saved, `"west"`) {
+		t.Error("the other admin's rule is gone")
+	}
+	warp := func(key string) string {
+		return `{"outbounds":[{"tag":"warp","protocol":"wireguard","settings":{"mtu":1420,"secretKey":"` + key + `"}}]}`
+	}
+	if XrayTemplateRevision(warp("a")) != XrayTemplateRevision(warp("b")) {
+		t.Error("a key rotation counts as an edit")
 	}
 }

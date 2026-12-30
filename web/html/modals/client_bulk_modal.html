@@ -2,6 +2,7 @@
 <a-modal id="client-bulk-modal" v-model="clientsBulkModal.visible" :title="clientsBulkModal.title"
     @ok="clientsBulkModal.ok" :confirm-loading="clientsBulkModal.confirmLoading" :closable="true" :mask-closable="false"
     :ok-text="clientsBulkModal.okText" cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
+    <a-progress v-if="clientsBulkModal.confirmLoading" :percent="clientsBulkModal.progress" status="active"></a-progress>
     <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
         <a-form-item label='{{ i18n "pages.client.method" }}'>
             <a-select v-model="clientsBulkModal.emailMethod" buttonStyle="solid"
@@ -26,7 +27,7 @@
             <a-input v-model.trim="clientsBulkModal.emailPostfix"></a-input>
         </a-form-item>
         <a-form-item label='{{ i18n "pages.client.clientCount" }}' v-if="clientsBulkModal.emailMethod < 2">
-            <a-input-number v-model.number="clientsBulkModal.quantity" :min="1" :max="500"></a-input-number>
+            <a-input-number v-model.number="clientsBulkModal.quantity" :min="1" :max="5000"></a-input-number>
         </a-form-item>
         <a-form-item label='{{ i18n "security" }}' v-if="inbound.protocol === Protocols.VMESS">
             <a-select v-model="clientsBulkModal.security" :dropdown-class-name="themeSwitcher.currentTheme">
@@ -49,7 +50,7 @@
                         <span>{{ i18n "pages.inbounds.subscriptionDesc"
                             }}</span>
                     </template>
-                    Subscription
+                    {{ i18n "subscription.subId" }}
                     <a-icon @click="clientsBulkModal.subId = RandomUtil.randomLowerAndNum(16)" type="sync"></a-icon>
                 </a-tooltip>
             </template>
@@ -133,6 +134,7 @@
     const clientsBulkModal = {
         visible: false,
         confirmLoading: false,
+        progress: 0,
         title: '',
         okText: '',
         confirm: null,
@@ -153,9 +155,11 @@
         flow: "",
         delayedStart: false,
         reset: 0,
-        ok() {
-            clients = [];
-            method = clientsBulkModal.emailMethod;
+        async ok() {
+            if (clientsBulkModal.confirmLoading) return;
+            let start,end;
+            const clients = [];
+            const method = clientsBulkModal.emailMethod;
             if (method > 1) {
                 start = clientsBulkModal.firstNum;
                 end = clientsBulkModal.lastNum + 1;
@@ -163,11 +167,17 @@
                 start = 0;
                 end = clientsBulkModal.quantity;
             }
-            prefix = (method > 0 && clientsBulkModal.emailPrefix.length > 0) ? clientsBulkModal.emailPrefix : "";
-            useNum = (method > 1);
-            postfix = (method > 2 && clientsBulkModal.emailPostfix.length > 0) ? clientsBulkModal.emailPostfix : "";
+            const prefix = (method > 0 && clientsBulkModal.emailPrefix.length > 0) ? clientsBulkModal.emailPrefix : "";
+            const useNum = (method > 1);
+            const postfix = (method > 2 && clientsBulkModal.emailPostfix.length > 0) ? clientsBulkModal.emailPostfix : "";
+            const total=end-start;
+            if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start<0 || total<1 || total>5000)
+                return clientsBulkModalApp.$message.error('1 – 5000');
+            clientsBulkModal.progress=0;
+            clientsBulkModal.loading(true);
+            const names=new Set();
             for (let i = start; i < end; i++) {
-                newClient = clientsBulkModal.newClient(clientsBulkModal.dbInbound.protocol);
+                const newClient = clientsBulkModal.newClient(clientsBulkModal.dbInbound.protocol);
                 if (method == 4) newClient.email = "";
                 newClient.email += useNum ? prefix + i.toString() + postfix : prefix + postfix;
                 if (clientsBulkModal.subId.length > 0) newClient.subId = clientsBulkModal.subId;
@@ -180,7 +190,17 @@
                     newClient.flow = clientsBulkModal.flow;
                 }
                 newClient.reset = clientsBulkModal.reset;
+                if (!newClient.email || /[\s\/\\]/.test(newClient.email) || names.has(newClient.email.toLowerCase())) {
+                    clientsBulkModal.loading(false);
+                    return clientsBulkModalApp.$message.error('#'+(i-start+1)+' · email');
+                }
+                names.add(newClient.email.toLowerCase());
                 clients.push(newClient);
+                if (clients.length%100===0) {
+                    clientsBulkModal.progress=Math.floor(50*clients.length/total);
+                    await PromiseUtil.sleep(0);
+                    if (!clientsBulkModal.visible) return clientsBulkModal.loading(false);
+                }
             }
             ObjectUtil.execute(clientsBulkModal.confirm, clients, clientsBulkModal.dbInbound.id);
         },
@@ -228,6 +248,8 @@
                 case Protocols.WIREGUARD:
                     return new Inbound.WireguardSettings.Client();
                 case Protocols.MASQUE:
+                case Protocols.MIERU:
+                case Protocols.TRUSTTUNNEL:
                 case Protocols.TUIC:
                     return new Inbound.TuicSettings.Client();
                 case Protocols.MTPROTO:

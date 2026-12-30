@@ -2,7 +2,7 @@
 <a-modal id="pia-modal" v-model="piaModal.visible" title="Private Internet Access" :confirm-loading="piaModal.loading"
     @ok="piaModal.add()" ok-text='{{ i18n "pages.xray.outbound.addOutbound" }}' cancel-text='{{ i18n "close" }}'
     :mask-closable="false" :class="themeSwitcher.currentTheme">
-    <a-form :colon="false" :label-col="{ md: {span:6} }" :wrapper-col="{ md: {span:18} }">
+    <a-form :colon="false" layout="vertical">
         <a-form-item label='{{ i18n "username" }}'>
             <a-input v-model.trim="piaModal.username" autocomplete="off"></a-input>
         </a-form-item>

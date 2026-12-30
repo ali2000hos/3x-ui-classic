@@ -31,9 +31,12 @@ const (
 	Hysteria  Protocol = "hysteria"
 	Hysteria2 Protocol = "hysteria2"
 	// MTProto (Telegram) is served by a separate program, not by Xray.
-	MTProto Protocol = "mtproto"
-	TUIC    Protocol = "tuic"
-	MASQUE  Protocol = "masque"
+	SingBox     Protocol = "sing-box"
+	TrustTunnel Protocol = "trusttunnel"
+	Mieru       Protocol = "mieru"
+	MTProto     Protocol = "mtproto"
+	TUIC        Protocol = "tuic"
+	MASQUE      Protocol = "masque"
 )
 
 // mtprotoBridge is the part of an MTProto inbound's settings that concerns Xray.
@@ -48,9 +51,18 @@ func (i *Inbound) mtprotoBridge() (port int) {
 	return s.RouteXrayPort
 }
 
+// ListenHost drops the brackets an IPv6 listen address may have been typed with. A Unix
+// socket path stays as it is.
+func ListenHost(listen string) string {
+	if strings.HasPrefix(listen, "[") {
+		return strings.Trim(listen, "[]")
+	}
+	return listen
+}
+
 // OutsideXray reports an inbound of which the core's configuration has nothing.
 func (i *Inbound) OutsideXray() bool {
-	return i.Protocol == AmneziaWG || i.Protocol == MTProto && i.mtprotoBridge() == 0
+	return i.Protocol == SingBox || i.Protocol == TrustTunnel || i.Protocol == Mieru || i.Protocol == AmneziaWG || i.Protocol == MTProto && i.mtprotoBridge() == 0
 }
 
 // IsHysteria returns true for both "hysteria" and "hysteria2".
@@ -69,6 +81,8 @@ type User struct {
 
 // Inbound represents an Xray inbound configuration with traffic statistics and settings.
 type Inbound struct {
+	VPNProfile           string               `json:"vpnProfile,omitempty" form:"vpnProfile" gorm:"default:''"`
+	ClearVPN             bool                 `json:"clearVPN,omitempty" form:"clearVPN" gorm:"-"`
 	Revision             string               `json:"revision,omitempty" form:"revision" gorm:"-"`
 	Id                   int                  `json:"id" form:"id" gorm:"primaryKey;autoIncrement"`                                                    // Unique identifier
 	UserId               int                  `json:"-"`                                                                                               // Associated user ID
@@ -140,21 +154,53 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 			Sniffing: json_util.RawMessage(i.Sniffing),
 		}
 	}
+	protocol := i.Protocol
+	if IsHysteria(protocol) { // the core does not start with an imported "hysteria2"
+		protocol = Hysteria
+	}
+	settings := i.Settings
+	if protocol == Shadowsocks {
+		settings = shadowsocksOverKCP(settings, i.StreamSettings)
+	}
 	return &xray.InboundConfig{
 		Listen:         json_util.RawMessage(listen),
 		Port:           i.Port,
-		Protocol:       string(i.Protocol),
-		Settings:       json_util.RawMessage(i.Settings),
+		Protocol:       string(protocol),
+		Settings:       json_util.RawMessage(settings),
 		StreamSettings: json_util.RawMessage(listenerStream(i.StreamSettings)),
 		Tag:            i.Tag,
 		Sniffing:       json_util.RawMessage(i.Sniffing),
 	}
 }
 
+// shadowsocksOverKCP leaves the port to mKCP. With "tcp,udp" the core opens a second UDP
+// listener for plain Shadowsocks on it, and the kernel gives each connection to either one.
+func shadowsocksOverKCP(settings, stream string) string {
+	var transport struct{ Network string }
+	if json.Unmarshal([]byte(stream), &transport) != nil || transport.Network != "kcp" && transport.Network != "mkcp" {
+		return settings
+	}
+	var value map[string]any
+	decoder := json.NewDecoder(strings.NewReader(settings))
+	decoder.UseNumber()
+	if decoder.Decode(&value) != nil {
+		return settings
+	}
+	if network, _ := value["network"].(string); !strings.Contains(network, "tcp") || !strings.Contains(network, "udp") {
+		return settings
+	}
+	value["network"] = "tcp"
+	out, err := json.Marshal(value)
+	if err != nil {
+		return settings
+	}
+	return string(out)
+}
+
 // listenerStream drops the XHTTP settings that are only for clients. The panel keeps
 // them on the inbound for links and subscriptions; the core would still check them.
 func listenerStream(stream string) string {
-	if !strings.Contains(stream, `"xhttpSettings"`) {
+	if !strings.Contains(stream, `"xhttpSettings"`) && !strings.Contains(stream, `"splithttpSettings"`) {
 		return stream
 	}
 	var value map[string]any
@@ -163,12 +209,17 @@ func listenerStream(stream string) string {
 	if decoder.Decode(&value) != nil {
 		return stream
 	}
-	xhttp, _ := value["xhttpSettings"].(map[string]any)
 	changed := false
-	for _, key := range []string{"xmux", "downloadSettings"} {
-		if _, found := xhttp[key]; found {
-			delete(xhttp, key)
-			changed = true
+	for _, field := range []string{"xhttpSettings", "splithttpSettings"} {
+		xhttp, _ := value[field].(map[string]any)
+		extra, _ := xhttp["extra"].(map[string]any)
+		for _, settings := range []map[string]any{xhttp, extra} {
+			for _, key := range []string{"xmux", "downloadSettings"} {
+				if _, found := settings[key]; found {
+					delete(settings, key)
+					changed = true
+				}
+			}
 		}
 	}
 	if !changed {
@@ -206,22 +257,23 @@ type ClientReverse struct {
 
 // Client represents a client configuration for Xray inbounds with traffic limits and settings.
 type Client struct {
-	ID         string         `json:"id,omitempty"`                 // Unique client identifier
-	Security   string         `json:"security"`                     // Security method (e.g., "auto", "aes-128-gcm")
-	Password   string         `json:"password,omitempty"`           // Client password
-	Flow       string         `json:"flow,omitempty"`               // Flow control (XTLS)
-	Reverse    *ClientReverse `json:"reverse,omitempty"`            // VLESS simple reverse proxy settings
-	Auth       string         `json:"auth,omitempty"`               // Auth password (Hysteria)
-	Email      string         `json:"email"`                        // Client email identifier
-	LimitIP    int            `json:"limitIp"`                      // IP limit for this client
-	TotalGB    int64          `json:"totalGB" form:"totalGB"`       // Total traffic limit in GB
-	ExpiryTime int64          `json:"expiryTime" form:"expiryTime"` // Expiration timestamp
-	Enable     bool           `json:"enable" form:"enable"`         // Whether the client is enabled
-	TgID       int64          `json:"tgId" form:"tgId"`             // Telegram user ID for notifications
-	SubID      string         `json:"subId" form:"subId"`           // Subscription identifier
-	Comment    string         `json:"comment" form:"comment"`       // Client comment
-	Reset      int            `json:"reset" form:"reset"`           // Reset period in days
-	ResetMax   int            `json:"resetMax,omitempty"`           // Auto renewals allowed, 0 is unlimited
+	ID           string         `json:"id,omitempty"`       // Unique client identifier
+	Security     string         `json:"security"`           // Security method (e.g., "auto", "aes-128-gcm")
+	Password     string         `json:"password,omitempty"` // Client password
+	Flow         string         `json:"flow,omitempty"`     // Flow control (XTLS)
+	Reverse      *ClientReverse `json:"reverse,omitempty"`  // VLESS simple reverse proxy settings
+	Auth         string         `json:"auth,omitempty"`     // Auth password (Hysteria)
+	Email        string         `json:"email"`              // Client email identifier
+	SessionLimit int            `json:"sessionLimit,omitempty"`
+	LimitIP      int            `json:"limitIp"`                      // IP limit for this client
+	TotalGB      int64          `json:"totalGB" form:"totalGB"`       // Total traffic limit in GB
+	ExpiryTime   int64          `json:"expiryTime" form:"expiryTime"` // Expiration timestamp
+	Enable       bool           `json:"enable" form:"enable"`         // Whether the client is enabled
+	TgID         int64          `json:"tgId" form:"tgId"`             // Telegram user ID for notifications
+	SubID        string         `json:"subId" form:"subId"`           // Subscription identifier
+	Comment      string         `json:"comment" form:"comment"`       // Client comment
+	Reset        int            `json:"reset" form:"reset"`           // Reset period in days
+	ResetMax     int            `json:"resetMax,omitempty"`           // Auto renewals allowed, 0 is unlimited
 	// renew on the calendar instead of every Reset days; a day of the month wins over a weekday
 	ResetDay     int `json:"resetDay,omitempty"`     // 1-31, clamped to short months
 	ResetWeekday int `json:"resetWeekday,omitempty"` // 1 Monday to 7 Sunday
@@ -238,4 +290,27 @@ type Client struct {
 	AllowedIPs       []string `json:"allowedIPs,omitempty"` // tunnel addresses of the client
 	KeepAlive        int      `json:"keepAlive,omitempty"`
 	ClientAllowedIPs string   `json:"clientAllowedIPs,omitempty"` // routes written to the client file only
+}
+
+type AdminEvent struct {
+	ID                              int64 `gorm:"primaryKey"`
+	Actor                           int
+	At                              int64
+	Section, Action, Result, Change string
+}
+
+// ProtocolHour stores only inbound deltas. Client counters cover the same bytes.
+type ProtocolHour struct {
+	Hour     int64    `gorm:"primaryKey;autoIncrement:false"`
+	UserID   int      `gorm:"primaryKey;autoIncrement:false"`
+	Protocol Protocol `gorm:"primaryKey"`
+	Bytes    int64
+}
+
+// InboundDay is the per-listener breakdown of recorded traffic, never an additional total.
+type InboundDay struct {
+	Day       int64 `gorm:"primaryKey;autoIncrement:false"`
+	UserID    int   `gorm:"primaryKey;autoIncrement:false"`
+	InboundID int   `gorm:"primaryKey;autoIncrement:false"`
+	Bytes     int64
 }

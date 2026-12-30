@@ -15,10 +15,10 @@ import (
 )
 
 type Command struct {
-	Action, Token, Domain string
-	Policy                Policy
-	Backup                BackupPlan
-	Confirm, AcceptRisk   bool
+	Action, Token, Domain, Target string
+	Policy                        Policy
+	Backup                        BackupPlan
+	Confirm, AcceptRisk           bool
 }
 type Schedule struct {
 	Plan              BackupPlan

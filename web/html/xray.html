@@ -1,11 +1,11 @@
 {{ template "page/head_start" .}}
 <link rel="manifest" href="{{ .base_path }}assets/manifest.json">
 <link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
-<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .cur_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .asset_ver }}">
 <link rel="stylesheet" href="{{ .base_path }}assets/codemirror/fold/foldgutter.css">
-<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .cur_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .asset_ver }}">
 <link rel="stylesheet" href="{{ .base_path }}assets/codemirror/lint/lint.css">
-<link rel="stylesheet" href="{{ .base_path }}assets/css/core_manager.css?{{ .cur_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/css/core_manager.css?{{ .asset_ver }}">
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -14,24 +14,32 @@
   <a-layout id="content-layout">
     <a-layout-content>
       <a-spin :spinning="loadingStates.spinning" :delay="500" tip='{{ i18n "loading"}}' size="large">
+        <a-button style="margin-bottom:10px" icon="tool" @click="toolsOpen=true">[[ toolsFa?'ابزار محلی لینک و کانفیگ':'Local config tools' ]]</a-button>
+        <a-modal :visible="toolsOpen" :width="720" :footer="null" :class="themeSwitcher.currentTheme"
+          :title="toolsFa?'ابزار محلی لینک و کانفیگ':'Local config tools'" @cancel="toolsOpen=false;toolsInput=toolsOutput=toolsError=''">
+          <p>[[ toolsFa?'فقط در مرورگر، بدون ذخیره. JSON فقط از نظر ساختار بررسی می‌شود. پیش از استفاده تنظیمات خروجی را بازبینی کنید.':'Browser only. JSON checks syntax only. Review the converted settings before use.' ]]</p>
+          <a-textarea dir="ltr" spellcheck="false" autocomplete="off" aria-label="Input" v-model="toolsInput" @input="toolsOutput=toolsError=''" :rows="6"></a-textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">
+            <a-button v-for="op in ['Link → Xray','JSON','Base64 +','Base64 −','URL +','URL −']" :key="op" @click="toolsRun(op)">[[op]]</a-button>
+          </div>
+          <a-alert v-if="toolsError" type="error" :message="toolsError"></a-alert>
+          <a-textarea v-if="toolsOutput" dir="ltr" spellcheck="false" autocomplete="off" aria-label="Output" v-model="toolsOutput" :rows="7"></a-textarea>
+          <a-button v-if="toolsOutput" @click="toolsInput=toolsOutput;toolsOutput=''">[[ toolsFa?'ویرایش نتیجه':'Edit result' ]]</a-button>
+        </a-modal>
         <transition name="list" appear>
-          <a-alert type="error" v-if="showAlert && loadingStates.fetched" :style="{ marginBottom: '10px' }"
-            message='{{ i18n "secAlertTitle" }}' color="red" description='{{ i18n "secAlertSsl" }}' show-icon closable>
-          </a-alert>
+          <a-security-alert v-if="showAlert && loadingStates.fetched" class="mb-10" :items="['{{ i18n "secAlertSsl" }}']"></a-security-alert>
         </transition>
         <a-alert type="warning" v-if="loadingStates.fetched && hasLegacyReverse" :style="{ marginBottom: '10px' }"
           message='{{ i18n "pages.xray.legacyReverseOff" }}' show-icon>
         </a-alert>
         <transition name="list" appear>
-          <a-row v-if="!loadingStates.fetched">
-            <div :style="{ minHeight: 'calc(100vh - 120px)' }"></div>
-          </a-row>
+          {{ template "page/loading" . }}
           <a-row :gutter="[isMobile ? 8 : 16, isMobile ? 0 : 12]" v-else>
-            <a-col>
+            <a-col v-if="!saveBtnDisable || !['tpl-cores','tpl-local'].includes(xrayPane)">
               <a-card hoverable>
                 <a-row :style="{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }">
                   <a-col :xs="24" :sm="10" :style="{ padding: '4px' }">
-                    <a-space direction="horizontal">
+                    <div class="xray-actions">
                       <a-button type="primary" :disabled="saveBtnDisable" @click="updateXraySetting">
                         {{ i18n "pages.xray.save" }}
                       </a-button>
@@ -52,7 +60,7 @@
                         </template>
                         <a-icon type="question-circle"></a-icon>
                       </a-popover>
-                    </a-space>
+                    </div>
                   </a-col>
                   <a-col :xs="24" :sm="14">
                     <template>
@@ -60,7 +68,7 @@
                         <a-back-top :target="() => document.getElementById('content-layout')"
                           visibility-height="200"></a-back-top>
                         <a-alert type="warning" :style="{ float: 'right', width: 'fit-content' }"
-                          message='{{ i18n "pages.settings.infoDesc" }}' show-icon>
+                          message='{{ i18n "pages.xray.infoDesc" }}' show-icon>
                         </a-alert>
                       </div>
                     </template>
@@ -69,7 +77,15 @@
               </a-card>
             </a-col>
             <a-col>
-              <a-tabs default-active-key="tpl-basic" @change="(activeKey) => { this.changePage(activeKey); }"
+              <div v-if="['tpl-outbound','tpl-routing','tpl-basic','tpl-dns','tpl-balancer','tpl-reverse'].includes(xrayPane)" class="cores-row xray-engines">
+                <span>{{ i18n "nav.engine" }}</span>
+                <a-tag color="blue">Xray</a-tag>
+                <a href="{{ .base_path }}panel/inbounds#sing-box">sing-box</a>
+                <a v-if="xrayPane==='tpl-reverse'" href="#gost-reverse">GOST</a>
+                <a v-if="xrayPane==='tpl-outbound'" href="#vpn">{{ i18n "nav.vpnOutputs" }}</a>
+                <a v-if="xrayPane==='tpl-outbound'" href="#config-tools">{{ i18n "nav.configTools" }}</a>
+              </div>
+              <a-tabs :active-key="xrayPane" :animated="false" @change="changePage" :tab-bar-style="['tpl-cores','tpl-local'].includes(xrayPane)?{display:'none'}:{}"
                 :class="themeSwitcher.currentTheme">
                 <a-tab-pane key="tpl-basic" :style="{ paddingTop: '20px' }">
                   <template #tab>
@@ -140,15 +156,18 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/core_manager.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/local_ops.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/util/code_editor.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/core_manager.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/local_ops.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/config_tools.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound_probe.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/code_editor.js?{{ .asset_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
+{{template "component/aSecurityAlert" .}}
 {{template "component/aTableSortable" .}}
 {{template "component/aSettingListItem" .}}
 {{template "modals/ruleModal" .}}
@@ -172,12 +191,12 @@
   // column has no fixed width and absorbs leftover horizontal space so the
   // table fits typical viewports without a horizontal scrollbar.
   const rulesColumns = [
-    { title: '#', align: 'center', width: 70, scopedSlots: { customRender: 'action' } },
-    { title: '{{ i18n "pages.xray.rules.source"}}',   align: 'left', width: 180, scopedSlots: { customRender: 'source' } },
-    { title: '{{ i18n "pages.inbounds.network"}}',    align: 'left', width: 180, scopedSlots: { customRender: 'network' } },
+    { title: '#', align: 'center', width: 124, scopedSlots: { customRender: 'action' } },
+    { title: '{{ i18n "pages.xray.rules.source"}}',   align: 'left', width: '14%', scopedSlots: { customRender: 'source' } },
+    { title: '{{ i18n "pages.inbounds.network"}}',    align: 'left', width: '14%', scopedSlots: { customRender: 'network' } },
     { title: '{{ i18n "pages.xray.rules.dest"}}',     align: 'left',              scopedSlots: { customRender: 'destination' } },
-    { title: '{{ i18n "pages.xray.rules.inbound"}}',  align: 'left', width: 180, scopedSlots: { customRender: 'inbound' } },
-    { title: '{{ i18n "pages.xray.rules.outbound"}}', align: 'left', width: 170, scopedSlots: { customRender: 'target' } },
+    { title: '{{ i18n "pages.xray.rules.inbound"}}',  align: 'left', width: '20%', scopedSlots: { customRender: 'inbound' } },
+    { title: '{{ i18n "pages.xray.rules.outbound"}}', align: 'left', width: '19%', scopedSlots: { customRender: 'target' } },
   ];
 
   // Mobile: 3-column table — #, Inbound, Outbound. Source / Network /
@@ -185,12 +204,12 @@
   // narrow viewports. Users see the rule's identity (Inbound) and
   // what it does (Outbound) at a glance; full criteria are accessible
   // by tapping Edit in the actions menu.
-  // # column is wider than desktop (110 vs 70) to fit the touch-friendly
-  // drag handle (padding: 6px → ~28px) alongside the index and dropdown.
+  // The # column fits the touch-friendly drag handle (padding: 6px → ~28px)
+  // alongside the index and dropdown.
   const rulesMobileColumns = [
-    { title: '#', align: 'center', width: 110, scopedSlots: { customRender: 'action' } },
+    { title: '#', align: 'center', width: 118, scopedSlots: { customRender: 'action' } },
     { title: '{{ i18n "pages.xray.rules.inbound"}}',  align: 'left',              scopedSlots: { customRender: 'inbound' } },
-    { title: '{{ i18n "pages.xray.rules.outbound"}}', align: 'left', width: 140, scopedSlots: { customRender: 'target' } },
+    { title: '{{ i18n "pages.xray.rules.outbound"}}', align: 'left', width: '36%', scopedSlots: { customRender: 'target' } },
   ];
 
   const outboundColumns = [
@@ -309,28 +328,29 @@
 
   const app = new Vue({
     delimiters: ['[[', ']]'],
-    mixins: [MediaQueryMixin, CoreManagerMixin, LocalOpsMixin],
+    mixins: [OutboundProbeMixin, MediaQueryMixin, CoreManagerMixin, LocalOpsMixin, XrayNavigation],
     el: '#app',
     data: {
+      toolsOpen:false, toolsInput:'', toolsOutput:'', toolsError:'', toolsFa:LanguageManager.getLanguage().startsWith('fa'),
       themeSwitcher,
       isDarkTheme: themeSwitcher.isDarkTheme,
       loadingStates: {
         fetched: false,
+        failed: false,
         spinning: false
       },
       oldXraySetting: '',
       xraySetting: '',
+      xrayRevision: '',
       outboundTestUrl: 'https://www.google.com/generate_204',
       oldOutboundTestUrl: 'https://www.google.com/generate_204',
       inboundTags: [],
-      clientReverseTags: [],
+      storedReverseTags: [],
       clientEmails: [],
       reverseInbounds: [],
+      portalChanges: [],
       outboundsTraffic: [],
-      outboundTestStates: {}, // Track testing state and results for each outbound
       selectedOutbounds: [], // table keys, which are positions
-      testMode: 'full',
-      testingAll: false,
       saveBtnDisable: true,
       refreshing: false,
       restartResult: '',
@@ -605,6 +625,11 @@
       }
     },
     methods: {
+      toolsRun(op) {
+        this.toolsOutput=this.toolsError='';
+        try {this.toolsOutput=convertConfig(op,this.toolsInput);}
+        catch {this.toolsError=this.toolsFa?'داده نامعتبر، پشتیبانی‌نشده یا بیش از یک میلیون نویسه است.':'Invalid or unsupported input, or over 1 Mi characters.';}
+      },
       changeGeodata(change) {
         const settings = this.templateSettings;
         if (!settings) return;
@@ -659,7 +684,7 @@
         }
       },
       async getReverseInbounds() {
-        const msg = await HttpUtil.get("/panel/api/inbounds/list");
+        const msg = await HttpUtil.get("/panel/api/inbounds/options");
         if (msg.success) this.reverseInbounds = msg.obj || [];
       },
       // a routing rule names inbounds by tag; the name the admin gave stands beside it
@@ -677,16 +702,17 @@
         reverseModal.show({
           title, row,
           template: this.templateSettings,
-          inbounds: this.reverseInbounds,
+          inbounds: this.portalInbounds,
           inboundTags: this.inboundTags,
           confirm: form => form.type == 'bridge' ? this.saveBridge(form, row) : this.savePortal(form, row),
         });
       },
       reverseTagError(tag) {
-        return !tag || ReverseTunnel.tagTaken(this.templateSettings, this.reverseInbounds, this.reverseData, tag);
+        return !tag || this.clientReverseTags.includes(tag) ||
+          ReverseTunnel.tagTaken(this.templateSettings, this.reverseInbounds, this.reverseData, tag);
       },
       async saveBridge(form, row) {
-        const template = this.templateSettings;
+        const template = JSON.parse(this.xraySetting); // a copy: a refused form must change nothing
         let exit = template.outbounds.find(o => o.tag == form.exit);
         if (!row && this.reverseTagError(form.tag)) {
           return this.$message.error('{{ i18n "pages.xray.outbound.reverseTagTaken" }}');
@@ -713,53 +739,44 @@
         } else {
           outbound = reverseModal.outboundJson();
         }
-        const current = row ? row.connection : form.connection;
         // the tag is what ties the rule and the table row to this outbound
         if (outbound.protocol != 'vless' || !outbound.settings?.address) {
           return this.$message.error('{{ i18n "pages.xray.outbound.reverseFill" }}');
         }
         outbound.settings.reverse = { ...outbound.settings.reverse, tag: form.tag };
-        if (current) outbound.tag = current;
+        const at = row ? template.outbounds.findIndex(o => o.settings?.reverse?.tag == row.tag)
+          : form.connection ? template.outbounds.findIndex(o => o.tag == form.connection) : -1;
         // a pasted link becomes a new outbound at the end, so it is never the default one
-        if (!current) outbound.tag = 'tunnel-' + form.tag;
-        const at = current ? template.outbounds.findIndex(o => o.tag == current) : -1;
+        outbound.tag = at < 0 ? ReverseTunnel.connectionTag(template, form.tag) : template.outbounds[at].tag;
         if (at == 0) return this.$message.error('{{ i18n "pages.xray.outbound.reverseDefault" }}');
         at > 0 ? template.outbounds.splice(at, 1, outbound) : template.outbounds.push(outbound);
         ReverseTunnel.setRule(template, 'bridge', form.tag, { type: 'field', inboundTag: [form.tag], outboundTag: form.exit });
         this.templateSettings = template;
         reverseModal.close();
       },
-      async savePortal(form, row) {
-        if (!row && this.reverseTagError(form.tag)) {
+      savePortal(form, row) {
+        const clients = this.portalInbounds.flatMap(i => i.clients.map(c => ({ ...c, inboundId: i.id })));
+        const email = form.client || 'tunnel-' + form.tag;
+        // the new client is named after the tag, and the server takes no spaces or slashes there
+        if (!row && (this.reverseTagError(form.tag) || /[\s\/\\]/.test(form.tag) ||
+            !form.client && clients.some(c => c.email.toLowerCase() === email.toLowerCase()))) {
           return this.$message.error('{{ i18n "pages.xray.outbound.reverseTagTaken" }}');
         }
-        if (form.inbounds.length == 0 || (!row && !form.inboundId)) {
+        if (form.inbounds.length == 0 || (!row && (!form.inboundId || !form.client && !form.uuid)) ||
+            form.client && !clients.some(c => c.inboundId === form.inboundId && c.email === form.client && !c.reverse)) {
           return this.$message.error('{{ i18n "pages.xray.outbound.reverseFill" }}');
         }
         if (!row) {
-          reverseModal.confirmLoading = true;
-          let msg;
-          if (form.client) {
-            const inbound = this.reverseInbounds.find(i => i.id == form.inboundId);
-            const client = JSON.parse(inbound.settings).clients.find(c => c.email == form.client);
-            msg = await HttpUtil.post(`/panel/api/inbounds/updateClient/${client.id}`, {
-              id: form.inboundId, settings: JSON.stringify({ clients: [{ ...client, reverse: { tag: form.tag } }] }),
-            });
-          } else {
-            const client = {
-              id: form.uuid, flow: form.flow, email: 'tunnel-' + form.tag, limitIp: 0, totalGB: 0,
+          const change = { action: form.client ? 'convert' : 'add', inboundId: form.inboundId, email, tag: form.tag };
+          if (!form.client) {
+            change.client = {
+              id: form.uuid, flow: form.flow, email, limitIp: 0, totalGB: 0,
               expiryTime: 0, enable: true, tgId: 0, subId: '', comment: '', reset: 0, reverse: { tag: form.tag },
             };
-            msg = await HttpUtil.post("/panel/api/inbounds/addClient", {
-              id: form.inboundId, settings: JSON.stringify({ clients: [client] }),
-            });
           }
-          reverseModal.confirmLoading = false;
-          if (!msg.success) return;
-          await this.getReverseInbounds();
-          this.clientReverseTags = [...this.clientReverseTags, form.tag];
+          this.portalChanges.push(change);
         }
-        const template = this.templateSettings;
+        const template = JSON.parse(this.xraySetting);
         ReverseTunnel.setRule(template, 'portal', form.tag, { type: 'field', inboundTag: form.inbounds, outboundTag: form.tag });
         this.templateSettings = template;
         reverseModal.close();
@@ -774,25 +791,28 @@
           title: '{{ i18n "delete" }} ' + row.tag,
           content: row.type == 'portal'
             ? '{{ i18n "pages.xray.outbound.reverseDeleteClients" }} ' + row.clients.map(c => c.email).join(', ')
-            : '',
+            : '{{ i18n "pages.xray.outbound.reverseKeepsOutbound" }} ' + (row.connection || row.address),
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete" }}',
           cancelText: '{{ i18n "cancel" }}',
           onOk: async () => {
-            for (const client of row.clients || []) {
-              const msg = await HttpUtil.post(`/panel/api/inbounds/${client.inboundId}/delClient/${client.id}`);
-              if (!msg.success) return this.getReverseInbounds();
+            if (row.type == 'portal') {
+              const changes = ReverseTunnel.withoutPortal(this.reverseInbounds, this.portalChanges, row.tag);
+              const gone = changes.filter(c => c.action == 'delete');
+              // the server refuses to delete an inbound's last client, so say it before anything is saved
+              for (const id of new Set(gone.map(c => c.inboundId))) {
+                const msg = await HttpUtil.get(`/panel/api/inbounds/get/${id}`);
+                if (!msg.success) return;
+                const left = (JSON.parse(msg.obj.settings || '{}').clients || []).filter(c =>
+                  !gone.some(g => g.inboundId === id && g.email === (c.email || '') && g.tag === c.reverse?.tag));
+                if (left.length == 0) return this.$message.error('{{ i18n "pages.xray.outbound.reverseLastClient" }}', 8);
+              }
+              this.portalChanges = changes;
             }
-            const template = this.templateSettings;
+            const template = JSON.parse(this.xraySetting);
             ReverseTunnel.removeRule(template, row.type, row.tag);
-            if (row.type == 'bridge') {
-              const at = template.outbounds.findIndex(o => o.tag == row.connection);
-              if (row.connection == 'tunnel-' + row.tag) template.outbounds.splice(at, 1);
-              else delete template.outbounds[at].settings.reverse;
-            } else {
-              await this.getReverseInbounds();
-              this.clientReverseTags = this.clientReverseTags.filter(t => t != row.tag);
-            }
+            // the outbound may be older than the tunnel or in use elsewhere, so it stays
+            if (row.type == 'bridge') delete template.outbounds.find(o => o.settings?.reverse?.tag == row.tag).settings.reverse;
             this.templateSettings = template;
           },
         });
@@ -809,13 +829,27 @@
           xs = JSON.stringify(result.xraySetting, null, 2);
           this.oldXraySetting = xs;
           this.xraySetting = xs;
+          this.xrayRevision = result.revision;
           this.inboundTags = result.inboundTags;
-          this.clientReverseTags = result.clientReverseTags || [];
+          this.storedReverseTags = result.clientReverseTags || [];
+          // the rules of the others were never saved and are gone now
+          this.portalChanges = this.portalChanges.filter(c => c.saved);
           this.clientEmails = result.clientEmails || [];
           this.outboundTestUrl = result.outboundTestUrl || 'https://www.google.com/generate_204';
           this.oldOutboundTestUrl = this.outboundTestUrl;
-          this.saveBtnDisable = true;
+          this.saveBtnDisable = this.portalChanges.length === 0;
+        } else {
+          this.loadingStates.failed = true;
         }
+      },
+      // the tunnel clients follow the saved rules; what fails stays for the next Save
+      async applyPortalChanges() {
+        this.portalChanges.forEach(c => c.saved = true);
+        while (this.portalChanges.length > 0) {
+          if (!await ReverseTunnel.applyChange(this.portalChanges[0])) return false;
+          this.portalChanges.shift();
+        }
+        return true;
       },
       async updateXraySetting() {
         // the Routing table and the editor can remove or move what a balancer fallback needs
@@ -835,20 +869,33 @@
         this.loading(true);
         const msg = await HttpUtil.post("/panel/xray/update", {
           xraySetting: this.xraySetting,
+          revision: this.xrayRevision,
           outboundTestUrl: this.outboundTestUrl || 'https://www.google.com/generate_204'
         });
-        this.loading(false);
         if (msg.success) {
+          const applied = await this.applyPortalChanges();
           await this.getXraySetting();
           await this.getReverseInbounds();
+          if (!applied) this.$message.error('{{ i18n "pages.xray.outbound.reverseRetry" }}', 10);
         }
+        this.loading(false);
       },
       async applyLive() {
         this.loading(true);
         await HttpUtil.post("/panel/xray/applyLive");
         this.loading(false);
       },
-      async restartXray() {
+      restartXray() {
+        this.$confirm({
+          title: '{{ i18n "pages.xray.restart" }}',
+          content: '{{ i18n "pages.xray.restartConfirm" }}',
+          class: themeSwitcher.currentTheme,
+          okText: '{{ i18n "pages.xray.restart" }}',
+          cancelText: '{{ i18n "cancel" }}',
+          onOk: () => { this.doRestartXray(); },
+        });
+      },
+      async doRestartXray() {
         this.loading(true);
         const msg = await HttpUtil.post("/panel/api/server/restartXrayService");
         this.loading(false);
@@ -871,13 +918,9 @@
         this.loading(false);
         if (msg.success) {
           this.templateSettings = JSON.parse(JSON.stringify(msg.obj, null, 2));
+          this.portalChanges = this.portalChanges.filter(c => c.saved);
           this.saveBtnDisable = true;
         }
-      },
-      changePage(pageKey) {
-        this.coreTab(pageKey === "tpl-cores");
-        if(pageKey === "tpl-local" && !this.localView) this.localLoad();
-        if (pageKey == 'tpl-advanced') this.changeCode();
       },
       syncRulesWithOutbound(tag, setting) {
         const newTemplateSettings = this.templateSettings;
@@ -1177,92 +1220,6 @@
         const network = outbound.streamSettings?.network;
         return !['wireguard', 'hysteria'].includes(outbound.protocol) && !['kcp', 'quic', 'hysteria'].includes(network) &&
           !!(outbound.settings?.address || outbound.settings?.vnext || outbound.settings?.servers);
-      },
-      async testAllOutbounds() {
-        this.testingAll = true;
-        const template = this.xraySetting; // results are keyed by position, so stop on any change
-        const outbounds = this.templateSettings.outbounds;
-        const full = [];
-        const tcp = [];
-        outbounds.forEach((o, index) => {
-          if (['blackhole', 'loopback', 'dns'].includes(o.protocol) || this.isOutboundUntestable(o)) return;
-          (this.testMode == 'tcp' && this.tcpTestable(o) ? tcp : full).push(index);
-        });
-        await Promise.all(tcp.map(index => this.testOutbound(index, true)));
-        for (const index of full) {
-          if (this.xraySetting !== template) break;
-          await this.testOutbound(index, true); // the server runs one full test at a time
-        }
-        this.testingAll = false;
-      },
-      async testOutbound(index, quiet = false) {
-        const outbound = this.templateSettings.outbounds[index];
-        if (!outbound) {
-          Vue.prototype.$message.error('{{ i18n "pages.xray.outbound.testError" }}');
-          return;
-        }
-
-        if (outbound.protocol === 'blackhole' || outbound.tag === 'blocked') {
-          Vue.prototype.$message.warning(
-          '{{ i18n "pages.xray.outbound.testError" }}: blocked/blackhole outbound');
-          return;
-        }
-
-        // Initialize test state for this outbound if not exists
-        if (!this.outboundTestStates[index]) {
-          this.$set(this.outboundTestStates, index, {
-            testing: false,
-            result: null
-          });
-        }
-
-        // Set testing state
-        this.$set(this.outboundTestStates[index], 'testing', true);
-        this.$set(this.outboundTestStates[index], 'result', null);
-
-        try {
-          const outboundJSON = JSON.stringify(outbound);
-          const allOutboundsJSON = JSON.stringify(this.templateSettings.outbounds || []);
-
-          const tcp = this.testMode == 'tcp' && this.tcpTestable(outbound);
-          const msg = await HttpUtil.post("/panel/xray/testOutbound", {
-            outbound: outboundJSON,
-            allOutbounds: allOutboundsJSON,
-            mode: tcp ? 'tcp' : ''
-          });
-
-          // Update test state
-          this.$set(this.outboundTestStates[index], 'testing', false);
-
-          if (msg.success && msg.obj) {
-            const result = msg.obj;
-            this.$set(this.outboundTestStates[index], 'result', result);
-
-            if (quiet) return; // the table shows it
-            if (result.success) {
-              Vue.prototype.$message.success(
-                `{{ i18n "pages.xray.outbound.testSuccess" }}: ${result.delay}ms (${result.statusCode || 'TCP'})`
-              );
-            } else {
-              Vue.prototype.$message.error(
-                `{{ i18n "pages.xray.outbound.testFailed" }}: ${result.error || 'Unknown error'}`
-              );
-            }
-          } else {
-            this.$set(this.outboundTestStates[index], 'result', {
-              success: false,
-              error: msg.msg || '{{ i18n "pages.xray.outbound.testError" }}'
-            });
-            Vue.prototype.$message.error(msg.msg || '{{ i18n "pages.xray.outbound.testError" }}');
-          }
-        } catch (error) {
-          this.$set(this.outboundTestStates[index], 'testing', false);
-          this.$set(this.outboundTestStates[index], 'result', {
-            success: false,
-            error: error.message || '{{ i18n "pages.xray.outbound.testError" }}'
-          });
-          Vue.prototype.$message.error('{{ i18n "pages.xray.outbound.testError" }}: ' + error.message);
-        }
       },
       async refreshOutboundTraffic() {
         if (!this.refreshing) {
@@ -1603,7 +1560,7 @@
         this.templateSettings = template;
       },
       loadCodeEditor() {
-        return CodeEditor.load('{{ .base_path }}assets/codemirror/', '{{ .cur_ver }}');
+        return CodeEditor.load('{{ .base_path }}assets/codemirror/', '{{ .asset_ver }}');
       },
       async exportRules() {
         await this.loadCodeEditor().catch(() => {}); // the plain text box works without it
@@ -1661,6 +1618,7 @@
       }
     },
     async mounted() {
+
       window.addEventListener('beforeunload', (e) => {
         if (!this.saveBtnDisable) {
           e.preventDefault();
@@ -1671,6 +1629,8 @@
         this.showAlert = true;
       }
       await this.getXraySetting();
+      window.addEventListener('hashchange',this.openXrayRoute);
+      if(this.loadingStates.fetched)this.openXrayRoute();
       await this.getReverseInbounds();
       await this.loadCustomGeoAliases();
       await this.getXrayResult();
@@ -1697,11 +1657,17 @@
       while (true) {
         await PromiseUtil.sleep(800);
         this.saveBtnDisable = this.oldXraySetting === this.xraySetting && this.oldOutboundTestUrl === this
-          .outboundTestUrl;
+          .outboundTestUrl && this.portalChanges.length === 0;
       }
     },
     watch: {
-      xraySetting() { this.selectedOutbounds = []; },
+      xraySetting() {
+        this.stopProbes();
+        this.selectedOutbounds = [];
+        this.outboundTestStates = {};
+        this.probeProgress = null;
+        this.probePair = [];
+      },
     },
     computed: {
       hasLegacyReverse() {
@@ -1752,8 +1718,18 @@
           return data;
         },
       },
+      portalInbounds: {
+        get: function () { return ReverseTunnel.withChanges(this.reverseInbounds, this.portalChanges); },
+      },
       reverseData: {
-        get: function () { return ReverseTunnel.rows(this.templateSettings, this.reverseInbounds); },
+        get: function () { return ReverseTunnel.rows(this.templateSettings, this.portalInbounds); },
+      },
+      clientReverseTags: {
+        get: function () {
+          const gone = this.portalChanges.filter(c => c.action == 'delete').map(c => c.tag);
+          return [...new Set([...this.storedReverseTags.filter(t => !gone.includes(t)),
+            ...this.reverseData.filter(r => r.type == 'portal').map(r => r.tag)])];
+        },
       },
       routingRuleSettings: {
         get: function() {
@@ -1820,6 +1796,11 @@
       bufferSize: {
         get: function() { return this.templateSettings?.policy?.levels?.['0']?.bufferSize; },
         set: function(value) { this.setPolicy('bufferSize', value); },
+      },
+      directBlocksPrivate: function() {
+        const direct = this.templateSettings?.outbounds?.find(o => o.protocol === "freedom" && o.tag === "direct");
+        const rules = direct?.settings?.firewall || direct?.settings?.finalRules || [];
+        return rules.some(r => r.action === "block" && (r.ip || []).includes("geoip:private"));
       },
       freedomStrategy: {
         get: function() {
@@ -2537,6 +2518,10 @@
   .xray-page .outbound-pill.tone-emerald { background: rgba(0, 191, 165, 0.14);   color: #4dd4be; border-color: rgba(0, 191, 165, 0.28); }
   .xray-page .outbound-pill.tone-slate   { background: rgba(160, 174, 192, 0.14); color: #b8c2d0; border-color: rgba(160, 174, 192, 0.26); }
   .xray-page .outbound-pill.tone-violet  { background: rgba(155, 89, 219, 0.16);  color: #b489e8; border-color: rgba(155, 89, 219, 0.32); }
+  .light .xray-page .outbound-pill.tone-emerald, .light .xray-page .outbound-traffic-up { color: #00665a; }
+  .light .xray-page .outbound-pill.tone-slate { color: #4a5668; }
+  .light .xray-page .outbound-pill.tone-violet { color: #6b35a8; }
+  .light .xray-page .outbound-traffic-down { color: #2a56b0; }
 
   /* Traffic — dual arrow widget, fixed columns so all rows align */
   .xray-page .outbound-traffic-cell {
@@ -2628,6 +2613,8 @@
      a routing criterion (Source / Network / Destination / Inbound) and
      shows its values as labelled pills. */
   .xray-page .routing-modern { width: 100%; }
+  /* fixed: a long tag must not push the outbound column out of sight */
+  .xray-page .routing-table table { table-layout: fixed; }
   .xray-page .routing-table tr.routing-rule-off > td { opacity: 0.45; }
   .xray-page .routing-table .ant-table {
     background: transparent;
@@ -2667,6 +2654,12 @@
   }
   .light .xray-page .routing-table .ant-table-tbody > tr:hover > td {
     background: rgba(0, 0, 0, 0.025) !important;
+  }
+
+  @media (max-width: 1200px) {
+    .xray-page .routing-table .ant-table-thead > tr > th,
+    .xray-page .routing-table .ant-table-tbody > tr > td { padding-inline: 8px; }
+    .xray-page .routing-table .ant-table-thead > tr > th { white-space: normal; font-size: 11px; letter-spacing: 0; }
   }
 
   /* Sort handle / # / actions */
@@ -2718,7 +2711,8 @@
   .xray-page .criterion-row {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 0 8px;
     min-width: 0;
     font-size: 13px;
     line-height: 1.5;
@@ -2726,12 +2720,12 @@
   .xray-page .criterion-label {
     flex: 0 0 auto;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(255, 255, 255, 0.6);
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
   }
-  .light .xray-page .criterion-label { color: rgba(0, 0, 0, 0.45); }
+  .light .xray-page .criterion-label { color: rgba(0, 0, 0, 0.6); }
   .xray-page .criterion-value {
     flex: 1 1 auto;
     min-width: 0;
@@ -2744,10 +2738,10 @@
   .xray-page .criterion-more {
     flex: 0 0 auto;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(255, 255, 255, 0.6);
     font-weight: 500;
   }
-  .light .xray-page .criterion-more { color: rgba(0, 0, 0, 0.45); }
+  .light .xray-page .criterion-more { color: rgba(0, 0, 0, 0.6); }
 
   .xray-page .routing-criteria-empty {
     color: rgba(255, 255, 255, 0.3);
@@ -2766,6 +2760,11 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+  }
+  .xray-page .routing-target-row .outbound-pill {
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .xray-page .routing-target-icon {
     color: rgba(255, 255, 255, 0.45);

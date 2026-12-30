@@ -1,80 +1,384 @@
 {{define "settings/xray/cores"}}
 <section class="cores-ui" :class="themeSwitcher.currentTheme">
     <div class="cores-row">
-        <h3>[[ ct('Core Manager','مدیریت هسته‌ها') ]]</h3>
+        <h3 v-if="coreSection==='vpn'">{{ i18n "nav.vpn" }}</h3>
+        <h3 v-else-if="coreSection==='audit'">{{ i18n "nav.audit" }}</h3>
+        <h3 v-else-if="coreSection==='forward'">{{ i18n "nav.forward" }}</h3>
+        <h3 v-else-if="coreSection==='gost-reverse'">GOST · Reverse</h3>
+        <h3 v-else-if="coreSection==='smart'">{{ i18n "nav.smart" }}</h3>
+        <h3 v-else>[[ ct('Core Manager','مدیریت هسته‌ها') ]]</h3>
         <a-tag v-if="coreData.OS" dir="ltr">[[coreData.OS]] / [[coreData.Arch]]</a-tag>
-        <a-button class="cores-end" icon="reload" :loading="coreFetching" @click="coreRefresh">[[ct('Refresh','به‌روزرسانی')]]</a-button>
+        <a v-if="coreSection!=='audit'" href="#audit">{{ i18n "nav.audit" }}</a>
+        <a-button v-if="coreSection!=='audit'" icon="branches" @click="coreDetails('flows')">[[ct('sing-box flows','جریان‌های sing-box')]]</a-button>
+        <a-button v-if="coreSection!=='audit'" :type="corePaused('all')?'primary':'default'" @click="corePause('all')">[[corePaused('all')?ct('End global maintenance','پایان تعمیرات سراسری'):ct('Global maintenance','تعمیرات سراسری')]]</a-button>
+        <a-button class="cores-end" icon="reload"  :loading="coreFetching" @click="coreSection==='audit'?coreDetails('audit'):coreRefresh()">[[ct('Refresh','به‌روزرسانی')]]</a-button>
     </div>
     <a-alert v-if="coreError" type="error" :message="coreError" show-icon></a-alert>
     <a-alert v-if="coreResult" type="info" :message="coreResult" show-icon closable @close="coreResult=''"></a-alert>
-    <a-spin :spinning="coreBusy">
-        <div class="cores-row cores-xray">
+    <a-modal :visible="coreDetail==='flows'" :title="ct('sing-box flows','جریان‌های sing-box')" :footer="null" @cancel="coreDetail='';coreRows=[]" :class="themeSwitcher.currentTheme">
+        <a-button icon="reload" @click="coreDetails('flows')">[[ct('Refresh','به‌روزرسانی')]]</a-button>
+        <p>[[ct('Counts show current flows. Bytes are process totals since startup. Device and session counts are unavailable.','شمارش مربوط به جریان‌های فعال است. مصرف از زمان شروع فرایند محاسبه می‌شود. تعداد دستگاه یا نشست مشخص نیست.')]]</p>
+        <a-spin v-if="coreRowsLoading"></a-spin>
+        <a-empty v-else-if="!coreRows.length" description='{{ i18n "noData" }}'></a-empty>
+        <article class="cores-panel" v-for="(row,k) in coreDetail==='flows'?coreRows:[]" :key="k">
+                <strong>#[[row.Inbound]] · <bdi>[[row.Email]]</bdi></strong>
+                <p>[[row.Count]] [[ct('flows','جریان')]] · <bdi>↑ [[row.Up]] B ↓ [[row.Down]] B</bdi></p>
+                <a-button v-if="row.Email" :disabled="coreBusy" @click="coreConfirm('disconnect',row,ct('Disconnect','قطع اتصال'))">[[ct('Disconnect','قطع اتصال')]]</a-button>
+        </article>
+    </a-modal>
+    <div v-if="coreSection==='audit'">
+        <a-input-search v-model="coreSearch" placeholder='{{ i18n "nav.search" }}'></a-input-search>
+        <a-spin v-if="coreRowsLoading"></a-spin>
+        <a-empty v-else-if="!coreAuditRows.length" description='{{ i18n "noData" }}'></a-empty>
+        <article class="cores-panel" v-for="(row,k) in coreAuditRows" :key="k">
+            <small><bdi>[[IntlUtil.formatDate(row.At*1000)]]</bdi> · [[ct('Actor','عامل')]] <bdi dir="ltr">#[[row.Actor]]</bdi></small>
+            <div dir="ltr">[[row.Section]] · <bdi>[[row.Action || ct('Action unavailable','عملیات نامشخص')]]</bdi> · [[row.Result]]</div>
+            <div>[[row.Change]]</div>
+        </article>
+    </div>
+    <a-spin v-else :spinning="coreBusy">
+        <div class="cores-row core-nav" v-if="['cores','instances','versions','engines'].includes(coreSection)">
+            <a href="#cores" :class="{selected:coreSection==='cores'}">{{ i18n "nav.cores" }}</a>
+            <a href="#instances" :class="{selected:coreSection==='instances'}">{{ i18n "nav.instances" }}</a>
+            <a href="#versions" :class="{selected:coreSection==='versions'}">{{ i18n "nav.versions" }}</a>
+            <a href="#engines" :class="{selected:coreSection==='engines'}">{{ i18n "nav.engines" }}</a>
+            <a href="#vpn">{{ i18n "nav.vpn" }}</a>
+            <a href="#smart">{{ i18n "nav.smart" }}</a>
+        </div>
+        <div v-if="['cores','versions','instances'].includes(coreSection)" class="cores-row">
+            <a-select v-if="coreSection!=='instances'" v-model="coreGroup" aria-label='{{ i18n "nav.cores" }}' style="min-width:175px">
+                <a-select-option value="">{{ i18n "nav.all" }}</a-select-option>
+                <a-select-option value="proxy">{{ i18n "nav.proxyEngines" }}</a-select-option>
+                <a-select-option value="tunnel">{{ i18n "nav.tunnelEngines" }}</a-select-option>
+                <a-select-option value="vpn">{{ i18n "nav.vpnServers" }}</a-select-option>
+                <a-select-option value="dns">{{ i18n "nav.dnsTunnels" }}</a-select-option>
+                <a-select-option value="telegram">Telemt</a-select-option>
+                <a-select-option value="other">{{ i18n "nav.otherServices" }}</a-select-option>
+            </a-select>
+            <a-select v-else v-model="coreState" aria-label='{{ i18n "nav.instances" }}' style="min-width:155px">
+                <a-select-option value="">{{ i18n "nav.all" }}</a-select-option>
+                <a-select-option value="running">{{ i18n "nav.running" }}</a-select-option>
+                <a-select-option value="stopped">{{ i18n "nav.stopped" }}</a-select-option>
+                <a-select-option value="errors">{{ i18n "nav.errors" }}</a-select-option>
+            </a-select>
+            <a-input-search v-model="coreSearch" style="max-width:275px" placeholder='{{ i18n "nav.search" }}'></a-input-search>
+            <a v-if="coreSection==='instances'" href="#cores">+ {{ i18n "nav.addInstance" }}</a>
+            <a v-if="coreTarget" href="#cores">[[coreTarget]] ×</a>
+        </div>
+        <template v-if="coreSection!=='vpn'">
+        <div v-if="coreSection==='gost-reverse'" class="cores-row"><a href="#reverse">Xray · Reverse</a> <a-tag>GOST</a-tag></div>
+        <div v-if="coreSection==='engines'" class="cores-row">
+            <a href="#basic">Xray · {{ i18n "pages.xray.basicTemplate" }}</a>
+            <a href="#advanced">Xray · JSON</a>
+            <a href="{{ .base_path }}panel/inbounds#sing-box">sing-box · DNS · Routing · JSON</a>
+            <a href="#core=gost">GOST</a>
+        </div>
+        <div v-if="['cores','versions','engines'].includes(coreSection) && coreMatchKind('xray','Xray')" class="cores-row cores-xray">
             <strong>Xray</strong>
-            <a-badge :status="coreXray.state === 'running' ? 'success':'default'" :text="coreXray.state || '—'"></a-badge>
+            <a-badge :status="coreXray.state === 'running' ? 'success':'default'" :text="({running:'{{ i18n "pages.index.xrayStatusRunning" }}',stop:'{{ i18n "pages.index.xrayStatusStop" }}',error:'{{ i18n "pages.index.xrayStatusError" }}'})[coreXray.state] || coreXray.state || '—'"></a-badge>
             <span>[[coreXray.version]]</span>
-            <a class="cores-end" href="{{ .base_path }}panel/" target="_blank" rel="noopener">
+            <a-tag v-if="coreXrayBuild" :color="coreXrayBuild.selected==='quota'?'blue':undefined">
+                [[coreXrayBuild.selected==='quota' ? ct('Hysteria 2 fix','اصلاح Hysteria 2') : ct('Official (default)','رسمی (پیش‌فرض)')]]
+            </a-tag>
+            <a-button size="small" :type="corePaused('xray')?'primary':'default'" @click="corePause('xray')">[[corePaused('xray')?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
+            <a class="cores-end" href="{{ .base_path }}panel/#xray-version" target="_blank" rel="noopener">
                 [[ct('Versions & controls','نسخه‌ها و کنترل هسته')]] <a-icon type="export"></a-icon>
             </a>
+            <div class="cores-row cores-version" style="width:100%" v-if="coreXrayBuild">
+                <template v-if="coreXrayBuild.selected==='quota'">
+                    <span>[[ct('Return to the official build before updating Xray.','پیش از به‌روزرسانی Xray به بیلد رسمی برگردید.')]]</span>
+                    <a-button class="cores-end" size="small" :disabled="coreBusy" @click="coreSwitchXray">[[ct('Restore official Xray','بازگشت به Xray رسمی')]]</a-button>
+                </template>
+                <template v-else-if="coreXrayBuild.available">
+                    <span>[[ct('Optional build','بیلد اختیاری')]] <bdi>[[coreXrayBuild.version]]</bdi></span>
+                    <span>[[ct('Allows Hysteria 2 clients to reconnect after a quota reset.','اتصال مجدد کلاینت‌های Hysteria 2 را پس از بازنشانی سهمیه ممکن می‌کند.')]]</span>
+                    <a-button class="cores-end" size="small" :disabled="coreBusy" @click="coreSwitchXray">[[ct('Use optional build','فعال‌سازی بیلد اختیاری')]]</a-button>
+                </template>
+                <span v-else>[[ct('The optional Hysteria 2 build is unavailable.','بیلد اختیاری Hysteria 2 در دسترس نیست.')]]</span>
+            </div>
         </div>
-        <div class="cores-grid">
-            <article v-for="c in coreData.Cores" :key="c.Kind" class="cores-panel">
+        <div v-if="['cores','engines'].includes(coreSection) && coreMatchKind('tuic','TUIC')" class="cores-row">
+            <strong>TUIC</strong>
+            <a-button size="small" :type="corePaused('tuic')?'primary':'default'" @click="corePause('tuic')">[[corePaused('tuic')?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
+        </div>
+        <article class="cores-panel" v-if="coreSection==='smart' && coreData.Connection && coreData.Connection.Config">
+            <div class="cores-row">
+                <h3>[[ct('Smart connection','اتصال هوشمند')]]</h3>
+                <a-tag v-if="!coreSmart.Proxy">[[ct('Off','خاموش')]]</a-tag>
+                <a-tag v-else color="blue">[[coreData.Connection.Config.Auto ? ct('Automatic','خودکار') : ct('Manual','دستی')]]</a-tag>
+                <a-button size="small" :type="corePaused('connection')?'primary':'default'" @click="corePause('connection')">[[corePaused('connection')?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
+                <a-button class="cores-end" icon="setting" @click="coreConfigure">[[ct('Configure','تنظیمات')]]</a-button>
+            </div>
+            <a-alert v-if="coreData.Connection.Error" type="error" :message="coreData.Connection.Error" show-icon></a-alert>
+            <template v-if="!coreSmart.Proxy">
+                <p>[[ct('Use one local SOCKS5 port for multiple outputs. Monitoring and automatic switching are optional.','از یک پورت محلی SOCKS5 برای چند خروجی استفاده کنید. پایش و تغییر خودکار اختیاری‌اند.')]]</p>
+                <div v-if="['remove','linked'].includes(coreLink(coreSmart))" class="cores-row">
+                    <code dir="ltr">smart-connection · 127.0.0.1:[[coreSmart.Port]]</code>
+                    <a-button :disabled="coreLink(coreSmart)!=='remove'" @click="coreToggleLink(coreSmart)">[[coreLinkLabel(coreSmart)]]</a-button>
+                    <span>[[ct('Save the Xray template after removal.','پس از حذف، قالب Xray را ذخیره کنید.')]]</span>
+                </div>
+            </template>
+            <template v-else>
+                <div class="cores-row cores-metrics">
+                    <code dir="ltr">smart-connection · 127.0.0.1:[[coreSmart.Port]] · TCP</code>
+                    <span>[[ct('Active','فعال')]] <bdi>[[coreData.Connection.Active || '—']]</bdi></span>
+                    <span v-if="coreData.Connection.Config.Auto">[[ct('Preferred','اولویت اول')]] <bdi>[[coreData.Connection.Config.Preferred]]</bdi></span>
+                    <span v-if="coreData.Connection.LastSwitch">[[ct('Last switch','آخرین تغییر')]] [[IntlUtil.formatDate(coreData.Connection.LastSwitch*1000)]]</span>
+                </div>
+                <div class="cores-row">
+                    <a-button :disabled="!['add','remove'].includes(coreLink(coreSmart))" @click="coreToggleLink(coreSmart)">[[coreLinkLabel(coreSmart)]]</a-button>
+                    <span>[[ct('Route TCP only. Save and apply the Xray template separately.','فقط TCP را مسیریابی کنید. قالب Xray را جداگانه ذخیره و اعمال کنید.')]]</span>
+                </div>
+                <template v-if="coreData.Connection.Config.Monitor">
+                    <p>[[ct('Monitoring interval','فاصلهٔ پایش')]] <bdi>[[coreData.Connection.Config.Interval]] s</bdi> · [[ct('Last 24 checks, newest on the right','۲۴ بررسی اخیر، جدیدترین در سمت راست')]]</p>
+                    <div class="cores-grid">
+                        <div class="cores-sample" v-for="s in coreData.Connection.Stats" :key="s.Name">
+                            <div class="cores-row">
+                                <strong dir="ltr">[[s.Name]]</strong>
+                                <a-badge v-if="!s.Checked" status="default" :text="ct('Waiting for data','در انتظار داده')"></a-badge>
+                                <template v-else>
+                                    <a-badge :status="s.Healthy?'success':'error'" :text="s.Healthy?ct('Healthy','سالم'):ct('Unavailable','قطع')"></a-badge>
+                                    <strong class="cores-end">[[ct('Score','امتیاز')]] <bdi>[[s.Score]]/100</bdi></strong>
+                                </template>
+                            </div>
+                            <template v-if="s.Checked">
+                                <div class="cores-history" dir="ltr">
+                                    <span v-for="(ok,k) in s.History" :key="k" :class="ok?'cores-pass':'cores-fail'" :title="ok?ct('Pass','موفق'):ct('Fail','ناموفق')">[[ok?'✓':'×']]</span>
+                                </div>
+                                <div class="cores-row">
+                                    <span>[[ct('Success','موفقیت')]] <bdi>[[s.SuccessRate]]%</bdi></span>
+                                    <span>[[ct('Latency','تأخیر')]] <bdi>[[s.LatencyMS]] ms</bdi></span>
+                                    <span>[[ct('Transfer','انتقال')]] <bdi>[[(s.Bytes/1024).toFixed(1)]] KiB · [[(s.SpeedBPS/1024).toFixed(1)]] KiB/s</bdi></span>
+                                </div>
+                                <small v-if="s.Failure">[[s.Failure]] · </small>
+                                <small>[[ct('Last check','آخرین بررسی')]] [[IntlUtil.formatDate(s.Checked*1000)]]</small>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <p v-else>[[ct('Monitoring is off.','پایش خاموش است.')]]</p>
+            </template>
+            <details v-if="coreData.Connection.Events && coreData.Connection.Events.length">
+                <summary>[[ct('Connection history','تاریخچهٔ اتصال')]]</summary>
+                <pre class="cores-log" dir="ltr">[[coreData.Connection.Events.join('\n')]]</pre>
+            </details>
+        </article>
+        </template>
+        <template v-else>
+            <a-tabs class="vpn-tabs" :active-key="vpnTab" @change="coreChooseVPN($event,vpnFilter)">
+                <a-tab-pane key="all" tab='{{ i18n "nav.allProviders" }}'></a-tab-pane>
+                <a-tab-pane key="accounts" tab='{{ i18n "nav.vpnAccounts" }}'></a-tab-pane>
+                <a-tab-pane key="profiles" tab='{{ i18n "nav.profiles" }}'></a-tab-pane>
+                <a-tab-pane key="active" tab='{{ i18n "nav.activeConnections" }}'></a-tab-pane>
+                <a-tab-pane key="servers" tab='{{ i18n "nav.serverBrowser" }}'></a-tab-pane>
+            </a-tabs>
+            <div class="cores-row">
+                <a-select :value="vpnFilter" @change="coreChooseVPN(vpnTab,$event)" style="min-width:170px" aria-label='{{ i18n "nav.vpn" }}'>
+                    <a-select-option value="">{{ i18n "nav.allProviders" }}</a-select-option>
+                    <a-select-option v-for="p in coreProviders" :key="p.ID" :value="p.ID">[[p.Title]]</a-select-option>
+                </a-select>
+                <a-input-search v-model="coreSearch" @change="coreDirectory && (coreDirectory.page=1)" style="max-width:275px" placeholder='{{ i18n "nav.search" }}'></a-input-search>
+                <a-button v-if="vpnFilter" icon="plus" @click="coreCreateProvider(vpnFilter)">[[ct('New profile','پروفایل جدید')]]</a-button>
+                <a href="#smart">{{ i18n "nav.smart" }}</a>
+                <a href="{{ .base_path }}panel/inbounds">[[ct('Auto Failover','جابه‌جایی خودکار')]]</a>
+            </div>
+            <template v-if="vpnTab==='servers'">
+                <div class="cores-grid">
+                    <article v-for="p in coreFilteredProviders" :key="p.ID" class="cores-panel">
+                        <h3>[[p.Title]]</h3>
+                        <div class="cores-row" v-if="coreDirectoryMethods(p).length">
+                            <small>{{ i18n "nav.publicDirectory" }}</small>
+                            <a-button v-for="m in coreDirectoryMethods(p)" :key="m" size="small" @click="coreBrowse(p,m)">[[m]]</a-button>
+                        </div>
+                        <div v-for="i in coreVPNProfiles.get(p.ID)" :key="i.Name" class="cores-row cores-version">
+                            <strong>[[i.Name]]</strong> <bdi>[[ [i.Options.method||i.Options.mode,i.Options.country,i.Options.city].filter(Boolean).join(' · ') ]]</bdi>
+                            <a-button v-if="i.PlanServers && !i.PlanPublic" size="small" :disabled="!coreLoginSecure" @click="coreBrowse(p,i.Options.method,i)">[[ct('Plan servers','سرورهای پلن')]] · [[i.PlanServers]]</a-button>
+                            <a-button size="small" @click="coreChooseVPN('profiles',p.ID)">{{ i18n "nav.manage" }}</a-button>
+                        </div>
+                        <a-empty v-if="!coreDirectoryMethods(p).length && !coreVPNProfiles.has(p.ID)" description='{{ i18n "noData" }}'></a-empty>
+                    </article>
+                </div>
+                <article v-if="coreDirectory" class="cores-panel">
+                    <h3>[[coreDirectory.label]] · [[coreDirectoryMatches.length]] / [[coreDirectory.rows.length]]</h3>
+                    <a-spin v-if="coreDirectory.loading"></a-spin>
+                    <a-empty v-else-if="!coreVisibleDirectory.length" description='{{ i18n "noData" }}'></a-empty>
+                    <a-pagination v-if="coreDirectoryMatches.length>100" simple :current="coreDirectory.page" :page-size="100"
+                        :total="coreDirectoryMatches.length" @change="coreDirectory.page=$event"></a-pagination>
+                    <ul v-if="coreVisibleDirectory.length" :key="coreDirectory.page" class="cores-log" dir="ltr" tabindex="0">
+                        <li v-for="(row,k) in coreVisibleDirectory" :key="k">[[row]]</li>
+                    </ul>
+                </article>
+            </template>
+            <template v-if="vpnTab==='all'">
+            <p>[[ct('Each profile has a separate local SOCKS5 port. Start it below, then choose its outbound or add it to Smart connection.','هر پروفایل پورت محلی SOCKS5 جداگانه دارد. آن را در فهرست پایین روشن و سپس خروجی آن را انتخاب یا به اتصال هوشمند اضافه کنید.')]]</p>
+            <div class="cores-grid">
+                <article v-for="p in coreFilteredProviders" :key="p.ID" class="cores-panel">
+                    <div class="cores-row">
+                        <h3>[[p.Title]]</h3>
+                        <a-button class="cores-end" type="primary" icon="plus" :disabled="coreBusy || !coreBy(p.Kind).Versions?.length"
+                            @click="coreCreateProvider(p.ID)">[[ct('New profile','پروفایل جدید')]]</a-button>
+                    </div>
+                    <div dir="ltr"><a-tag v-for="method in p.Methods" :key="method">[[method]]</a-tag></div>
+                    <div class="cores-row cores-metrics">
+                        <a-button size="small" @click="coreChooseVPN('accounts',p.ID)">{{ i18n "nav.vpnAccounts" }}</a-button>
+                        <a-button size="small" @click="coreChooseVPN('profiles',p.ID)">{{ i18n "nav.manage" }} · [[coreVPNProfiles.get(p.ID)?.length||0]]</a-button>
+                        <a-button size="small" @click="coreChooseVPN('servers',p.ID)">{{ i18n "nav.servers" }}</a-button>
+                    </div>
+                    <div v-for="i in coreVPNProfiles.get(p.ID)" :key="i.Name" class="cores-row cores-version">
+                        <strong>[[i.Name]]</strong>
+                        <small>[[ [i.Options.account,i.Options.method||i.Options.mode,i.Options.country,i.Options.city].filter(Boolean).join(' · ') ]]</small>
+                        <a-badge :status="i.Ready?'success':i.Enabled?'warning':'default'" :text="coreStatus(i)"></a-badge>
+                        <small v-for="s in (coreData.Connection?.Stats||[]).filter(s=>s.Name===i.Name && s.Checked && s.Healthy)" :key="s.Name" dir="ltr">
+                            [[s.LatencyMS]] ms · [[(s.SpeedBPS/1024).toFixed(1)]] KiB/s · [[corePlanTime(s.Checked)]]
+                        </small>
+                        <a-button v-if="!i.Enabled" size="small" :disabled="i.Options.revoked || coreBy(i.Kind).Missing || corePaused('all') || corePaused(i.Kind)" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
+                        <a-button v-else size="small" @click="coreConfirm('stop',{Name:i.Name},ct('Stop','توقف'))">[[ct('Stop','توقف')]]</a-button>
+                        <a-button size="small" @click="coreLog=i.Name">[[ct('Events','رویدادها')]]</a-button>
+                    </div>
+                    <p dir="auto">[[coreProviderLimit(p)]]</p>
+                    <small v-if="!coreBy(p.Kind).Versions?.length">[[ct('No verified build for this host.','برای این میزبان نسخهٔ تأییدشده‌ای وجود ندارد.')]]</small>
+                    <small v-else>[[coreBy(p.Kind).Title]] · [[coreBy(p.Kind).Installed.join(', ') || ct('Requires installation','نیازمند نصب')]]</small>
+                    <div v-if="p.ID==='windscribe' && coreWSNet" class="cores-version">
+                        <strong>WSNet · [[coreData.WindscribeWireGuardLogin?'WireGuard / OpenVPN':ct('OpenVPN sign-in','ورود به OpenVPN')]]</strong>
+                        <div v-if="coreWSNet.Invalid" role="alert">[[ct('Verification failed. Sign-in disabled.','اعتبارسنجی ناموفق بود. ورود غیرفعال است.')]] <bdi>[[coreWSNet.Active]]</bdi></div>
+                        <div v-else-if="coreWSNet.Active">[[ct('Active','فعال')]] · <bdi>[[coreWSNet.Active]]</bdi></div>
+                        <div v-else-if="coreData.WindscribeLogin">[[ct('Using the manually installed helper','ابزار نصب‌شدهٔ دستی فعال است')]]</div>
+                        <div v-else-if="coreWSNet.Versions?.length">[[ct('Not installed','نصب نشده')]]</div>
+                        <small v-if="!coreWSNet.Versions?.length">[[ct('No verified WSNet build for this host.','برای این میزبان نسخهٔ تأییدشدهٔ WSNet موجود نیست.')]]</small>
+                        <div v-if="coreWSNet.Busy" role="status">[[ct('WSNet is busy','WSNet در حال اجراست')]]</div>
+                        <div v-for="item in coreWSNetActions" :key="item.action+item.version" class="cores-row">
+                            <a-button size="small" :disabled="coreBusy || coreWSNet.Busy"
+                                @click="coreConfirm(item.action,{Kind:'wsnet',Version:item.version},item.label)">[[item.label]] <bdi>[[item.version==='manual'?ct('manual installation','نسخهٔ دستی'):item.version]]</bdi></a-button>
+                            <small v-if="coreWSNet.Installed?.includes(item.version)">[[ct('Installed','نصب شده')]]</small>
+                        </div>
+                    </div>
+                    <details v-for="c in coreCatalog.filter(item=>item.Kind===p.Kind)" :key="c.Kind">
+                        <summary>[[ct('Manage shared versions','مدیریت نسخه‌های مشترک')]]</summary>
+                        <a-button size="small" @click="corePause(c.Kind)">[[corePaused(c.Kind)?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]] · [[c.Title]]</a-button>
+                        {{template "settings/xray/coreVersions" .}}
+                    </details>
+                    <p v-if="corePortal(p)"><a :href="corePortal(p)" target="_blank" rel="noopener noreferrer">[[p.Kind==='firefox'?ct('Mozilla support','راهنمای موزیلا'):ct('Provider sign-in','ورود به سایت ارائه‌دهنده')]] ↗</a></p>
+                </article>
+            </div>
+            </template>
+        </template>
+        <div v-if="['cores','versions','forward','gost-reverse','engines'].includes(coreSection)" class="cores-grid">
+            <article v-if="coreSection==='cores' && coreMatchKind('wireguard','WireGuard AmneziaWG')" class="cores-panel">
+                <h3>WireGuard · AmneziaWG</h3>
+                <div class="cores-row">
+                    <a href="{{ .base_path }}panel/inbounds#wireguard">Xray · WireGuard</a>
+                    <a href="{{ .base_path }}panel/inbounds#amneziawg">AmneziaWG</a>
+                    <a href="{{ .base_path }}panel/inbounds#sing-box">sing-box · WireGuard</a>
+                </div>
+            </article>
+            <article v-for="c in coreCatalog" :key="c.Kind" class="cores-panel">
                 <div class="cores-row">
                     <h3>[[c.Title]]</h3>
-                    <a-button class="cores-end" type="primary" icon="plus" :disabled="!c.Installed.length" @click="coreEdit(c)">
+                    <a-button size="small" :type="corePaused(c.Kind)?'primary':'default'" @click="corePause(c.Kind)">[[corePaused(c.Kind)?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
+                    <a v-if="c.Kind==='sing-box'" href="{{ .base_path }}panel/inbounds#sing-box">[[ct('Manage inbounds and outbounds','مدیریت ورودی‌ها و خروجی‌ها')]]</a>
+                    <a v-if="['trusttunnel-server','mieru-server','telemt'].includes(c.Kind)" href="{{ .base_path }}panel/inbounds">{{ i18n "nav.manage" }}</a>
+                    <a v-if="['vpn','firefox'].includes(c.Kind)" href="#vpn">{{ i18n "nav.vpn" }}</a>
+                    <a v-if="coreSection==='cores'" :href="'#core='+c.Kind">{{ i18n "nav.instances" }}</a>
+                    <a-button v-if="coreSection!=='versions' && !['telemt','trusttunnel-server','mieru-server','sing-box','vpn','firefox'].includes(c.Kind)"  class="cores-end" type="primary" icon="plus"  :disabled="!c.Installed.length" @click="coreNewInstance(c)">
                         [[ct('New instance','نمونهٔ جدید')]]
                     </a-button>
                 </div>
-                <p v-if="coreFA && c.Kind==='tor'">از بستهٔ لینوکس در /usr/bin/tor استفاده می‌شود. نصب و ارتقا با مدیر بستهٔ میزبان است. نمونه‌ها مستقل از سرویس موجود اجرا می‌شوند.</p>
+                <p v-if="coreFA && c.Kind==='sing-box'">لینوکس amd64 و arm64. ورودی و خروجی را در بخش ورودی‌ها تنظیم کنید. وضعیت آمادگی فقط مربوط به پورت API محلی است.</p>
+                <p v-else-if="coreFA && c.Kind==='tor'">از بستهٔ لینوکس در /usr/bin/tor استفاده می‌شود. نصب و ارتقا با مدیر بستهٔ میزبان است. نمونه‌ها مستقل از سرویس موجود اجرا می‌شوند.</p>
                 <p v-else-if="coreFA && c.Kind==='aether'">لینوکس amd64 و arm64 با SOCKS5 محلی. وارپ از راه سایفون با MASQUE H2 متصل می‌شود. اجرای وارپ ممکن است یک دستگاه در Cloudflare ثبت کند.</p>
                 <p v-else-if="coreFA && c.Kind==='paqet'">آزمایشی روی لینوکس با NET_RAW و AF_PACKET. پورت کلاینت برای SOCKS5 محلی و پورت سرور برای تونل است. فایروال میزبان را جداگانه بررسی کنید.</p>
+                <p v-else-if="coreFA && c.Kind==='gost'">هر نمونه یک سرویس دارد. دسترسی به مقصد را بررسی کنید. اتصال‌های راه دور به یک همتای مجاز GOST SOCKS5 و بررسی جداگانه در همان همتا نیاز دارند. برای TCP معکوس، ابتدا tunnel-server را روی loopback، سپس tunnel-bind را با مقصدها و در پایان tunnel-connect را بسازید. اعتبارنامهٔ هر سه باید یکی باشد.</p>
                 <p v-else-if="c.Notice" dir="auto">[[c.Notice]]</p>
                 <p v-if="!c.Versions.length">[[ct('No verified build for this host.','برای این میزبان نسخهٔ تأییدشده‌ای وجود ندارد.')]]</p>
+                {{block "settings/xray/coreVersions" .}}
                 <div class="cores-row cores-version" v-for="v in c.Versions" :key="v">
                     <code dir="ltr">[[v]]</code>
                     <span v-if="coreLimited(c.Kind,v)">[[ct('Psiphon only','فقط سایفون')]]</span>
                     <template v-if="c.Installed.includes(v)">
+                        <a-button v-if="c.Kind==='telemt'" size="small" @click="coreConfirm('telegram',{Kind:c.Kind,Version:c.ActiveVersion===v?'':v},ct('Restart Telegram sessions','راه‌اندازی مجدد نشست‌های تلگرام'))">[[c.ActiveVersion===v?ct('Active · disable','فعال · توقف'):ct('Activate / revert','فعال‌سازی / بازگشت')]]</a-button>
                         <a-tag color="green">[[ct('Installed','نصب شده')]]</a-tag>
-                        <a-button v-if="c.Kind!=='tor'" class="cores-end" size="small" :disabled="coreData.Instances.some(i => i.Kind === c.Kind && [i.Version,i.Previous].includes(v))"
+                        <a-button v-if="v!=='system'" class="cores-end" size="small" :disabled="c.ActiveVersion===v || coreData.Instances.some(i => (i.Kind === c.Kind || ['vpn','sing-box'].includes(i.Kind) && ['vpn','sing-box'].includes(c.Kind)) && [i.Version,i.Previous].includes(v))"
                             @click="coreConfirm('uninstall',{Kind:c.Kind,Version:v},ct('Uninstall','حذف نسخه'))">[[ct('Uninstall','حذف نسخه')]]</a-button>
                     </template>
-                    <span v-else-if="c.Kind==='tor'">[[ct('Install the system package first','ابتدا بستهٔ Tor را روی میزبان نصب کنید')]]</span>
+                    <span v-else-if="v==='system'">[[ct('Install verified host packages first','ابتدا بسته‌های میزبان را نصب کنید')]]</span>
                     <a-button v-else class="cores-end" size="small" icon="download" @click="coreConfirm('install',{Kind:c.Kind,Version:v},ct('Install','نصب'))">
                         [[ct('Install','نصب')]]
                     </a-button>
                 </div>
+                {{end}}
             </article>
         </div>
+        <template v-if="coreTarget || ['versions','instances','forward','gost-reverse','engines'].includes(coreSection) || coreSection==='vpn' && ['all','accounts','profiles','active'].includes(vpnTab)">
         <div class="cores-row">
             <h3>[[ct('Instances','نمونه‌ها')]]</h3>
-            <a-tag>[[coreData.Instances.length]]</a-tag>
+            <a-tag>[[coreInstances.length]]</a-tag>
         </div>
         <p>[[ct('Instance changes take effect immediately. Outbound changes need a separate Xray save and apply.','تغییرات نمونه‌ها بلافاصله اعمال می‌شوند. تغییر خروجی‌ها را جداگانه در Xray ذخیره و اعمال کنید.')]]</p>
-        <a-empty v-if="!coreData.Instances.length" :description="ct('Install a version above, then create an instance.','ابتدا یک نسخه نصب کنید و سپس نمونه بسازید.')"></a-empty>
-        <article class="cores-panel" v-for="i in coreData.Instances" :key="i.Name">
+        <a-empty v-if="!coreInstances.length" :description="ct('Install a version above, then create an instance.','ابتدا یک نسخه نصب کنید و سپس نمونه بسازید.')"></a-empty>
+        <article class="cores-panel" v-for="i in coreInstances" :key="i.Name">
             <div class="cores-row">
                 <h3 dir="ltr">[[i.Name]]</h3>
+                <small v-if="i.Kind==='firefox'">[[ct('Access token expiry','انقضای توکن دسترسی')]] · [[i.FirefoxExpires?IntlUtil.formatDate(i.FirefoxExpires*1000):ct('Unknown','نامشخص')]]</small>
+                <small v-if="i.Kind==='firefox' && i.FirefoxUsage">
+                    [[ct('Provider quota remaining','باقی‌ماندهٔ سهمیهٔ ارائه‌دهنده')]] · [[i.FirefoxUsage.unlimited?'∞':i.FirefoxUsage.remaining_bytes+' / '+i.FirefoxUsage.limit_bytes+' B']] · [[IntlUtil.formatDate(i.FirefoxUsage.checked_at)]]
+                </small>
+                <template v-if="i.Kind==='vpn' && i.Options.method==='openvpn' && i.Options.accountID">
+                    <small v-if="i.Options.credentialSource">[[ct('Credentials from','اعتبارنامه از')]] · [[i.Options.credentialSource]]</small>
+                    <small v-if="i.Options.revoked" role="status">[[ct('Blocked locally','مسدود در پنل')]]</small>
+                    <a-button v-else-if="!i.Options.credentialSource" size="small" :disabled="coreBusy" @click="coreConfirm('revokeVPN',{Name:i.Name},ct('Block linked account','مسدودسازی حساب مشترک'))">[[ct('Block linked account','مسدودسازی حساب مشترک')]]</a-button>
+                </template>
+                <span v-if="coreProviderFor(i)" dir="auto">[[ [coreProviderFor(i).Title,i.Options.method||i.Options.mode,i.Options.account,i.Options.country,i.Options.city].filter(v=>v).join(' · ') ]]</span>
+                <small v-if="i.PlanServers>0 || i.PlanPublic && i.PlanUpdated>0" role="status">
+                    [[i.PlanPublic?ct('Server list','فهرست سرورها'):ct('Plan servers','سرورهای پلن')]] <span v-if="i.PlanServers>0">· [[i.PlanServers]]</span> · [[corePlanTime(i.PlanUpdated)]]
+                    <span v-if="!i.PlanSession && !i.PlanPublic"> · [[ct('Stop and edit to refresh','برای به‌روزرسانی، پروفایل را متوقف و ویرایش کنید')]]</span>
+                </small>
                 <a-tag dir="ltr">[[i.Kind]] · [[i.Version]]</a-tag>
-                <a-badge :status="!i.Enabled?'default': i.Running && (!i.Proxy || i.Ready)?'success':'warning'" :text="coreStatus(i)"></a-badge>
+                <a-badge :status="!i.Enabled?'default': i.Running && ((!i.Proxy&&!coreBy(i.Kind).HasReadiness) || i.Ready)?'success':'warning'" :text="coreStatus(i)"></a-badge>
                 <div class="cores-row cores-end">
-                    <a-button v-if="!i.Enabled" :disabled="coreBy(i.Kind).Missing" type="primary" icon="play-circle" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
+                    <a-button v-if="!i.Enabled" :disabled="!!i.Options?.revoked || coreBy(i.Kind).Missing || corePaused(i.Kind) || corePaused('all')"  type="primary" icon="play-circle" @click="coreLaunch('start',i)">[[ct('Start','شروع')]]</a-button>
                     <a-button v-else icon="pause-circle" @click="coreSend('stop',{Name:i.Name})">[[ct('Stop','توقف')]]</a-button>
-                    <a-button v-if="i.Enabled && !coreBy(i.Kind).Missing" icon="reload" @click="coreLaunch('restart',i)">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
-                    <a-button icon="edit" :disabled="i.RulesApplied || coreBy(i.Kind).Missing" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
+                    <a-button v-if="i.Enabled && !coreBy(i.Kind).Missing && !corePaused('all') && !corePaused(i.Kind)"  icon="reload" @click="coreLaunch('restart',i)">[[ct('Restart','راه‌اندازی مجدد')]]</a-button>
+                    <a-button v-if="!['trusttunnel-server','mieru-server','sing-box'].includes(i.Kind)"  icon="edit" :disabled="i.RulesApplied || coreBy(i.Kind).Missing" @click="coreEdit(coreBy(i.Kind),i)">[[ct('Edit','ویرایش')]]</a-button>
+                    <template v-if="['ipsec','openvpn-server'].includes(i.Kind)">
+                      <a-button @click="coreHostInfo(i,false)">[[ct('Status and counters','وضعیت و مصرف')]]</a-button>
+                      <a-button @click="coreHostInfo(i,true)">[[ct('Client profile','پروفایل کاربر')]]</a-button>
+                    </template>
                     <a-button icon="file-text" @click="coreLog=i.Name">[[ct('Events','رویدادها')]]</a-button>
                 </div>
             </div>
+            <div v-if="i.PlanSession || i.PlanPublic" class="cores-row">
+                <small role="status">[[i.PlanPublic?ct('Public directory','فهرست عمومی'):ct('Saved session','نشست ذخیره‌شده')]] · [[coreSyncStatus(i.PlanSyncStatus)]]</small>
+                <small v-if="i.PlanSession && i.PlanLimit>0" dir="auto">[[ct('Provider usage','مصرف نزد ارائه‌دهنده')]] · [[(i.PlanUsed||0).toLocaleString()]] / [[i.PlanLimit.toLocaleString()]] B</small>
+                <small v-if="!coreLoginSecure">[[ct('Sync controls require HTTPS or localhost and web security headers.','همگام‌سازی نیاز به HTTPS یا localhost و سرآیندهای امنیتی وب دارد.')]]</small>
+                <template v-else>
+                    <template v-if="i.PlanSyncStatus!=='expired'">
+                        <a-checkbox :checked="i.PlanSyncHours>0" :disabled="coreBusy || i.PlanSyncStatus==='busy'" @change="corePlanAction(i,'planSchedule',$event.target.checked?6:0)">[[ct('Auto Sync','همگام‌سازی خودکار')]]</a-checkbox>
+                        <a-select v-if="i.PlanSyncHours>0" :aria-label="ct('Sync interval','فاصلهٔ همگام‌سازی')" :disabled="coreBusy || i.PlanSyncStatus==='busy'" :value="i.PlanSyncHours" @change="corePlanAction(i,'planSchedule',$event)">
+                            <a-select-option v-for="h in [1,6,12,24]" :key="h" :value="h">[[h]] [[ct('h','ساعت')]]</a-select-option>
+                        </a-select>
+                        <a-button size="small" :disabled="coreBusy || i.PlanSyncStatus==='busy'" @click="corePlanAction(i,'planSync')">[[ct('Sync Now','همگام‌سازی اکنون')]]</a-button>
+                    </template>
+                    <a-button v-if="i.PlanSession" size="small" :disabled="coreBusy || i.PlanSyncStatus==='busy'" @click="corePlanAction(i,'planLogout')">[[ct('Sign out','خروج از حساب')]]</a-button>
+                </template>
+            </div>
             <div class="cores-row cores-metrics" dir="ltr">
                 <code v-if="i.Proxy">core-[[i.Name]] · 127.0.0.1:[[i.Port]]</code>
+                <code v-else-if="coreDNS(i.Kind) && i.Kind.endsWith('-server')">UDP [[i.Options.listen||'127.0.0.1']] / [[i.Port]] → TCP 127.0.0.1:[[i.Options.targetPort]]</code>
+                <code v-else-if="coreDNS(i.Kind)">TCP 127.0.0.1:[[i.Port]] → UDP [[i.Options.peer||'127.0.0.1']] / [[i.Options.peerPort]]</code>
                 <code v-else>[[i.Port]]</code>
                 <span v-if="i.Kind==='tor'">[[ct('Exit country','کشور خروجی')]] [[i.Options.exitCountry || ct('automatic','خودکار')]]</span>
                 <template v-if="i.Running">
                     <span>PID [[i.PID]]</span><span>CPU [[i.CPU.toFixed(1)]]%</span>
                     <span>RSS [[(i.RSS/1048576).toFixed(1)]] MiB</span>
-                    <span>[[ct('Since','از')]] [[new Date(i.Started*1000).toLocaleString()]]</span>
+                    <span>[[ct('Since','از')]] [[IntlUtil.formatDate(i.Started*1000)]]</span>
                 </template>
-                <span v-else-if="i.Retry">[[ct('Retry','تلاش بعدی')]] [[new Date(i.Retry*1000).toLocaleTimeString()]]</span>
+                <span v-else-if="i.Retry">[[Math.max(0,i.Retry-Math.floor(Date.now()/1000))]]s · [[ct('Retry','تلاش بعدی')]] [[new Date(i.Retry*1000).toLocaleTimeString()]]</span>
             </div>
             <div class="cores-row">
+                <template v-if="coreDNS(i.Kind)">
+                    <small>[[ct('Probe the destination through a matching client. This checks the protocol response, not user login.','بررسی پاسخ سرویس مقصد از کلاینت متناظر انجام می‌شود. ورود کاربر بررسی نمی‌شود.')]]</small>
+                    <a-button v-for="probe in ['socks5','ssh','tls']" :key="probe" :disabled="coreBusy || !i.Ready" @click="coreDNSProbe(i,probe)">[[ct('Test','آزمون')]] [[probe.toUpperCase()]]</a-button>
+                </template>
                 <template v-if="i.Proxy">
                     <a-button :disabled="!i.Ready" @click="coreSend('test',{Name:i.Name})">[[ct('Test via Cloudflare','آزمون با Cloudflare')]]</a-button>
                     <a-button :disabled="!['add','remove'].includes(coreLink(i))" @click="coreToggleLink(i)">[[ coreLinkLabel(i) ]]</a-button>
@@ -85,34 +389,253 @@
                     <a-button :key="v" v-if="v!==i.Version && v!==i.Previous" :disabled="coreLimited(i.Kind,v) && i.Options.mode!=='psiphon'" @click="coreConfirm('switch',{Name:i.Name,Version:v},ct('Switch version','تغییر نسخه'))">[[ct('Switch to','تغییر به')]] [[v]]</a-button>
                 </template>
                 <a-button v-if="i.Previous && !coreBy(i.Kind).Missing" :disabled="coreLimited(i.Kind,i.Previous) && i.Options.mode!=='psiphon'" @click="coreConfirm('rollback',{Name:i.Name,Version:i.Previous},ct('Roll back','بازگشت'))">[[ct('Roll back to','بازگشت به')]] [[i.Previous]]</a-button>
-                <a-button class="cores-end" type="danger" :disabled="i.Enabled || i.RulesApplied || (i.Proxy && coreLink(i)!=='add')" @click="coreConfirm('delete',{Name:i.Name},ct('Delete','حذف'))">[[ct('Delete','حذف')]]</a-button>
+                <a-button v-if="!['trusttunnel-server','mieru-server','sing-box'].includes(i.Kind)"  class="cores-end" type="danger" :disabled="i.Enabled || i.PlanSession || i.RulesApplied || (i.Proxy && coreLink(i)!=='add')" @click="coreConfirm('delete',{Name:i.Name},ct('Delete','حذف'))">[[ct('Delete','حذف')]]</a-button>
             </div>
         </article>
+        </template>
     </a-spin>
-    <a-modal v-if="coreForm" :visible="true" :class="themeSwitcher.currentTheme" :title="coreBy(coreForm.Kind).Title+' · '+(coreEditing?ct('Edit','ویرایش'):ct('New instance','نمونهٔ جدید'))"
-        :confirm-loading="coreBusy" @ok="coreSubmit" @cancel="coreForm=null" :ok-text="ct('Save','ذخیره')" :cancel-text="ct('Cancel','انصراف')">
+    <a-modal v-if="coreConnectionForm" :visible="true" :class="themeSwitcher.currentTheme" :title="ct('Smart connection','اتصال هوشمند')"
+        :confirm-loading="coreBusy" @ok="coreSaveConnection" @cancel="coreConnectionForm=null"
+        :ok-text="ct('Apply settings','اعمال تنظیمات')" :cancel-text="ct('Cancel','انصراف')">
         <a-form layout="vertical">
-            <a-form-item :label="ct('Name','نام')"><a-input dir="ltr" :disabled="coreEditing" v-model.trim="coreForm.Name" :max-length="40"></a-input></a-form-item>
+            <a-form-item :help="ct('Only new TCP connections use a newly selected output.','تنها اتصال‌های TCP جدید از خروجی تازه استفاده می‌کنند.')">
+                <a-checkbox v-model="coreConnectionForm.Enabled">[[ct('Enable local SOCKS5 listener','فعال‌سازی SOCKS5 محلی')]]</a-checkbox>
+            </a-form-item>
+            <template v-if="coreConnectionForm.Enabled">
+                <a-form-item :label="ct('Local port','پورت محلی')">
+                    <div dir="ltr">127.0.0.1 : <a-input-number v-model="coreConnectionForm.Port" :min="1024" :max="65535" :precision="0"></a-input-number></div>
+                </a-form-item>
+                <a-form-item :label="ct('Outputs (up to 8)','خروجی‌ها (حداکثر ۸)')" :help="ct('Start each instance separately.','هر نمونه را جداگانه راه‌اندازی کنید.')">
+                    <a-select mode="multiple" :value="coreConnectionForm.Candidates" @change="coreChoose"
+                        :not-found-content="ct('Create a SOCKS5 instance first','ابتدا یک نمونهٔ SOCKS5 بسازید')">
+                        <a-select-option v-for="i in coreCandidates" :value="i.Name" :key="i.Name"
+                            :disabled="coreConnectionForm.Candidates.length>=8 && !coreConnectionForm.Candidates.includes(i.Name)">
+                            [[i.Name]] · [[coreStatus(i)]]
+                        </a-select-option>
+                    </a-select>
+                </a-form-item>
+                <a-form-item :label="coreConnectionForm.Auto ? ct('Preferred output','خروجی اولویت‌دار') : ct('Manual output','انتخاب دستی خروجی')">
+                    <a-select v-model="coreConnectionForm.Preferred">
+                        <a-select-option v-for="name in coreConnectionForm.Candidates" :key="name" :value="name">[[name]]</a-select-option>
+                    </a-select>
+                </a-form-item>
+                <a-form-item>
+                    <a-checkbox :checked="coreConnectionForm.Monitor" @change="coreMonitor($event.target.checked)">[[ct('Monitor via Cloudflare HTTPS','پایش با HTTPS از طریق Cloudflare')]]</a-checkbox>
+                </a-form-item>
+                <template v-if="coreConnectionForm.Monitor">
+                    <a-form-item :label="ct('Check interval in seconds (60–3600)','فاصلهٔ بررسی به ثانیه (۶۰ تا ۳۶۰۰)')">
+                        <a-input-number v-model="coreConnectionForm.Interval" :min="60" :max="3600" :precision="0"></a-input-number>
+                        <div>[[ct('16 KiB per output per check. Daily response data up to','هر بررسی ۱۶ کیبی‌بایت به ازای هر خروجی دریافت می‌کند. حجم پاسخ‌ها در روز تا')]]
+                            <bdi>[[coreProbeVolume]] MiB</bdi> [[ct('plus protocol overhead.','به‌علاوهٔ سربار پروتکل است.')]]</div>
+                    </a-form-item>
+                    <a-form-item :help="ct('With two or more outputs, switch after 2 failures to a healthy alternative. Return after 3 successful checks. Wait at least 2 intervals between switches.','با حداقل دو خروجی، پس از ۲ شکست به جایگزین سالم بروید و پس از ۳ موفقیت برگردید. بین تغییرها حداقل ۲ دوره فاصله است.')">
+                        <a-checkbox v-model="coreConnectionForm.Auto" :disabled="coreConnectionForm.Candidates.length<2">[[ct('Automatic failover and return','تغییر مسیر و بازگشت خودکار')]]</a-checkbox>
+                    </a-form-item>
+                </template>
+                <a-form-item :help="ct('Requires the configured panel bot.','ربات تلگرام پنل باید تنظیم شده باشد.')">
+                    <a-checkbox v-model="coreConnectionForm.Notify">[[ct('Notify via Telegram on output changes','اعلان تغییر خروجی با تلگرام')]]</a-checkbox>
+                </a-form-item>
+            </template>
+        </a-form>
+    </a-modal>
+    {{block "settings/xray/coreForm" .}}
+    <a-modal v-if="coreForm" :visible="true" :class="themeSwitcher.currentTheme" :title="(coreProvider?.Title||coreBy(coreForm.Kind).Title)+' · '+(coreEditing?ct('Edit','ویرایش'):ct('New instance','نمونهٔ جدید'))"
+        :confirm-loading="coreBusy||coreFileBusy" @ok="coreSubmit" @cancel="coreCancelForm" :ok-text="ct('Save','ذخیره')" :cancel-text="ct('Cancel','انصراف')">
+        <a-form layout="vertical">
+            <a-form-item :label="ct('Name','نام')"><a-input dir="ltr" :disabled="coreEditing || corePlanLogin && (!!coreLogin.id || coreLogin.loading)" v-model.trim="coreForm.Name" :max-length="40"></a-input></a-form-item>
+            <template v-if="coreProvider">
+                <template v-if="coreLoginKind">
+                    <a-checkbox :checked="!!coreLogin" :disabled="!coreLoginSecure||coreBusy||coreFileBusy" @change="coreLoginMode($event.target.checked)">[[coreEditing?ct('Sign in again to refresh plan servers','ورود دوباره برای به‌روزرسانی سرورهای پلن'):coreLoginKind==='proton'?ct('Sign in with Proton (experimental)','ورود با حساب Proton (آزمایشی)'):coreLoginKind==='windscribe'?ct('Sign in with Windscribe via WSNet','ورود به حساب Windscribe با WSNet'):coreLoginKind==='firefox'?ct('Sign in with Mozilla via Arman','ورود به حساب Mozilla با Arman'):ct('Sign in through browser (experimental)','ورود با مرورگر (آزمایشی)')]]</a-checkbox>
+                    <p v-if="!coreLoginSecure">[[ct('Sign-in requires HTTPS or localhost and Web security headers enabled in panel settings.','برای ورود از HTTPS یا میزبان محلی استفاده کنید و در تنظیمات پنل، سرآیندهای امنیتی وب را فعال کنید.')]]</p>
+                    <template v-if="coreLogin">
+                        <div v-if="coreCanKeepSession" class="cores-row">
+                            <a-checkbox v-model="coreLogin.keep" :disabled="!!coreLogin.id || coreLogin.loading">[[ct('Keep signed in','ورود به حساب حفظ شود')]]</a-checkbox>
+                            <a-checkbox v-if="coreLogin.keep" v-model="coreLogin.sync" :disabled="!!coreLogin.id || coreLogin.loading">[[ct('Auto Sync','همگام‌سازی خودکار')]]</a-checkbox>
+                            <a-select v-if="coreLogin.keep && coreLogin.sync" v-model="coreLogin.hours" :aria-label="ct('Sync interval','فاصلهٔ همگام‌سازی')" :disabled="!!coreLogin.id || coreLogin.loading">
+                                <a-select-option v-for="h in [1,6,12,24]" :key="h" :value="h">[[h]] [[ct('h','ساعت')]]</a-select-option>
+                            </a-select>
+                        </div>
+                        <p v-if="coreLogin.instance.Kind==='vpn'">[[coreAccessHelp()]]</p>
+                        <p v-else>[[ct('The panel sends your password and verification code to the unofficial Arman client on this host. It uses private temporary memory (tmpfs). Saving keeps the VPN token.','پنل رمز و کد تأیید شما را به کلاینت غیررسمی Arman روی این میزبان می‌دهد. برای ورود از حافظهٔ موقت خصوصی (tmpfs) استفاده می‌شود. با ذخیرهٔ پروفایل، توکن VPN نگهداری می‌شود.')]]</p>
+                        <template v-if="coreLogin.browser && ['', 'approve', 'exchange'].includes(coreLogin.step)">
+                            <p v-if="coreLogin.url"><a :href="coreLogin.url" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">[[ct('Open sign-in page','باز کردن صفحهٔ ورود')]] · [[coreProvider.Title]] ↗</a></p>
+                            <p v-if="coreLogin.step==='approve'">[[ct('Approve this request on Surfshark, then confirm here. If approval is pending, wait before checking again.','درخواست را در Surfshark تأیید کنید و سپس اینجا تأیید کنید. اگر هنوز در انتظار تأیید است، کمی صبر کنید.')]]</p>
+                            <a-form-item v-if="coreLogin.step==='exchange'" :label="ct('One-time exchange code or nordvpn://login link','کد یک‌بارمصرف یا نشانی nordvpn://login')">
+                                <a-input dir="ltr" type="password" maxlength="1024" autocomplete="off" :disabled="coreLogin.loading" v-model.trim="coreLogin.answer"></a-input>
+                            </a-form-item>
+                        </template>
+                        <template v-else-if="!coreLogin.step || coreLogin.wind && coreLogin.step!=='done'">
+                            <p v-if="coreLogin.step">[[ct('Enter your password again to continue.','برای ادامه رمز را دوباره وارد کنید.')]]</p>
+                            <a-form-item :label="coreLogin.kind==='proton'?ct('Proton username','نام کاربری Proton'):coreLogin.wind?ct('Windscribe username','نام کاربری Windscribe'):ct('Mozilla email','ایمیل حساب Mozilla')">
+                                <a-input dir="ltr" :type="coreLogin.kind==='firefox'?'email':'text'" autocomplete="off" :disabled="coreLogin.loading||!!coreLogin.id" v-model.trim="coreLogin.email"></a-input>
+                            </a-form-item>
+                            <a-form-item :label="coreLogin.kind==='proton'?ct('Proton password','رمز Proton'):coreLogin.wind?ct('Windscribe password','رمز Windscribe'):ct('Mozilla password','رمز حساب Mozilla')">
+                                <a-input dir="ltr" type="password" autocomplete="new-password" :disabled="coreLogin.loading" v-model="coreLogin.password"></a-input>
+                            </a-form-item>
+                            <a-form-item v-if="coreLogin.wind || coreLogin.kind==='proton'" :label="coreLogin.step==='need_totp'?ct('Authenticator code','کد برنامهٔ احراز هویت'):ct('Authenticator code (optional)','کد برنامهٔ احراز هویت (اختیاری)')">
+                                <a-input dir="ltr" type="password" autocomplete="off" :disabled="coreLogin.loading" v-model.trim="coreLogin.code"></a-input>
+                            </a-form-item>
+                            <a-form-item v-if="coreLogin.wind && coreLogin.step==='need_captcha'" :label="ct('CAPTCHA answer','پاسخ کپچا')">
+                                <pre dir="ltr" style="overflow:auto;white-space:pre" v-text="coreLogin.captcha"></pre>
+                                <a-input dir="ltr" autocomplete="off" :disabled="coreLogin.loading" v-model.trim="coreLogin.answer"></a-input>
+                            </a-form-item>
+                        </template>
+                        <p role="status" v-else-if="coreLogin.step==='working'">[[ct('Waiting for Mozilla…','در انتظار پاسخ Mozilla…')]]</p>
+                        <p role="status" v-else-if="coreLogin.step==='done' && corePlanLogin && coreEditing">[[ct('Signed in. Save to refresh the allowed servers within four minutes of starting sign-in.','وارد شدید. تا چهار دقیقه پس از شروع ورود برای به‌روزرسانی سرورها ذخیره کنید.')]]</p>
+                        <p role="status" v-else-if="coreLogin.step==='done'">[[coreLogin.instance.Kind==='vpn'?ct('Signed in. Choose a server and save within four minutes of starting sign-in.','وارد شدید. سرور را انتخاب کنید و تا چهار دقیقه پس از شروع ورود پروفایل را ذخیره کنید.'):ct('Signed in. Choose a country and save within four minutes of starting sign-in.','وارد شدید. کشور را انتخاب کنید و تا چهار دقیقه پس از شروع ورود پروفایل را ذخیره کنید.')]]</p>
+                        <p v-else-if="coreLogin.step==='need_email_link'">[[ct('Open the link in your email, then confirm here.','لینک ارسالی به ایمیل را باز کنید و سپس اینجا تأیید کنید.')]]</p>
+                        <a-form-item v-else :label="coreLogin.step==='need_totp'?ct('Authenticator code','کد برنامهٔ احراز هویت'):coreLogin.step==='need_unblock_code'?ct('Account unblock code','کد رفع مسدودی حساب'):coreLogin.step==='need_captcha'?ct('Image verification code','کد تصویر'):ct('Email verification code','کد تأیید ایمیل')">
+                            <img v-if="coreLogin.captcha" :src="coreLogin.captcha" :alt="ct('Mozilla verification image','تصویر تأیید موزیلا')" style="max-width:100%">
+                            <a-input dir="ltr" type="password" autocomplete="off" :disabled="coreLogin.loading" v-model.trim="coreLogin.answer"></a-input>
+                        </a-form-item>
+                        <a-button v-if="!['working','done'].includes(coreLogin.step)" type="primary" :loading="coreLogin.loading" @click="corePlanSignIn">[[coreLogin.step==='approve'?ct('I approved','تأیید کردم'):coreLogin.step==='need_email_link'?ct('I confirmed the link','لینک را تأیید کردم'):coreLogin.step?ct('Verify','تأیید کد'):ct('Sign in','ورود')]]</a-button>
+                        <a-button v-if="coreLogin.step || coreLogin.loading" :disabled="coreBusy" @click="coreLoginMode(true)">[[ct('Cancel sign-in','لغو ورود')]]</a-button>
+                    </template>
+                </template>
+                <small v-if="corePlanMethod && coreProvider.ID==='windscribe' && !coreData.WindscribeWireGuardLogin">[[ct('WireGuard sign-in needs a compatible WSNet helper. Check the Windscribe card.','ورود WireGuard به نسخهٔ سازگار WSNet نیاز دارد. کارت Windscribe را بررسی کنید.')]]</small>
+                <p v-if="!coreLogin">[[coreAccess ? coreAccessHelp() : coreProfileHelp(coreProvider)]]</p>
+                <div v-if="!coreLogin && !coreAccess && coreWatchType(coreProvider,coreForm.Options.method)">
+                    <template v-if="coreWaiting==='waiting'||coreWaiting==='select'">
+                        <small>[[ct('Waiting up to 10 minutes for one export. Complete sign-in and 2FA with the provider and save the file in the empty folder.','تا ۱۰ دقیقه منتظر یک خروجی می‌مانیم. ورود و تأیید دومرحله‌ای را نزد ارائه‌دهنده انجام دهید و فایل را در پوشهٔ خالی ذخیره کنید.')]]</small>
+                        <a-button size="small" @click="coreEndImport()">[[ct('Cancel','انصراف')]]</a-button>
+                    </template>
+                    <template v-else>
+                        <small v-if="coreWaiting">[[coreWaiting==='expired'?ct('Import timed out.','مهلت ورود فایل تمام شد.'):ct('Use a new empty folder.','یک پوشهٔ خالی تازه انتخاب کنید.')]]</small>
+                        <a-button size="small" @click="coreWaitForExport">[[ct('Watch an empty export folder','دریافت از پوشهٔ خالی')]] · [[coreWatchType(coreProvider,coreForm.Options.method)]]</a-button>
+                    </template>
+                </div>
+                <p v-if="!coreLogin?.browser && corePortal(coreProvider)"><a :href="corePortal(coreProvider)" target="_blank" rel="noopener noreferrer">[[coreProvider.Kind==='firefox'?ct('Mozilla support','راهنمای موزیلا'):ct('Open provider site','باز کردن سایت ارائه‌دهنده')]] ↗</a></p>
+                <template v-if="coreProvider.ID==='express'">
+                    <p>[[ct('Sign in and complete verification on ExpressVPN. The public locations below do not verify plan access or replace the connection profile. Never paste an account password or activation code here.','ورود و تأیید دومرحله‌ای را در سایت ExpressVPN انجام دهید. فهرست عمومی موقعیت‌ها دسترسی پلن را تأیید نمی‌کند و برای اتصال همچنان پروفایل لازم است. رمز حساب یا کد فعال‌سازی را اینجا وارد نکنید.')]]</p>
+                    <a-button size="small" :loading="coreLocationLoading" @click="coreLoadCountries">[[ct('Load public locations','دریافت موقعیت‌های عمومی')]]</a-button>
+                    <template v-if="coreCountries.length">
+                        <a-input v-model="coreLocationSearch" :aria-label="ct('Search locations','جست‌وجوی موقعیت')" :placeholder="ct('Search locations','جست‌وجوی موقعیت')"></a-input>
+                        <small role="status">[[coreVisibleLocations.length]] / [[coreCountries.length]]</small>
+                        <ul dir="ltr" style="max-height:10rem;overflow:auto" tabindex="0">
+                            <li v-for="name in coreVisibleLocations" :key="name">[[name]]</li>
+                        </ul>
+                    </template>
+                </template>
+                <p v-else dir="auto">[[coreProviderLimit(coreProvider)]]</p>
+                <a-alert v-if="['http','socks5'].includes(coreForm.Options.method)" type="warning" show-icon
+                    :message="ct('HTTP and SOCKS5 send proxy credentials in plaintext. Use a trusted private network or a TLS-protected proxy.','HTTP و SOCKS5 مشخصات ورود به پراکسی را بدون رمزگذاری می‌فرستند. از شبکهٔ خصوصی قابل اعتماد یا پراکسی دارای TLS استفاده کنید.')"></a-alert>
+                <small v-if="!coreAccess && coreProvider.Kind==='vpn'">[[ct('Account, country and city are visible labels. The uploaded profile selects the server.','حساب، کشور و شهر برچسب‌های قابل مشاهده‌اند. سرور را پروفایل بارگذاری‌شده تعیین می‌کند.')]]</small>
+            </template>
             <a-form-item :label="ct('Version','نسخه')">
                 <a-select :value="coreForm.Version" @change="coreVersion" :disabled="coreEditing">
-                    <a-select-option v-for="v in coreBy(coreForm.Kind).Installed" :key="v" :value="v">[[v]]</a-select-option>
+                    <a-select-option v-for="v in coreBy(coreForm.Kind).Installed" :key="v" :value="v" :disabled="coreProviderID==='warp' && coreLimited(coreForm.Kind,v)">[[v]]</a-select-option>
                 </a-select>
             </a-form-item>
             <a-form-item :label="ct('Port (0 = automatic for clients only)','پورت (صفر فقط برای انتخاب خودکار کلاینت)')">
-                <a-input-number :disabled="coreEditing" v-model="coreForm.Port" :min="0" :max="65535" :precision="0"></a-input-number>
+                <a-input-number :disabled="coreEditing || corePlanLogin && (!!coreLogin.id || coreLogin.loading)" v-model="coreForm.Port" :min="0" :max="65535" :precision="0"></a-input-number>
             </a-form-item>
+            <a-alert v-if="coreForm.Kind==='gost'" type="info" :message="ct('Limits apply to the service. Check the preview for restarts. Smart routing requires local SOCKS5 without credentials.','محدودیت‌ها بین کاربران سرویس مشترک‌اند. اثر تغییر روی اتصال‌ها را در پیش‌نمایش ببینید. مسیر هوشمند به SOCKS5 محلی بدون رمز نیاز دارد.')"></a-alert>
+            <a-alert v-if="coreForm.Kind==='gost' && coreForm.Options.liveTargets==='on' && ['tcp','udp','rtcp','rudp','reverse'].includes(coreForm.Options.mode)" type="warning"
+                :message="ct('Enabling live updates restarts a running service once. Later destination-only edits preserve open streams. GOST reloads targets every second and resets destination failure history. Verify new connections after editing.', 'فعال کردن به‌روزرسانی زنده سرویس در حال اجرا را یک بار بازراه‌اندازی می‌کند. پس از آن تغییر مقصد به‌تنهایی جریان‌های باز را حفظ می‌کند. GOST هر ثانیه فهرست مقصدها را می‌خواند و سابقه خطای آن‌ها را پاک می‌کند. پس از تغییر، اتصال جدید را آزمایش کنید.')"></a-alert>
             <a-form-item v-for="f in coreFields" :key="f.Key" :label="f.Label" :help="f.Hint || undefined">
-                <a-select v-if="f.Options && f.Options.length" v-model="coreForm.Options[f.Key]" :disabled="f.Key==='mode' && coreLimited(coreForm.Kind,coreForm.Version)" show-search>
-                    <a-select-option v-for="opt in f.Options" :key="opt" :value="opt">[[opt]]</a-select-option>
+                <a-select v-if="f.Key==='method' && coreProvider" :value="coreForm.Options.method" @change="coreChangeMethod" :disabled="coreEditing||coreFileBusy||coreBusy">
+                    <a-select-option v-for="method in coreProvider.Methods" :key="method" :value="method">[[method]]</a-select-option>
                 </a-select>
-                <a-input v-else dir="ltr" v-model="coreForm.Options[f.Key]" :type="f.Secret?'password':'text'"
+                <template v-else-if="f.Key==='country' && coreForm.Kind==='firefox'">
+                    <a-button size="small" @click="coreLoadCountries">[[ct('Load countries','دریافت کشورها')]]</a-button>
+                    <a-select v-if="coreCountries.length" show-search v-model="coreForm.Options.country">
+                        <a-select-option value="">Auto</a-select-option>
+                        <a-select-option value="fastest">fastest</a-select-option>
+                        <a-select-option v-for="cc in coreCountries" :key="cc" :value="cc">[[cc]]</a-select-option>
+                    </a-select>
+                    <a-input v-else dir="ltr" v-model.trim="coreForm.Options.country"></a-input>
+                </template>
+                <template v-else-if="coreProvider && ['profile','extra'].includes(f.Key)">
+                    <small dir="auto">[[coreProfileHint(f.Key,coreForm.Options.method)]] · [[f.Key==='extra'||coreForm.Kind==='firefox'?16:128]] KiB</small>
+                    <input type="file" style="max-width:100%" :aria-label="f.Label" :disabled="coreFileBusy" @change="coreReadProfile($event,f.Key)">
+                    <a-input type="password" dir="ltr" autocomplete="new-password" :disabled="coreFileBusy" v-model="coreForm.Options[f.Key]"
+                        :placeholder="coreEditing?ct('Leave blank to keep','خالی بگذارید تا حفظ شود'):ct('Paste private text or select a file','متن خصوصی را بچسبانید یا فایل انتخاب کنید')"
+                        @paste.native.prevent="coreForm.Options[f.Key]=$event.clipboardData.getData('text/plain')"></a-input>
+                    <a-button v-if="coreForm.Options[f.Key]" size="small" @click="coreForm.Options[f.Key]=''">[[ct('Clear loaded data','پاک کردن دادهٔ بارگذاری‌شده')]]</a-button>
+                </template>
+                <a-input v-else-if="corePlanLogin && coreEditing && ['country','city'].includes(f.Key)" disabled :value="coreForm.Options[f.Key]"></a-input>
+                <a-select v-else-if="coreAccess && !coreAccess.protonManual && coreGeography[f.Key]?.length" show-search :value="coreForm.Options[f.Key]||''" @change="coreLocationChange(f.Key,$event)">
+                    <a-select-option value="">Auto</a-select-option>
+                    <a-select-option v-for="name in coreGeography[f.Key]" :key="name" :value="name">[[name]]</a-select-option>
+                </a-select>
+                <a-select v-else-if="f.Options && f.Options.length"  v-model="coreForm.Options[f.Key]" :disabled="f.Key==='mode' && coreLimited(coreForm.Kind,coreForm.Version)" show-search>
+                    <a-select-option v-for="opt in coreFieldOptions(f)" :key="opt" :value="opt">[[opt]]</a-select-option>
+                </a-select>
+                <a-textarea v-else-if="f.Key==='certificate' && coreForm.Kind==='trusttunnel-client'" v-model="coreForm.Options[f.Key]" :rows="4" dir="ltr"></a-textarea>
+                <a-input v-else dir="ltr" :disabled="f.Key==='account' && coreEditing" v-model="coreForm.Options[f.Key]" :type="f.Secret?'password':'text'"
                     :autocomplete="f.Secret?'new-password':'off'" :placeholder="f.Secret && coreEditing ? ct('Leave blank to keep','خالی بگذارید تا حفظ شود'):''"></a-input>
                 <a-button v-if="coreForm.Kind==='tor' && f.Key==='exitCountry'" size="small" @click="coreTorRandom">[[ct('Pick a random country','انتخاب کشور تصادفی')]]</a-button>
             </a-form-item>
-            <a-checkbox v-model="coreForm.AutoRestart">[[ct('Restart automatically after a crash','اجرای مجدد خودکار پس از توقف ناخواسته')]]</a-checkbox>
+            <template v-if="coreAccessKind">
+                <a-checkbox v-if="coreAccessKind!=='gateway' && !corePlanLogin && !(coreLogin && coreForm.Options.method==='wireguard')" :checked="!coreAccess" :disabled="coreBusy" @change="coreStartAccess(!$event.target.checked)">[[ct('Use an existing profile instead','استفاده از پروفایل موجود')]]</a-checkbox>
+                <template v-if="coreAccess">
+                    <a-form-item v-if="['device','subscription'].includes(coreAccessKind)" :label="coreAccessKind==='device'?ct('Mullvad account number','شمارهٔ حساب Mullvad'):ct('HTTPS subscription URL','لینک HTTPS اشتراک')">
+                        <a-input dir="ltr" type="password" autocomplete="new-password" v-model="coreAccess.secret" @input="coreAccessKind==='subscription' && (coreAccess.servers=[],coreAccess.relay='',coreAccess.updated='')"></a-input>
+                        <a-checkbox v-if="coreAccessKind==='subscription'" v-model="coreAccess.refreshSubscription">[[ct('Save encrypted URL and allow Auto and Anti-403 to refresh all subscription servers','ذخیرهٔ رمزگذاری‌شدهٔ نشانی و اجازهٔ دریافت همهٔ سرورهای اشتراک در Auto و Anti-403')]]</a-checkbox>
+                    </a-form-item>
+                    <template v-else-if="coreAccessKind!=='gateway' && !coreLogin">
+                        <a-form-item v-if="coreAccountSources.length" :label="ct('OpenVPN account','حساب OpenVPN')">
+                            <a-select :value="coreAccess.source" @change="coreAccess.source=$event;coreAccess.username=coreAccess.password=''">
+                                <a-select-option value="">[[ct('New credentials','اطلاعات ورود جدید')]]</a-select-option>
+                                <a-select-option v-for="src in coreAccountSources" :key="src.Name" :value="src.Name">[[src.Options.account||src.Name]] · [[src.Name]]</a-select-option>
+                            </a-select>
+                        </a-form-item>
+                        <template v-if="!coreAccess.source">
+                        <a-form-item :label="coreForm.Options.method==='ikev2'?ct('Local SOCKS username','نام کاربری SOCKS محلی'):coreProvider.ID==='torguard' && coreAccessKind==='service'?ct('TorGuard VPN username','نام کاربری برنامهٔ TorGuard'):ct('Service username','نام کاربری اتصال')">
+                            <a-input dir="ltr" autocomplete="off" v-model.trim="coreAccess.username"></a-input>
+                        </a-form-item>
+                        <a-form-item :label="coreForm.Options.method==='ikev2'?ct('Local SOCKS password','رمز SOCKS محلی'):coreProvider.ID==='torguard' && coreAccessKind==='service'?ct('TorGuard VPN password','رمز برنامهٔ TorGuard'):ct('Service password','رمز اتصال سرویس')">
+                            <a-input dir="ltr" type="password" autocomplete="new-password" v-model="coreAccess.password"></a-input>
+                        </a-form-item>
+                        <a-checkbox v-if="coreProvider.ID==='torguard' && coreForm.Options.method==='wireguard'" v-model="coreAccess.allowTGRegistration">[[ct('Save encrypted VPN credentials and allow new WireGuard key registrations for Auto and Anti-403','ذخیرهٔ رمزگذاری‌شدهٔ اطلاعات ورود VPN و اجازهٔ ثبت کلیدهای تازهٔ WireGuard برای Auto و Anti-403')]]</a-checkbox>
+                        </template>
+                    </template>
+                    <a-form-item v-if="coreForm.Options.method==='lwo'" :label="ct('LWO UDP port','پورت UDP برای LWO')">
+                        <a-input-number v-model="coreAccess.udpPort" placeholder="51820" :min="1" :max="65535" :precision="0"></a-input-number>
+                    </a-form-item>
+                    <a-form-item v-if="(!coreLogin||coreLogin.kind==='proton' && !corePlanLogin||coreLogin.step==='done') && (coreAccessKind!=='subscription'||coreAccess.secret)" :label="ct('Server','سرور')">
+                        <template v-if="['device','service','subscription'].includes(coreAccessKind)">
+                            <p v-if="corePlanLogin">[[ct('Servers permitted at sign-in. Auto and Anti-403 use this list after saving.','سرورهای مجاز هنگام ورود. پس از ذخیره، Auto و Anti-403 از همین فهرست استفاده می‌کنند.')]]</p>
+                            <p v-else-if="coreProvider.ID==='proton' && coreLogin">[[ct('Optional third-party directory from qdm12/gluetun-servers. Your plan may cover only some locations.','فهرست اختیاری از منبع ثالث qdm12/gluetun-servers دریافت می‌شود. ممکن است پلن شما تنها برخی از مقصدها را پوشش دهد.')]]</p>
+                            <p v-else-if="coreProvider.ID==='proton'">[[ct('Optional third-party directory from qdm12/gluetun-servers. Loading servers does not sign you in or verify plan access. Proton OpenVPN credentials are still required.','فهرست اختیاری از منبع ثالث qdm12/gluetun-servers دریافت می‌شود. دریافت فهرست، ورود به حساب یا دسترسی پلن را تأیید نمی‌کند. اطلاعات اتصال OpenVPN پروتون همچنان لازم است.')]]</p>
+                            <a-button size="small" :loading="coreAccess.loading" @click="coreLoadRelays">[[corePlanLogin && coreAccess.updated?ct('Reload sign-in list','بازخوانی فهرست ورود'):coreAccess.updated?ct('Refresh servers','به‌روزرسانی سرورها'):ct('Load servers','دریافت سرورها')]]</a-button>
+                            <small v-if="coreAccess.updated"> [[ coreAccess.servers.length ]] · [[coreAccess.updated]] [[coreAccess.servers.length>100?ct(' · Search all servers',' · جست‌وجو در همهٔ سرورها'):'']]</small>
+                            <a-button v-if="!corePlanLogin && coreProvider.ID==='proton' && coreAccess.servers.length" size="small" :disabled="coreAccess.loading" @click="coreToggleProtonRelay">[[coreAccess.protonManual?ct('Choose from list','انتخاب از فهرست'):ct('Enter manually','ورود دستی')]]</a-button>
+                            <template v-if="corePlanLogin && coreEditing && coreAccess.servers.length">
+                                <a-input dir="ltr" v-model="coreAccess.search" :placeholder="ct('Search allowed servers','جست‌وجوی سرورهای مجاز')"></a-input>
+                                <ul dir="ltr" style="max-height:150px;overflow:auto">
+                                    <li v-for="s in coreVisibleRelays" :key="s">[[coreRelayLabel(s)]]</li>
+                                </ul>
+                            </template>
+                            <a-select v-else-if="coreAccess.servers.length && !coreAccess.protonManual" show-search :filter-option="false" :value="coreAccess.relay" @search="coreAccess.search=$event" @change="coreAccess.relay=$event;coreAccess.search=''">
+                                <a-select-option v-if="corePlanLogin && !coreForm.Options.country && !coreForm.Options.city || ['device','subscription'].includes(coreAccessKind)||!coreLogin && coreProvider.ID==='nord'" value="">Auto</a-select-option>
+                                <a-select-option v-if="!coreLogin && coreProvider.ID==='nord'" value="auto/tcp">Auto TCP</a-select-option>
+                                <a-select-option v-for="s in coreVisibleRelays" :key="s" :value="s">[[coreRelayLabel(s)]]</a-select-option>
+                            </a-select>
+                            <a-input v-else-if="!coreLogin || !corePlanLogin && coreProvider.ID==='proton'" dir="ltr" v-model.trim="coreAccess.relay" :placeholder="coreProvider.ID==='proton'?'IPv4[/udp] · IPv4@name.protonvpn.net/tcp':coreProvider.ID==='nord'?'auto / auto/tcp / de1387.nordvpn.com/tcp':coreAccessKind!=='service'?'Auto':ct('Choose a server','سرور را انتخاب کنید')"></a-input>
+                        </template>
+                        <a-input v-else dir="ltr" v-model.trim="coreAccess.relay" :placeholder="coreForm.Options.method==='ikev2'?'127.0.0.1:11080':coreAccessKind==='gateway'?'127.0.0.1:8888':coreAccessKind==='service'?'auto / auto/tcp / de1387.nordvpn.com/tcp':coreForm.Options.method==='openconnect'?'https://…':coreProvider.ID==='torguard' && coreForm.Options.method==='socks5'?'proxy.torguard.org:1080':'host:port'"></a-input>
+                    </a-form-item>
+                </template>
+            </template>
+            <a-form-item v-if="coreForm.Kind==='paqet' && coreForm.Options.role==='client'" :label="ct('Port forwarding','انتقال پورت')">
+                <p>[[ct('Each local port on 127.0.0.1 forwards to a destination reached from the Paqet server. SOCKS5 stays available.','هر پورت محلی روی 127.0.0.1 به مقصدی از سمت سرور Paqet متصل می‌شود. SOCKS5 هم فعال می‌ماند.')]]</p>
+                <div class="cores-forward" v-for="(row,k) in coreForwards" :key="k" dir="ltr">
+                    <a-select v-model="row.protocol" :aria-label="ct('Protocol','پروتکل')">
+                        <a-select-option value="tcp">TCP</a-select-option>
+                        <a-select-option value="udp">UDP</a-select-option>
+                    </a-select>
+                    <a-input-number v-model="row.port" :min="1024" :max="65535" :precision="0" :placeholder="ct('Local port','پورت محلی')" :aria-label="ct('Local port','پورت محلی')"></a-input-number>
+                    <a-input v-model.trim="row.target" :aria-label="ct('Destination','مقصد')" placeholder="host:443"></a-input>
+                    <a-button icon="delete" :aria-label="ct('Remove forward','حذف قانون')" @click="coreForwards.splice(k,1)"></a-button>
+                </div>
+                <a-button icon="plus" :disabled="coreForwards.length>=32" @click="coreForwards.push({protocol:'tcp',port:null,target:''})">[[ct('Add forward','افزودن قانون')]] · [[coreForwards.length]]/32</a-button>
+            </a-form-item>
+            <a-checkbox :disabled="corePlanLogin && coreEditing" v-model="coreForm.AutoRestart">[[ct('Restart automatically after a crash','اجرای مجدد خودکار پس از توقف ناخواسته')]]</a-checkbox>
             <p v-if="!coreEditing">[[ct('New instances start stopped.','نمونهٔ جدید به‌صورت خاموش ساخته می‌شود.')]]</p>
         </a-form>
     </a-modal>
+    {{end}}
     <a-modal :visible="!!coreLog" :title="coreLog+' · '+ct('Events','رویدادها')" :class="themeSwitcher.currentTheme" @cancel="coreLog=''" :footer="null">
         <pre class="cores-log" dir="ltr">[[coreLogRows.join('\n') || '—']]</pre>
     </a-modal>

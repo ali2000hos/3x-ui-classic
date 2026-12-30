@@ -1,6 +1,7 @@
 package sidecar
 
 import (
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
@@ -21,6 +22,8 @@ type Process struct {
 // Start runs the program.
 func Start(label, binary string, args ...string) (*Process, error) {
 	cmd := exec.Command(binary, args...)
+	dieWithParent(cmd)
+	cmd.Env = append(os.Environ(), "RUST_LOG=warn") // Telemt logs new clients' links, with their secrets, as info
 	out := &lineLogger{label: label}
 	cmd.Stdout, cmd.Stderr = out, out
 	// a child of the program keeps the output pipe open: do not let it keep Wait from returning

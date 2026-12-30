@@ -1,8 +1,8 @@
 {{define "modals/hostsModal"}}
 <a-modal id="hosts-modal" v-model="hostsModal.visible" :title="hostsModal.title" @ok="hostsModal.ok"
-    :closable="true" :mask-closable="false" ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "close" }}'
+    :closable="true" :mask-closable="false" :ok-text="hostsModal.title" cancel-text='{{ i18n "close" }}'
     :class="themeSwitcher.currentTheme">
-    <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
+    <a-form :colon="false" layout="vertical">
         <a-form-item label='{{ i18n "pages.xray.outbound.domain" }}'>
             <a-input v-model.trim="hostsModal.domain" placeholder="example.com, domain:example.com"></a-input>
         </a-form-item>

@@ -4,22 +4,25 @@ package locale
 
 import (
 	"embed"
+	"html/template"
 	"io/fs"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/render"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/text/language"
 )
 
 var (
-	i18nBundle   *i18n.Bundle
-	LocalizerWeb *i18n.Localizer
-	LocalizerBot *i18n.Localizer
+	webBundle    atomic.Pointer[i18n.Bundle]
+	botLocalizer atomic.Pointer[i18n.Localizer]
 )
 
 // I18nType represents the type of interface for internationalization.
@@ -38,7 +41,7 @@ type SettingService interface {
 // InitLocalizer initializes the internationalization system with embedded translation files.
 func InitLocalizer(i18nFS embed.FS, settingService SettingService) error {
 	// set default bundle to English
-	i18nBundle = i18n.NewBundle(language.MustParse("en-US"))
+	i18nBundle := i18n.NewBundle(language.MustParse("en-US"))
 	i18nBundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
 
 	// parse files
@@ -47,10 +50,13 @@ func InitLocalizer(i18nFS embed.FS, settingService SettingService) error {
 	}
 
 	// setup bot locale
-	if err := initTGBotLocalizer(settingService); err != nil {
+	botLang, err := settingService.GetTgLang()
+	if err != nil {
 		return err
 	}
 
+	webBundle.Store(i18nBundle)
+	botLocalizer.Store(i18n.NewLocalizer(i18nBundle, botLang))
 	return nil
 }
 
@@ -78,14 +84,20 @@ func I18n(i18nType I18nType, key string, params ...string) string {
 
 	switch i18nType {
 	case "bot":
-		localizer = LocalizerBot
+		localizer = botLocalizer.Load()
 	case "web":
-		localizer = LocalizerWeb
+		if b := webBundle.Load(); b != nil {
+			localizer = i18n.NewLocalizer(b, "en-US")
+		}
 	default:
 		logger.Errorf("Invalid type for I18n: %s", i18nType)
 		return ""
 	}
 
+	return translate(localizer, key, params...)
+}
+
+func translate(localizer *i18n.Localizer, key string, params ...string) string {
 	templateData := createTemplateData(params)
 
 	if localizer == nil {
@@ -105,46 +117,71 @@ func I18n(i18nType I18nType, key string, params ...string) string {
 	return msg
 }
 
-// initTGBotLocalizer initializes the bot localizer with the configured language.
-func initTGBotLocalizer(settingService SettingService) error {
-	botLang, err := settingService.GetTgLang()
-	if err != nil {
-		return err
+// Each supported language gets its own immutable template functions. Never
+// cache by a raw language header, which can have unbounded distinct values.
+func LocalizerMiddleware(engine *gin.Engine) gin.HandlerFunc {
+	bundle := webBundle.Load()
+	if bundle == nil {
+		bundle = i18n.NewBundle(language.MustParse("en-US"))
+		bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
+		if err := loadTranslationsFromDisk(bundle); err != nil {
+			logger.Warning("i18n lazy load failed:", err)
+		}
 	}
+	tags := bundle.LanguageTags()
+	matcher := language.NewMatcher(tags)
+	localizers := make([]*i18n.Localizer, len(tags))
+	var views []func() render.HTMLRender
+	for i, tag := range tags {
+		l := i18n.NewLocalizer(bundle, tag.String())
+		localizers[i] = l
+		views = append(views, sync.OnceValue(func() render.HTMLRender {
+			funcs := template.FuncMap{"i18n": webFunc(l)}
+			switch r := engine.HTMLRender.(type) {
+			case render.HTMLProduction:
+				r.Template = template.Must(r.Template.Clone()).Funcs(funcs)
+				return r
+			case render.HTMLDebug:
+				r.FuncMap = funcs
+				return r
+			default:
+				return r
+			}
+		}))
+	}
+	return func(c *gin.Context) {
+		lang, err := c.Cookie("lang")
+		if err != nil {
+			lang = c.GetHeader("Accept-Language")
+		}
+		_, idx := language.MatchStrings(matcher, lang)
+		l := localizers[idx]
+		c.Set("pageLocale", tags[idx].String())
+		c.Set("localizer", l)
+		c.Set("I18n", func(_ I18nType, key string, params ...string) string { return translate(l, key, params...) })
+		c.Set("localizedView", views[idx])
+		c.Next()
+	}
+}
 
-	LocalizerBot = i18n.NewLocalizer(i18nBundle, botLang)
+func webFunc(l *i18n.Localizer) func(string, ...string) string {
+	return func(key string, params ...string) string { return translate(l, key, params...) }
+}
+
+func ThemeFuncs(c *gin.Context) template.FuncMap {
+	if v, ok := c.Get("localizer"); ok {
+		return template.FuncMap{"i18n": webFunc(v.(*i18n.Localizer))}
+	}
 	return nil
 }
 
-// LocalizerMiddleware returns a Gin middleware that sets up localization for web requests.
-// It determines the user's language from cookies or Accept-Language header,
-// creates a localizer instance, and stores it in the Gin context for use in handlers.
-// Also provides the I18n function in the context for template rendering.
-func LocalizerMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Ensure bundle is initialized so creating a Localizer won't panic
-		if i18nBundle == nil {
-			i18nBundle = i18n.NewBundle(language.MustParse("en-US"))
-			i18nBundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
-			// Try lazy-load from disk when running sub server without InitLocalizer
-			if err := loadTranslationsFromDisk(i18nBundle); err != nil {
-				logger.Warning("i18n lazy load failed:", err)
-			}
-		}
-		var lang string
-
-		if cookie, err := c.Request.Cookie("lang"); err == nil {
-			lang = cookie.Value
-		} else {
-			lang = c.GetHeader("Accept-Language")
-		}
-
-		LocalizerWeb = i18n.NewLocalizer(i18nBundle, lang)
-
-		c.Set("localizer", LocalizerWeb)
-		c.Set("I18n", I18n)
-		c.Next()
+func HTML(c *gin.Context, name string, data gin.H) {
+	if view, ok := c.Get("localizedView"); ok {
+		data["pageLocale"] = c.GetString("pageLocale")
+		c.Render(200, view.(func() render.HTMLRender)().Instance(name, data))
+		return
 	}
+	c.HTML(200, name, data)
 }
 
 // loadTranslationsFromDisk attempts to load translation files from "web/translation" using the local filesystem.

@@ -20,6 +20,24 @@ const (
 )
 
 func inboundTransports(inbound *model.Inbound) transportBits {
+	if inbound.Protocol == model.SingBox {
+		return transportTCP | transportUDP
+	}
+	if inbound.Protocol == model.Mieru {
+		var cfg struct{ Protocol string }
+		if json.Unmarshal([]byte(inbound.Settings), &cfg) == nil && cfg.Protocol == "UDP" {
+			return transportUDP
+		}
+		return transportTCP
+	}
+	if inbound.Protocol == model.TrustTunnel {
+		var cfg struct{ Protocol string }
+		_ = json.Unmarshal([]byte(inbound.Settings), &cfg)
+		if cfg.Protocol == "http2" {
+			return transportTCP
+		}
+		return transportTCP | transportUDP
+	}
 	var stream struct {
 		Network     string `json:"network"`
 		Security    string `json:"security"`

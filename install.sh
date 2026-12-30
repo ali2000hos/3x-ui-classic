@@ -732,22 +732,26 @@ prompt_and_setup_ssl() {
     esac
 }
 
-# systemd reads these from the unit's EnvironmentFile; the database commands below must see the same
+# systemd reads these from the unit's EnvironmentFile and the panel then adds what its own .env
+# has and they lack; the database commands below must see the same
 load_env_file() {
-    local file line value
+    local file line value name
     case "${release}" in
         ubuntu | debian | armbian) file=/etc/default/x-ui ;;
         arch | manjaro | parch | alpine) file=/etc/conf.d/x-ui ;;
         *) file=/etc/sysconfig/x-ui ;;
     esac
-    [[ -r "${file}" ]] || return 0
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        [[ "${line}" =~ ^[[:space:]]*(export[[:space:]]+)?(XUI_[A-Z_]+)=(.*)$ ]] || continue
-        value=${BASH_REMATCH[3]}
-        value=${value#[\"\']}
-        value=${value%[\"\']}
-        export "${BASH_REMATCH[2]}=${value}"
-    done < "${file}"
+    for file in "${file}" "${xui_folder}/.env"; do
+        [[ -r "${file}" ]] || continue
+        while IFS= read -r line || [[ -n "${line}" ]]; do
+            [[ "${line}" =~ ^[[:space:]]*(export[[:space:]]+)?(XUI_[A-Z_]+)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+            name=${BASH_REMATCH[2]}
+            value=${BASH_REMATCH[3]}
+            value=${value#[\"\']}
+            value=${value%[\"\']}
+            [[ "${file}" == "${xui_folder}/.env" && -n "${!name+set}" ]] || export "${name}=${value}"
+        done < "${file}"
+    done
 }
 
 # The token goes to curl on standard input: not in the process list, not on disk.
@@ -846,7 +850,8 @@ install_service() {
         *) file=x-ui.service.rhel ;;
     esac
     [[ -f "${xui_folder}/${file}" ]] || return 1
-    sed "s#/usr/local/x-ui#${xui_folder}#g" "${xui_folder}/${file}" > "${work}/unit" || return 1
+    # the Arch unit names the folder of a distribution package
+    sed -e "s#/usr/lib/x-ui#/usr/local/x-ui#g" -e "s#/usr/local/x-ui#${xui_folder}#g" "${xui_folder}/${file}" > "${work}/unit" || return 1
     if [[ "${release}" == "alpine" ]]; then
         put_file "${work}/unit" "$(unit_path)" 755 && rc-update add x-ui > /dev/null 2>&1
     else
@@ -897,6 +902,59 @@ xui_pid() {
     return 1
 }
 
+# the core runs from the panel's bin folder
+xray_pid() {
+    local exe path bin
+    bin=$(cd "${xui_folder}" 2> /dev/null && cd "${XUI_BIN_FOLDER:-bin}" 2> /dev/null && pwd -P) || return 1
+    for exe in /proc/[0-9]*/exe; do
+        path=$(readlink "${exe}" 2> /dev/null)
+        # "(deleted)": a leftover of the version just replaced
+        if [[ "${path}" == "${bin}/xray-"* && "${path}" != *" (deleted)" ]]; then
+            basename "${exe%/exe}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# true when the process has a listener or a UDP socket; a core with every inbound switched off
+# listens on its API's unix socket only
+owns_socket() {
+    local inodes
+    inodes=$(for fd in "/proc/$1/fd/"*; do readlink "${fd}"; done 2> /dev/null | sed -n 's/^socket:\[\([0-9]*\)\]$/\1/p')
+    [[ -n "${inodes}" ]] && awk 'FILENAME ~ /unix/ {if ($4 == "00010000") print $7; next}
+            FILENAME ~ /udp/ || $4 == "0A" {print $10}' /proc/net/unix /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6 2> /dev/null \
+        | grep -qxF "${inodes}"
+}
+
+# the cores the Core Manager runs beside Xray, one line per process
+extra_cores() {
+    readlink /proc/[0-9]*/exe 2> /dev/null | grep -F "${db_dir}/cores/releases/" | sort
+}
+
+# those that ran before the update and do not now
+missing_cores() {
+    comm -23 <(echo "${had_extra_cores}") <(extra_cores)
+}
+
+# A core that refuses its config or cannot take a port shows up for a moment on every retry,
+# and a small server needs a while to load the geo files. So it must serve for ten seconds.
+xray_stays() {
+    local pid last="" seconds=0 _
+    for _ in $(seq 1 90); do
+        pid=$(xray_pid) || pid=""
+        if [[ -n "${pid}" && "${pid}" == "${last}" ]] && owns_socket "${pid}"; then
+            seconds=$((seconds + 1))
+            ((seconds < 10)) || return 0
+        else
+            seconds=0
+        fi
+        last="${pid}"
+        sleep 1
+    done
+    return 1
+}
+
 # the service manager says "started" for a panel that exits a moment later, so look for
 # the listening panel and check it is still the same process some seconds on
 healthy() {
@@ -907,7 +965,10 @@ healthy() {
         if pid=$(xui_pid) && port_is_listening "${port}"; then
             sleep 6
             # explicit status: a bare return inside the EXIT trap keeps the failure that fired it
-            [[ "$(xui_pid)" == "${pid}" ]]
+            # by PID: helper processes run the same binary
+            [[ "$(readlink "/proc/${pid}/exe" 2> /dev/null)" == "${xui_folder}/x-ui" ]] || return 1
+            # a core that served before must serve again
+            [[ -z "${had_xray}" ]] || xray_stays
             return $?
         fi
         sleep 1
@@ -919,12 +980,30 @@ healthy() {
 work=""
 armed="" # "update" or "fresh" while the system is half changed
 had_folder=""
+had_xray=""
+had_extra_cores=""
+had_sandbox=""
 new_db=""
 db_backup=""
 
+# find -exec hides the failure of a single copy
+copy_files() {
+    local file
+    while IFS= read -r -d '' file; do
+        cp -p "${file}" "$2/" || return 1
+    done < <(find "$1" -maxdepth 1 -type f -print0)
+}
+
 restore_database() {
-    local suffix
+    local suffix file
     [[ -n "${db_backup}" ]] || return 0
+    # the new version may have rewritten the Core Manager's own files; releases and data stay
+    if [[ -d "${db_backup}/cores" ]]; then
+        copy_files "${db_backup}/cores" "${db_dir}/cores" || return 1
+        while IFS= read -r -d '' file; do
+            [[ -f "${db_backup}/cores/${file##*/}" ]] || rm -f "${file}" || return 1
+        done < <(find "${db_dir}/cores" -maxdepth 1 -type f -print0)
+    fi
     rm -f "${db}" "${db}-wal" "${db}-shm"
     for suffix in "" -wal -shm; do
         [[ ! -f "${db_backup}/x-ui.db${suffix}" ]] || cp -p "${db_backup}/x-ui.db${suffix}" "${db}${suffix}" || return 1
@@ -944,7 +1023,7 @@ rollback() {
     [[ ! -f "${work}/unit.bak" ]] || cp -pf "${work}/unit.bak" "$(unit_path)" || return 1
     if [[ -f "${work}/sandbox.bak" ]]; then
         cp -pf "${work}/sandbox.bak" "$(sandbox_path)" || return 1
-    else
+    elif [[ -z "${had_sandbox}" ]]; then
         rm -f "$(sandbox_path)"
     fi
     [[ ! -f "${work}/x-ui.sh.bak" ]] || put_file "${work}/x-ui.sh.bak" /usr/bin/x-ui 755 || return 1
@@ -995,6 +1074,10 @@ backup_database() {
     for suffix in "" -wal -shm; do
         [[ ! -f "${db}${suffix}" ]] || cp -p "${db}${suffix}" "${destination}/x-ui.db${suffix}" || return 1
     done
+    if [[ -d "${db_dir}/cores" ]]; then
+        (umask 077 && mkdir "${destination}/cores") || return 1
+        copy_files "${db_dir}/cores" "${destination}/cores" || return 1
+    fi
     db_backup="${destination}"
     echo -e "${green}Database backed up to ${db_backup}${plain}"
 }
@@ -1121,6 +1204,9 @@ install_x-ui() {
     if [[ -z "${had_folder}" && -n "${new_db}" ]]; then
         armed=fresh
     else
+        ! xray_pid > /dev/null || had_xray=1
+        had_extra_cores=$(extra_cores)
+        [[ ! -f "$(sandbox_path)" ]] || had_sandbox=1
         panel_service stop > /dev/null 2>&1
         if xui_pid >/dev/null; then fail "The panel is still running. Stop it before upgrading."; fi
         armed=update
@@ -1159,8 +1245,17 @@ install_x-ui() {
     fi
 
     panel_service restart > /dev/null 2>&1
-    healthy || fail "The panel did not start. See: journalctl -u x-ui, or /var/log/x-ui."
+    healthy || fail "The panel or its Xray core did not start. See: journalctl -u x-ui, or /var/log/x-ui."
     armed=""
+    if [[ -n "${had_extra_cores}" ]]; then
+        local _ missing
+        for _ in $(seq 1 30); do
+            missing=$(missing_cores)
+            [[ -n "${missing}" ]] || break
+            sleep 1
+        done
+        [[ -z "${missing}" ]] || echo -e "${yellow}These cores ran before the update and are not running yet. Check the Core Manager tab:\n${missing}${plain}"
+    fi
 
     # Etckeeper compatibility
     if [ -d "/etc/.git" ] && ! grep -qs "x-ui/x-ui.db" /etc/.gitignore; then

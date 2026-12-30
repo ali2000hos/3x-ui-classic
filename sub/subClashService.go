@@ -1,7 +1,9 @@
 package sub
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -10,6 +12,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/tuic"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
@@ -38,7 +41,6 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		return "", "", err
 	}
 
-	var traffic xray.ClientTraffic
 	var clientTraffics []xray.ClientTraffic
 	var proxies []map[string]any
 
@@ -61,7 +63,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		for _, client := range clients {
 			if client.SubID == subId && client.Reverse == nil { // a tunnel client is not for users
 				clientTraffics = append(clientTraffics, s.SubService.getClientTraffics(inbound.ClientStats, client.Email))
-				proxies = append(proxies, s.getProxies(inbound, client, host)...)
+				proxies = append(proxies, s.getProxies(inbound, client, host, false)...)
 			}
 		}
 	}
@@ -75,41 +77,119 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		}
 	}
 
-	for index, clientTraffic := range clientTraffics {
-		if index == 0 {
-			traffic.Up = clientTraffic.Up
-			traffic.Down = clientTraffic.Down
-			traffic.Total = clientTraffic.Total
-			if clientTraffic.ExpiryTime > 0 {
-				traffic.ExpiryTime = clientTraffic.ExpiryTime
+	return s.clashYAML(proxies, trafficHeader(clientTraffics), s.SubService.infoRemark(subId), legacy, false, nil)
+}
+
+// GetMihomo is the active-only export. Keep the original format negotiation untouched.
+func (s *SubClashService) GetMihomo(subID, host string, p *subProfile) (string, string, error) {
+	if p != nil && p.Fragment != nil {
+		return "", "", errors.New("Mihomo does not implement profile fragmentation")
+	}
+	if p != nil && ((p.Strategy != "" && p.Strategy != "leastPing" && p.Strategy != "roundRobin") || len(p.Weights) > 0) {
+		return "", "", errors.New("Mihomo supports manual, leastPing or roundRobin without weights")
+	}
+	proxies, header, err := s.exportProxies(subID, host, p)
+	if err != nil || len(proxies) == 0 {
+		return "", "", err
+	}
+	return s.clashYAML(proxies, header, "", false, true, p)
+}
+
+func (s *SubClashService) exportProxies(subID, host string, p *subProfile) ([]map[string]any, string, error) {
+	counts := exportCounts{}
+	inbounds, err := s.SubService.exportInbounds(subID, p)
+	if err != nil {
+		return nil, "", err
+	}
+	var stats []xray.ClientTraffic
+	var proxies []map[string]any
+	hop := -1
+	for _, in := range inbounds {
+		clients, err := subscriptionClients(in)
+		if err != nil {
+			return nil, "", err
+		}
+		for _, c := range clients {
+			if c.SubID != subID || c.Reverse != nil {
+				continue
 			}
-		} else {
-			traffic.Up += clientTraffic.Up
-			traffic.Down += clientTraffic.Down
-			if traffic.Total == 0 || clientTraffic.Total == 0 {
-				traffic.Total = 0
-			} else {
-				traffic.Total += clientTraffic.Total
+			stats = append(stats, s.SubService.getClientTraffics(in.ClientStats, c.Email))
+			if p != nil && p.Warp != "" {
+				continue
 			}
-			if clientTraffic.ExpiryTime != traffic.ExpiryTime {
-				traffic.ExpiryTime = 0
+			rows := s.profileProxies(in, c, host, true, p, counts)
+			if p != nil && p.Chain != "" && in.Remark == p.Chain {
+				if hop != -1 || len(rows) != 1 {
+					return nil, "", errors.New("chain requires one supported first hop")
+				}
+				hop = len(proxies)
+			}
+			proxies = append(proxies, rows...)
+		}
+	}
+	if p != nil && p.Warp != "" {
+		proxies, err = warpProxies(inbounds, p)
+		if p.Warp == "wow" {
+			hop = 0
+		}
+		if err != nil {
+			return nil, "", err
+		}
+	}
+	for i, row := range proxies {
+		name, _ := row["name"].(string)
+		if name == "" || slices.Contains([]string{"auto", "proxy", "direct", "wg-entry", "AUTO", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"}, name) {
+			row["name"] = fmt.Sprintf("node-%d", i+1)
+		}
+	}
+	uniqueNames(proxies)
+	if p != nil && (p.Chain != "" || p.Warp == "wow") {
+		if hop < 0 || len(proxies) < 2 {
+			return nil, "", errors.New("chain requires a first hop and a destination")
+		}
+		for i, row := range proxies {
+			if i != hop {
+				row["dialer-proxy"] = proxies[hop]["name"]
 			}
 		}
 	}
+	return proxies, trafficHeader(stats), nil
+}
 
-	info := s.SubService.infoRemark(subId)
+func (s *SubClashService) tuicProxies(in *model.Inbound, c model.Client, host string) []map[string]any {
+	inst, ok := tuic.InstanceFromInbound(in)
+	if !ok {
+		return nil
+	}
+	local := *s.SubService
+	local.address = host
+	for _, user := range inst.Clients {
+		if user.Email == c.Email {
+			return []map[string]any{{"name": local.genRemark(in, c.Email, ""), "server": strings.Trim(local.resolveInboundAddress(in), "[]"), "port": in.Port, "type": "tuic", "uuid": user.UUID, "password": user.Password, "sni": inst.SNI, "alpn": inst.ALPN, "congestion-controller": inst.CongestionControl, "udp-relay-mode": inst.UDPRelayMode, "udp": true}}
+		}
+	}
+	return nil
+}
+
+func (s *SubClashService) clashYAML(proxies []map[string]any, header, info string, legacy, explicit bool, p *subProfile) (string, string, error) {
+
 	if info != "" {
 		proxies = append([]map[string]any{{"name": info, "type": "socks5", "server": "127.0.0.1", "port": 1080}}, proxies...)
 	}
 
-	uniqueNames(proxies)
+	if !explicit {
+		uniqueNames(proxies)
+	}
+	chained := p != nil && (p.Chain != "" || p.Warp == "wow")
 	proxyNames := make([]string, 0, len(proxies)+1)
 	for _, proxy := range proxies {
-		if name, ok := proxy["name"].(string); ok && name != "" {
+		if name, ok := proxy["name"].(string); ok && name != "" && (!chained || proxy["dialer-proxy"] != nil) {
 			proxyNames = append(proxyNames, name)
 		}
 	}
-	proxyNames = append(proxyNames, "DIRECT")
+	if !chained {
+		proxyNames = append(proxyNames, "DIRECT")
+	}
 	// the first entry of a select group is its default, which must be a real server
 	if info != "" && len(proxyNames) > 1 {
 		proxyNames[0], proxyNames[1] = proxyNames[1], proxyNames[0]
@@ -127,6 +207,56 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 	if !legacy { // old apps cannot read Mihomo's rule types and groups
 		mergeClashRules(config, s.rules)
 	}
+	if p != nil {
+		if t := p.Template; t != nil {
+			if t.MixedPort != 0 || t.HTTPPort != 0 || t.SOCKSPort != 0 {
+				config["allow-lan"] = false
+				for key, port := range map[string]int{"port": t.HTTPPort, "mixed-port": t.MixedPort, "socks-port": t.SOCKSPort} {
+					if port != 0 {
+						config[key] = port
+					}
+				}
+				seen := map[int]bool{}
+				for _, key := range []string{"port", "mixed-port", "socks-port", "redir-port", "tproxy-port"} {
+					port := importPort(config[key])
+					if port == 0 {
+						continue
+					}
+					if seen[port] {
+						return "", "", errors.New("conflicting Mihomo listener ports")
+					}
+					seen[port] = true
+				}
+			}
+			if t.Sniffing != "" {
+				sniffer, _ := config["sniffer"].(map[string]any)
+				if sniffer == nil {
+					sniffer = map[string]any{"sniff": map[string]any{"HTTP": map[string]any{"ports": []int{80, 8080}}, "TLS": map[string]any{"ports": []int{443}}, "QUIC": map[string]any{"ports": []int{443}}}}
+				}
+				sniffer["enable"] = t.Sniffing == "on"
+				config["sniffer"] = sniffer
+			}
+			if t.KeepAlive > 0 {
+				config["keep-alive-idle"] = t.KeepAlive
+			}
+			if t.TCPConcurrent != nil {
+				config["tcp-concurrent"] = *t.TCPConcurrent
+			}
+			if t.UnifiedDelay != nil {
+				config["unified-delay"] = *t.UnifiedDelay
+			}
+			if t.LogLevel != "" {
+				log := t.LogLevel
+				if log == "warn" {
+					log = "warning"
+				}
+				config["log-level"] = log
+			}
+		}
+		if err := applyMihomoPolicy(config, p); err != nil {
+			return "", "", err
+		}
+	}
 
 	quoteNumberLike(config)
 	finalYAML, err := yaml.Marshal(config)
@@ -134,18 +264,78 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		return "", "", err
 	}
 
-	header := fmt.Sprintf("upload=%d; download=%d; total=%d; expire=%d", traffic.Up, traffic.Down, traffic.Total, traffic.ExpiryTime/1000)
 	return string(finalYAML), header, nil
 }
 
-func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client, host string) []map[string]any {
-	if inbound.Protocol == model.AmneziaWG {
-		return s.awgProxies(inbound, client, host)
+func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client, host string, explicit bool) []map[string]any {
+	return s.profileProxies(inbound, client, host, explicit, nil, nil)
+}
+
+func (s *SubClashService) profileProxies(inbound *model.Inbound, client model.Client, host string, explicit bool, p *subProfile, counts exportCounts) []map[string]any {
+	if inbound.Protocol == model.SingBox {
+		projected, node := singPublic(inbound, client)
+		if projected == nil {
+			if node == nil {
+				p.omit("sing-box", counts.next("sing-box"), "unsupported server settings, missing public ECH key or bandwidth")
+				return nil
+			}
+			protocol, _ := node["type"].(string)
+			idx := counts.next(protocol)
+			if protocol == "shadowtls" && (p == nil || !p.native || p.Chain == "" || p.Chain != inbound.Remark) {
+				p.omit(protocol, idx, "ShadowTLS requires a native first-hop chain with a matching inner proxy")
+				return nil
+			}
+			if p != nil && p.ECH == "off" {
+				delete(node, "ech-opts")
+			}
+			if p != nil && p.ECH == "require" && node["ech-opts"] == nil {
+				p.omit(protocol, idx, "profile requires ECH on this endpoint")
+				return nil
+			}
+			if p == nil || !p.native {
+				if protocol == "snell" || protocol == "naive" || protocol == "shadowtls" || node["obfs"] == "gecko" || node["ech-opts"] != nil && protocol != "hysteria2" && protocol != "hysteria" {
+					p.omit(protocol, idx, "requires native sing-box client for this protocol or TLS mode")
+					return nil
+				}
+			}
+			local := *s.SubService
+			local.address = host
+			node["server"] = strings.Trim(local.resolveInboundAddress(inbound), "[]")
+			node["name"] = local.genRemark(inbound, client.Email, "")
+			return []map[string]any{node}
+		}
+		inbound = projected
 	}
-	if inbound.Protocol == model.WireGuard {
-		return s.wireguardProxies(inbound, client, host)
+	protocol := string(inbound.Protocol)
+	if explicit && inbound.Protocol == model.TUIC || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard {
+		idx := counts.next(protocol)
+		if p != nil && p.ECH == "require" {
+			p.omit(protocol, idx, "no ECH configuration for this protocol")
+			return nil
+		}
+		var rows []map[string]any
+		switch inbound.Protocol {
+		case model.TUIC:
+			rows = s.tuicProxies(inbound, client, host)
+		case model.AmneziaWG:
+			rows = s.awgProxies(inbound, client, host)
+		case model.WireGuard:
+			rows = s.wireguardProxies(inbound, client, host)
+		}
+		if len(rows) == 0 {
+			p.omit(protocol, idx, "unsupported peer settings or missing client credentials")
+		}
+		return rows
 	}
 	stream := s.streamData(inbound.StreamSettings)
+	if stream == nil {
+		p.omit(protocol, counts.next(protocol), "invalid separate XHTTP download endpoint")
+		return nil
+	}
+	if stream["network"] == "xhttp" && (p != nil && p.native || inbound.Protocol != model.VLESS) {
+		p.omit(protocol, counts.next(protocol), "XHTTP requires VLESS on Mihomo or an Xray client")
+		return nil
+	}
 	externalProxies, ok := stream["externalProxy"].([]any)
 	if !ok || len(externalProxies) == 0 {
 		externalProxies = []any{map[string]any{
@@ -159,13 +349,22 @@ func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client
 
 	proxies := make([]map[string]any, 0, len(externalProxies))
 	for _, ep := range externalProxies {
-		extPrxy := ep.(map[string]any)
+		idx := counts.next(protocol)
+		extPrxy, _ := ep.(map[string]any)
+		dest, _ := extPrxy["dest"].(string)
+		port, _ := extPrxy["port"].(float64)
+		tls, _ := extPrxy["forceTls"].(string)
+		remark, _ := extPrxy["remark"].(string)
+		if dest == "" || port < 1 || port > 65535 || port != float64(int(port)) {
+			p.omit(protocol, idx, "invalid endpoint host or port")
+			continue
+		}
 		workingInbound := *inbound
-		workingInbound.Listen = extPrxy["dest"].(string)
-		workingInbound.Port = int(extPrxy["port"].(float64))
+		workingInbound.Listen = dest
+		workingInbound.Port = int(port)
 		workingStream := cloneMap(stream)
 
-		switch extPrxy["forceTls"].(string) {
+		switch tls {
 		case "tls":
 			if workingStream["security"] != "tls" {
 				workingStream["security"] = "tls"
@@ -179,13 +378,71 @@ func (s *SubClashService) getProxies(inbound *model.Inbound, client model.Client
 			}
 		}
 
-		proxy := s.buildProxy(&workingInbound, client, workingStream, extPrxy["remark"].(string))
+		proxy := s.buildProxy(&workingInbound, client, workingStream, remark)
 		if len(proxy) > 0 {
+			if explicit && proxy["tls"] == true && proxy["reality-opts"] == nil {
+				tls, _ := workingStream["tlsSettings"].(map[string]any)
+				if _, _, names := endpointTLS(tls); len(names) > 0 {
+					proxy["alpn"] = names
+				}
+			}
 			applyClashEndpointTLS(proxy, extPrxy)
+			if explicit {
+				raw := ""
+				if workingStream["security"] == "tls" {
+					tls, _ := workingStream["tlsSettings"].(map[string]any)
+					raw, _ = tls["echConfigList"].(string)
+					if override := proxyECH(extPrxy); override != "" {
+						raw = override
+					}
+				}
+				if reason := p.nativeECH(proxy, raw); reason != "" {
+					p.omit(protocol, idx, reason)
+					continue
+				}
+			}
 			proxies = append(proxies, proxy)
+		} else {
+			p.omit(protocol, idx, "unsupported native protocol, transport or TLS options")
 		}
 	}
 	return proxies
+}
+
+// Native clients query ECH via their endpoint resolver. Preserve the requested
+// resolver or reject the row, so a client never sends its query elsewhere.
+func (p *subProfile) nativeECH(proxy map[string]any, raw string) string {
+	if p != nil && p.ECH == "off" {
+		return ""
+	}
+	sni, _ := proxy["sni"].(string)
+	if sni == "" {
+		sni, _ = proxy["servername"].(string)
+	}
+	if reason := p.checkECH(raw, sni); reason != "" || raw == "" {
+		return reason
+	}
+	switch proxy["type"] {
+	case "vless", "vmess", "trojan", "hysteria", "hysteria2":
+	default:
+		return "native protocol does not support ECH"
+	}
+	options := map[string]any{"enable": true}
+	if strings.Contains(raw, "://") {
+		name, resolver, ok := strings.Cut(raw, "+")
+		if !ok {
+			name, resolver = sni, raw
+		}
+		u, _ := url.Parse(resolver) // checked by ValidClientECH
+		if p == nil || p.LocalDNS == "" || u.Scheme != "udp" || u.Hostname() != p.LocalDNS || u.Port() != "" && u.Port() != "53" {
+			return "native ECH lookup requires a matching UDP localDNS on port 53 or a static list"
+		}
+		options["query-server-name"] = name
+	} else {
+		options["config"] = raw
+	}
+	proxy["ech-opts"] = options
+	return ""
 }
 
 func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client, stream map[string]any, extraRemark string) map[string]any {
@@ -208,9 +465,6 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	}
 
 	network, _ := stream["network"].(string)
-	if network == "xhttp" && inbound.Protocol != model.VLESS { // mihomo has XHTTP for VLESS only
-		return nil
-	}
 	switch inbound.Protocol {
 	case model.VMESS:
 		proxy["type"] = "vmess"
@@ -608,9 +862,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 }
 
 func (s *SubClashService) streamData(stream string) map[string]any {
-	var streamSettings map[string]any
-	json.Unmarshal([]byte(stream), &streamSettings)
-	websocketALPN(streamSettings)
+	streamSettings := unmarshalStreamSettings(stream)
 	security, _ := streamSettings["security"].(string)
 	switch security {
 	case "tls":
@@ -635,6 +887,9 @@ func (s *SubClashService) tlsData(tData map[string]any) map[string]any {
 		tlsData["fingerprint"] = fingerprint
 	}
 	clientCertChecks(tlsClientSettings, tlsData)
+	if raw := echConfig(tData); raw != "" {
+		tlsData["echConfigList"] = raw
+	}
 	return tlsData
 }
 

@@ -11,8 +11,21 @@ func TestXhttpLinkCarriesPlacement(t *testing.T) {
 	if !strings.Contains(params["extra"], `"sessionKey":"X-Sid"`) || strings.Contains(params["extra"], "seqKey") {
 		t.Error(params["extra"])
 	}
+	// a tunnel whose client sends larger uploads than the server takes carries no traffic
+	limited := map[string]any{"sessionIDPlacement": "cookie", "sessionIDKey": "sid", "scMaxEachPostBytes": "50000"}
+	params, obj := map[string]string{}, map[string]any{}
+	applyXhttpPaddingParams(limited, params)
+	applyXhttpPaddingObj(limited, obj)
+	for _, want := range []string{`"sessionPlacement":"cookie"`, `"sessionIDPlacement":"cookie"`, `"sessionIDKey":"sid"`, `"scMaxEachPostBytes":"50000"`} {
+		if !strings.Contains(params["extra"], want) {
+			t.Errorf("missing %s in %s", want, params["extra"])
+		}
+	}
+	if obj["scMaxEachPostBytes"] != "50000" || obj["sessionIDKey"] != "sid" {
+		t.Error(obj)
+	}
 	plain := map[string]string{}
-	applyXhttpPaddingParams(map[string]any{}, plain)
+	applyXhttpPaddingParams(map[string]any{"scMaxEachPostBytes": "1000000"}, plain)
 	if len(plain) != 0 {
 		t.Error(plain)
 	}

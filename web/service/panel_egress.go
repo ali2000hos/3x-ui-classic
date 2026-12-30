@@ -66,8 +66,13 @@ func injectPanelEgress(config *xray.Config, tag string, portFree func(address st
 		logger.Warningf("panel outbound [%s] does not exist, the panel connects directly", tag)
 		return
 	}
+	name := tag
+	if target == "outboundTag" {
+		// a private webhook or Telegram server of the admin stays reachable
+		name = openOutbound(config, tag)
+	}
 	rules, _ := routing["rules"].([]any)
-	rule := map[string]any{"type": "field", "inboundTag": []any{panelEgressTag}, target: tag}
+	rule := map[string]any{"type": "field", "inboundTag": []any{panelEgressTag}, target: name}
 	routing["rules"] = append([]any{rule}, rules...)
 	data, err := json.Marshal(routing)
 	if err != nil {

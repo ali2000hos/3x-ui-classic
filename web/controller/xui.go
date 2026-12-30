@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"github.com/mhsanaei/3x-ui/v2/web/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -25,7 +27,7 @@ func NewXUIController(g *gin.RouterGroup) *XUIController {
 // initRouter sets up the main panel routes and initializes sub-controllers.
 func (a *XUIController) initRouter(g *gin.RouterGroup) {
 	g = g.Group("/panel")
-	g.Use(a.checkLogin)
+	g.Use(a.checkLogin, auditWrite)
 
 	g.GET("/", a.index)
 	g.GET("/inbounds", a.inbounds)
@@ -49,7 +51,8 @@ func (a *XUIController) inbounds(c *gin.Context) {
 
 // settings renders the settings management page.
 func (a *XUIController) settings(c *gin.Context) {
-	html(c, "settings.html", "pages.settings.title", nil)
+	limit, _ := a.settingController.settingService.GetLoginMaxFailures()
+	html(c, "settings.html", "pages.settings.title", gin.H{"limit_skipped": middleware.LimitSkipped(c, limit > 0)})
 }
 
 // xraySettings renders the Xray settings page.

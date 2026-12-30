@@ -1,6 +1,6 @@
 {{define "settings/panel/telegram"}}
 <a-collapse default-active-key="1">
-    <a-collapse-panel key="1" header='{{ i18n "pages.xray.generalConfigs"}}'>
+    <a-collapse-panel key="1" id="topic-telegram-1" header='{{ i18n "pages.xray.generalConfigs"}}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.telegramBotEnable" }}</template>
             <template #description>{{ i18n "pages.settings.telegramBotEnableDesc" }}</template>
@@ -49,7 +49,7 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="2" header='{{ i18n "pages.settings.notifications" }}'>
+    <a-collapse-panel key="2" id="topic-telegram-2" header='{{ i18n "pages.settings.notifications" }}'>
         <a-row :gutter="[12, 12]" :style="{ padding: '12px' }">
             <a-col :xs="24" :xl="12">
                 <a-card size="small" title='{{ i18n "pages.settings.eventGroupReport" }}'>
@@ -128,7 +128,7 @@
             </a-col>
         </a-row>
     </a-collapse-panel>
-    <a-collapse-panel key="3" header='{{ i18n "pages.settings.proxyAndServer" }}'>
+    <a-collapse-panel key="3" id="topic-telegram-3" header='{{ i18n "pages.settings.proxyAndServer" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.telegramProxy"}}</template>
             <template #description>{{ i18n "pages.settings.telegramProxyDesc"}}</template>

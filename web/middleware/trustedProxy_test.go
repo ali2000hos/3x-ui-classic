@@ -4,7 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v2/logger"
+
 	"github.com/gin-gonic/gin"
+	"github.com/op/go-logging"
 )
 
 func TestTrustedProxies(t *testing.T) {
@@ -56,6 +59,34 @@ func TestUnlimited(t *testing.T) {
 		}
 		if test.realIP != "" {
 			request.Header.Set("X-Real-IP", test.realIP)
+		}
+		engine.ServeHTTP(httptest.NewRecorder(), request)
+	}
+}
+
+func TestLimitSkipped(t *testing.T) {
+	logger.InitLogger(logging.CRITICAL)
+	gin.SetMode(gin.TestMode)
+	for name, test := range map[string]struct {
+		list, xff string
+		on, want  bool
+	}{
+		"unlisted proxy":           {"", "203.0.113.7", true, true},
+		"unlisted proxy, no limit": {"", "203.0.113.7", false, false},
+		"tunnel":                   {"", "", true, false},
+		"listed proxy":             {"127.0.0.1", "203.0.113.7", true, false},
+	} {
+		engine := gin.New()
+		engine.Use(TrustedProxies(test.list))
+		engine.GET("/", func(c *gin.Context) {
+			if LimitSkipped(c, test.on) != test.want {
+				t.Error(name)
+			}
+		})
+		request := httptest.NewRequest("GET", "/", nil)
+		request.RemoteAddr = "127.0.0.1:1"
+		if test.xff != "" {
+			request.Header.Set("X-Forwarded-For", test.xff)
 		}
 		engine.ServeHTTP(httptest.NewRecorder(), request)
 	}

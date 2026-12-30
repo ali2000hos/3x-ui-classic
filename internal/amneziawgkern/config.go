@@ -56,7 +56,9 @@ type spec struct {
 	// structFP covers what syncconf cannot change on a live link.
 	structFP string
 	// nat is the nft transaction that replaces this inbound's NAT table.
-	nat     string
+	nat string
+	// drop6 replaces the matching IPv6 table, which only holds drops.
+	drop6   string
 	forward forwardRules
 }
 
@@ -88,7 +90,7 @@ func buildSpec(d Desired) (spec, error) {
 	}
 	s := spec{name: name, conf: conf, addresses: addresses, mtu: effectiveMTU(inst)}
 	s.structFP = structuralFingerprint(conf, addresses, s.mtu)
-	s.nat = natTransaction(inst.Id, "")
+	s.nat, s.drop6 = natTransaction("ip", inst.Id, ""), natTransaction("ip6", inst.Id, "")
 	if !d.RouteThroughXray {
 		egress := d.EgressInterface
 		if egress == "" {
@@ -97,7 +99,8 @@ func buildSpec(d Desired) (spec, error) {
 		if err := amneziawg.ValidateInterfaceName(egress); err != nil {
 			return spec{}, fmt.Errorf("amneziawgkern: %w", err)
 		}
-		s.nat = natTransaction(inst.Id, natChain(addresses, egress))
+		s.nat = natTransaction("ip", inst.Id, natChain(addresses, egress)+dropChain(name, "ip", "169.254.0.0/16"))
+		s.drop6 = natTransaction("ip6", inst.Id, dropChain(name, "ip6", "fe80::/10, fd00:ec2::254"))
 		s.forward = forwardRules{tunnel: name, egress: egress}
 	}
 	return s, nil
@@ -311,13 +314,21 @@ func natChain(addresses []string, egress string) string {
 	return b.String()
 }
 
+// dropChain keeps peers away from link-local services, such as the cloud's metadata address,
+// which hands out the server's credentials. Other private ranges stay reachable: admins use
+// a peer to reach their own network.
+func dropChain(tunnel, family, addresses string) string {
+	return fmt.Sprintf("\tchain forward {\n\t\ttype filter hook forward priority 0; policy accept;\n"+
+		"\t\tiifname %q %s daddr { %s } drop\n\t}\n", tunnel, family, addresses)
+}
+
 // natTransaction replaces the inbound's table atomically; an empty chain only
 // deletes it, and "add" first makes the delete safe when the table is absent.
-func natTransaction(id int, chain string) string {
+func natTransaction(family string, id int, chain string) string {
 	table := natTableName(id)
-	tx := fmt.Sprintf("add table ip %s\ndelete table ip %s\n", table, table)
+	tx := fmt.Sprintf("add table %s %s\ndelete table %s %s\n", family, table, family, table)
 	if chain != "" {
-		tx += fmt.Sprintf("table ip %s {\n%s}\n", table, chain)
+		tx += fmt.Sprintf("table %s %s {\n%s}\n", family, table, chain)
 	}
 	return tx
 }

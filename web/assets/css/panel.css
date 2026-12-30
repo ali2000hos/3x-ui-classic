@@ -62,3 +62,53 @@ body :focus-visible { outline:3px solid var(--panel-focus)!important; outline-of
         word-break:normal;
     }
 }
+.ant-modal .ant-form-item-label { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.ant-modal .ant-form-item-label > label { display: inline-block; max-width: 100%; }
+@media (min-width:768px) {
+    .ant-modal .ant-form-horizontal .ant-form-item-label { padding-block: 9px; padding-right: 8px; }
+    .ant-modal .ant-form-horizontal .ant-form-item-label > label.ant-form-item-no-colon::after { display:none; }
+}
+.ant-modal .ant-form-item-control .ant-btn:not(.ant-btn-icon-only) { white-space: normal; max-width: 100%; height: auto; overflow-wrap: anywhere; padding-block: 4px; }
+
+#app.login-app #login:is(:lang(fa),:lang(ar)) input:placeholder-shown {
+    direction:rtl;
+    text-align:right;
+}
+#app.login-app #login h1 { overflow-wrap:anywhere; }
+#app.login-app #login .ant-btn-primary-login { white-space:normal; height:auto; min-height:46px; }
+.cert-source { display: flex; flex-wrap: wrap; }
+.cert-source .ant-radio-button-wrapper { flex: 1 1 auto; height: auto; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width:767px) {
+    .ant-modal:is(:lang(fa),:lang(ar)) .ant-form-item-label { text-align:right; direction:rtl; }
+    .ant-modal:is(:lang(fa),:lang(ar)) .ant-form-item-control { text-align:right; }
+    .ant-modal:is(:lang(fa),:lang(ar)) .ant-form-item-control .ant-select { text-align:left; }
+}
+/* Text colours the vendored themes leave under a 4.5:1 contrast. :where keeps a rule as weak as the one it replaces. */
+a, .ant-btn-link, .ant-tabs-nav .ant-tabs-tab-active { color:#007462; }
+.ant-btn-primary { background-color:#007462; border-color:#007462; }
+.ant-btn-primary:where(:not([disabled],.ant-btn-background-ghost)):is(:hover,:focus) { background-color:#005e51; border-color:#005e51; }
+.ant-radio-group-solid .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) { background:#007462; border-color:#007462; }
+.light .ant-radio-group-outline .ant-radio-button-wrapper-checked { color:#007462; }
+:where(.dark) a, .dark :is(.ant-table-tbody,.ant-table-thead) :is(a,.ant-btn-link), .dark .ant-tabs-nav .ant-tabs-tab-active { color:#69dfc8; }
+:where(.dark) a:hover { color:#9af0dd; }
+.dark :is(h3,h4,.ant-badge-status-text) { color:var(--dark-color-text-primary); }
+.ant-statistic-title, .ant-list-item-meta-description, .ant-card-actions>li, .ant-card-actions>li>span a:not(.ant-btn) { color:rgba(0,0,0,.65); }
+.dark :is(.ant-statistic-title,.ant-list-item-meta-description), .index-page.dark .ant-card-actions>li, .dark .ant-card-actions>li>span a:not(.ant-btn) { color:rgba(255,255,255,.75); }
+.ant-form-explain, .ant-form-extra { color:rgba(0,0,0,.65); }
+.dark :where(.ant-form-explain,.ant-form-extra) { color:rgba(255,255,255,.75); }
+.ant-tag-green { color:#0f7257; }
+.ant-alert-error { color:#a82a2a; }
+.security-alert summary { cursor:pointer; font-weight:600; }
+.security-alert ul { margin:6px 0 0; padding-inline-start:20px; }
+.dark .ant-alert-error { color:#ff8f8f; }
+/* Ant gives the focus of a dialog to an empty element of size zero. */
+.ant-modal>div[aria-hidden=true]:focus-visible { outline:none!important; }
+:is(html:lang(fa),html:lang(ar)) :is(#content-layout p,.ant-modal p,.ant-message-custom-content>span,.ant-alert-message,.ant-alert-description) { unicode-bidi:plaintext; }
+@media (max-width:768px) {
+    .ant-table .anticon-more { padding:10px; margin:-10px; }
+    .ant-table .ant-btn-circle.ant-btn-sm { width:36px; height:36px; }
+    /* its ::before and ::after draw the plus, so a clear border widens it and a shadow draws the frame */
+    .ant-table-row-expand-icon { box-sizing:content-box; width:15px; height:15px; margin:-10px; margin-inline-end:-2px; border:10px solid transparent!important; border-radius:16px; background-clip:padding-box; box-shadow:inset 0 0 0 1px #8888; }
+    .ant-switch-small::before { content:""; position:absolute; inset:-8px -4px; }
+    .ant-switch-small:active::before { width:auto; }
+}

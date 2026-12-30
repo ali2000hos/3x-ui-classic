@@ -13,7 +13,8 @@ if [ $# -eq 0 ]; then
     # the image holds the panel and, from DockerInit.sh, Xray and the geo files; link it statically
     # so that one package runs on glibc and musl systems
     docker run --rm -v "$out":/out x-ui-builder sh -c '
-        go build -ldflags "-w -s -linkmode external -extldflags -static" -o /tmp/x-ui . &&
+        hash=$(sha256sum "build/bin/xray-quota-$1") &&
+        go build -ldflags "-w -s -linkmode external -extldflags -static -X github.com/mhsanaei/3x-ui/v2/xray.QuotaSHA256=${hash%% *}" -o /tmp/x-ui . &&
         sh scripts/package.sh "$1" /tmp/x-ui build/bin /out' sh "$arch"
     echo "Built $out/x-ui-linux-$arch.tar.gz"
     exit 0
@@ -37,6 +38,12 @@ if [ ! -f "$core" ]; then
     core=$1
 fi
 cp "$core" "$stage/x-ui/bin/xray-linux-$arch"
+case "$arch" in armv5|armv6|armv7) goarch=arm ;; *) goarch=$arch ;; esac
+quota="$bindir/xray-quota-$goarch"
+if [ -f "$quota" ]; then
+    cp "$quota" "$stage/x-ui/bin/"
+    chmod +x "$stage/x-ui/bin/xray-quota-$goarch"
+fi
 for file in "$bindir"/LICENSE "$bindir"/README.md "$bindir"/geoip.dat "$bindir"/geosite.dat; do
     if [ -f "$file" ]; then cp "$file" "$stage/x-ui/bin/"; fi
 done

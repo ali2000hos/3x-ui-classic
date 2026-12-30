@@ -25,6 +25,8 @@ func TestListenOverlaps(t *testing.T) {
 		{v4, v4, true},
 		{dual, bindAddr{listen: "/run/x.sock"}, true},
 		{v4, bindAddr{listen: "/run/x.sock"}, false},
+		{inboundBind(&model.Inbound{Listen: "[::]"}), v4, true},
+		{inboundBind(&model.Inbound{Listen: "[fd00::1]"}), bindAddr{listen: "fd00::1"}, true},
 	} {
 		if got := listenOverlaps(c.a, c.b); got != c.want || listenOverlaps(c.b, c.a) != c.want {
 			t.Error(c.a, c.b, got)

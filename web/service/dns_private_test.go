@@ -44,6 +44,21 @@ func TestAllowPrivateDNS(t *testing.T) {
 		!strings.HasPrefix(rules, `{"rules":[{"inboundTag":["dns-internal"],"ip":["192.168.1.1"],"outboundTag":"direct","port":"53"`) {
 		t.Error(string(untagged.DNSConfig), rules)
 	}
+	// a direct outbound that blocks private addresses itself: only the core's DNS gets a way past it
+	guarded := config(`{"servers":["192.168.1.1"]}`)
+	guarded.OutboundConfigs = []byte(`[{"tag":"direct","protocol":"freedom","settings":{"domainStrategy":"UseIP","firewall":[{"action":"block","ip":["geoip:private"]}]}}]`)
+	allowPrivateDNS(guarded)
+	if list := string(guarded.OutboundConfigs); strings.Count(list, `"firewall"`) != 1 ||
+		!strings.Contains(list, `{"protocol":"freedom","settings":{"domainStrategy":"UseIP"},"tag":"~panel-open-direct"}`) ||
+		!strings.Contains(string(guarded.RouterConfig), `"ip":["192.168.1.1"],"outboundTag":"~panel-open-direct"`) {
+		t.Error(list, string(guarded.RouterConfig))
+	}
+	open := config(`{"servers":["192.168.1.1"]}`) // nothing blocks it, so nothing is added
+	open.RouterConfig = []byte(`{"rules":[]}`)
+	allowPrivateDNS(open)
+	if string(open.RouterConfig) != `{"rules":[]}` {
+		t.Error(string(open.RouterConfig))
+	}
 	public := config(`{"servers":["1.1.1.1"]}`)
 	before := string(public.RouterConfig)
 	allowPrivateDNS(public)

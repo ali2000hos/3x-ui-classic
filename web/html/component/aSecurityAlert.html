@@ -1,0 +1,22 @@
+{{define "component/aSecurityAlert"}}
+<script data-cfasync="false">
+  // Folding lasts for the browser session and holds on every page; the title and count always stay.
+  Vue.component('a-security-alert', {
+    props: ['items'],
+    data: () => ({ open: sessionStorage.getItem('secAlertFolded') !== 'true' }),
+    methods: {
+      toggled(event) {
+        this.open = event.target.open;
+        sessionStorage.setItem('secAlertFolded', String(!this.open));
+      },
+    },
+    template: `<a-alert type="error" show-icon class="security-alert">
+      <details slot="message" :open="open" @toggle="toggled">
+        <summary>{{ i18n "secAlertTitle" }} (<bdi v-text="items.length"></bdi>)</summary>
+        <slot></slot>
+        <ul><li v-for="item in items" :key="item" v-text="item"></li></ul>
+      </details>
+    </a-alert>`,
+  });
+</script>
+{{end}}

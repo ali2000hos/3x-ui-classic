@@ -175,13 +175,14 @@ func TestKernelClientPresenceChecksOnlyRunningPeerKeys(t *testing.T) {
 }
 
 func (h *fakeHost) nftApply(tx string) {
+	key := func(family, name string) string { return strings.TrimPrefix(family+" "+name, "ip ") }
 	for _, line := range strings.Split(tx, "\n") {
 		f := strings.Fields(line)
 		switch {
 		case len(f) == 4 && f[0] == "delete" && f[1] == "table":
-			delete(h.nat, f[3])
+			delete(h.nat, key(f[2], f[3]))
 		case len(f) == 4 && f[0] == "table" && f[3] == "{":
-			h.nat[f[2]] = tx
+			h.nat[key(f[1], f[2])] = tx
 		}
 	}
 }
@@ -328,6 +329,10 @@ func TestEnsureBuildsInterfaceWithoutShell(t *testing.T) {
 	}
 	if !strings.Contains(h.nat["xui_awg1"], `ip saddr 10.8.1.0/24 oifname "eth0" masquerade`) {
 		t.Fatalf("NAT table = %q", h.nat["xui_awg1"])
+	}
+	if !strings.Contains(h.nat["xui_awg1"], `iifname "xui-awg1" ip daddr { 169.254.0.0/16 } drop`) ||
+		!strings.Contains(h.nat["ip6 xui_awg1"], `iifname "xui-awg1" ip6 daddr { fe80::/10, fd00:ec2::254 } drop`) {
+		t.Fatalf("peers reach link-local addresses: %q", h.nat)
 	}
 	if got := forwardRulesFor(h, "xui-awg1"); len(got) != 2 {
 		t.Fatalf("FORWARD accepts = %v, want the outbound and the established-return rule", got)

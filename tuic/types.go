@@ -29,14 +29,16 @@ type TuicServerSettings struct {
 }
 
 type TuicClientSettings struct {
-	TrafficID int    `json:"-"`
-	UUID      string `json:"uuid"`
-	Password  string `json:"password"`
-	Email     string `json:"email"`
+	SessionLimit int    `json:"sessionLimit,omitempty"`
+	TrafficID    int    `json:"-"`
+	UUID         string `json:"uuid"`
+	Password     string `json:"password"`
+	Email        string `json:"email"`
 }
 
 type Instance struct {
 	Id                    int
+	RelayPort             int // loopback port of the relay in Xray; 0 is the one of the id
 	Tag                   string
 	Listen                string
 	Port                  int
@@ -55,11 +57,19 @@ type Instance struct {
 }
 
 func (inst Instance) BindTo() string {
-	return net.JoinHostPort(inst.Listen, strconv.Itoa(inst.Port))
+	return net.JoinHostPort(model.ListenHost(inst.Listen), strconv.Itoa(inst.Port))
+}
+
+func (inst Instance) relayPort() int {
+	if inst.RelayPort != 0 {
+		return inst.RelayPort
+	}
+	return RelayPortForInbound(inst.Id)
 }
 
 func (inst Instance) StructuralFingerprint() string {
 	parts := []string{
+		strconv.Itoa(inst.relayPort()),
 		inst.BindTo(),
 		fingerprintMaterial(inst.Certificate),
 		fingerprintMaterial(inst.PrivateKey),
@@ -85,7 +95,7 @@ func fingerprintMaterial(value string) string {
 func (inst Instance) UsersFingerprint() string {
 	pairs := make([]string, 0, len(inst.Clients))
 	for _, c := range inst.Clients {
-		pairs = append(pairs, fmt.Sprintf("%d:%s=%s:%s", c.TrafficID, c.Email, c.UUID, c.Password))
+		pairs = append(pairs, fmt.Sprintf("%d:%d:%s=%s:%s", c.SessionLimit, c.TrafficID, c.Email, c.UUID, c.Password))
 	}
 	slices.Sort(pairs)
 	return strings.Join(pairs, "|")
@@ -136,14 +146,15 @@ func instanceFromInbound(ib *model.Inbound, includeDisabled bool) (Instance, boo
 			SNI                   string   `json:"sni"`
 		} `json:"server"`
 		Clients []struct {
-			TrafficID  int    `json:"traffic_id"`
-			UUID       string `json:"uuid"`
-			ID         string `json:"id"`
-			Password   string `json:"password"`
-			Email      string `json:"email"`
-			Enable     *bool  `json:"enable"`
-			TotalGB    int64  `json:"totalGB"`
-			ExpiryTime int64  `json:"expiryTime"`
+			SessionLimit int    `json:"sessionLimit"`
+			TrafficID    int    `json:"traffic_id"`
+			UUID         string `json:"uuid"`
+			ID           string `json:"id"`
+			Password     string `json:"password"`
+			Email        string `json:"email"`
+			Enable       *bool  `json:"enable"`
+			TotalGB      int64  `json:"totalGB"`
+			ExpiryTime   int64  `json:"expiryTime"`
 		} `json:"clients"`
 	}
 
@@ -243,10 +254,10 @@ func instanceFromInbound(ib *model.Inbound, includeDisabled bool) (Instance, boo
 			continue
 		}
 		clients = append(clients, TuicClientSettings{
-			TrafficID: c.TrafficID,
-			UUID:      uuidVal,
-			Password:  c.Password,
-			Email:     c.Email,
+			SessionLimit: c.SessionLimit, TrafficID: c.TrafficID,
+			UUID:     uuidVal,
+			Password: c.Password,
+			Email:    c.Email,
 		})
 	}
 

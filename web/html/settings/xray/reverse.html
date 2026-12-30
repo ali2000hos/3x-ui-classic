@@ -16,7 +16,7 @@
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
                         </a-menu-item>
-                        <a-menu-item v-if="reverse.type == 'portal'" v-for="client in reverse.clients" :key="client.email"
+                        <a-menu-item v-if="!client.pending" v-for="client in reverse.clients" :key="client.email"
                             @click="showReverseLink(client)">
                             <a-icon type="link"></a-icon>
                             <span>{{ i18n "pages.xray.outbound.reverseLink" }}: [[ client.email ]]</span>

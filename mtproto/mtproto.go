@@ -1,66 +1,25 @@
-// Package mtproto serves Telegram MTProto (FakeTLS) inbounds. Xray has no such
-// protocol, so each inbound runs as its own mtg-multi process, one secret per
-// client. A client's secret is stored as its "id".
+// Package mtproto translates Telegram inbounds to private Telemt configurations.
 package mtproto
 
 import (
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"net"
-	"net/netip"
-	"runtime"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"maps"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
-
-	"github.com/mhsanaei/3x-ui/v2/database/model"
-	"github.com/mhsanaei/3x-ui/v2/sidecar"
 )
 
-// The pinned mtg-multi release (github.com/MHSanaei/mtg-multi), with the SHA-256
-// of each archive as published in the release's checksum file.
-const version = "1.17.0"
-
-var checksums = map[string]string{
-	"linux-386":   "f66204a2cdc6cbe33b134efe64af018586f43053b6d440187ef99c5a86ca60b9",
-	"linux-amd64": "583eeb93790e60c6b8472aabce7256a2f24d944e7a774bb023eab123bb4b8c1d",
-	"linux-arm64": "1f5d62e78a421dd38339e985667500144b056dd938c3101409d05db5ab4f42e3",
-	// the ARMv5 build runs on every 32-bit ARM
-	"linux-armv5": "7efb0b8be0460afadc50df5768b6be35e78f69c987e48bf523e5544aa90f041e",
-	"linux-s390x": "1fb556e97b8f48a6060342e98feb94fc28af8a54a01b8cad088cd27315f0a48b",
-}
-
-// ReleaseFor is the archive for this platform; false means there is none.
-func ReleaseFor(goos, goarch string) (sidecar.Release, bool) {
-	if goarch == "arm" {
-		goarch = "armv5"
-	}
-	platform := goos + "-" + goarch
-	sum, ok := checksums[platform]
-	if !ok {
-		return sidecar.Release{}, false
-	}
-	name := "mtg-multi-" + version + "-" + platform
-	return sidecar.Release{
-		URL:    "https://github.com/MHSanaei/mtg-multi/releases/download/v" + version + "/" + name + ".tar.gz",
-		SHA256: sum,
-		Member: "mtg-multi",
-	}, true
-}
-
-// BinaryName carries the version, so a newer pin is downloaded beside the old one.
-func BinaryName() string {
-	return "mtg-multi-" + version + "-" + runtime.GOOS + "-" + runtime.GOARCH
-}
-
-// Instance is what one mtg process is to serve.
+// Instance is what one Telemt process is to serve.
 type Instance struct {
 	Id            int
 	Tag           string
 	Listen        string
 	Port          int
+	Limits, IPs   map[string]int
 	Secrets       map[string]string // client email -> secret
 	Debug         bool
 	ProxyProtocol bool
@@ -68,7 +27,7 @@ type Instance struct {
 	FrontingIP    string
 	FrontingPort  int
 	FrontingProxy bool
-	// SocksPort, when set, is the loopback SOCKS server of the Xray core that mtg
+	// SocksPort, when set, is the loopback SOCKS server of the Xray core that Telemt
 	// reaches Telegram through, so routing rules apply to it.
 	SocksPort int
 }
@@ -85,9 +44,10 @@ type settings struct {
 	RouteThroughXray bool `json:"routeThroughXray"`
 	RouteXrayPort    int  `json:"routeXrayPort"`
 	Clients          []struct {
-		ID     string `json:"id"`
-		Email  string `json:"email"`
-		Enable bool   `json:"enable"`
+		SessionLimit, LimitIP int
+		ID                    string `json:"id"`
+		Email                 string `json:"email"`
+		Enable                bool   `json:"enable"`
 	} `json:"clients"`
 }
 
@@ -95,7 +55,15 @@ type settings struct {
 // the domain to look like, all in hex.
 func ValidSecret(s string) bool {
 	raw, err := hex.DecodeString(s)
-	return err == nil && len(raw) > 17 && raw[0] == 0xee
+	if err != nil || len(raw) <= 17 || len(raw) > 270 || raw[0] != 0xee {
+		return false
+	}
+	for _, b := range raw[17:] {
+		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '-' || b == '.') {
+			return false
+		}
+	}
+	return true
 }
 
 // FromInbound derives the instance of an inbound, leaving out the clients for
@@ -107,7 +75,7 @@ func FromInbound(inbound *model.Inbound, served func(email string) bool) (Instan
 	}
 	secrets := map[string]string{}
 	for _, c := range s.Clients {
-		// one bad entry would make mtg refuse the whole file
+		// one bad entry would make Telemt refuse the whole file
 		if c.Enable && c.Email != "" && !strings.ContainsFunc(c.Email, unicode.IsControl) &&
 			ValidSecret(c.ID) && served(c.Email) {
 			secrets[c.Email] = c.ID
@@ -129,59 +97,112 @@ func FromInbound(inbound *model.Inbound, served func(email string) bool) (Instan
 		FrontingPort:  s.DomainFronting.Port,
 		FrontingProxy: s.DomainFronting.ProxyProtocol,
 	}
+	inst.Limits = map[string]int{}
+	inst.IPs = map[string]int{}
+	for _, c := range s.Clients {
+		if secrets[c.Email] != "" {
+			inst.Limits[c.Email] = c.SessionLimit
+			inst.IPs[c.Email] = c.LimitIP
+		}
+	}
 	if s.RouteThroughXray {
 		inst.SocksPort = s.RouteXrayPort
 	}
 	return inst, true
 }
 
-// config is the instance as mtg-multi's TOML. [secrets] has to come last.
-func (inst Instance) config(apiPort int, apiToken string) string {
+// Keep client identifiers out of metrics, logs and TOML keys.
+func alias(email string) string { return fmt.Sprintf("u%x", sha256.Sum256([]byte(email)))[:25] }
+
+func (inst Instance) emails() []string { return slices.Sorted(maps.Keys(inst.Secrets)) }
+
+// domains lists the cover domains of the secrets, the first client's first.
+func (inst Instance) domains() []string {
+	domains := []string{}
+	for _, email := range inst.emails() {
+		d, _ := hex.DecodeString(inst.Secrets[email][34:])
+		if !slices.Contains(domains, string(d)) {
+			domains = append(domains, string(d))
+		}
+	}
+	return domains
+}
+
+func (inst Instance) config(api int, token string, metrics int) string {
 	var b strings.Builder
-	listen := inst.Listen
+	listen := strings.Trim(inst.Listen, "[]")
 	if listen == "" {
 		listen = "0.0.0.0"
 	}
-	fmt.Fprintf(&b, "bind-to = %q\n", net.JoinHostPort(listen, strconv.Itoa(inst.Port)))
-	if inst.Debug {
-		b.WriteString("debug = true\n")
+	listeners := fmt.Sprintf("[[server.listeners]]\nip = %q\n", listen)
+	if listen == "::" { // Telemt binds it for IPv6 alone
+		listeners += "[[server.listeners]]\nip = \"0.0.0.0\"\n"
 	}
-	if inst.ProxyProtocol {
-		b.WriteString("proxy-protocol-listener = true\n")
-	}
-	if inst.PreferIP != "" {
-		fmt.Fprintf(&b, "prefer-ip = %q\n", inst.PreferIP)
-	}
-	fmt.Fprintf(&b, "api-bind-to = \"127.0.0.1:%d\"\napi-token = %q\n", apiPort, apiToken)
-
-	// Fronting to anything but the operator's own network answers by the stranger's
-	// SNI, which on a CDN makes the inbound an open relay.
-	addr, err := netip.ParseAddr(inst.FrontingIP)
-	own := err == nil && (addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast())
-	b.WriteString("\n[domain-fronting]\n")
+	emails := inst.emails()
+	domains := inst.domains()
+	// links.show: by default Telemt prints every client's link, and its output is logged
+	fmt.Fprintf(&b, `[general]
+use_middle_proxy = false
+[general.links]
+show = []
+[general.modes]
+classic = false
+secure = false
+tls = true
+[server]
+port = %d
+proxy_protocol = %t
+metrics_listen = "127.0.0.1:%d"
+metrics_whitelist = ["127.0.0.1/32"]
+[server.api]
+enabled = true
+listen = "127.0.0.1:%d"
+whitelist = ["127.0.0.1/32"]
+auth_header = "Bearer %s"
+%s[censorship]
+tls_domain = %q
+tls_domains = %s
+tls_emulation = false
+`, inst.Port, inst.ProxyProtocol, metrics, api, token, listeners, domains[0], jsonArray(domains))
 	if inst.FrontingIP != "" {
-		fmt.Fprintf(&b, "host = %q\n", inst.FrontingIP)
+		fmt.Fprintf(&b, "mask_host = %q\n", inst.FrontingIP)
 	}
 	if inst.FrontingPort > 0 {
-		fmt.Fprintf(&b, "port = %d\n", inst.FrontingPort)
+		fmt.Fprintf(&b, "mask_port = %d\n", inst.FrontingPort)
 	}
 	if inst.FrontingProxy {
-		b.WriteString("proxy-protocol = true\n")
+		b.WriteString("mask_proxy_protocol = 1\n")
 	}
-	if !own {
-		b.WriteString("require-sni-match = true\n")
-	}
-	if inst.SocksPort > 0 {
-		fmt.Fprintf(&b, "\n[network]\nproxies = [\"socks5://127.0.0.1:%d\"]\n", inst.SocksPort)
-	}
-	b.WriteString("\n[secrets]\n")
-	emails := make([]string, 0, len(inst.Secrets))
-	for email := range inst.Secrets {
-		emails = append(emails, email)
-	}
-	slices.Sort(emails)
+	b.WriteString("[access]\nuser_max_unique_ips_mode = \"active_window\"\n[access.users]\n")
 	for _, email := range emails {
-		fmt.Fprintf(&b, "%q = %q\n", email, inst.Secrets[email])
+		fmt.Fprintf(&b, "%s = %q\n", alias(email), inst.Secrets[email][2:34])
+	}
+	for k, limits := range []map[string]int{inst.Limits, inst.IPs} {
+		fmt.Fprintf(&b, "[access.%s]\n", []string{"user_max_tcp_conns", "user_max_unique_ips"}[k])
+		for _, email := range emails {
+			if n := limits[email]; n > 0 {
+				fmt.Fprintf(&b, "%s = %d\n", alias(email), n)
+			}
+		}
+	}
+	if strings.Contains(listen, ":") {
+		b.WriteString("[network]\nipv6 = true\n")
+	}
+	b.WriteString("[[upstreams]]\n")
+	if inst.SocksPort > 0 {
+		fmt.Fprintf(&b, "type = \"socks5\"\naddress = \"127.0.0.1:%d\"\n", inst.SocksPort)
+	} else {
+		b.WriteString("type = \"direct\"\n")
+	}
+	if strings.Contains(inst.PreferIP, "6") {
+		b.WriteString("prefer = 6\n")
+	} else if strings.Contains(inst.PreferIP, "4") {
+		b.WriteString("prefer = 4\n")
+	}
+	// in [network] this would close the listener of the other family too
+	if strings.HasPrefix(inst.PreferIP, "only-") {
+		fmt.Fprintf(&b, "ipv4 = %t\nipv6 = %t\n", inst.PreferIP == "only-ipv4", inst.PreferIP == "only-ipv6")
 	}
 	return b.String()
 }
+func jsonArray(v []string) string { b, _ := json.Marshal(v); return string(b) }

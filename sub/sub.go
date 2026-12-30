@@ -237,15 +237,15 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	options.ClashUserAgent, options.JsonUserAgent = userAgentPattern(clashAgent), userAgentPattern(jsonAgent)
 
 	// set per-request localizer from headers/cookies
-	engine.Use(locale.LocalizerMiddleware())
+	engine.Use(locale.LocalizerMiddleware(engine))
 
 	// register i18n function similar to web server
 	i18nWebFunc := func(key string, params ...string) string {
 		return locale.I18n(locale.Web, key, params...)
 	}
 	engine.SetFuncMap(map[string]any{"i18n": i18nWebFunc})
+	options.PageStyle, _ = s.settingService.GetSubPageStyle()
 	options.ThemeDir, _ = s.settingService.GetSubThemeDir()
-	options.ThemeFuncs = template.FuncMap{"i18n": i18nWebFunc}
 
 	// Templates: prefer embedded; fallback to disk if necessary
 	if err := setEmbeddedTemplates(engine); err != nil {
@@ -283,6 +283,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	}
 
 	if assetsFS != nil {
+		assetsFS = filesOnly{assetsFS}
 		engine.StaticFS("/assets", assetsFS)
 		if linksPathForAssets != "/assets" {
 			engine.StaticFS(linksPathForAssets, assetsFS)
@@ -318,8 +319,24 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		g, LinksPath, JsonPath, ClashPath, subJsonEnable, subClashEnable, Encrypt, ShowInfo, RemarkModel, SubUpdates,
 		SubJsonFragment, SubJsonNoises, SubJsonMux, SubJsonRules, SubTitle, SubSupportUrl,
 		SubProfileUrl, SubAnnounce, SubEnableRouting, SubRoutingRules, options)
+	activeSubscriptions.Store(s.sub)
 
 	return engine, nil
+}
+
+// filesOnly answers "not found" for folders, which would otherwise be listed to anyone.
+type filesOnly struct{ http.FileSystem }
+
+func (f filesOnly) Open(name string) (http.File, error) {
+	file, err := f.FileSystem.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if info, err := file.Stat(); err != nil || info.IsDir() {
+		file.Close()
+		return nil, fs.ErrNotExist
+	}
+	return file, nil
 }
 
 // userAgentPattern compiles an admin's User-Agent pattern; empty or invalid is off.
@@ -404,12 +421,17 @@ func (s *Server) Start() (err error) {
 		return err
 	}
 
+	var unregisterTLS func()
 	if certFile != "" || keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err == nil {
-			c := &tls.Config{
-				Certificates: []tls.Certificate{cert},
+			domain, readErr := s.settingService.GetSubDomain()
+			if readErr != nil {
+				listener.Close()
+				return readErr
 			}
+			var c *tls.Config
+			c, unregisterTLS = service.RegisterTLS("Subscription", certFile, keyFile, domain, cert)
 			listener = network.NewAutoHttpsListener(listener)
 			listener = tls.NewListener(listener, c)
 			logger.Info("Sub server running HTTPS on", listener.Addr())
@@ -431,6 +453,9 @@ func (s *Server) Start() (err error) {
 	}
 
 	go func() {
+		if unregisterTLS != nil {
+			defer unregisterTLS()
+		}
 		if err := s.httpServer.Serve(listener); err != nil && err != http.ErrServerClosed {
 			logger.Error("subscription server stopped:", err)
 		}
@@ -441,6 +466,7 @@ func (s *Server) Start() (err error) {
 
 // Stop gracefully shuts down the subscription server and closes the listener.
 func (s *Server) Stop() error {
+	activeSubscriptions.CompareAndSwap(s.sub, nil)
 	s.cancel()
 
 	var err1 error

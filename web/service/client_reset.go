@@ -22,6 +22,9 @@ func MonthlyResetDue(day int, now time.Time) bool {
 func (s *InboundService) ResetClientsOnOwnCycle(period string, now time.Time) (int, error) {
 	inboundWrites.Lock()
 	defer inboundWrites.Unlock()
+	if err := s.settlePending(); err != nil {
+		return 0, err
+	}
 	count := 0
 	restart := false
 	err := database.GetDB().Transaction(func(tx *gorm.DB) error {

@@ -14,6 +14,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/global"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
+	"github.com/mhsanaei/3x-ui/v2/web/session"
 	"github.com/mhsanaei/3x-ui/v2/web/websocket"
 
 	"github.com/gin-gonic/gin"
@@ -48,10 +49,21 @@ func NewServerController(g *gin.RouterGroup) *ServerController {
 func (a *ServerController) initRouter(g *gin.RouterGroup) {
 
 	g.GET("/status", a.status)
+	mountOverview(g)
 	g.GET("/cpuHistory/:bucket", a.getCpuHistoryBucket)
 	g.GET("/history/:bucket", a.getHistoryBucket)
 	g.GET("/historyMetrics", a.getHistoryMetrics)
 	g.GET("/getXrayVersion", a.getXrayVersion)
+	g.GET("/xrayBuild", func(c *gin.Context) {
+		jsonObj(c, a.serverService.XrayBuild(), nil)
+	})
+	g.POST("/xrayBuild/:build", func(c *gin.Context) {
+		if strings.HasPrefix(c.GetHeader("Authorization"), "Bearer ") || c.GetHeader("X-Requested-With") != "XMLHttpRequest" || c.PostForm("confirmed") != "true" {
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+		jsonMsg(c, "", a.serverService.SwitchXrayBuild(c.Param("build")))
+	})
 	g.GET("/getConfigJson", a.getConfigJson)
 	g.GET("/getDb", a.getDb)
 	g.GET("/getNewUUID", a.getNewUUID)
@@ -71,6 +83,22 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/getNewEchCert", a.getNewEchCert)
 	g.POST("/certHash", a.certHash)
 	g.POST("/scanReality", a.scanReality)
+}
+
+func mountOverview(g *gin.RouterGroup) {
+	dashboard := g.Group("", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		if strings.HasPrefix(c.GetHeader("Authorization"), "Bearer ") || !session.IsLogin(c) {
+			c.AbortWithStatus(http.StatusForbidden)
+		}
+	})
+	dashboard.GET("/overview", func(c *gin.Context) {
+		o, e := service.PanelOverview(session.GetLoginUser(c).Id)
+		jsonObj(c, o, e)
+	})
+	dashboard.GET("/navigation", func(c *gin.Context) {
+		jsonObj(c, service.PanelNavigation(session.GetLoginUser(c).Id), nil)
+	})
 }
 
 // refreshStatus updates the cached server status and collects CPU history.

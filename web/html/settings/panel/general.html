@@ -1,18 +1,11 @@
 {{define "settings/panel/general"}}
 <a-collapse default-active-key="1">
-    <a-collapse-panel key="1" header='{{ i18n "pages.xray.generalConfigs"}}'>
+    <a-collapse-panel key="1" id="topic-general-1" header='{{ i18n "pages.xray.generalConfigs"}}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.panelListeningIP"}}</template>
             <template #description>{{ i18n "pages.settings.panelListeningIPDesc"}}</template>
             <template #control>
                 <a-input type="text" v-model="allSetting.webListen"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.ipLimitAllowlist"}}</template>
-            <template #description>{{ i18n "pages.settings.ipLimitAllowlistDesc"}}</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ipLimitAllowlist" placeholder="203.0.113.7, 10.0.0.0/8"></a-input>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
@@ -26,7 +19,7 @@
             <template #title>{{ i18n "pages.settings.panelPort"}} <a-tag v-if="isDefault('webPort')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
             <template #description>{{ i18n "pages.settings.panelPortDesc"}}</template>
             <template #control>
-                <a-input-number :min="1" :min="65535" v-model="allSetting.webPort" :style="{ width: '100%' }"></a-input>
+                <a-input-number :min="1" :max="65535" v-model="allSetting.webPort" :style="{ width: '100%' }"></a-input>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
@@ -34,13 +27,6 @@
             <template #description>{{ i18n "pages.settings.panelUrlPathDesc"}}</template>
             <template #control>
                 <a-input type="text" v-model="allSetting.webBasePath"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.sessionMaxAge" }} <a-tag v-if="isDefault('sessionMaxAge')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #description>{{ i18n "pages.settings.sessionMaxAgeDesc" }}</template>
-            <template #control>
-                <a-input-number :min="60" v-model="allSetting.sessionMaxAge" :style="{ width: '100%' }"></a-input>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
@@ -60,13 +46,6 @@
                             v-text="l.name"></span>
                     </a-select-option>
                 </a-select>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.panelOutbound" }}</template>
-            <template #description>{{ i18n "pages.settings.panelOutboundDesc" }}</template>
-            <template #control>
-                <a-input type="text" v-model.trim="allSetting.panelOutbound"></a-input>
             </template>
         </a-setting-list-item>
         <a-setting-list-item paddings="small">
@@ -98,79 +77,12 @@
                 <a-input type="text" v-model="allSetting.publicIpv6Override"></a-input>
             </template>
         </a-setting-list-item>
-    </a-collapse-panel>
-    <a-collapse-panel key="2" header='{{ i18n "pages.settings.notifications" }}'>
         <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.expireTimeDiff" }} <a-tag v-if="isDefault('expireDiff')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #description>{{ i18n "pages.settings.expireTimeDiffDesc" }}</template>
-            <template #control>
-                <a-input-number :min="0" v-model="allSetting.expireDiff" :style="{ width: '100%' }"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.trafficDiff" }} <a-tag v-if="isDefault('trafficDiff')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #description>{{ i18n "pages.settings.trafficDiffDesc" }}</template>
-            <template #control>
-                <a-input-number :min="0" v-model="allSetting.trafficDiff" :style="{ width: '100%' }"></a-input>
-            </template>
+            <template #title>{{ i18n "menu.theme" }}</template>
+            <template #control><a-button icon="bulb" @click="themeSwitcher.cycleTheme()">{{ i18n "menu.nextTheme" }}</a-button></template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="3" header='{{ i18n "pages.settings.certs" }}'>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.publicKeyPath"}}</template>
-            <template #description>{{ i18n "pages.settings.publicKeyPathDesc"}}</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.webCertFile"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.privateKeyPath"}}</template>
-            <template #description>{{ i18n "pages.settings.privateKeyPathDesc"}}</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.webKeyFile"></a-input>
-            </template>
-        </a-setting-list-item>
-    </a-collapse-panel>
-    <a-collapse-panel key="4" header='{{ i18n "pages.settings.externalTraffic" }}'>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.externalTrafficInformEnable"}}</template>
-            <template #description>{{ i18n "pages.settings.externalTrafficInformEnableDesc"}}</template>
-            <template #control>
-                <a-switch v-model="allSetting.externalTrafficInformEnable"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.externalTrafficInformURI"}}</template>
-            <template #description>{{ i18n "pages.settings.externalTrafficInformURIDesc"}}</template>
-            <template #control>
-                <a-input type="text" placeholder="(http|https)://domain[:port]/path/"
-                    v-model="allSetting.externalTrafficInformURI"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.externalTrafficInformEvery"}}</template>
-            <template #description>{{ i18n "pages.settings.externalTrafficInformEveryDesc"}}</template>
-            <template #control>
-                <a-input-number :min="0" :max="3600" v-model="allSetting.externalTrafficInformEvery"
-                    :style="{ width: '100%' }"></a-input-number>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.restartXrayOnClientDisable"}}</template>
-            <template #description>{{ i18n "pages.settings.restartXrayOnClientDisableDesc"}}</template>
-            <template #control>
-                <a-switch v-model="allSetting.restartXrayOnClientDisable"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.periodicResetKeepUsage"}}</template>
-            <template #description>{{ i18n "pages.settings.periodicResetKeepUsageDesc"}}</template>
-            <template #control>
-                <a-switch v-model="allSetting.periodicResetKeepUsage"></a-switch>
-            </template>
-        </a-setting-list-item>
-    </a-collapse-panel>
-    <a-collapse-panel key="5" header='{{ i18n "pages.settings.dateAndTime" }}'>
+    <a-collapse-panel key="5" id="topic-general-5" header='{{ i18n "pages.settings.dateAndTime" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.timeZone"}}</template>
             <template #description>{{ i18n "pages.settings.timeZoneDesc"}}</template>
@@ -188,150 +100,6 @@
                         <span v-text="item.name"></span>
                     </a-select-option>
                 </a-select>
-            </template>
-        </a-setting-list-item>
-    </a-collapse-panel>
-    <a-collapse-panel key="6" header='LDAP'>
-        <a-setting-list-item paddings="small">
-            <template #title>Enable LDAP sync</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapEnable"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>LDAP Host</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapHost"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>LDAP Port <a-tag v-if="isDefault('ldapPort')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #control>
-                <a-input-number :min="1" :max="65535" v-model="allSetting.ldapPort"
-                    :style="{ width: '100%' }"></a-input-number>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Use TLS (LDAPS)</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapUseTLS"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small" v-if="allSetting.ldapUseTLS">
-            <template #title>{{ i18n "pages.settings.ldapInsecureTLS"}}</template>
-            <template #description>{{ i18n "pages.settings.ldapInsecureTLSDesc"}}</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapInsecureTLS"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Bind DN</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapBindDN"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Password</template>
-            <template #control>
-                <a-input type="password" v-model="allSetting.ldapPassword"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Base DN</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapBaseDN"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>User filter</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapUserFilter"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>User attribute (username/email)</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapUserAttr"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>VLESS flag attribute</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapVlessField"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Generic flag attribute (optional)</template>
-            <template #description>If set, overrides VLESS flag; e.g. shadowInactive</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapFlagField"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Truthy values</template>
-            <template #description>Comma-separated; default: true,1,yes,on</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapTruthyValues"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Invert flag</template>
-            <template #description>Enable when attribute means disabled (e.g., shadowInactive)</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapInvertFlag"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Sync schedule</template>
-            <template #description>cron-like string, e.g. @every 1m</template>
-            <template #control>
-                <a-input type="text" v-model="allSetting.ldapSyncCron"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Inbound tags</template>
-            <template #description>Select inbounds to manage (auto create/delete)</template>
-            <template #control>
-                <a-select mode="multiple" :dropdown-class-name="themeSwitcher.currentTheme" :style="{ width: '100%' }"
-                    v-model="ldapInboundTagList">
-                    <a-select-option v-for="opt in inboundOptions" :key="opt.value" :value="opt.value">[[ opt.label
-                        ]]</a-select-option>
-                </a-select>
-                <div v-if="inboundOptions.length==0" style="margin-top:6px;color:#999">No inbounds found. Please create
-                    one in Inbounds.</div>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Auto create clients</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapAutoCreate"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Auto delete clients</template>
-            <template #control>
-                <a-switch v-model="allSetting.ldapAutoDelete"></a-switch>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Default total (GB) <a-tag v-if="isDefault('ldapDefaultTotalGB')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #control>
-                <a-input-number :min="0" v-model="allSetting.ldapDefaultTotalGB"
-                    :style="{ width: '100%' }"></a-input-number>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Default expiry (days) <a-tag v-if="isDefault('ldapDefaultExpiryDays')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #control>
-                <a-input-number :min="0" v-model="allSetting.ldapDefaultExpiryDays"
-                    :style="{ width: '100%' }"></a-input-number>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>Default Limit IP <a-tag v-if="isDefault('ldapDefaultLimitIP')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
-            <template #control>
-                <a-input-number :min="0" v-model="allSetting.ldapDefaultLimitIP"
-                    :style="{ width: '100%' }"></a-input-number>
             </template>
         </a-setting-list-item>
     </a-collapse-panel>

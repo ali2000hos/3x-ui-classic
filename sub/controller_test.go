@@ -137,6 +137,24 @@ func TestBrowserGetsPageOnEveryURL(t *testing.T) {
 	}
 }
 
+func TestInvalidLink(t *testing.T) {
+	testDB(t)
+	engine := testEngine(SubOptions{ClashLegacyPath: "/old/"})
+	for _, path := range []string{"/sub/none", "/json/none", "/clash/none", "/old/none"} {
+		got := get(engine, path, "Accept", "text/html,*/*")
+		if body := got.Body.String(); got.Code != 400 || !strings.HasPrefix(got.Header().Get("Content-Type"), "text/html") ||
+			!strings.Contains(body, "pages.index.subLinkInvalid") || strings.Contains(body, "none") {
+			t.Errorf("%s: browser got %d %s", path, got.Code, body)
+		}
+		if got := get(engine, path, "Accept", "*/*"); got.Code != 400 || got.Body.String() != "Error!" {
+			t.Errorf("%s: client app got %d %s", path, got.Code, got.Body)
+		}
+	}
+	if got := get(engine, "/sub/none?format=info", "Accept", "text/html"); got.Code != 400 || got.Body.String() != "Error!" {
+		t.Errorf("info: %d %s", got.Code, got.Body)
+	}
+}
+
 func TestUserAgentSelectsFormat(t *testing.T) {
 	testDB(t)
 	engine := testEngine(SubOptions{ClashUserAgent: userAgentPattern("(?i)mihomo"), JsonUserAgent: userAgentPattern("jsonapp")})
@@ -293,6 +311,11 @@ func TestSettingsReachTheServer(t *testing.T) {
 	for agent, want := range map[string]string{"mihomo": "proxies:", "jsonapp": `"outbounds"`} {
 		if body := get(engine, "/sub/s", "User-Agent", agent).Body.String(); !strings.Contains(body, want) {
 			t.Errorf("%s: %.80s", agent, body)
+		}
+	}
+	for path, code := range map[string]int{"/assets/": 404, "/assets/js/": 404, "/assets/js/subscription.js": 200} {
+		if got := get(engine, path); got.Code != code {
+			t.Errorf("%s: %d, want %d", path, got.Code, code)
 		}
 	}
 	if got := get(engine, "/sub/s?html=1").Body.String(); got != "mine" {

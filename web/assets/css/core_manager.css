@@ -32,3 +32,44 @@
     .cores-panel .ant-btn { flex:1 1 auto; }
     .cores-grid { gap:10px; }
 }
+.cores-sample {
+    padding:12px;
+    background:var(--cores-tint);
+    font-variant-numeric:tabular-nums;
+    border-radius:8px;
+    font-size:13px;
+    min-width:0;
+}
+.cores-history { display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:2px; margin-block:10px; }
+.cores-history span { text-align:center; font-size:11px; color:#fff; border-radius:2px; line-height:19px; }
+.cores-pass { background:#177653; }
+.cores-fail { background:#b13c36; }
+.cores-forward { display:grid; grid-template-columns:85px 105px minmax(0,1fr) 32px; gap:6px; margin-bottom:8px; align-items:center; }
+.cores-forward .ant-input-number { width:100%; }
+@media (max-width:520px) {
+    .cores-forward { grid-template-columns:80px minmax(0,1fr) 32px; }
+    .cores-forward .ant-input { grid-column:1/3; grid-row:2; }
+    .cores-forward .ant-btn { grid-column:3; grid-row:2; }
+}
+.core-nav, .xray-engines {margin-block:12px;gap:8px 16px}
+.core-nav a, .xray-engines a {padding-block:6px}
+.core-nav .selected {font-weight:600;box-shadow:inset 0 -2px currentColor}
+.local-ui .core-focus {outline:2px solid #1890ff;outline-offset:3px;scroll-margin-block:72px}
+.cores-ui .ant-select {max-width:100%}
+
+.xray-page .xray-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.xray-page .xray-actions .ant-btn, .xray-page .cores-row .ant-btn, .xray-page .ant-space-item>.ant-btn {
+    max-width:100%; min-height:32px; height:auto; white-space:normal; overflow-wrap:anywhere;
+}
+.xray-page .cores-row .ant-btn-sm { min-height:24px; }
+.xray-page .ant-space-item { min-width:0; max-width:100%; }
+.xray-page .outbounds-toolbar-right { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.xray-page .outbounds-toolbar-right .ant-radio-group, .local-ui .ant-radio-group { display:flex; flex-wrap:wrap; }
+@media (max-width:767px) {
+    .vpn-tabs .ant-tabs-nav {display:flex!important; flex-wrap:wrap; transform:none!important; width:100%!important}
+    .vpn-tabs .ant-tabs-nav > div:not(.ant-tabs-ink-bar,.ant-tabs-tab) {display:flex; flex-wrap:wrap; width:100%; min-width:0}
+    .vpn-tabs .ant-tabs-nav .ant-tabs-tab {height:auto; flex:1 1 auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; margin:0; text-align:center; padding:10px 8px}
+    .vpn-tabs .ant-tabs-tab-active {box-shadow:inset 0 -2px currentColor}
+    .vpn-tabs .ant-tabs-nav-container {height:auto}
+    .vpn-tabs .ant-tabs-ink-bar {display:none!important}
+}

@@ -14,7 +14,9 @@ var panelOpenVPN openvpn.Manager
 // Keep profiles in the administrator's template. Xray sees only local bridge
 // credentials. The caller must release unused candidates on every return path.
 func (s *XrayService) prepareXrayConfig(awg *awgPlan) (*xray.Config, *openvpn.Plan, error) {
-	_, _, _ = s.inboundService.AddTraffic(nil, nil)
+	if needRestart, _, _ := s.inboundService.AddTraffic(nil, nil); needRestart {
+		s.SetToNeedRestart() // the cutoff is stored now, so it must survive a build or start that fails
+	}
 	cfg, err := s.buildAWGConfig(awg)
 	if err != nil {
 		return nil, nil, err

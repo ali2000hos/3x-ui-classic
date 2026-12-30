@@ -28,8 +28,9 @@ type BulkClientsRequest struct {
 
 // BulkClientsResult counts what changed and lists the clients left alone.
 type BulkClientsResult struct {
-	Changed int      `json:"changed"`
-	Skipped []string `json:"skipped"`
+	Changed   int            `json:"changed"`
+	Skipped   []string       `json:"skipped"`
+	RowErrors map[int]string `json:"rowErrors,omitempty"`
 }
 
 // flowFits reports whether the clients of this inbound can carry an XTLS flow.
@@ -220,34 +221,46 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	}
 
 	err = db.Transaction(func(tx *gorm.DB) error {
+		var emails []string
+		var history []model.ClientChange
 		for _, c := range changes {
+			emails = append(emails, c.email)
 			if c.client == nil {
-				if err := s.DelClientStat(tx, c.email); err != nil {
-					return err
-				}
-				if err := s.DelClientIPs(tx, c.email); err != nil {
-					return err
-				}
 				continue
 			}
-			recordChanges(tx, clientChanges(c.before, clientOfMap(c.client)))
-			columns := map[string]any{}
-			switch {
-			case req.Action == "enable" || req.Action == "disable":
-				columns["enable"] = c.client["enable"]
-			case req.Action == "adjust":
-				total, _ := c.client["totalGB"].(float64)
-				expiry, _ := c.client["expiryTime"].(float64)
-				columns["total"], columns["expiry_time"] = int64(total), int64(expiry)
-				if c.revived {
-					columns["enable"] = true
-				}
-			}
-			if len(columns) == 0 {
+			history = append(history, clientChanges(c.before, clientOfMap(c.client))...)
+			if req.Action != "adjust" {
 				continue
+			}
+			total, _ := c.client["totalGB"].(float64)
+			expiry, _ := c.client["expiryTime"].(float64)
+			columns := map[string]any{"total": int64(total), "expiry_time": int64(expiry)}
+			if c.revived {
+				columns["enable"] = true
 			}
 			if err := tx.Model(xray.ClientTraffic{}).Where("email = ?", c.email).Updates(columns).Error; err != nil {
 				return err
+			}
+		}
+		for batch := range slices.Chunk(history, 64) {
+			recordChanges(tx, batch)
+		}
+		for _, batch := range chunkStrings(emails, sqliteMaxVars-1) {
+			switch req.Action {
+			case "delete", "deleteAll":
+				if err := dropClientExtras(tx, batch...); err != nil {
+					return err
+				}
+				if err := tx.Where("email IN ?", batch).Delete(xray.ClientTraffic{}).Error; err != nil {
+					return err
+				}
+				if err := tx.Where("client_email IN ?", batch).Delete(model.InboundClientIps{}).Error; err != nil {
+					return err
+				}
+			case "enable", "disable":
+				if err := tx.Model(xray.ClientTraffic{}).Where("email IN ?", batch).Update("enable", req.Action == "enable").Error; err != nil {
+					return err
+				}
 			}
 		}
 		updates := map[string]any{"settings": string(newSettings)}
@@ -264,7 +277,13 @@ func (s *InboundService) BulkClients(inboundId int, req *BulkClientsRequest) (*B
 	if !inbound.Enable {
 		return result, false, nil
 	}
-	if disableEmpty || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard || inbound.Protocol == model.TUIC || inbound.Protocol == model.MTProto {
+	if inbound.Protocol == model.SingBox {
+		return result, false, syncSing(inbound.Id, false)
+	}
+	if inbound.Protocol == model.Mieru {
+		return result, false, syncTrust(inbound.Id)
+	}
+	if disableEmpty || inbound.Protocol == model.TrustTunnel || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard || inbound.Protocol == model.TUIC || inbound.Protocol == model.MTProto {
 		return result, true, nil
 	}
 	needRestart := false
@@ -312,6 +331,8 @@ func (s *InboundService) ImportClients(inboundId int, data string) (*BulkClients
 	if err := json.Unmarshal([]byte(data), &list); err != nil {
 		return nil, false, err
 	}
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
 	inbound, err := s.GetInbound(inboundId)
 	if err != nil {
 		return nil, false, err
@@ -333,28 +354,50 @@ func (s *InboundService) ImportClients(inboundId int, data string) (*BulkClients
 		taken[strings.ToLower(email)] = true
 	}
 
-	result := &BulkClientsResult{Skipped: []string{}}
+	result := &BulkClientsResult{Skipped: []string{}, RowErrors: map[int]string{}}
 	var fresh []map[string]any
-	counters := map[string]map[string]any{}
-	for _, client := range list.Clients {
+	counters := map[string]xray.ClientTraffic{}
+	allowFlow := flowFits(inbound)
+	for i, client := range list.Clients {
 		email, _ := client["email"].(string)
-		// a reverse tunnel client belongs to the routing of the panel it came from
-		if email == "" || taken[strings.ToLower(email)] || client["reverse"] != nil {
+		raw, _ := json.Marshal(client)
+		var parsed model.Client
+		var used struct {
+			Up, Down, AllTime, LastOnline int64
+			ResetCount                    int
+		}
+		reason := ""
+		switch {
+		case email == "" || checkClientName("email", email) != nil:
+			reason = "invalid email"
+		case taken[strings.ToLower(email)]:
+			reason = "duplicate email"
+		case client["reverse"] != nil:
+			reason = "reverse tunnel"
+		case json.Unmarshal(raw, &parsed) != nil || checkClientName("subscription id", parsed.SubID) != nil:
+			reason = "invalid client"
+		case json.Unmarshal(raw, &used) != nil || used.Up < 0 || used.Down < 0 || used.AllTime < 0 || used.LastOnline < 0 || used.ResetCount < 0:
+			reason = "invalid usage"
+		case model.IsHysteria(inbound.Protocol):
+			if parsed.Auth == "" {
+				reason = "missing credential"
+			}
+		case s.getClientPrimaryKey(inbound.Protocol, parsed) == "":
+			reason = "missing credential"
+		}
+		if reason != "" {
 			result.Skipped = append(result.Skipped, email)
+			result.RowErrors[i+1] = reason
 			continue
 		}
 		taken[strings.ToLower(email)] = true
-		used := map[string]any{}
-		for key, column := range map[string]string{"up": "up", "down": "down", "allTime": "all_time", "lastOnline": "last_online"} {
-			if value, ok := client[key].(float64); ok && value > 0 {
-				used[column] = int64(value)
-			}
+		for _, key := range []string{"up", "down", "allTime", "lastOnline", "resetCount"} {
 			delete(client, key)
 		}
-		if !flowFits(inbound) {
+		if !allowFlow {
 			delete(client, "flow")
 		}
-		counters[email] = used
+		counters[email] = xray.ClientTraffic{Up: used.Up, Down: used.Down, AllTime: used.AllTime, LastOnline: used.LastOnline, ResetCount: used.ResetCount}
 		fresh = append(fresh, client)
 	}
 	if len(fresh) == 0 {
@@ -364,20 +407,10 @@ func (s *InboundService) ImportClients(inboundId int, data string) (*BulkClients
 	if err != nil {
 		return nil, false, err
 	}
-	needRestart, err := s.AddInboundClient(&model.Inbound{Id: inboundId, Settings: string(added)})
+	needRestart, err := s.addClientsLocked(&model.Inbound{Id: inboundId, Settings: string(added)}, counters)
 	if err != nil {
 		return nil, false, err
 	}
 	result.Changed = len(fresh)
-	for email, used := range counters {
-		if len(used) == 0 {
-			continue
-		}
-		err := database.GetDB().Model(xray.ClientTraffic{}).
-			Where("inbound_id = ? AND email = ?", inboundId, email).Updates(used).Error
-		if err != nil {
-			return result, needRestart, err
-		}
-	}
 	return result, needRestart, nil
 }

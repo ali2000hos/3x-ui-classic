@@ -74,7 +74,7 @@ const (
 // would reach the subscriber's app as a command the admin never chose.
 var shareLinkSchemes = []string{
 	"vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2", "hy2", "tuic",
-	"wireguard", "wg", "socks", "socks5", "anytls", "juicity", "naive+https",
+	"wireguard", "wg", "tt", "mierus", "masque", "socks", "socks5", "anytls", "juicity", "naive+https",
 }
 
 // IsShareLink reports one line that names a server.
@@ -94,6 +94,9 @@ func checkExternalLink(link *model.ClientExternalLink) error {
 	}
 	switch link.Kind {
 	case model.ExternalLinkKindLink:
+		if (link.Remark == "profile:warp" || link.Remark == "profile:wow") && !strings.HasPrefix(link.Value, "wireguard://") {
+			return common.NewError("reserved WARP labels require a WireGuard link")
+		}
 		if !IsShareLink(link.Value) {
 			return common.NewError("not a share link") // the text is not repeated: it holds credentials
 		}
@@ -110,6 +113,16 @@ func checkExternalLink(link *model.ClientExternalLink) error {
 
 // ClientExtrasService manages what is kept per client beside the inbound settings.
 type ClientExtrasService struct{}
+
+// Limit credential-bearing link operations to the authenticated administrator's clients.
+func (s *ClientExtrasService) OwnedLinkClients(owner int, emails []string) ([]string, error) {
+	var allowed []string
+	if owner <= 0 || len(emails) == 0 {
+		return nil, nil
+	}
+	err := database.GetDB().Table("client_traffics AS t").Joins("JOIN inbounds i ON i.id=t.inbound_id").Where("i.user_id=? AND t.email IN ?", owner, emails).Pluck("t.email", &allowed).Error
+	return allowed, err
+}
 
 // ExternalLinks returns the links of the given clients, each client's in saved order.
 func (s *ClientExtrasService) ExternalLinks(emails ...string) ([]model.ClientExternalLink, error) {
@@ -151,6 +164,9 @@ func (s *ClientExtrasService) SetExternalLinks(email string, links []model.Clien
 func (s *ClientExtrasService) AddExternalLink(emails []string, link model.ClientExternalLink) (int, error) {
 	if err := checkExternalLink(&link); err != nil {
 		return 0, err
+	}
+	if link.Kind == model.ExternalLinkKindLink && (link.Remark == "profile:warp" || link.Remark == "profile:wow") {
+		return 0, common.NewError("assign WARP credentials to one client at a time")
 	}
 	added := 0
 	err := database.GetDB().Transaction(func(tx *gorm.DB) error {

@@ -10,27 +10,39 @@ import (
 // CheckXrayRunningJob monitors Xray process health and restarts it if it crashes.
 type CheckXrayRunningJob struct {
 	xrayService service.XrayService
-	checkTime   int
+	down, up    int // checks in a row
+	wait        int // failed checks to let pass before the next restart
 }
 
 // NewCheckXrayRunningJob creates a new Xray health check job instance.
 func NewCheckXrayRunningJob() *CheckXrayRunningJob {
-	return new(CheckXrayRunningJob)
+	return &CheckXrayRunningJob{wait: 1}
 }
 
-// Run checks if Xray has crashed and restarts it after confirming it's down for 2 consecutive checks.
+// Run restarts a crashed Xray once it is down for 2 consecutive checks.
 func (j *CheckXrayRunningJob) Run() {
-	if !j.xrayService.DidXrayCrash() {
-		j.checkTime = 0
-	} else {
-		j.checkTime++
-		// only restart if it's down 2 times in a row
-		if j.checkTime > 1 {
-			err := j.xrayService.RestartXray(false)
-			j.checkTime = 0
-			if err != nil {
-				logger.Error("Restart xray failed:", err)
-			}
-		}
+	if !j.due(j.xrayService.DidXrayCrash()) {
+		return
 	}
+	if err := j.xrayService.ApplyPendingRestart(false); err != nil {
+		logger.Error("Restart xray failed:", err)
+	}
+}
+
+// due doubles the wait after every restart, up to a minute: building the config and starting
+// a core that exits at once would otherwise keep a small server busy. A minute of health resets it.
+func (j *CheckXrayRunningJob) due(crashed bool) bool {
+	if !crashed {
+		j.down = 0
+		if j.up++; j.up >= 60 {
+			j.wait = 1
+		}
+		return false
+	}
+	j.up = 0
+	if j.down++; j.down <= j.wait {
+		return false
+	}
+	j.down, j.wait = 0, min(j.wait*2, 60)
+	return true
 }

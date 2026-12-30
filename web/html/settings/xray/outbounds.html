@@ -2,7 +2,7 @@
 <a-space direction="vertical" size="middle" class="outbounds-modern">
     <a-row :gutter="[12, 12]" align="middle" justify="space-between">
         <a-col :xs="24" :sm="14" :lg="14">
-            <a-space direction="horizontal" size="small" class="outbounds-toolbar">
+            <div class="xray-actions">
                 <a-button type="primary" icon="plus" @click="addOutbound">
                     <span v-if="!isMobile">{{ i18n
                         "pages.xray.outbound.addOutbound" }}</span>
@@ -13,12 +13,14 @@
                 <a-button v-if="selectedOutbounds.length" type="danger" icon="delete" @click="deleteSelectedOutbounds()">
                     [[ selectedOutbounds.length ]]
                 </a-button>
-            </a-space>
+            </div>
         </a-col>
-        <a-col :xs="24" :sm="10" :lg="10" class="outbounds-toolbar-right">
-            <a-radio-group v-model="testMode" size="small" :style="{ marginRight: '8px' }">
+        <a-col :xs="24" :sm="10" :lg="10" id="outbound-probes" class="outbounds-toolbar-right">
+            <a-radio-group v-model="testMode" :disabled="testingAll" size="small" :style="{ marginRight: '8px' }">
                 <a-radio-button value="full">HTTP</a-radio-button>
                 <a-radio-button value="tcp">TCP</a-radio-button>
+                <a-radio-button value="upload">[[ct('Upload','آپلود')]]</a-radio-button>
+                <a-radio-button value="download">[[ct('Download','دانلود')]]</a-radio-button>
             </a-radio-group>
             <a-button icon="thunderbolt" :loading="testingAll" @click="testAllOutbounds()"
                 :style="{ marginRight: '8px' }">{{ i18n "pages.xray.outbound.testAll" }}</a-button>
@@ -35,6 +37,28 @@
             </a-button-group>
         </a-col>
     </a-row>
+    <a-space :style="{flexWrap:'wrap'}">
+        <a-button :disabled="testingAll || selectedOutbounds.length !== 2" @click="runProbes(selectedOutbounds,true)">
+            [[ct('Compare two selected routes','مقایسه دو مسیر انتخابی')]] A/B
+        </a-button>
+        <a-button v-if="testingAll" type="danger" @click="stopProbes()">[[ct('Stop','توقف')]]</a-button>
+        <span v-if="probeProgress" role="status">
+            [[probeProgress.completed]]/[[probeProgress.total]] · [[probeProgress.failed]] [[ct('failed','ناموفق')]]
+            <span v-if="probeProgress.cancelled"> · [[ct('Stopped','متوقف شد')]]</span>
+        </span>
+        <span v-if="testMode==='tcp'">[[ct('Server TCP reachability only','فقط دسترسی TCP به سرور')]]</span>
+        <span v-if="testMode==='upload'">[[ct('Requires a controlled POST target (64 KiB)','نیازمند مقصد تحت کنترل برای POST با حجم ۶۴ کیبی‌بایت')]]</span>
+        <span v-if="testMode==='download'">[[ct('Requires a non-empty GET response. Reads up to 64 KiB.','پاسخ GET باید محتوا داشته باشد. حداکثر ۶۴ کیبی‌بایت خوانده می‌شود.')]]</span>
+    </a-space>
+    <div v-if="probePair.length">
+        <div v-for="(key,n) in probePair" :key="key">
+            <b>[[n ? 'B' : 'A']] · [[templateSettings.outbounds[key].tag]]</b>
+            <span v-if="outboundTestResult(key)">
+                · [[outboundTestResult(key).mode]] · [[outboundTestResult(key).category || (outboundTestResult(key).delay+' ms')]]
+                <span v-if="outboundTestResult(key).bytes"> · [[outboundTestResult(key).bytes]] B / [[outboundTestResult(key).elapsedMs]] ms</span>
+            </span>
+        </div>
+    </div>
     <a-table :columns="outboundColumns" :row-key="r => r.key"
         :data-source="outboundData"
         :row-selection="{ selectedRowKeys: selectedOutbounds, onChange: keys => selectedOutbounds = keys }"
@@ -136,7 +160,7 @@
                     class="outbound-test-btn"
                     :loading="isOutboundTesting(index)"
                     @click="testOutbound(index)"
-                    :disabled="isOutboundUntestable(outbound) || isOutboundTesting(index)">
+                    :disabled="testingAll || !!probeWait(index) || isOutboundUntestable(outbound) || (testMode==='tcp' && !tcpTestable(outbound))">
                 </a-button>
             </a-tooltip>
         </template>
@@ -162,6 +186,18 @@
                         {{ i18n "pages.xray.outbound.testFailed" }}
                     </span>
                 </a-tooltip>
+                <small>
+                    [[outboundTestResult(index).mode]] [[outboundTestResult(index).category]]
+                    <span v-if="probeWait(index)"> · [[probeWait(index)]] s</span>
+                </small>
+                <small v-if="outboundTestResult(index).split">[[ct('Split XHTTP configured','Split XHTTP تنظیم شده')]]</small>
+                <small v-if="outboundTestResult(index).firstByteMs != null && outboundTestResult(index).mode!=='tcp'">
+                    [[ct('Ready','آماده')]] [[outboundTestResult(index).connectMs]] ms · TTFB [[outboundTestResult(index).firstByteMs]] ms
+                </small>
+                <small v-if="outboundTestResult(index).bytes">
+                    [[outboundTestResult(index).bytes]] B / [[outboundTestResult(index).elapsedMs]] ms
+                    [[outboundTestResult(index).capped ? ct('(limit)','(سقف)') : '']]
+                </small>
             </div>
             <span class="outbound-result-loading" v-else-if="isOutboundTesting(index)">
                 <a-icon type="loading"></a-icon>

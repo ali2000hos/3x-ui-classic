@@ -38,7 +38,7 @@ func TestRenewSeveralInbounds(t *testing.T) {
 	db.Create(&xray.ClientTraffic{InboundId: 2, Email: "d", Enable: true, ExpiryTime: -86400000})
 
 	s := &InboundService{}
-	if _, count, err := s.autoRenewClients(db); err != nil || count != 2 {
+	if _, count, err := s.autoRenewClients(db, time.UTC); err != nil || count != 2 {
 		t.Fatal(count, err)
 	}
 	rows := map[string]xray.ClientTraffic{}
@@ -63,7 +63,7 @@ func TestRenewSeveralInbounds(t *testing.T) {
 	}
 
 	d := rows["d"]
-	if _, err := s.adjustTraffics(db, []*xray.ClientTraffic{&d}); err != nil {
+	if _, err := s.adjustTraffics(db, []*xray.ClientTraffic{&d}, map[string]*xray.ClientTraffic{d.Email: {Up: 1}}); err != nil {
 		t.Fatal(err)
 	}
 	if d.ExpiryTime < now+86000000 {

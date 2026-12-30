@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/web/controller"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 )
 
@@ -55,17 +55,21 @@ var externalClient = &http.Client{
 		IdleConnTimeout:        90 * time.Second,
 	},
 	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if (req.URL.Scheme != "http" && req.URL.Scheme != "https") || len(via) >= 5 {
+		if req.URL.User != nil || len(via) > 0 && via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme != "https" || (req.URL.Scheme != "http" && req.URL.Scheme != "https") || len(via) >= 5 {
 			return errors.New("redirect refused")
 		}
 		return nil
 	},
 }
 
+var errSourceRevoked = errors.New("subscription access withdrawn")
+
 type externalSource struct {
-	links []string
-	next  time.Time     // when to ask again
-	done  chan struct{} // set while a fetch is running
+	links   []string
+	checked time.Time
+	failed  bool
+	next    time.Time     // when to ask again
+	done    chan struct{} // set while a fetch is running
 }
 
 var externalCache = struct {
@@ -116,6 +120,11 @@ func (s *externalSource) refresh(address, userAgent string) {
 	links, err := fetchExternal(address, userAgent)
 	externalCache.Lock()
 	defer externalCache.Unlock()
+	s.checked = time.Now()
+	s.failed = err != nil
+	if errors.Is(err, errSourceRevoked) {
+		s.links = nil
+	}
 	if err != nil {
 		// the URL carries a token and the error repeats it: only the host is logged
 		host := ""
@@ -131,17 +140,51 @@ func (s *externalSource) refresh(address, userAgent string) {
 	s.done = nil
 }
 
-func fetchExternal(address, userAgent string) ([]string, error) {
+func providerSubscription(address string) (string, error) {
+	bad := errors.New("expected a public HTTPS subscription with compatible proxy links")
+	u, err := url.Parse(address)
+	if err != nil || len(address) > 8192 || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
+		return "", bad
+	}
+	client := *externalClient
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	raw, err := fetchExternalWith(&client, address, "3X-UI Classic")
+	if err != nil || len(raw) > 192<<10 {
+		return "", bad
+	}
+	text := strings.TrimSpace(string(raw))
+	if !strings.Contains(text, "://") {
+		decoded, ok := decodeAnyBase64(strings.Join(strings.Fields(text), ""))
+		if !ok {
+			return "", bad
+		}
+		text = strings.TrimSpace(string(decoded))
+	}
+	if text == "" || len(text) > 128<<10 {
+		return "", bad
+	}
+	return text, nil
+}
+
+func fetchExternalBody(address, userAgent string) ([]byte, error) {
+	return fetchExternalWith(externalClient, address, userAgent)
+}
+
+func fetchExternalWith(client *http.Client, address, userAgent string) ([]byte, error) {
 	req, err := http.NewRequest(http.MethodGet, address, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", userAgent)
-	resp, err := externalClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusGone, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return nil, errSourceRevoked
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, errors.New(resp.Status)
 	}
@@ -152,7 +195,18 @@ func fetchExternal(address, userAgent string) ([]string, error) {
 	if len(body) > externalMaxBody {
 		return nil, errors.New("too large")
 	}
-	return shareLinksIn(body), nil
+	return body, nil
+}
+func fetchExternal(address, userAgent string) ([]string, error) {
+	body, err := fetchExternalBody(address, userAgent)
+	if err != nil {
+		return nil, err
+	}
+	links := shareLinksIn(body)
+	if links == nil {
+		return nil, errors.New("no usable links")
+	}
+	return links, nil
 }
 
 // shareLinksIn reads a subscription body, plain or base64, keeping only server links.
@@ -163,13 +217,45 @@ func shareLinksIn(body []byte) []string {
 			text = string(decoded)
 		}
 	}
-	links := []string{}
-	for line := range strings.SplitSeq(text, "\n") {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return []string{}
+	}
+	// Accept data-only link lists. Never execute directives from a remote config.
+	var list struct {
+		Links []string `json:"links"`
+	}
+	switch {
+	case strings.HasPrefix(text, "["):
+		if json.Unmarshal([]byte(text), &list.Links) != nil {
+			return nil
+		}
+	case strings.HasPrefix(text, "{"):
+		if json.Unmarshal([]byte(text), &list) != nil {
+			return nil
+		}
+	default:
+		list.Links = strings.Split(text, "\n")
+	}
+	// An explicit empty list withdraws cached links. A malformed document does not.
+	if list.Links != nil && len(list.Links) == 0 {
+		return []string{}
+	}
+	var links []string
+	for _, line := range list.Links {
 		if line = strings.TrimSpace(line); service.IsShareLink(line) && len(links) < externalMaxLinks {
+			// Apps accept forms url.Parse refuses, so only a link without any address is dropped.
+			scheme, rest, _ := strings.Cut(line, "://")
+			switch scheme {
+			case "vless", "trojan", "hysteria2", "hy2", "tuic", "wireguard":
+				if !strings.ContainsAny(rest, "@:?") {
+					continue
+				}
+			}
 			links = append(links, line)
 		}
 	}
-	return links
+	return uniqueLinks(links)
 }
 
 func decodeAnyBase64(text string) ([]byte, bool) {
@@ -183,7 +269,7 @@ func decodeAnyBase64(text string) ([]byte, bool) {
 
 // renameShareLink gives a link the name the admin chose, leaving the rest as it is.
 func renameShareLink(link, name string) string {
-	if name == "" {
+	if name == "" || strings.HasPrefix(link, "tt://") {
 		return link
 	}
 	if payload, ok := strings.CutPrefix(link, "vmess://"); ok {
@@ -216,7 +302,7 @@ func (s *SubService) externalLinks(emails []string) []string {
 	for i, row := range rows {
 		if row.Kind == model.ExternalLinkKindSubscription {
 			wg.Go(func() { found[i] = externalSubscription(ctx, row.Value, row.UserAgent) })
-		} else {
+		} else if row.Remark != "profile:warp" && row.Remark != "profile:wow" {
 			found[i] = []string{renameShareLink(row.Value, row.Remark)}
 		}
 	}
@@ -224,11 +310,47 @@ func (s *SubService) externalLinks(emails []string) []string {
 
 	var links []string
 	for _, group := range found {
-		for _, link := range group {
-			if !slices.Contains(links, link) {
-				links = append(links, link)
-			}
+		links = append(links, group...)
+	}
+	return uniqueLinks(links)
+}
+
+func uniqueLinks(links []string) []string {
+	seen := make(map[string]bool, len(links))
+	out := links[:0]
+	for _, link := range links {
+		if !seen[link] {
+			out = append(out, link)
+			seen[link] = true
 		}
 	}
-	return links
+	return out
+}
+
+func init() {
+	controller.ExternalLinkHealth = func(row model.ClientExternalLink) (string, int64, int) {
+		agent := row.UserAgent
+		if agent == "" {
+			agent = externalUserAgent
+		}
+		externalCache.Lock()
+		defer externalCache.Unlock()
+		s := externalCache.m[row.Value+"\n"+agent]
+		if s == nil {
+			return "pending", 0, 0
+		}
+		status := "ok"
+		if s.done != nil {
+			status = "refreshing"
+		} else if s.failed {
+			status = "error"
+			if len(s.links) > 0 {
+				status = "stale"
+			}
+		}
+		if s.checked.IsZero() {
+			return status, 0, 0
+		}
+		return status, s.checked.UnixMilli(), len(s.links)
+	}
 }

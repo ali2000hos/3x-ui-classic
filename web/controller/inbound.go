@@ -56,10 +56,72 @@ func (a *InboundController) broadcastInboundsUpdate(userId int) {
 	websocket.BroadcastInbounds(inbounds)
 }
 
+func (a *InboundController) ownsInbound(c *gin.Context, id int) bool {
+	prev, e := a.inboundService.GetInbound(id)
+	if e == nil && prev.Protocol == model.SingBox {
+		u := session.GetLoginUser(c)
+		if u == nil || u.Id != prev.UserId {
+			c.AbortWithStatus(404)
+			return false
+		}
+	}
+	return true
+}
+
 // initRouter initializes the routes for inbound-related operations.
 func (a *InboundController) initRouter(g *gin.RouterGroup) {
 
+	g.Use(func(c *gin.Context) {
+		if id, e := strconv.Atoi(c.Param("id")); e == nil && id > 0 {
+			if !a.ownsInbound(c, id) {
+				return
+			}
+		}
+		c.Next()
+	})
 	g.GET("/list", a.getInbounds)
+	g.GET("/accounts", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		user := session.GetLoginUser(c)
+		if user == nil {
+			c.Status(403)
+			return
+		}
+		rows, e := service.Accounts(user.Id)
+		jsonObj(c, rows, e)
+	})
+	g.POST("/accounts", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		user := session.GetLoginUser(c)
+		if user == nil {
+			c.Status(403)
+			return
+		}
+		var cmd service.AccountCommand
+		if c.ContentType() != "application/json" || c.ShouldBindJSON(&cmd) != nil {
+			c.Status(400)
+			return
+		}
+		token, e := service.UpdateAccount(user.Id, cmd)
+		jsonObj(c, token, e)
+	})
+	g.GET("/activity", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		user := session.GetLoginUser(c)
+		if user == nil {
+			c.Status(403)
+			return
+		}
+		report, err := service.Activity(user.Id, c.Query("history") == "1")
+		if err == nil && c.Query("flows") == "1" {
+			report.AddSingFlows(user.Id)
+			if m, e := service.Cores(); e == nil {
+				report.Gost = m.GostStats(c.Request.Context())
+			}
+		}
+		jsonObj(c, report, err)
+	})
+	g.POST("/health/:id", a.health)
 	g.GET("/options", a.getInboundOptions)
 	g.GET("/get/:id", a.getInbound)
 	g.GET("/getClientTraffics/:email", a.getClientTraffics)
@@ -94,6 +156,9 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/:id/importClients", a.importClients)
 	g.POST("/:id/delClient/:clientId", a.delInboundClient)
 	g.POST("/updateClient/:clientId", a.updateInboundClient)
+	// the same with "clientId" in the body: a password may hold a slash, which no path segment can
+	g.POST("/:id/delClient", a.delInboundClient)
+	g.POST("/updateClient", a.updateInboundClient)
 	g.POST("/:id/resetClientTraffic/:email", a.resetClientTraffic)
 	g.POST("/:id/resetTraffic", a.resetInboundTraffic)
 	g.POST("/resetAllTraffics", a.resetAllTraffics)
@@ -215,6 +280,7 @@ func (a *InboundController) addInbound(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	auditInbound(c, &model.Inbound{Id: inbound.Id}, inbound)
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundCreateSuccess"), inbound, nil)
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
@@ -228,6 +294,13 @@ func (a *InboundController) delInbound(c *gin.Context) {
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundDeleteSuccess"), err)
 		return
+	}
+	if prev, e := a.inboundService.GetInbound(id); e == nil && prev.UserId != session.GetLoginUser(c).Id {
+		c.Status(404)
+		return
+	}
+	if old, e := a.inboundService.GetInbound(id); e == nil {
+		auditInbound(c, old, &model.Inbound{})
 	}
 	needRestart, err := a.inboundService.DelInbound(id)
 	if err != nil {
@@ -262,12 +335,23 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), err)
 		return
 	}
+	inbound.Id = id
+	if prev, e := a.inboundService.GetInbound(id); e == nil {
+		if prev.UserId != session.GetLoginUser(c).Id {
+			c.Status(404)
+			return
+		}
+		auditInbound(c, prev, inbound)
+	}
 	inbound, needRestart, err := a.inboundService.UpdateInbound(inbound)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), inbound, nil)
+	if inbound.Protocol == model.MTProto {
+		go service.ReconcileMTProto() // a changed route must not wait for the next pass
+	}
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
@@ -294,6 +378,7 @@ func (a *InboundController) setInboundEnable(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	defer auditInboundMutation(c, id)()
 	needRestart, err := a.inboundService.SetInboundEnable(id, f.Enable)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -375,6 +460,10 @@ func (a *InboundController) addInboundClient(c *gin.Context) {
 		return
 	}
 
+	if !a.ownsInbound(c, data.Id) {
+		return
+	}
+	defer auditInboundMutation(c, data.Id)()
 	needRestart, err := a.inboundService.AddInboundClient(data)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -446,6 +535,10 @@ func (a *InboundController) importClients(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if !a.ownsInbound(c, id) {
+		return
+	}
+	defer auditInboundMutation(c, id)()
 	result, needRestart, err := a.inboundService.ImportClients(id, c.PostForm("data"))
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
@@ -466,7 +559,18 @@ func (a *InboundController) delInboundClient(c *gin.Context) {
 		return
 	}
 	clientId := c.Param("clientId")
+	if clientId == "" {
+		var body struct {
+			ClientId string `json:"clientId" form:"clientId" binding:"required"`
+		}
+		if err = c.ShouldBind(&body); err != nil {
+			jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+			return
+		}
+		clientId = body.ClientId
+	}
 
+	defer auditInboundMutation(c, id)()
 	needRestart, err := a.inboundService.DelInboundClient(id, clientId)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -480,15 +584,27 @@ func (a *InboundController) delInboundClient(c *gin.Context) {
 
 // updateInboundClient updates a client's configuration in an inbound.
 func (a *InboundController) updateInboundClient(c *gin.Context) {
-	clientId := c.Param("clientId")
-
-	inbound := &model.Inbound{}
-	err := c.ShouldBind(inbound)
+	var body struct {
+		model.Inbound
+		ClientId string `json:"clientId" form:"clientId"`
+	}
+	err := c.ShouldBind(&body)
+	inbound, clientId := &body.Inbound, c.Param("clientId")
+	if clientId == "" {
+		clientId = body.ClientId
+	}
+	if err == nil && clientId == "" {
+		err = errors.New("clientId is missing")
+	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), err)
 		return
 	}
 
+	if !a.ownsInbound(c, inbound.Id) {
+		return
+	}
+	defer auditInboundMutation(c, inbound.Id)()
 	needRestart, err := a.inboundService.UpdateInboundClient(inbound, clientId)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -655,6 +771,7 @@ func (a *InboundController) delInboundClientByEmail(c *gin.Context) {
 	}
 
 	email := c.Param("email")
+	defer auditInboundMutation(c, inboundId)()
 	needRestart, err := a.inboundService.DelInboundClientByEmail(inboundId, email)
 	if err != nil {
 		jsonMsg(c, "Failed to delete client by email", err)
@@ -665,4 +782,32 @@ func (a *InboundController) delInboundClientByEmail(c *gin.Context) {
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
+}
+
+var healthSlots = make(chan struct{}, 4)
+
+func (a *InboundController) health(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		c.Status(404)
+		return
+	}
+	in, err := a.inboundService.GetInbound(id)
+	if err != nil || in.UserId != session.GetLoginUser(c).Id {
+		c.Status(404)
+		return
+	}
+	select {
+	case healthSlots <- struct{}{}:
+		defer func() { <-healthSlots }()
+	default:
+		c.Status(429)
+		return
+	}
+	steps := service.InboundHealth(c.Request.Context(), in)
+	steps = append(steps, service.RecentTransfer(in))
+	steps = append(steps, service.ProtocolEvidence(c.Request.Context(), in))
+	steps = append(steps, service.SubscriptionHealth(c.Request.Context(), in))
+	jsonObj(c, steps, nil)
 }

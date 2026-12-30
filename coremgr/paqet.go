@@ -39,10 +39,13 @@ func init() {
 			{Key: "localIP", Label: "Interface IP", Hint: "IPv4 or IPv6, no port"},
 			{Key: "gatewayMAC", Label: "Gateway MAC", Hint: "02:11:22:33:44:55"},
 			{Key: "peer", Label: "Server (client only)", Hint: "IP:port or [IPv6]:port"},
+			{Key: "forward", Label: "Local port forwarding (client only)", Hint: "TCP/UDP on 127.0.0.1"},
 			{Key: "key", Label: "Shared key", Secret: true, Hint: "16–256 bytes; use a random shared secret"},
 			{Key: "mode", Label: "KCP mode", Options: paqetModes},
 			{Key: "conn", Label: "Connections", Hint: "1–256 (default 1)"},
 			{Key: "mtu", Label: "KCP MTU", Hint: "576–1500 (default 1350)"},
+			{Key: "rcvwnd", Label: "KCP receive window", Hint: "1–32768 (optional)"},
+			{Key: "sndwnd", Label: "KCP send window", Hint: "1–32768 (optional)"},
 		}, Validate: validatePaqet, Prepare: preparePaqet, Proxy: paqetClient, Network: paqetNetwork})
 }
 
@@ -81,7 +84,7 @@ func validatePaqet(i Instance) error {
 	if mode := o["mode"]; mode != "" && !slices.Contains(paqetModes, mode) {
 		return errors.New("unknown KCP mode")
 	}
-	for key, bounds := range map[string][2]int{"mtu": {576, 1500}, "conn": {1, 256}} {
+	for key, bounds := range map[string][2]int{"mtu": {576, 1500}, "conn": {1, 256}, "rcvwnd": {1, 32768}, "sndwnd": {1, 32768}} {
 		if s := o[key]; s != "" {
 			n, e := strconv.Atoi(s)
 			if e != nil || n < bounds[0] || n > bounds[1] {
@@ -89,7 +92,8 @@ func validatePaqet(i Instance) error {
 			}
 		}
 	}
-	return nil
+	_, err := paqetForwards(i)
+	return err
 }
 func paqetHost(i Instance) error {
 	nic, e := net.InterfaceByName(i.Options["interface"])
@@ -131,6 +135,14 @@ func preparePaqet(i Instance, dir, _ string) (Launch, error) {
 		localPort = 0
 		cfg["socks5"] = []map[string]string{{"listen": addr(i)}}
 		cfg["server"] = map[string]string{"addr": o["peer"]}
+		rules, _ := paqetForwards(i) // already validated above
+		if len(rules) > 0 {
+			forward := make([]map[string]string, 0, len(rules))
+			for _, r := range rules {
+				forward = append(forward, map[string]string{"listen": r.address(), "target": r.Target, "protocol": r.Protocol})
+			}
+			cfg["forward"] = forward
+		}
 	} else {
 		cfg["listen"] = map[string]string{"addr": ":" + strconv.Itoa(i.Port)}
 	}
@@ -144,8 +156,10 @@ func preparePaqet(i Instance, dir, _ string) (Launch, error) {
 	if v, _ := strconv.Atoi(o["conn"]); v > 0 {
 		tr["conn"] = v
 	}
-	if v, _ := strconv.Atoi(o["mtu"]); v > 0 {
-		kcp["mtu"] = v
+	for _, field := range []string{"mtu", "rcvwnd", "sndwnd"} {
+		if v, _ := strconv.Atoi(o[field]); v > 0 {
+			kcp[field] = v
+		}
 	}
 	cfg["transport"] = tr
 	b, e := yaml.Marshal(cfg)
@@ -169,5 +183,10 @@ func preparePaqet(i Instance, dir, _ string) (Launch, error) {
 	if e = os.Rename(f.Name(), p); e != nil {
 		return Launch{}, e
 	}
-	return Launch{Args: []string{"run", "-c", p}, Check: func() error { return paqetHost(i) }}, nil
+	return Launch{Args: []string{"run", "-c", p}, Check: func() error {
+		if err := checkPaqetBinds(i, Instance{}); err != nil {
+			return err
+		}
+		return paqetHost(i)
+	}}, nil
 }

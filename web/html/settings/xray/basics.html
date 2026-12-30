@@ -210,18 +210,18 @@
                     @change="e => setGeodataAsset(index, 'file', e.target.value.trim())"></a-input>
                 <a-button icon="delete" @click="removeGeodataAsset(index)"></a-button>
             </a-input-group>
-            <a-space>
+            <div class="xray-actions">
                 <a-button type="primary" icon="plus" @click="addStandardGeodata">{{ i18n "pages.xray.geodataAddStandard" }}</a-button>
                 <a-button icon="plus" @click="addGeodataAsset">{{ i18n "pages.xray.geodataAddFile" }}</a-button>
-            </a-space>
+            </div>
         </div>
     </a-collapse-panel>
     <a-collapse-panel key="6" header='{{ i18n "pages.settings.resetDefaultConfig"}}'>
-        <a-space direction="horizontal" :style="{ padding: '0 20px' }">
+        <div class="xray-actions" :style="{ padding: '0 20px' }">
             <a-button type="danger" @click="resetXrayConfigToDefault">
                 <span>{{ i18n "pages.settings.resetDefaultConfig" }}</span>
             </a-button>
-        </a-space>
+        </div>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

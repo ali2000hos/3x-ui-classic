@@ -85,7 +85,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, customGeo *service.Custom
 	a.mountMCP(g)
 	// Main API group
 	api := g.Group("/panel/api")
-	api.Use(a.checkAPIAuth)
+	api.Use(a.checkAPIAuth, auditWrite)
 	mountCores(api)
 	mountLocal(api)
 

@@ -1,6 +1,6 @@
 {{define "settings/panel/security"}}
 <a-collapse default-active-key="1">
-    <a-collapse-panel key="1" header='{{ i18n "pages.settings.security.admin"}}'>
+    <a-collapse-panel key="1" id="topic-security-1" header='{{ i18n "pages.settings.security.admin"}}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.oldUsername"}}</template>
             <template #control>
@@ -30,13 +30,8 @@
                 <a-button type="primary" @click="updateUser">{{ i18n "confirm" }}</a-button>
             </a-space>
         </a-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>MCP · /panel/api/mcp</template>
-            <template #description>Bearer API token · read / full</template>
-            <template #control><a-switch v-model="allSetting.mcpEnabled"></a-switch></template>
-        </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="2" header='{{ i18n "pages.settings.security.twoFactor" }}'>
+    <a-collapse-panel key="2" id="topic-security-2" header='{{ i18n "pages.settings.security.twoFactor" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.security.twoFactorEnable" }}</template>
             <template #description>{{ i18n "pages.settings.security.twoFactorEnableDesc" }}</template>
@@ -45,7 +40,21 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.protection" }}'>
+    <a-collapse-panel key="3" id="topic-security-3" header='{{ i18n "pages.settings.security.protection" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.sessionMaxAge" }} <a-tag v-if="isDefault('sessionMaxAge')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
+            <template #description>{{ i18n "pages.settings.sessionMaxAgeDesc" }}</template>
+            <template #control>
+                <a-input-number :min="60" v-model="allSetting.sessionMaxAge" :style="{ width: '100%' }"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.ipLimitAllowlist"}}</template>
+            <template #description>{{ i18n "pages.settings.ipLimitAllowlistDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.ipLimitAllowlist" placeholder="203.0.113.7, 10.0.0.0/8"></a-input>
+            </template>
+        </a-setting-list-item>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.security.trustedProxies" }}</template>
             <template #description>{{ i18n "pages.settings.security.trustedProxiesDesc" }}</template>
@@ -93,6 +102,22 @@
             <template #description>{{ i18n "pages.settings.security.webSecurityHeadersDesc" }}</template>
             <template #control>
                 <a-switch v-model="allSetting.webSecurityHeaders"></a-switch>
+            </template>
+        </a-setting-list-item>
+    </a-collapse-panel>
+    <a-collapse-panel key="certs" id="topic-security-certs" header='{{ i18n "pages.settings.certs" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.publicKeyPath"}}</template>
+            <template #description>{{ i18n "pages.settings.publicKeyPathDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.webCertFile"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.privateKeyPath"}}</template>
+            <template #description>{{ i18n "pages.settings.privateKeyPathDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.webKeyFile"></a-input>
             </template>
         </a-setting-list-item>
     </a-collapse-panel>

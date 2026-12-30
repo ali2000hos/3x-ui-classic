@@ -86,21 +86,30 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	structuralFP := inst.StructuralFingerprint()
 	usersFP := inst.UsersFingerprint()
 
-	if existing, ok := m.servers[inst.Id]; ok && existing != nil {
-		if existing.server != nil && existing.server.IsRunning() && existing.structuralFP == structuralFP {
+	existing := m.servers[inst.Id]
+	if existing != nil && existing.server.IsRunning() {
+		// also before a replacement: whoever lost access loses it even if the new settings fail
+		if existing.usersFP != usersFP {
+			existing.usersFP = usersFP
+			existing.server.UpdateUsers(inst.Clients)
+		}
+		if existing.structuralFP == structuralFP {
 			existing.tag = inst.Tag
 			existing.server.UpdateRuntimeSettings(inst.Tag, inst.CongestionControl, inst.LogLevel)
-			if existing.usersFP != usersFP {
-				existing.usersFP = usersFP
-				existing.server.UpdateUsers(inst.Clients)
-			}
 			return nil
 		}
-		m.stopAndDrainLocked(existing)
-		delete(m.servers, inst.Id)
 	}
 
-	server, err := m.startLocked(inst)
+	server, err := m.newServer(inst)
+	if err == nil {
+		if existing != nil {
+			m.stopAndDrainLocked(existing)
+			delete(m.servers, inst.Id)
+		}
+		if err = server.Start(); err != nil {
+			err = fmt.Errorf("tuic: start server on %s for %d: %w", inst.BindTo(), inst.Id, err)
+		}
+	}
 	if err != nil {
 		if m.lastStartErr[inst.Id] != err.Error() {
 			m.lastStartErr[inst.Id] = err.Error()
@@ -121,18 +130,15 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	return nil
 }
 
-func (m *Manager) startLocked(inst Instance) (*Server, error) {
+func (m *Manager) newServer(inst Instance) (*Server, error) {
 	relay := &Relay{
-		Gate:      ManagedRelayGate(RelayPortForInbound(inst.Id)),
+		Gate:      ManagedRelayGate(inst.relayPort()),
 		InboundID: inst.Id,
-		Addr:      fmt.Sprintf("127.0.0.1:%d", RelayPortForInbound(inst.Id)),
+		Addr:      fmt.Sprintf("127.0.0.1:%d", inst.relayPort()),
 	}
 	server, err := NewServer(inst, relay)
 	if err != nil {
 		return nil, fmt.Errorf("tuic: init server for %d: %w", inst.Id, err)
-	}
-	if err := server.Start(); err != nil {
-		return nil, fmt.Errorf("tuic: start server on %s for %d: %w", inst.BindTo(), inst.Id, err)
 	}
 	return server, nil
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/localops"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
+	"github.com/mhsanaei/3x-ui/v2/web/session"
 )
 
 func mountLocal(api *gin.RouterGroup) {
@@ -29,6 +30,33 @@ func mountLocal(api *gin.RouterGroup) {
 		var cmd localops.Command
 		if c.ContentType() != "application/json" || c.ShouldBindJSON(&cmd) != nil {
 			jsonObj(c, nil, errors.New("expected JSON request"))
+			return
+		}
+		switch cmd.Action {
+		case "domains", "dns-watch", "dns-stop", "dns-accept":
+			c.Set("auditRead", cmd.Action == "domains")
+			c.Set("auditAction", cmd.Action)
+			select {
+			case healthSlots <- struct{}{}:
+				defer func() { <-healthSlots }()
+			default:
+				c.Status(http.StatusTooManyRequests)
+				return
+			}
+			owner := session.GetLoginUser(c).Id
+			if cmd.Action == "domains" {
+				v, e := service.LocalDomains(c.Request.Context(), owner, cmd.Domain)
+				jsonObj(c, v, e)
+			} else {
+				v, e := service.LocalDNSAction(owner, cmd)
+				jsonObj(c, v, e)
+			}
+			return
+		case "tls-preview", "tls-rollback-preview", "tls-apply", "tls-rollback":
+			c.Set("auditRead", cmd.Action == "tls-preview" || cmd.Action == "tls-rollback-preview")
+			c.Set("auditAction", cmd.Action)
+			v, e := service.LocalTLSAction(cmd, session.GetLoginUser(c).Id)
+			jsonObj(c, v, e)
 			return
 		}
 		if cmd.Action == "schedule" || cmd.Action == "backup" {

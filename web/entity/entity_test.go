@@ -13,3 +13,12 @@ func TestTrafficReportAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestSubPageStyle(t *testing.T) {
+	for _, v := range []string{"", "compact", "ocean", "<script>"} {
+		s := AllSetting{SubPageStyle: v, WebPort: 1, SubPort: 2, WebBasePath: "/", TimeLocation: "UTC"}
+		if err := s.CheckValid(); (err != nil) != (v == "<script>") {
+			t.Fatal(v, err)
+		}
+	}
+}

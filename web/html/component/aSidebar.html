@@ -1,290 +1,489 @@
 {{define "component/sidebar/menu"}}
-<a-menu :theme="themeSwitcher.currentTheme" mode="inline" :selected-keys="activeTab"
-    :default-open-keys="collapsed ? [] : openKeys" @click="({key}) => openLink(key)">
-    <template v-for="tab in tabs">
-        <a-sub-menu v-if="tab.children" :key="tab.key">
-            <span slot="title">
-                <a-icon :type="tab.icon"></a-icon>
-                <span v-text="tab.title"></span>
-            </span>
-            <a-menu-item v-for="child in tab.children" :key="child.key">
-                <span v-text="child.title"></span>
-            </a-menu-item>
-        </a-sub-menu>
-        <a-menu-item v-else :key="tab.key">
-            <a-icon :type="tab.icon"></a-icon>
-            <span v-text="tab.title"></span>
-        </a-menu-item>
-    </template>
-</a-menu>
+<nav class="classic-nav" :class="{compact:collapsed&&!mobile}" :dir="rtl?'rtl':'ltr'" :aria-label="labels.main">
+  <header>
+    <a :href="base" dir="ltr" class="classic-brand" @click="visible=false"><b>3X</b><strong>3X-UI Classic</strong></a>
+    <button v-if="!mobile" class="nav-toggle" @click="toggleSize" :title="collapsed?labels.expand:labels.collapse" :aria-label="collapsed?labels.expand:labels.collapse"><a-icon :type="collapsed?'menu-unfold':'menu-fold'"></a-icon></button>
+    <button v-else @click="visible=false" :aria-label="labels.collapse"><a-icon type="close"></a-icon></button>
+  </header>
+  <button class="nav-search" :title="labels.search" @click="openPalette"><a-icon type="search"></a-icon><span v-text="labels.search"></span><kbd dir="ltr">Ctrl K</kbd></button>
+  <div class="nav-scroll">
+    <section v-if="favorites.length" class="nav-pinned">
+      <h3 v-text="labels.pinned"></h3>
+      <a v-for="p in favorites" :key="p.id" :href="p.url" :title="p.title" @click="visible=false"><a-icon type="star"></a-icon><span v-text="p.title"></span></a>
+    </section>
+    <section v-for="section in groups" :key="section.id" class="nav-group">
+      <h3 v-text="labels[section.id]"></h3>
+      <div v-for="item in section.items" :key="item.id" class="nav-main">
+        <component :is="item.children?'button':'a'" class="nav-link" :title="labels[item.id]" :href="item.url"
+          :aria-expanded="item.children?String(open===item.id):null" :aria-current="!item.children&&active===item.id?'page':null"
+          :class="{chosen:parent===item.id||active===item.id}" @click="choose(item)">
+          <a-icon :type="item.icon"></a-icon><span v-text="labels[item.id]"></span>
+          <small v-if="badge(item.id)>0" :class="{alert:item.id==='cores'||item.id==='monitoring'}" v-text="badge(item.id)"></small>
+          <a-icon v-if="item.children" :type="open===item.id?'up':'down'" class="nav-chevron"></a-icon>
+        </component>
+        <div v-if="item.children && open===item.id && (!collapsed||mobile)" class="nav-sub">
+          <a v-for="child in item.children" :key="child.id" :href="child.url" :aria-current="active===child.id?'page':null"
+            @click="visible=false" v-text="child.title"></a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <a href="https://github.com/ali2000hos/3x-ui-classic/blob/main/docs/README.md" target="_blank" rel="noopener noreferrer" title='{{i18n "pages.index.documentation"}}'><a-icon type="book"></a-icon><span>{{i18n "pages.index.documentation"}}</span></a>
+    <button title='{{i18n "menu.theme"}}' @click="themeSwitcher.cycleTheme()"><a-icon type="bulb"></a-icon><span>{{i18n "menu.theme"}}</span></button>
+    <label title='{{i18n "pages.settings.language"}}'><a-icon type="global"></a-icon>
+      <select :value="language" aria-label='{{i18n "pages.settings.language"}}' @change="LanguageManager.setLanguage($event.target.value)">
+        <option v-for="lang in LanguageManager.supportedLanguages" :key="lang.value" :value="lang.value" v-text="lang.name"></option>
+      </select>
+    </label>
+    <a :href="base+'settings#security=security-1'" :title="labels.admin" @click="visible=false"><a-icon type="user"></a-icon><span v-text="labels.admin"></span></a>
+    <button title='{{i18n "menu.logout"}}' @click="logout"><a-icon type="logout"></a-icon><span>{{i18n "menu.logout"}}</span><small dir="ltr">{{ .cur_ver }}</small></button>
+  </footer>
+</nav>
 {{end}}
 
 {{define "component/sidebar/content"}}
 <template>
-    <div class="ant-sidebar">
-        <a-layout-sider :theme="themeSwitcher.currentTheme" collapsible :collapsed="collapsed"
-            @collapse="(isCollapsed, type) => collapseHandle(isCollapsed, type)" breakpoint="md">
-            <a-theme-switch></a-theme-switch>
-            {{template "component/sidebar/menu" .}}
-        </a-layout-sider>
-        <a-drawer placement="left" :closable="false" @close="closeDrawer" :visible="visible"
-            :wrap-class-name="themeSwitcher.currentTheme" :wrap-style="{ padding: 0 }" :style="{ height: '100%' }">
-            <div class="drawer-handle" role="button" tabindex="0" aria-label='{{ i18n "menu.open" }}'
-                :aria-expanded="visible ? 'true' : 'false'" @click="toggleDrawer" @keydown.enter="toggleDrawer"
-                slot="handle">
-                <a-icon :type="visible ? 'close' : 'menu-fold'"></a-icon>
-            </div>
-            <a-theme-switch></a-theme-switch>
-            {{template "component/sidebar/menu" .}}
-        </a-drawer>
-        <a-modal v-model="palette.visible" :footer="null" :closable="false" :width="520"
-            :wrap-class-name="themeSwitcher.currentTheme" :class="themeSwitcher.currentTheme">
-            <a-input ref="paletteInput" v-model="palette.query" placeholder='{{ i18n "search" }}'
-                aria-label='{{ i18n "search" }}' @keydown.down.prevent="paletteMove(1)"
-                @keydown.up.prevent="paletteMove(-1)" @keydown.enter="paletteGo(paletteMatches[palette.index])">
-                <a-icon slot="prefix" type="search"></a-icon>
-            </a-input>
-            <div role="listbox" class="palette-list">
-                <div v-for="(item, i) in paletteMatches" :key="item.key + item.title" role="option"
-                    :aria-selected="i === palette.index ? 'true' : 'false'"
-                    :class="['palette-item', { 'palette-active': i === palette.index }]" @mouseenter="palette.index = i"
-                    @click="paletteGo(item)">
-                    <a-icon :type="item.icon"></a-icon>
-                    <span v-text="item.title"></span>
-                </div>
-            </div>
-        </a-modal>
+  <div class="ant-sidebar classic-side">
+    <a-layout-sider v-if="!mobile" :theme="themeSwitcher.currentTheme" :width="262" :collapsed-width="64" :collapsed="collapsed">
+      {{template "component/sidebar/menu" .}}
+    </a-layout-sider>
+    <a-drawer v-else :placement="rtl?'right':'left'" :closable="false" :visible="visible" @close="visible=false"
+      :width="'min(304px,94vw)'" :wrap-class-name="themeSwitcher.currentTheme" :body-style="{padding:0}">
+      {{template "component/sidebar/menu" .}}
+    </a-drawer>
+    <div class="classic-trail" ref="trail" :dir="rtl?'rtl':'ltr'">
+      <button v-if="mobile" @click="visible=true" aria-label='{{i18n "menu.open"}}'><a-icon type="menu"></a-icon></button>
+      <span v-if="parent" v-text="labels[parent]"></span><span v-if="parent">/</span>
+      <strong v-text="labels[active]"></strong>
+      <button v-if="current" :title="pinned.includes(active)?labels.unpin:labels.pin" :aria-pressed="String(pinned.includes(active))"
+        @click="pin(active)"><a-icon type="star" :theme="pinned.includes(active)?'filled':'outlined'"></a-icon></button>
+      <button v-if="mobile" :aria-label="labels.search" @click="openPalette"><a-icon type="search"></a-icon></button>
     </div>
+    <a-modal v-model="palette.visible" :footer="null" :closable="false" :width="540" :wrap-class-name="themeSwitcher.currentTheme">
+      <div :dir="rtl?'rtl':'ltr'">
+        <a-input ref="paletteInput" v-model="palette.query" :placeholder="labels.search" :aria-label="labels.search"
+          @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(matches[palette.index])">
+          <a-icon slot="prefix" type="search"></a-icon>
+        </a-input>
+        <div class="palette-list" ref="results">
+          <p v-if="!matches.length" v-text="labels.noResults"></p>
+          <button v-for="(item,n) in matches" :key="item.url+n" class="palette-item" :class="{chosen:n===palette.index}"
+            @click="go(item)" @mouseenter="palette.index=n"><a-icon :type="item.icon"></a-icon><bdi v-text="item.title"></bdi></button>
+        </div>
+      </div>
+    </a-modal>
+  </div>
 </template>
 {{end}}
 
 {{define "component/aSidebar"}}
 <style>
-    .ant-sidebar>.ant-layout-sider {
-        height: 100%;
-    }
-
-    .palette-list {
-        max-height: 50vh;
-        overflow-y: auto;
-        margin-top: 8px;
-    }
-
-    .palette-item {
-        padding: 6px 10px;
-        border-radius: 6px;
-        cursor: pointer;
-    }
-
-    .palette-item .anticon {
-        margin-inline-end: 8px;
-    }
-
-    .palette-active {
-        background: rgba(0, 135, 113, 0.2);
-    }
+.classic-side {position:sticky;top:0;align-self:flex-start;z-index:5}
+.classic-side .ant-layout-sider-children{padding:0}
+.classic-nav{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:8px;box-shadow:0 0 0 1px #8882;text-align:start}
+.classic-nav header,.classic-brand,.classic-trail,.classic-nav a,.classic-nav button,.classic-nav label,.palette-item{display:flex;align-items:center;gap:10px;min-width:0}
+.classic-nav header{justify-content:space-between;padding:6px}
+.classic-nav .classic-brand{font-size:16px;letter-spacing:-.3px}
+.classic-brand b{background:#087967;color:white;border-radius:10px;padding:5px 7px;font-size:15px}
+.classic-nav button,.classic-trail button,.palette-item{background:none;color:inherit;border:0;cursor:pointer;text-align:start}
+.classic-nav a,.classic-nav label{color:inherit}
+.classic-nav a:not(.classic-brand),.classic-nav button,.classic-nav label,.palette-item{padding:8px 10px;line-height:1.4;border-radius:8px;width:100%;overflow-wrap:anywhere}
+.classic-nav header button{width:auto;padding:7px}
+.classic-nav .anticon,.classic-trail .anticon{font-size:16px}
+.classic-nav .nav-search{background:#80909013;border:1px solid #80909035}
+.classic-nav kbd,.classic-nav small{margin-inline-start:auto;font-size:11px;background:#8882;border-radius:5px;padding:2px 6px;white-space:nowrap}
+.classic-nav small.alert{background:#be462c;color:white}
+.nav-scroll,.palette-list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1}
+.classic-nav h3{margin:12px 10px 4px;color:inherit;opacity:.9;font-size:11px;font-weight:600;letter-spacing:.04em}
+.classic-nav .nav-chevron{margin-inline-start:auto;font-size:11px}
+.classic-nav :is(button,a,label):hover,.classic-trail button:hover{background:#8299981c}
+.classic-nav .chosen,.classic-nav [aria-current],.palette-item.chosen{background:#078a741c;color:#006654;font-weight:600}
+.dark .classic-nav .chosen,.dark .classic-nav [aria-current],.dark .palette-item.chosen{color:#69dbc4;background:#149d832c}
+.classic-nav .nav-sub{border-inline-start:1px solid #80909045;margin-inline-start:18px;padding-inline-start:8px}
+.classic-nav .nav-sub a{padding:7px 10px;font-size:13px}
+.classic-nav footer{border-top:1px solid #8883;padding-top:5px;font-size:13px}
+.classic-nav footer :is(a,button,label){padding-block:6px}
+.classic-nav label{position:relative}
+.classic-nav select{color:inherit;background:transparent;outline-offset:3px;border:0;flex:1;cursor:pointer}
+.classic-nav select option{background:white;color:#222}
+.classic-nav.compact{padding-inline:7px}
+.classic-nav.compact :is(span,kbd,strong,h3,small,.nav-chevron){display:none}
+.classic-nav.compact header{flex-direction:column}
+.classic-nav.compact :is(button,a,label){justify-content:center}
+.classic-nav.compact select{position:absolute;inset:0;width:100%;opacity:0}
+.classic-nav.compact section+section{padding-top:6px;border-top:1px solid #8883;margin-top:6px}
+.classic-nav :focus-visible,.classic-trail :focus-visible,.classic-nav label:focus-within,.palette-item:focus-visible{outline:2px solid #128576;outline-offset:-2px}
+.classic-trail{min-height:44px;background:inherit;padding:5px 20px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid #8882}
+.classic-trail span{opacity:.9}
+.classic-trail button{padding:6px;line-height:1}
+.classic-trail button[aria-pressed=true]{color:#ce8912}
+.palette-list{max-height:55vh;margin-top:12px}
+#content-layout{min-width:0}
+@media(max-height:680px){.classic-nav{overflow:auto}.nav-scroll{overflow:visible;flex:none}}
+@media(max-width:767px){.classic-trail{padding:4px 8px;gap:5px;position:sticky;top:0;z-index:7;background:#fff}.dark .classic-trail{background:#182131}.classic-trail button:last-child{margin-inline-start:auto}.classic-trail span{display:none}.classic-trail strong{min-width:0;max-width:65%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}#content-layout{width:100%;max-width:100vw}#content-layout .ant-layout-content{min-width:0;overflow-x:auto}.classic-nav .nav-link,.classic-nav .nav-sub a{min-height:42px}}
 </style>
-
 <script data-cfasync="false">
-    const SIDEBAR_COLLAPSED_KEY = "isSidebarCollapsed"
-
-    // Sections of the settings and xray pages. A link carries the section in the hash and the
-    // sidebar opens the tab with that title, so those pages need no code of their own for it.
-    const PANEL_SECTIONS = {
-        settings: [
-            ['general', '{{ i18n "pages.settings.panelSettings" }}'],
-            ['security', '{{ i18n "pages.settings.securitySettings" }}'],
-            ['telegram', '{{ i18n "pages.settings.TGBotSettings" }}'],
-            ['subscription', '{{ i18n "pages.settings.subSettings" }}'],
-        ],
-        xray: [
-            ['basic', '{{ i18n "pages.xray.basicTemplate" }}'],
-            ['routing', '{{ i18n "pages.xray.Routings" }}'],
-            ['outbound', '{{ i18n "pages.xray.Outbounds" }}'],
-            ['reverse', '{{ i18n "pages.xray.outbound.reverse" }}'],
-            ['balancer', '{{ i18n "pages.xray.Balancers" }}'],
-            ['dns', 'DNS'],
-            ['advanced', '{{ i18n "pages.xray.advancedTemplate" }}'],
-        ],
+(() => {
+    const base = '{{ .base_path }}panel/';
+    const labels = {
+        noResults: '{{ i18n "nav.noResults" }}',
+        pinned: '{{ i18n "nav.pinned" }}',
+        pin: '{{ i18n "nav.pin" }}',
+        unpin: '{{ i18n "nav.unpin" }}',
+        admin: '{{ i18n "nav.admin" }}',
+        search: '{{ i18n "nav.search" }}',
+        collapse: '{{ i18n "nav.collapse" }}',
+        expand: '{{ i18n "nav.expand" }}',
+        addInbound: '{{ i18n "nav.addInbound" }}',
+        addClient: '{{ i18n "nav.addClient" }}',
+        addOutbound: '{{ i18n "nav.addOutbound" }}',
+        outboundTest: '{{ i18n "nav.outboundTest" }}',
+        backups: '{{ i18n "nav.backups" }}',
+        xrayVersion: '{{ i18n "nav.xrayVersion" }}',
+        main: '{{ i18n "nav.main" }}',
+        dashboard: '{{ i18n "nav.dashboard" }}',
+        basic: 'Xray · {{ i18n "pages.xray.basicTemplate" }}',
+        advanced: 'Xray · {{ i18n "pages.xray.advancedTemplate" }}',
+        people: '{{ i18n "nav.people" }}',
+        users: '{{ i18n "nav.users" }}',
+        accounts: '{{ i18n "nav.accounts" }}',
+        sessions: '{{ i18n "nav.sessions" }}',
+        quotas: '{{ i18n "nav.quotas" }}',
+        inbounds: '{{ i18n "nav.inbounds" }}',
+        network: '{{ i18n "nav.network" }}',
+        routingGroup: '{{ i18n "nav.routingGroup" }}',
+        outbound: '{{ i18n "nav.outbound" }}',
+        routing: '{{ i18n "nav.routing" }}',
+        balancer: '{{ i18n "nav.balancer" }}',
+        smart: '{{ i18n "nav.smart" }}',
+        reverse: '{{ i18n "nav.reverse" }}',
+        forward: '{{ i18n "nav.forward" }}',
+        dns: '{{ i18n "nav.dns" }}',
+        cores: '{{ i18n "nav.cores" }}',
+        instances: '{{ i18n "nav.instances" }}',
+        versions: '{{ i18n "nav.versions" }}',
+        engines: '{{ i18n "nav.engines" }}',
+        vpn: '{{ i18n "nav.vpn" }}',
+        management: '{{ i18n "nav.management" }}',
+        monitoring: '{{ i18n "nav.monitoring" }}',
+        systemStatus: '{{ i18n "nav.systemStatus" }}',
+        quality: '{{ i18n "nav.quality" }}',
+        diagnostics: '{{ i18n "nav.diagnostics" }}',
+        traffic: '{{ i18n "nav.traffic" }}',
+        logs: '{{ i18n "nav.logs" }}',
+        audit: '{{ i18n "nav.audit" }}',
+        tools: '{{ i18n "nav.tools" }}',
+        domains: '{{ i18n "nav.domains" }}',
+        webserver: '{{ i18n "nav.webserver" }}',
+        geodata: '{{ i18n "nav.geodata" }}',
+        backup: '{{ i18n "nav.backup" }}',
+        configTools: '{{ i18n "nav.configTools" }}',
+        api: '{{ i18n "nav.api" }}',
+        systemGroup: '{{ i18n "nav.systemGroup" }}',
+        settings: '{{ i18n "nav.settings" }}',
+        general: '{{ i18n "nav.general" }}',
+        security: '{{ i18n "nav.security" }}',
+        subscription: '{{ i18n "nav.subscription" }}',
+        subscriber: '{{ i18n "nav.subscriber" }}',
+        notifications: '{{ i18n "nav.notifications" }}',
+        telegram: '{{ i18n "nav.telegram" }}',
+        system: '{{ i18n "nav.system" }}',
     };
-
-    function sectionLinks(page, names) {
-        const base = `{{ .base_path }}panel/${page}`;
-        return PANEL_SECTIONS[page].filter(([hash]) => !names || names.includes(hash))
-            .map(([hash, title]) => ({ key: `${base}#${hash}`, title }));
+    const groups = [
+  {
+    "id": "main",
+    "items": [
+      {
+        "id": "dashboard",
+        "icon": "dashboard",
+        "path": ""
+      },
+      {
+        "id": "people",
+        "icon": "team",
+        "children": [
+          {id:'users',path:'inbounds#users'},
+          {id:'accounts',path:'inbounds#accounts'},
+          {id:'sessions',path:'inbounds#sessions'},
+          {id:'quotas',path:'inbounds#quotas'}
+        ]
+      },
+      {
+        "id": "inbounds",
+        "icon": "login",
+        "path": "inbounds"
+      }
+    ]
+  },
+  {
+    "id": "network",
+    "items": [
+      {
+        "id": "routingGroup",
+        "icon": "branches",
+        "children": [
+          {id:'outbound',path:'xray#outbound'},
+          {id:'routing',path:'xray#routing'},
+          {id:'balancer',path:'xray#balancer'},
+          {id:'smart',path:'xray#smart'},
+          {id:'reverse',path:'xray#reverse'},
+          {id:'forward',path:'xray#forward'},
+          {id:'dns',path:'xray#dns'}
+        ]
+      },
+      {
+        "id": "cores",
+        "icon": "cluster",
+        "children": [
+          {id:'cores',path:'xray#cores'},
+          {id:'instances',path:'xray#instances'},
+          {id:'versions',path:'xray#versions'},
+          {id:'engines',path:'xray#engines'}
+        ]
+      },
+      {
+        "id": "vpn",
+        "icon": "global",
+        "path": "xray#vpn"
+      }
+    ]
+  },
+  {
+    "id": "management",
+    "items": [
+      {
+        "id": "monitoring",
+        "icon": "line-chart",
+        "children": [
+          {id:'systemStatus',path:'#system-status'},
+          {id:'quality',path:'#quality'},
+          {id:'diagnostics',path:'inbounds#diagnostics'},
+          {id:'traffic',path:'inbounds#traffic'},
+          {id:'logs',path:'#logs'},
+          {id:'audit',path:'xray#audit'}
+        ]
+      },
+      {
+        "id": "tools",
+        "icon": "tool",
+        "children": [
+          {id:'domains',path:'xray#domains'},
+          {id:'webserver',path:'xray#webserver'},
+          {id:'geodata',path:'#geodata'},
+          {id:'backup',path:'#backup'},
+          {id:'configTools',path:'xray#config-tools'},
+          {id:'api',path:'settings#api'}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "systemGroup",
+    "items": [
+      {
+        "id": "settings",
+        "icon": "setting",
+        "children": [
+          {id:'general',path:'settings#general'},
+          {id:'security',path:'settings#security'},
+          {id:'subscription',path:'settings#subscription'},
+          {id:'subscriber',path:'settings#subscriber'},
+          {id:'notifications',path:'settings#notifications'},
+          {id:'telegram',path:'settings#telegram'},
+          {id:'system',path:'settings#system'}
+        ]
+      }
+    ]
+  }
+];
+    const pages = [];
+    for (const section of groups) for (const item of section.items) {
+        for (const link of item.children || [item]) {
+            link.url = base + link.path;
+            link.title = labels[link.id];
+            pages.push({ ...link, parent:item.children ? item.id : '', icon:item.icon,
+                title:(item.children ? labels[item.id]+' / ' : '') + link.title });
+        }
     }
-
-    Vue.component('a-sidebar', {
-        data() {
-            return {
-                tabs: [{
-                        key: 'search',
-                        icon: 'search',
-                        title: '{{ i18n "search" }} (Ctrl+K)'
-                    },
-                    {
-                        key: '{{ .base_path }}panel/',
-                        icon: 'dashboard',
-                        title: '{{ i18n "menu.dashboard"}}'
-                    },
-                    {
-                        key: '{{ .base_path }}panel/inbounds',
-                        icon: 'user',
-                        title: '{{ i18n "menu.inbounds"}}'
-                    },
-                    { ...sectionLinks('xray', ['routing'])[0], icon: 'swap' },
-                    { ...sectionLinks('xray', ['outbound'])[0], icon: 'upload' },
-                    {
-                        key: '{{ .base_path }}panel/settings',
-                        icon: 'setting',
-                        title: '{{ i18n "menu.settings"}}',
-                        children: sectionLinks('settings'),
-                    },
-                    {
-                        key: '{{ .base_path }}panel/xray',
-                        icon: 'tool',
-                        title: '{{ i18n "menu.xray"}}',
-                        children: sectionLinks('xray', ['basic', 'reverse', 'balancer', 'dns', 'advanced']),
-                    },
-                    {
-                        key: '{{ .base_path }}panel/api-docs',
-                        icon: 'api',
-                        title: '{{ i18n "menu.apiDocs"}}'
-                    },
-                    {
-                        key: 'https://github.com/ali2000hos/3x-ui-classic/blob/main/docs/README.md',
-                        icon: 'book',
-                        title: '{{ i18n "pages.index.documentation"}}'
-                    },
-                    {
-                        key: '{{ .base_path }}logout/',
-                        icon: 'logout',
-                        title: '{{ i18n "menu.logout"}}'
-                    },
-                ],
-                activeTab: ['{{ .request_uri }}' + window.location.hash],
-                openKeys: ['{{ .request_uri }}'],
-                visible: false,
-                palette: { visible: false, query: '', index: 0, records: [] },
-                collapsed: JSON.parse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)),
-            }
+    const actions = {addInbound:'inbounds#add-inbound',addClient:'inbounds#add-client',addOutbound:'xray#add-outbound',
+        outboundTest:'xray#outbound-test',backups:'xray#backups',xrayVersion:'#xray-version',basic:'xray#basic',advanced:'xray#advanced'};
+    const shortcuts = Object.entries(actions).map(([id,path])=>({id,title:labels[id],path,url:base+path,icon:'thunderbolt'}));
+    const topics = [
+        ['general-1','{{ i18n "pages.settings.panelPort" }}','ip domain port url path language public ip page size theme'],
+        ['general-5','{{ i18n "pages.settings.dateAndTime" }}','time zone'],
+        ['security-1','{{ i18n "pages.settings.security.admin" }}','username password'],
+        ['security-2','{{ i18n "pages.settings.security.twoFactor" }}','2fa totp'],
+        ['security-3','{{ i18n "pages.settings.security.protection" }}','trusted proxies login headers hsts ip limit session'],
+        ['security-certs','{{ i18n "pages.settings.certs" }}','https tls certificate'],
+        ['notifications-email','{{ i18n "pages.settings.smtpSettings" }}','email smtp'],
+        ['notifications-webhook','{{ i18n "pages.settings.webhookSettings" }}','webhook'],
+        ['notifications-discord','{{ i18n "pages.settings.discordSettings" }}','discord'],
+        ['notifications-2','{{ i18n "pages.settings.notifications" }}','alerts traffic expiry'],
+        ['system-4','{{ i18n "pages.settings.externalTraffic" }}','external traffic'],
+        ['system-6','LDAP','ldap'],
+        ['system-advanced','{{ i18n "pages.xray.advancedTemplate" }}','advanced restart'],
+        ['telegram-1','{{ i18n "pages.settings.telegramBotEnable" }}','telegram bot invite'],
+        ['telegram-2','{{ i18n "pages.settings.notifications" }}','backup alerts'],
+        ['telegram-3','{{ i18n "pages.settings.proxyAndServer" }}','telegram proxy'],
+        ['subscription-general-1','{{ i18n "pages.settings.subEnable" }}','happ port domain'],
+        ['subscription-general-2','{{ i18n "pages.settings.information" }}','url link'],
+        ['subscription-general-3','{{ i18n "pages.settings.certs" }}','tls certificate'],
+        ['subscription-general-4','{{ i18n "pages.settings.intervals" }}','updates'],
+        ['subscription-json-1','JSON / Clash','sing-box mihomo user-agent'],
+        ['subscription-json-2','{{ i18n "pages.settings.fragment" }}','fragment'],
+        ['subscription-json-3','Noise','noise'],
+        ['subscription-json-4','{{ i18n "pages.settings.mux" }}','mux'],
+        ['subscription-json-6','FinalMask','finalmask'],
+        ['subscription-json-profiles','{{ i18n "nav.profiles" }}','profiles'],
+        ['subscription-json-7','{{ i18n "pages.settings.subJsonBlock" }}','dns'],
+        ['subscription-json-8','{{ i18n "pages.settings.subJsonBalancer" }}','balancer'],
+        ['subscription-json-5','{{ i18n "pages.settings.direct" }}','direct'],
+    ].map(([id,title,keywords])=>{
+        const section=id.split('-')[0];
+        return {id,keywords,title:labels[section]+' / '+title,url:base+'settings#'+section+'='+id,icon:'setting'};
+    });
+    const key = base+'favorites';
+    function get(k, fallback) {
+        try {return JSON.parse(localStorage.getItem(k))??fallback;} catch {return fallback;}
+    }
+    function save(k,value) {
+        try {localStorage.setItem(k,JSON.stringify(value));}catch{}
+    }
+    let report, timestamp = 0;
+    window.panelOverview = () => {
+        if (!report || Date.now()-timestamp>30000) {
+            timestamp=Date.now();
+            report=HttpUtil.get('/panel/api/server/overview').then(m=>m.success ? m.obj : null).catch(()=>null);
+        }
+        return report;
+    };
+    Vue.component('a-sidebar',{
+        data(){
+            const pins=get(key,[]);
+            const language=LanguageManager.getLanguage();
+            return {themeSwitcher,labels,groups,base,language,rtl:/^(fa|ar)/.test(language),
+                collapsed:get('isSidebarCollapsed',false)===true,mobile:window.innerWidth<768,visible:false,
+                pinned:Array.isArray(pins)?[...new Set(pins)].filter(k=>pages.some(p=>p.id===k)).slice(0,5):[],
+                active:'',open:'',stats:null,palette:{visible:false,query:'',index:0,records:[]}};
         },
-        computed: {
-            paletteMatches() {
-                const pages = [];
-                for (const tab of this.tabs) {
-                    if (tab.key === 'search' || tab.key.endsWith('logout/')) continue;
-                    if (!tab.children) pages.push(tab);
-                    else tab.children.forEach(child =>
-                        pages.push({ key: child.key, icon: tab.icon, title: `${tab.title} / ${child.title}` }));
-                }
-                const query = this.palette.query.trim().toLowerCase();
-                const all = query ? pages.concat(this.palette.records) : pages;
-                return all.filter(item => item.title.toLowerCase().includes(query)).slice(0, 50);
+        computed:{
+            current(){return pages.find(p=>p.id===this.active)},
+            parent(){return this.current?.parent||''},
+            favorites(){return this.pinned.map(id=>pages.find(p=>p.id===id))},
+            matches(){
+                const query=this.palette.query.toLowerCase().trim().split(/\s+/);
+                const items=[...pages,...shortcuts,...(query[0]?[...topics,...this.palette.records]:[])];
+                return items.filter(p=>query.every(q=>(p.title+' '+(p.id||'')+' '+(p.keywords||'')).toLowerCase().includes(q))).slice(0,60);
             },
         },
-        watch: {
-            'palette.query'() {
-                this.palette.index = 0;
+        watch:{'palette.query'(){this.palette.index=0},'palette.visible'(shown){if(!shown)this.palette.records=[]}},
+        methods:{
+            badge(id){
+                const s=this.stats;
+                if(!s)return 0;
+                return {people:s.clients,cores:s.failed,vpn:s.vpnRunning,monitoring:s.expired+s.nearLimit}[id];
             },
-        },
-        methods: {
-            openPalette() {
-                this.visible = false;
-                this.palette.visible = true;
-                this.palette.query = '';
-                this.palette.index = 0;
-                setTimeout(() => this.$refs.paletteInput && this.$refs.paletteInput.focus(), 100);
+            pin(id){
+                this.pinned=this.pinned.includes(id)?this.pinned.filter(p=>p!==id):[id,...this.pinned].slice(0,5);
+                save(key,this.pinned);
+            },
+            toggleSize(){
+                this.collapsed=!this.collapsed;
+                save('isSidebarCollapsed',this.collapsed);
+            },
+            choose(item){
+                if(!item.children){this.visible=false;return}
+                if(this.collapsed&&!this.mobile){this.toggleSize();this.open=item.id}
+                else this.open=this.open===item.id?'':item.id;
+            },
+            route(){
+                const path=location.pathname.slice(base.length);
+                const hash=location.hash.split('=')[0];
+                const aliases={'#gost-reverse':'reverse','#maintenance':'engines','#user':'users','#search':'inbounds','#core':'cores','#domain':'domains','#basic':'engines','#advanced':'engines',
+                    '#add-inbound':'inbounds','#add-client':'users','#add-outbound':'outbound','#outbound-test':'outbound',
+                    '#backups':'backup','#xray-version':'versions','#sing-box':'engines','#amneziawg':'engines','#wireguard':'engines'};
+                this.active=pages.find(p=>p.path===path+hash)?.id || aliases[hash] ||
+                    ({'':'dashboard',xray:'engines',settings:'general','api-docs':'api',inbounds:'inbounds'})[path] || 'dashboard';
+                this.open=this.parent;
+                this.visible=false;
+                this.$nextTick(()=>this.$el.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest'}));
+            },
+            async refreshStats(){
+                if(!document.hidden)this.stats=await window.panelOverview();
+            },
+            openPalette(){
+                this.visible=false;
+                Object.assign(this.palette,{visible:true,query:'',index:0,records:[]});
+                setTimeout(()=>this.$refs.paletteInput?.focus(),100);
                 this.loadRecords();
             },
-            // inbounds and clients, fetched each time the palette opens
-            async loadRecords() {
-                const msg = await HttpUtil.get('/panel/api/inbounds/options');
-                if (!msg.success) return;
-                const base = `{{ .base_path }}panel/inbounds#search=`;
-                const records = [];
-                for (const inbound of msg.obj || []) {
-                    const name = inbound.remark || String(inbound.port);
-                    records.push({
-                        key: base + encodeURIComponent(name),
-                        icon: 'login',
-                        title: `${name} (${inbound.protocol}:${inbound.port})`,
-                    });
-                    for (const client of inbound.clients || []) {
-                        records.push({
-                            key: base + encodeURIComponent(client.email),
-                            icon: 'user',
-                            title: client.comment ? `${client.email} - ${client.comment}` : client.email,
-                        });
-                    }
-                }
-                this.palette.records = records;
+            async loadRecords(){
+                const generation=this.sequence=(this.sequence||0)+1;
+                const load=async (path,parse)=>{
+                    const msg=await HttpUtil.get('/panel/api/'+path);
+                    if(!msg.success||!this.palette.visible||generation!==this.sequence)return;
+                    const rows=[];
+                    const add=(icon,title,route)=>{if(title)rows.push({icon,title:String(title),url:base+route})};
+                    parse(msg.obj||{},add);
+                    this.palette.records=this.palette.records.concat(rows);
+                };
+                await Promise.allSettled([
+                    load('inbounds/options',(list,add)=>{
+                        for(const i of list){
+                            const name=i.remark||String(i.port);
+                            add('login',name+' ('+i.protocol+':'+i.port+')','inbounds#search='+encodeURIComponent(name));
+                            for(const c of i.clients||[])if(c.email)add('user',c.email,'inbounds#user='+encodeURIComponent(c.email));
+                        }
+                    }),
+                    load('server/navigation',(data,add)=>{
+                        for(const o of data.outbounds||[])add('export',o.tag,'xray#outbound='+o.index);
+                        for(const d of data.domains||[])add('global',d.domain,'xray#domain='+d.index);
+                    }),
+                    load('cores',(data,add)=>{
+                        for(const p of data.Providers||[])add('global',p.Title,'xray#vpn='+encodeURIComponent(p.ID));
+                        for(const c of data.Cores||[])add('cluster',c.Kind,'xray#core='+encodeURIComponent(c.Kind));
+                        for(const c of data.Instances||[])add('cluster',c.Name,'xray#core='+encodeURIComponent(c.Name));
+                    })
+                ]);
             },
-            paletteMove(step) {
-                const count = this.paletteMatches.length;
-                if (count) this.palette.index = (this.palette.index + step + count) % count;
+            move(step){
+                const n=this.matches.length;
+                if(!n)return;
+                this.palette.index=(this.palette.index+step+n)%n;
+                this.$refs.results.querySelectorAll("button")[this.palette.index]?.scrollIntoView({block:'nearest'});
             },
-            paletteGo(item) {
-                if (!item) return;
-                this.palette.visible = false;
-                this.openLink(item.key);
+            go(item){
+                if(!item)return;
+                this.palette.visible=false;
+                location.href=item.url;
             },
-            openLink(key) {
-                if (key === 'search') return this.openPalette();
-                if (key.endsWith('logout/')) {
-                    return HttpUtil.post('/logout').then(msg => { if (msg.success) location.href = '{{ .base_path }}'; });
-                }
-                return key.startsWith('http') ?
-                    window.open(key) :
-                    location.href = key
-            },
-            closeDrawer() {
-                this.visible = false;
-            },
-            toggleDrawer() {
-                this.visible = !this.visible;
-            },
-            collapseHandle(collapsed, type) {
-                if (type === "clickTrigger") {
-                    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed);
-
-                    this.collapsed = JSON.parse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY));
-                }
-            },
-            // the tabs appear only after the page has loaded its data, so wait for them
-            openSection(tries = 50) {
-                const page = window.location.pathname.replace(/\/$/, '').split('/').pop();
-                const section = (PANEL_SECTIONS[page] || []).find(([hash]) => '#' + hash === window.location.hash);
-                // only a section has a menu entry of its own
-                this.activeTab = ['{{ .request_uri }}' + (section ? window.location.hash : '')];
-                clearTimeout(this.sectionTimer);
-                if (!section) return;
-                const tab = [...document.querySelectorAll('.ant-tabs-tab')]
-                    .find(el => el.textContent.trim() === section[1]);
-                if (tab) tab.click();
-                else if (tries > 0) this.sectionTimer = setTimeout(() => this.openSection(tries - 1), 200);
-            },
+            async logout(){
+                const msg=await HttpUtil.post('/logout');
+                if(msg.success)location.href='{{ .base_path }}';
+            }
         },
-        mounted() {
-            this.onHashChange = () => {
-                this.visible = false;
-                this.openSection();
+        mounted(){
+            document.getElementById('content-layout')?.prepend(this.$refs.trail);
+            this.route();
+            this.shortcut=e=>{
+                if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();this.openPalette()}
             };
-            window.addEventListener('hashchange', this.onHashChange);
-            this.onKeyDown = event => {
-                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-                    event.preventDefault();
-                    this.openPalette();
-                }
-            };
-            window.addEventListener('keydown', this.onKeyDown);
-            this.openSection();
+            this.resize=()=>{this.mobile=window.innerWidth<768;if(!this.mobile)this.visible=false};
+            window.addEventListener('keydown',this.shortcut);
+            window.addEventListener('resize',this.resize);
+            window.addEventListener('hashchange',this.route);
+            this.refreshStats();
+            this.timer=setInterval(this.refreshStats,60000);
         },
-        beforeDestroy() {
-            window.removeEventListener('hashchange', this.onHashChange);
-            window.removeEventListener('keydown', this.onKeyDown);
+        beforeDestroy(){
+            window.removeEventListener('keydown',this.shortcut);
+            window.removeEventListener('resize',this.resize);
+            window.removeEventListener('hashchange',this.route);
+            clearInterval(this.timer);
         },
         template: `{{template "component/sidebar/content" .}}`,
     });
+})();
 </script>
 {{end}}

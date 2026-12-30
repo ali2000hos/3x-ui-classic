@@ -239,6 +239,7 @@ func (m *Manager) applyEgress(s spec, prevForward forwardRules, natChanged bool)
 		if out, err := m.host.run(s.nat, "nft", "-f", "-"); err != nil {
 			return fmt.Errorf("amneziawgkern: applying NAT for %s: %w (%s)", s.name, err, out)
 		}
+		m.applyDrop6(s.name, s.drop6)
 	}
 	if s.forward.egress != "" {
 		if err := m.host.enableIPv4Forwarding(); err != nil {
@@ -249,6 +250,13 @@ func (m *Manager) applyEgress(s spec, prevForward forwardRules, natChanged bool)
 		m.syncForwardRules(s.name, s.forward)
 	}
 	return nil
+}
+
+// applyDrop6 is best effort: a kernel without IPv6 has no such table and nothing to block.
+func (m *Manager) applyDrop6(name, tx string) {
+	if out, err := m.host.run(tx, "nft", "-f", "-"); err != nil {
+		logger.Warning("amneziawgkern: IPv6 link-local rules for ", name, ": ", err, " ", out)
+	}
 }
 
 // syncForwardRules is best effort: with a FORWARD policy of ACCEPT the rules
@@ -505,9 +513,10 @@ func (m *Manager) teardown(id int) error {
 			return err
 		}
 	}
-	if out, err := m.host.run(natTransaction(id, ""), "nft", "-f", "-"); err != nil {
+	if out, err := m.host.run(natTransaction("ip", id, ""), "nft", "-f", "-"); err != nil {
 		return fmt.Errorf("amneziawgkern: removing NAT for %s: %w (%s)", name, err, out)
 	}
+	m.applyDrop6(name, natTransaction("ip6", id, ""))
 	m.removeForwardRules(name)
 	if found {
 		if err := os.Remove(ConfPathIn(m.confDir, name)); err != nil && !os.IsNotExist(err) {

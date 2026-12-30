@@ -7,7 +7,12 @@
             <p v-if="clientExtrasModal.bulk">{{ i18n "pages.clientExtras.bulkDesc" }}</p>
             <a-space v-for="(link, index) in clientExtrasModal.links" :key="index" direction="vertical"
                 :style="{ width: '100%', marginBottom: '12px' }">
-                <a-input-group compact>
+                <a-input-group v-if="clientExtrasModal.isPeer(link)" compact>
+                    <a-input-password v-model.trim="link.value" :addon-before="link.remark==='profile:wow' ? 'WoW' : 'WARP'"
+                        :style="{ width: '90%' }" dir="ltr" autocomplete="new-password" placeholder="wireguard://"></a-input-password>
+                    <a-button icon="delete" :style="{ width: '10%' }" @click="clientExtrasModal.links.splice(index, 1)"></a-button>
+                </a-input-group>
+                <a-input-group v-else compact>
                     <a-select v-model="link.kind" :style="{ width: '30%' }" :dropdown-class-name="themeSwitcher.currentTheme">
                         <a-select-option value="link">{{ i18n "pages.clientExtras.kindLink" }}</a-select-option>
                         <a-select-option value="subscription">{{ i18n "pages.clientExtras.kindSubscription" }}</a-select-option>
@@ -16,13 +21,25 @@
                         :placeholder="link.kind === 'link' ? 'vless://' : 'https://'"></a-input>
                     <a-button icon="delete" :style="{ width: '10%' }" @click="clientExtrasModal.links.splice(index, 1)"></a-button>
                 </a-input-group>
-                <a-input v-if="link.kind === 'link'" v-model.trim="link.remark"
+                <a-input v-if="link.kind === 'link' && !clientExtrasModal.isPeer(link)" v-model.trim="link.remark"
                     placeholder='{{ i18n "pages.clientExtras.name" }}'></a-input>
-                <a-input v-else v-model.trim="link.userAgent" placeholder="User-Agent"></a-input>
+                <a-input v-if="link.kind === 'subscription'" v-model.trim="link.userAgent" placeholder="User-Agent"></a-input>
+                <small v-if="link.kind==='subscription' && link.status" role="status">
+                    [[link.status]] · [[link.count || 0]] <span v-if="link.checked"> · [[new Date(link.checked).toLocaleString()]]</span>
+                </small>
             </a-space>
+            <details v-if="!clientExtrasModal.bulk" style="margin-bottom:12px">
+                <summary style="cursor:pointer">WARP · WARP Pro · WoW</summary>
+                <p>[[clientExtrasModal.fa ? 'لینک خصوصی WireGuard مخصوص همین مشترک را برای WARP و WARP Pro ثبت کنید. برای WoW یک لینک دوم با کلید متفاوت اضافه کنید.' : 'Use a private WireGuard link unique to this subscriber for WARP and WARP Pro. Add a second link with a different key for WoW.']]</p>
+                <a-space>
+                    <a-button v-for="role in ['warp','wow']" :key="role" icon="plus"
+                        :disabled="!clientExtrasModal.ready || clientExtrasModal.links.some(l => clientExtrasModal.isPeer(l) && l.remark==='profile:'+role)"
+                        @click="clientExtrasModal.addLink('profile:'+role)">[[role==='warp'?'WARP':'WoW']]</a-button>
+                </a-space>
+            </details>
             <a-space>
-                <a-button v-if="!clientExtrasModal.bulk" icon="plus" @click="clientExtrasModal.addLink()">{{ i18n "pages.clientExtras.addLink" }}</a-button>
-                <a-button type="primary" :loading="clientExtrasModal.busy"
+                <a-button v-if="!clientExtrasModal.bulk" :disabled="!clientExtrasModal.ready" icon="plus" @click="clientExtrasModal.addLink()">{{ i18n "pages.clientExtras.addLink" }}</a-button>
+                <a-button type="primary" :loading="clientExtrasModal.busy" :disabled="!clientExtrasModal.ready"
                     @click="clientExtrasModal.saveLinks()">{{ i18n "pages.settings.save" }}</a-button>
             </a-space>
         </a-tab-pane>
@@ -51,6 +68,12 @@
                     </a-space>
                 </a-list-item>
             </a-list>
+        </a-tab-pane>
+        <a-tab-pane key="compatibility" :tab="clientExtrasModal.fa?'سازگاری':'Compatibility'" v-if="!clientExtrasModal.bulk">
+            <a-input-search v-model="clientExtrasModal.profile" @change="clientExtrasModal.report=''" :loading="clientExtrasModal.checking"
+                :placeholder="clientExtrasModal.fa?'نام پروفایل (اختیاری)':'Profile name (optional)'"
+                :enter-button="clientExtrasModal.fa?'بررسی':'Check'" @search="clientExtrasModal.checkCompatibility()"></a-input-search>
+            <pre role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px">[[clientExtrasModal.report]]</pre>
         </a-tab-pane>
         <a-tab-pane key="history" tab='{{ i18n "pages.clientExtras.history" }}' v-if="!clientExtrasModal.bulk">
             <p>{{ i18n "pages.clientExtras.historyDesc" }}</p>
@@ -81,6 +104,11 @@
 
 <script data-cfasync="false">
     const clientExtrasModal = {
+        fa: LanguageManager.getLanguage().startsWith('fa'),
+        ready: false,
+        profile: '',
+        report: '',
+        checking: false,
         visible: false,
         busy: false,
         tab: 'links',
@@ -88,7 +116,7 @@
         links: [],
         bulk: null, // emails, when one link is added to several clients
         openBulk(emails) {
-            Object.assign(this, { bulk: emails, email: '', tab: 'links', links: [], visible: true });
+            Object.assign(this, { bulk: emails, ready: true, email: '', report: '', profile: '', tab: 'links', links: [], visible: true });
             this.addLink();
         },
         limit: 0,
@@ -103,8 +131,9 @@
             return value === '' ? '-' : value;
         },
         async loadHistory() {
+            const email = this.email;
             const msg = await HttpUtil.get(this.url('clientHistory'));
-            if (msg.success) this.history = msg.obj;
+            if (msg.success && this.email === email) this.history = msg.obj;
         },
         async enableHistory(on) {
             const msg = await HttpUtil.post('/panel/api/inbounds/clientHistoryEnable', { enable: on });
@@ -114,12 +143,13 @@
             return `/panel/api/inbounds/${path}/${encodeURIComponent(this.email)}`;
         },
         async open(email) {
-            Object.assign(this, { bulk: null, email, tab: 'links', links: [], limit: 0, devices: [], history: { enabled: false, periods: [], changes: [] }, visible: true });
+            Object.assign(this, { bulk: null, email, ready: false, report: '', profile: '', tab: 'links', links: [], limit: 0, devices: [], history: { enabled: false, periods: [], changes: [] }, visible: true });
             await Promise.all([this.loadLinks(), this.loadDevices(), this.loadHistory()]);
         },
         async loadDevices() {
+            const email = this.email;
             const msg = await HttpUtil.get(this.url('devices'));
-            if (msg.success) {
+            if (msg.success && this.email === email) {
                 this.limit = msg.obj.limit;
                 this.devices = msg.obj.devices;
             }
@@ -134,14 +164,37 @@
             if (msg.success) await this.loadDevices();
             this.busy = false;
         },
-        async loadLinks() {
-            const msg = await HttpUtil.get(this.url('externalLinks'));
-            if (msg.success) this.links = msg.obj || [];
+        async checkCompatibility() {
+            if (this.checking || this.bulk) return;
+            const email = this.email, profile = this.profile;
+            this.checking = true;
+            this.report = '';
+            try {
+                const msg = await HttpUtil.get(this.url('compatibility') + (profile ? '?profile=' + encodeURIComponent(profile) : ''));
+                if (msg.success && this.email === email && this.profile === profile) this.report = msg.obj;
+            } finally { this.checking = false; }
         },
-        addLink() {
-            this.links.push({ kind: 'link', value: '', remark: '', userAgent: '' });
+        async loadLinks() {
+            const email = this.email;
+            const msg = await HttpUtil.get(this.url('externalLinks'));
+            if (msg.success && this.email === email && !this.bulk) {
+                this.links = msg.obj || [];
+                this.ready = true;
+            }
+        },
+        isPeer(link) {
+            return link.kind === 'link' && ['profile:warp','profile:wow'].includes(link.remark);
+        },
+        addLink(remark = '') {
+            this.links.push({ kind: 'link', value: '', remark, userAgent: '' });
         },
         async saveLinks() {
+            if (!this.ready || this.busy) return;
+            if (this.bulk && this.links.some(l => this.isPeer(l))) {
+                app.$message.error(this.fa ? 'کلید WARP را برای هر مشترک جدا ثبت کنید' : 'Assign WARP keys per subscriber');
+                return;
+            }
+            const email = this.email;
             this.busy = true;
             if (this.bulk) {
                 if (this.links[0]?.value) {
@@ -149,7 +202,7 @@
                         emails: this.bulk,
                         link: JSON.stringify(this.links[0]),
                     });
-                    if (msg.success) {
+                    if (msg.success && email === this.email) {
                         app.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${msg.obj}`);
                         this.visible = false;
                     }
@@ -160,7 +213,7 @@
             const msg = await HttpUtil.post(this.url('externalLinks'), {
                 links: JSON.stringify(this.links.filter(l => l.value)),
             });
-            if (msg.success) await this.loadLinks();
+            if (msg.success && this.email === email) await this.loadLinks();
             this.busy = false;
         },
     };

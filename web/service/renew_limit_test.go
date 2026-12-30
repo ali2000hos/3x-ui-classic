@@ -29,7 +29,7 @@ func TestRenewalLimit(t *testing.T) {
 	// three periods behind with one renewal allowed: it stays expired, usage untouched
 	db.Create(&xray.ClientTraffic{InboundId: 1, Email: "short", Reset: 1, ResetMax: 1, ExpiryTime: now - 3*day, Up: 5})
 	s := &InboundService{}
-	if _, _, err := s.autoRenewClients(db); err != nil {
+	if _, _, err := s.autoRenewClients(db, time.UTC); err != nil {
 		t.Fatal(err)
 	}
 	get := func(email string) (row xray.ClientTraffic) {
@@ -42,7 +42,7 @@ func TestRenewalLimit(t *testing.T) {
 	if r := get("short"); r.ResetCount != 1 || r.Up != 5 || r.ExpiryTime != now-2*day {
 		t.Error("short:", r)
 	}
-	if _, count, err := s.autoRenewClients(db); err != nil || count != 0 {
+	if _, count, err := s.autoRenewClients(db, time.UTC); err != nil || count != 0 {
 		t.Error("renewed past the limit:", count, err)
 	}
 	if err := s.DelDepletedClients(-1); err != nil {

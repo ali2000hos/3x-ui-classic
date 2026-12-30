@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"strconv"
@@ -38,17 +39,24 @@ func outboundEndpoints(outboundJSON string) []string {
 // TestOutboundTCP measures a plain TCP connection to the outbound's first reachable
 // server. It says nothing about the proxy protocol behind the port.
 func (s *OutboundService) TestOutboundTCP(outboundJSON string) *TestOutboundResult {
-	result := &TestOutboundResult{Error: "Outbound has no server address"}
+	return s.ProbeOutbound(context.Background(), outboundJSON, "", "", "tcp")
+}
+
+func (s *OutboundService) testOutboundTCP(ctx context.Context, outboundJSON string) *TestOutboundResult {
+	result := probeFailure("config")
 	for _, endpoint := range outboundEndpoints(outboundJSON) {
 		start := time.Now()
-		conn, err := net.DialTimeout("tcp", endpoint, 5*time.Second)
+		if ctx.Err() != nil {
+			return probeFailure(probeCause(ctx.Err(), "tcp"))
+		}
+		conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", endpoint)
 		if err != nil {
-			result.Error = err.Error()
+			result = probeFailure(probeCause(err, "tcp"))
 			continue
 		}
 		delay := time.Since(start).Milliseconds()
 		conn.Close()
-		return &TestOutboundResult{Success: true, Delay: delay}
+		return &TestOutboundResult{Success: true, Delay: delay, ConnectMS: delay, ElapsedMS: delay}
 	}
 	return result
 }

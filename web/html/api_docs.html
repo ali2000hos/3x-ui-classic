@@ -1,4 +1,16 @@
 {{ template "page/head_start" .}}
+<style>
+.api-routes code { overflow-wrap:anywhere; white-space:normal; }
+.api-routes .ant-table-body table { table-layout:fixed; width:100%; }
+.api-routes td { overflow-wrap:anywhere; }
+@media(max-width:767px) {
+  .api-routes :is(table, tbody, td) { display:block; }
+  .api-routes :is(colgroup, thead) { display:none; }
+  .api-routes tbody tr { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; border-bottom:1px solid #8195a34d; }
+  .api-routes .ant-table-tbody tr td { border:none; padding:8px; }
+  .api-routes td:last-child { grid-column:1/-1; }
+}
+</style>
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -7,11 +19,11 @@
   <a-layout id="content-layout">
     <a-layout-content>
       <a-card hoverable title='{{ i18n "menu.apiDocs" }}'>
-        <a-alert type="info" show-icon :style="{ marginBottom: '10px' }"
+        <a-alert dir="auto" type="info" show-icon :style="{ marginBottom: '10px' }"
           message='{{ i18n "pages.apiDocs.auth" }}'></a-alert>
-        <a-input v-model.trim="filter" placeholder='{{ i18n "search" }}' :style="{ marginBottom: '10px' }"></a-input>
-        <a-table :columns="columns" :data-source="shown" :row-key="r => r.method + r.path" :pagination="false"
-          size="small" :scroll="{ x: true }">
+        <a-input dir="auto" v-model.trim="filter" placeholder='{{ i18n "search" }}' :style="{ marginBottom: '10px' }"></a-input>
+        <a-table class="api-routes" :columns="columns" :data-source="shown" :row-key="r => r.method + r.path" :pagination="false"
+          size="small">
           <template slot="method" slot-scope="text">
             <a-tag :color="text === 'GET' ? 'green' : 'blue'">[[ text ]]</a-tag>
           </template>
@@ -36,9 +48,9 @@
       routes: {{ .routes }},
       filter: '',
       columns: [
-        { title: 'Method', dataIndex: 'method', width: 80, scopedSlots: { customRender: 'method' } },
-        { title: 'Path', dataIndex: 'path', scopedSlots: { customRender: 'path' } },
-        { title: 'Description', dataIndex: 'description' },
+        { title: '{{ i18n "pages.apiDocs.method" }}', dataIndex: 'method', width: 105, scopedSlots: { customRender: 'method' } },
+        { title: '{{ i18n "path" }}', dataIndex: 'path', scopedSlots: { customRender: 'path' } },
+        { title: '{{ i18n "pages.apiDocs.routeDescription" }}', dataIndex: 'description' },
       ],
     },
     computed: {

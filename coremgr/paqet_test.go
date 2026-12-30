@@ -56,6 +56,11 @@ func TestPaqetConfig(t *testing.T) {
 		// intentionally absent interface. Only the upstream parser should run.
 		if bin := os.Getenv("TEST_PAQET_OFFLINE"); bin != "" {
 			i.Options["interface"] = "missing_test0"
+			if role == "client" {
+				i.Options["forward"] = forwardFixture
+				i.Options["rcvwnd"] = "1024"
+				i.Options["sndwnd"] = "128"
+			}
 			spec, e = preparePaqet(i, dir, "")
 			if e != nil {
 				t.Fatal(e)
@@ -123,10 +128,37 @@ func TestPaqetTransactions(t *testing.T) {
 	if _, e := paqetTransaction(i, "removeRules", mock); e == nil {
 		t.Fatal("foreign table")
 	}
-	output = fmt.Sprintf("comment %q", owner)
+	// as nft 1.0.6 and 1.1.7 print the installed table
+	output = fmt.Sprintf("table inet %s {\n\tcomment %q\n\tchain incoming {\n\t\ttype filter hook prerouting priority raw; policy accept;\n", table, owner)
+	chains := output + "\t}\n\n\tchain outgoing {\n\t\ttype filter hook output priority raw; policy accept;\n\t}\n}\n"
+	for line := range strings.Lines(plan) {
+		if _, rule, ok := strings.Cut(line, " incoming iifname "); ok {
+			output += "\t\tiifname " + rule
+		}
+	}
+	output += "\t}\n\n\tchain outgoing {\n\t\ttype filter hook output priority raw; policy accept;\n"
+	for line := range strings.Lines(plan) {
+		if _, rule, ok := strings.Cut(line, " outgoing oifname "); ok {
+			output += "\t\toifname " + rule
+		}
+	}
+	output += "\t}\n}\n"
 	run("apply")
+	if len(changes) != 1 || changes[0] != plan {
+		t.Fatal("intact rules were rewritten", changes)
+	}
+	// the table and its comment survive a flush, the rules do not
+	remove := "delete table inet " + table + "\n"
+	for _, output = range []string{chains, fmt.Sprintf("table inet %s {\n\tcomment %q\n}\n", table, owner)} {
+		changes = nil
+		run("apply")
+		if len(changes) != 1 || changes[0] != remove+plan {
+			t.Fatal("missing rules reported as installed", changes)
+		}
+	}
+	changes = nil
 	run("removeRules")
-	if len(changes) != 2 || changes[0] != plan || changes[1] != "delete table inet "+table+"\n" {
+	if len(changes) != 1 || changes[0] != remove {
 		t.Fatal(changes)
 	}
 }

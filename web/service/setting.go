@@ -97,6 +97,7 @@ var defaultValueMap = map[string]string{
 	"subIncyEnableRouting":        "false",
 	"subIncyRoutingRules":         "",
 	"subIncyHeaders":              "",
+	"subPageStyle":                "",
 	"subThemeDir":                 "",
 	"subListen":                   "",
 	"subPort":                     "2096",
@@ -349,7 +350,22 @@ func (s *SettingService) setInt(key string, value int) error {
 	return s.setString(key, strconv.Itoa(value))
 }
 
+// privateDialRule is the part of config.json only new installs start with.
+const privateDialRule = `,
+        "firewall": [
+          {
+            "action": "block",
+            "ip": [
+              "geoip:private"
+            ]
+          }
+        ]`
+
+// GetXrayConfigTemplate returns the stored template, or the built-in one this install began with.
 func (s *SettingService) GetXrayConfigTemplate() (string, error) {
+	if _, err := s.getSetting("xrayTemplateConfig"); database.IsNotFound(err) && !database.BlocksPrivateDial() {
+		return strings.Replace(xrayTemplateConfig, privateDialRule, "", 1), nil
+	}
 	return s.getString("xrayTemplateConfig")
 }
 
@@ -748,6 +764,8 @@ func (s *SettingService) GetSubIncyHeaders() (string, error) {
 	return s.getString("subIncyHeaders")
 }
 
+func (s *SettingService) GetSubPageStyle() (string, error) { return s.getString("subPageStyle") }
+
 func (s *SettingService) GetSubThemeDir() (string, error) {
 	return s.getString("subThemeDir")
 }
@@ -962,6 +980,9 @@ func (s *SettingService) GetLdapDefaultLimitIP() (int, error) {
 }
 
 func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting) error {
+	if err := s.checkSharedCertificates(allSetting); err != nil {
+		return err
+	}
 	if err := allSetting.CheckValid(); err != nil {
 		return err
 	}

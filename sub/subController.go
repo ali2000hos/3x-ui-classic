@@ -2,6 +2,7 @@ package sub
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -12,10 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/ratelimit"
+	webpkg "github.com/mhsanaei/3x-ui/v2/web"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
+	"github.com/mhsanaei/3x-ui/v2/web/locale"
 	"github.com/mhsanaei/3x-ui/v2/web/middleware"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 
@@ -25,6 +27,7 @@ import (
 // SUBController handles HTTP requests for subscription links and JSON configurations.
 type SUBController struct {
 	options SubOptions
+	doh     *privateDNS
 
 	subTitle         string
 	subSupportUrl    string
@@ -54,6 +57,7 @@ type SubOptions struct {
 	InfoNode       bool   // usage and expiry as a separate display-only config
 	IncyRouting    string // incy:// line added to Incy's links
 	IncyHeaders    string // "Name: value" lines sent to Incy
+	PageStyle      string
 	ThemeDir       string // folder of the admin's own info page template
 	ThemeFuncs     template.FuncMap
 	ClashRules     string // custom rules or YAML merged into Clash profiles
@@ -131,6 +135,7 @@ func NewSUBController(
 			a.remoteRouting.get() // have the rules ready for the first client
 		}
 	}
+	a.initDNS(g)
 	a.initRouter(g)
 	return a
 }
@@ -140,6 +145,7 @@ func NewSUBController(
 func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	// a cached subscription hides quota, expiry and config changes from the client app
 	g = g.Group("", func(c *gin.Context) {
+		middleware.LimitSkipped(c, a.options.RateLimit != nil)
 		// before any database read, so guessing subscription ids costs little
 		if !c.GetBool(middleware.UnlimitedKey) && !a.options.RateLimit.Allow(c.GetString(middleware.ClientIPKey)) {
 			c.Header("Retry-After", "60")
@@ -151,6 +157,20 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 		a.noteFetch(c)
 	})
 	gLink := g.Group(a.subPath)
+	gLink.GET("account/usage", func(c *gin.Context) {
+		c.Header("Cache-Control", "private, no-store")
+		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
+		if !ok {
+			c.Status(401)
+			return
+		}
+		usage, e := service.SubscriberAccount(token)
+		if e != nil {
+			c.Status(401)
+			return
+		}
+		c.JSON(200, usage)
+	})
 	gLink.GET(":subid", a.subs)
 	gLink.HEAD(":subid", a.subs) // some apps probe the link first
 	if a.jsonEnabled {
@@ -215,24 +235,52 @@ func (a *SUBController) servePage(c *gin.Context) bool {
 	if !strings.Contains(strings.ToLower(accept), "text/html") && c.Query("html") != "1" && !strings.EqualFold(c.Query("view"), "html") {
 		return false
 	}
-	if data, ok := a.pageData(c); ok {
+	if data, ok := a.pageData(c, writeInvalidLink); ok {
 		a.writePage(c, data)
 	}
 	return true
+}
+
+// writeInvalidLink tells a person at a browser what the plain "Error!" cannot.
+func writeInvalidLink(c *gin.Context) {
+	text := "pages.index.subLinkInvalid"
+	if v, ok := c.Get("I18n"); ok {
+		text = v.(func(locale.I18nType, string, ...string) string)(locale.Web, text)
+	}
+	c.Data(400, "text/html; charset=utf-8", []byte(`<!DOCTYPE html>
+<html lang="`+c.GetString("pageLocale")+`">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>400</title>
+<style>:root { color-scheme:light dark; } body { max-width:32em; margin:20vh auto; padding:0 24px; font:18px/1.7 system-ui,sans-serif; text-align:center; }</style>
+</head>
+<body><p dir="auto">`+template.HTMLEscapeString(text)+`</p></body>
+</html>
+`))
+}
+
+func writeError(c *gin.Context) {
+	c.String(400, "Error!")
 }
 
 // writePage renders the admin's template if there is a working one, else the built-in page.
 func (a *SUBController) writePage(c *gin.Context, data gin.H) {
 	if a.options.ThemeDir != "" {
 		data["links"] = data["result"] // the name upstream templates use
-		page, err := renderTheme(a.options.ThemeDir, a.options.ThemeFuncs, data)
+		funcs := a.options.ThemeFuncs
+		if funcs == nil {
+			funcs = locale.ThemeFuncs(c)
+		}
+		page, err := renderTheme(a.options.ThemeDir, funcs, data)
 		if err == nil {
 			c.Data(200, "text/html; charset=utf-8", page)
 			return
 		}
 		logger.Warning("sub: custom page template failed, using the built-in page:", err)
 	}
-	c.HTML(200, "subpage.html", data)
+	locale.HTML(c, "subpage.html", data)
 }
 
 // serveInfo answers ?format=info with what the info page shows, without the links.
@@ -240,8 +288,8 @@ func (a *SUBController) serveInfo(c *gin.Context) bool {
 	if !strings.EqualFold(c.Query("format"), "info") {
 		return false
 	}
-	if data, ok := a.pageData(c); ok {
-		for _, key := range []string{"result", "title", "cur_ver", "host", "base_path"} {
+	if data, ok := a.pageData(c, writeError); ok {
+		for _, key := range []string{"result", "title", "cur_ver", "asset_ver", "host", "base_path"} {
 			delete(data, key)
 		}
 		c.JSON(200, data)
@@ -250,13 +298,13 @@ func (a *SUBController) serveInfo(c *gin.Context) bool {
 }
 
 // pageData builds what the info page shows. It answers the request itself and
-// reports false when there is no such subscription.
-func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
+// reports false when there is no such subscription, which notFound answers.
+func (a *SUBController) pageData(c *gin.Context, notFound gin.HandlerFunc) (gin.H, bool) {
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, hostHeader := a.subService.ResolveRequest(c)
 	subs, lastOnline, traffic, err := a.subService.GetSubs(subId, host)
 	if err != nil || len(subs) == 0 {
-		c.String(400, "Error!")
+		notFound(c)
 		return nil, false
 	}
 	// Build page data in service
@@ -287,36 +335,70 @@ func (a *SUBController) pageData(c *gin.Context) (gin.H, bool) {
 		// Remove trailing slash if exists, add subId, then add trailing slash
 		basePathStr = strings.TrimRight(basePathStr, "/") + "/" + subId + "/"
 	}
+	var names, dohNames []string
+	if len(subs) > 0 && len(a.subJsonService.profiles) > 0 {
+		ins, _ := a.subService.exportInbounds(subId, nil)
+		for _, p := range a.subJsonService.profiles {
+			for _, in := range ins {
+				if p.matches(in.Remark) {
+					names = append(names, p.Name)
+					if p.PrivateDoH {
+						dohNames = append(dohNames, p.Name)
+					}
+					break
+				}
+			}
+		}
+	}
+	profileNames, _ := json.Marshal(names)
+	dnsNames, _ := json.Marshal(dohNames)
 	page := a.subService.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, subURL, subJsonURL, subClashURL, basePathStr)
 	return gin.H{
-		"title":        "subscription.title",
-		"cur_ver":      config.GetVersion(),
-		"host":         page.Host,
-		"base_path":    page.BasePath,
-		"sId":          page.SId,
-		"enabled":      page.Enabled,
-		"download":     page.Download,
-		"upload":       page.Upload,
-		"total":        page.Total,
-		"used":         page.Used,
-		"remained":     page.Remained,
-		"expire":       page.Expire,
-		"lastOnline":   page.LastOnline,
-		"datepicker":   page.Datepicker,
-		"downloadByte": page.DownloadByte,
-		"uploadByte":   page.UploadByte,
-		"totalByte":    page.TotalByte,
-		"subUrl":       page.SubUrl,
-		"subJsonUrl":   page.SubJsonUrl,
-		"subClashUrl":  page.SubClashUrl,
-		"announce":     a.subAnnounce,
-		"isOnline":     a.subService.isOnline(subId),
-		"result":       page.Result,
+		"title":          "subscription.title",
+		"cur_ver":        "", // the page is public; admin templates may still name the key
+		"asset_ver":      webpkg.AssetVersion(),
+		"host":           page.Host,
+		"base_path":      page.BasePath,
+		"sId":            page.SId,
+		"enabled":        page.Enabled,
+		"download":       page.Download,
+		"upload":         page.Upload,
+		"total":          page.Total,
+		"used":           page.Used,
+		"remained":       page.Remained,
+		"expire":         page.Expire,
+		"lastOnline":     page.LastOnline,
+		"datepicker":     page.Datepicker,
+		"downloadByte":   page.DownloadByte,
+		"uploadByte":     page.UploadByte,
+		"totalByte":      page.TotalByte,
+		"exportProfiles": string(profileNames),
+		"dohProfiles":    string(dnsNames),
+		"trustProfiles":  a.trustProfiles(subId, subs),
+		"subUrl":         page.SubUrl,
+		"subJsonUrl":     page.SubJsonUrl,
+		"subClashUrl":    page.SubClashUrl,
+		"announce":       a.subAnnounce,
+		"pageStyle":      a.options.PageStyle,
+		"pageBrand":      a.subTitle,
+		"isOnline":       a.subService.isOnline(subId),
+		"result":         page.Result,
 	}, true
 }
 
 // subs handles HTTP requests for subscription links, returning either HTML page or base64-encoded subscription data.
 func (a *SUBController) subs(c *gin.Context) {
+	if format, ok := c.GetQuery("export"); ok {
+		a.export(c, format)
+		return
+	}
+	if id := c.Query("trust"); id != "" {
+		if !a.admitDevice(c, deviceLinks) {
+			return
+		}
+		a.trustDownload(c, id)
+		return
+	}
 	if a.serveInfo(c) || a.servePage(c) || !a.admitDevice(c, deviceLinks) || a.serveByUserAgent(c) {
 		return
 	}

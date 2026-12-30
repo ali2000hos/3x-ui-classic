@@ -130,6 +130,13 @@ func (r *remoteRouting) fetch() (string, error) {
 		if err := entity.ValidateSubRules(rules); err != nil {
 			return "", err
 		}
+		if rules == nil {
+			return "", errors.New("expected an array of routing rules")
+		}
+		// Remote data cannot supply client-side file references.
+		if err := validateRemoteRules(rules); err != nil {
+			return "", err
+		}
 		return string(body), nil
 	}
 	return normalizeHappRouting(string(body))

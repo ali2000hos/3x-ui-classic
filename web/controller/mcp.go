@@ -3,8 +3,10 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/mhsanaei/3x-ui/v2/database"
@@ -118,7 +120,14 @@ func panelMCP(full bool) *mcp.Server {
 	if !full {
 		return s
 	}
-	done := func(restart bool, err error) (*mcp.CallToolResult, any, error) {
+	done := func(action string, inbound int, restart bool, err error) (*mcp.CallToolResult, any, error) {
+		if user, e := (&service.UserService{}).GetFirstUser(); e == nil {
+			event := model.AdminEvent{Actor: user.Id, Section: "mcp", Action: action, Change: fmt.Sprintf("API token / inbound %d", inbound), Result: "ok", At: time.Now().Unix()}
+			if err != nil {
+				event.Result = "failed"
+			}
+			saveAudit(event)
+		}
 		if err != nil {
 			return nil, nil, err
 		}
@@ -138,7 +147,8 @@ func panelMCP(full bool) *mcp.Server {
 		if !(&service.XrayService{}).IsXrayRunning() {
 			return nil, nil, errors.New("Xray is stopped")
 		}
-		return done((&service.InboundService{}).SetInboundEnable(p.InboundID, *p.Enabled))
+		restart, err := (&service.InboundService{}).SetInboundEnable(p.InboundID, *p.Enabled)
+		return done(fmt.Sprintf("set_inbound_enabled %t", *p.Enabled), p.InboundID, restart, err)
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "reset_client_traffic", Description: "Reset one client's traffic after explicit confirmation."}, func(_ context.Context, _ *mcp.CallToolRequest, p resetArgs) (*mcp.CallToolResult, any, error) {
 		if !p.Confirm || p.InboundID <= 0 || p.Email == "" {
@@ -152,7 +162,8 @@ func panelMCP(full bool) *mcp.Server {
 		if !(&service.XrayService{}).IsXrayRunning() {
 			return nil, nil, errors.New("Xray is stopped")
 		}
-		return done(svc.ResetClientTraffic(p.InboundID, p.Email))
+		restart, err := svc.ResetClientTraffic(p.InboundID, p.Email)
+		return done("reset_client_traffic", p.InboundID, restart, err)
 	})
 	return s
 }

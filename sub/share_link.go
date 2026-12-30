@@ -31,7 +31,7 @@ func clientShareLink(inbound *model.Inbound, email string, host string) string {
 	s := panelShareService()
 	s.address = host
 	s.throughFallback(inbound)
-	return s.getLink(inbound, email)
+	return s.safeLink(inbound, email)
 }
 
 // throughFallback gives an inbound behind a fallback the address and TLS of its master.
@@ -84,7 +84,7 @@ func (s *SubService) safeLink(inbound *model.Inbound, email string) (link string
 			link = ""
 		}
 	}()
-	return s.getLink(inbound, email)
+	return checkedLinks(s.getLink(inbound, email))
 }
 
 // linkRemark reads the name a link carries.

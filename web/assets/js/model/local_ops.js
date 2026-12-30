@@ -1,6 +1,6 @@
 const LocalOpsMixin = {
     data() {
-        return {localView:null,localPolicy:null,localBackup:null,localProof:null,localBusy:false,localError:'',localMessage:'',localSection:'sites'};
+        return {localHealth:null,localDomains:null,localTLS:null,localView:null,localPolicy:null,localBackup:null,localProof:null,localBusy:false,localError:'',localMessage:'',localSection:'sites'};
     },
     computed:{
         localWarning(){ return this.ct('Danger: a plaintext archive exposes passwords, tokens and private keys to anyone with the file.','خطر! هرکس فایل بدون رمز را داشته باشد به رمزها، توکن‌ها و کلیدهای خصوصی موجود در آن دسترسی خواهد داشت.'); },
@@ -12,10 +12,57 @@ const LocalOpsMixin = {
                 const r=await HttpUtil.get('/panel/api/local');
                 if(!r.success) throw Error(r.msg);
                 if(this.localView?.Revision!==r.obj.Revision)this.localProof=null;
-                this.localView=r.obj;this.localError='';
+                this.localView=r.obj;this.localError='';this.localDomains=null;this.localTLS=null;this.localHealth=null;
                 if(reset || !this.localPolicy){this.localPolicy=JSON.parse(JSON.stringify(r.obj.Policy));this.localProof=null;}
                 if(reset===true || !this.localBackup)this.localBackup={...r.obj.Schedule.Plan};
             }catch(e){this.localError=e.message;}
+        },
+        async localCheckInbound(domain,id){
+            if(this.localBusy)return;
+            this.localBusy=true;this.localError='';this.localHealth=null;
+            try{
+                const r=await HttpUtil.post('/panel/api/inbounds/health/'+id);
+                if(!r.success)throw Error(r.msg);
+                this.localHealth={domain,id,steps:r.obj};
+            }catch(e){this.localError=e.message;}finally{this.localBusy=false;}
+        },
+        async localInspect(Action,Target='',Domain=''){
+            if(this.localBusy)return;
+            this.localBusy=true;this.localError='';this.localMessage='';
+            try{
+                const dns=Action.startsWith('dns-');
+                const Confirm=dns||['tls-apply','tls-rollback'].includes(Action);
+                const Token=Confirm&&!dns?this.localTLS?.Token:'';
+                this.localTLS=null;
+                const msg=await (await this.localRequest('',{Action,Target,Domain,Token,Confirm})).json();
+                if(!msg.success)throw Error(msg.msg||'Request failed');
+                if(Action==='domains'||dns){
+                    if(!Domain){this.localDomains=msg.obj;this.localHealth=null;}
+                    else this.localDomains=this.localDomains.map(d=>d.Domain===Domain?msg.obj[0]:d);
+                }else if(!Confirm)this.localTLS={...msg.obj,Target,rollback:Action==='tls-rollback-preview'};
+                else this.localMessage=this.ct('TLS updated for new connections','گواهی برای اتصال‌های جدید به‌روز شد');
+            }catch(e){this.localError=e.message;}finally{this.localBusy=false;}
+        },
+        localDNSAction(d,accept=false){
+            const watch=d.Monitor?.Watch;
+            const answer=accept?d.Monitor.Latest.IPs.join(','):'';
+            const question=accept?this.ct('Accept these DNS addresses as expected?','این نشانی‌ها به عنوان پاسخ مورد انتظار ثبت شوند؟'):
+                watch?this.ct('Stop DNS monitoring?','پایش DNS متوقف شود؟'):
+                this.ct('Query this domain every 10 minutes using the server resolver?','این دامنه هر ۱۰ دقیقه با DNS سرور بررسی شود؟');
+            this.localConfirm([question,d.Domain,answer].join(' '),()=>
+                this.localInspect(accept?'dns-accept':watch?'dns-stop':'dns-watch',answer,d.Domain));
+        },
+        localDNSDetail(row){
+            const stamp=new Date(row.At*1000).toLocaleString(this.coreFA?'fa-IR':'en-GB');
+            return stamp+' · '+((row.IPs||[]).join(', ')||this.ct('DNS lookup failed','خطای دریافت DNS'))+
+                (row.TTL==null?'':' · TTL '+row.TTL+' s');
+        },
+        localActivateTLS(){
+            const p=this.localTLS;
+            if(!p)return;
+            this.localConfirm(this.ct('Replace the active certificate for ','گواهی فعال این سرویس جایگزین شود؟ ')+p.Target,()=>{
+                if(this.localTLS===p)return this.localInspect(p.rollback?'tls-rollback':'tls-apply',p.Target);
+            });
         },
         localConfirm(title,fn){
             this.$confirm({title,okText:this.ct('Confirm','تأیید'),cancelText:this.ct('Cancel','انصراف'),onOk:fn});
@@ -40,7 +87,10 @@ const LocalOpsMixin = {
         localChangeTarget(r){r.BasicAuth=false;r.PortPrefix=false;r.FilterUA=false;r.BlockedUA='';},
         localTarget(t){return [t.Label,t.Protocol,'127.0.0.1:'+t.Port,t.Path,t.Domain].filter(Boolean).join(' · ');},
         localCertificate(domain){return (this.localValidProof?this.localProof.Certificates:this.localView.Certificates).find(c=>c.Domain===domain);},
-        localExpiry(c){return c.Problem || new Date(c.Expires*1000).toLocaleDateString(this.coreFA?'fa-IR':'en-GB');},
+        localExpiry(c){
+            if(c.Problem==='SAN mismatch')return this.ct('Certificate does not cover this name or IP','این نام یا IP در گواهی نیست');
+            return c.Problem || new Date(c.Expires*1000).toLocaleDateString(this.coreFA?'fa-IR':'en-GB');
+        },
         localAsk(action,domain=''){
             if(action==='preview')return this.localSend(action);
             const titles={

@@ -12,6 +12,7 @@ import (
 	_ "unsafe"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
+	"github.com/mhsanaei/3x-ui/v2/coremgr"
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
@@ -424,13 +425,21 @@ func migrateDb() {
 		log.Fatal(err)
 	}
 	fmt.Println("Start migrating database...")
-	inboundService.MigrateDB()
+	if err := inboundService.MigrateDB(); err != nil {
+		log.Fatal("Migration failed: ", err)
+	}
 	fmt.Println("Migration done!")
 }
 
 // main is the entry point of the 3x-ui application.
 // It parses command-line arguments to run the web server, migrate database, or update settings.
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "hostvpn-run" {
+		if err := coremgr.RunHostVPN(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	// the commands below leave the database open; closing it keeps it in one file
 	defer database.CloseDB()
 

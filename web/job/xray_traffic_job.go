@@ -2,7 +2,6 @@ package job
 
 import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/mhsanaei/3x-ui/v2/mtproto"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/web/websocket"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -28,29 +27,22 @@ func NewXrayTrafficJob() *XrayTrafficJob {
 func (j *XrayTrafficJob) Run() {
 	var traffics []*xray.Traffic
 	var clientTraffics []*xray.ClientTraffic
-	if j.xrayService.IsXrayRunning() {
-		var err error
-		traffics, clientTraffics, err = j.xrayService.GetXrayTraffic()
-		if err != nil {
-			traffics, clientTraffics = nil, nil
-		}
-	}
+	traffics, clientTraffics, _ = j.xrayService.GetXrayTraffic()
 	// the sidecar inbounds report to the same accounting
-	mtClients, mtInbounds := mtproto.Default.Collect()
-	traffics = append(traffics, mtInbounds...)
-	clientTraffics = append(clientTraffics, mtClients...)
-	if !j.xrayService.IsXrayRunning() && len(clientTraffics) == 0 {
+	sideInbounds, sideClients := service.CollectSidecars()
+	traffics = append(traffics, sideInbounds...)
+	clientTraffics = append(clientTraffics, sideClients...)
+	if !j.xrayService.IsXrayRunning() && len(clientTraffics) == 0 && len(traffics) == 0 {
 		return
 	}
 	needRestart0, clientsDisabled, err := j.inboundService.AddTraffic(traffics, clientTraffics)
 	if err != nil {
 		logger.Warning("add inbound traffic failed:", err)
 	}
-	err, needRestart1 := j.outboundService.AddTraffic(traffics, clientTraffics)
-	if err != nil {
-		logger.Warning("add outbound traffic failed:", err)
+	if clientsDisabled.Count > 0 && !clientsDisabled.Fallback && !needRestart0 {
+		go j.xrayService.RecordLiveInbounds()
 	}
-	if clientsDisabled {
+	if clientsDisabled.Fallback {
 		restartOnDisable, settingErr := j.settingService.GetRestartXrayOnClientDisable()
 		if settingErr != nil {
 			logger.Warning("get RestartXrayOnClientDisable failed:", settingErr)
@@ -59,6 +51,8 @@ func (j *XrayTrafficJob) Run() {
 			if err := j.xrayService.ApplyPendingRestart(true); err != nil {
 				logger.Warning("restart xray after disabling clients failed:", err)
 				j.xrayService.SetToNeedRestart()
+			} else {
+				needRestart0 = false // the new config already includes this sample
 			}
 		}
 	}
@@ -69,7 +63,7 @@ func (j *XrayTrafficJob) Run() {
 	} else {
 		j.inform.drop()
 	}
-	if needRestart0 || needRestart1 {
+	if needRestart0 {
 		j.xrayService.SetToNeedRestart()
 	}
 

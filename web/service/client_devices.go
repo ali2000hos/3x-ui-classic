@@ -42,16 +42,25 @@ const emailsOfSubID = `SELECT json_extract(client.value, '$.email') FROM inbound
 	json_each(json_extract(inbounds.settings, '$.clients')) AS client
 	WHERE json_extract(client.value, '$.subId') = ?`
 
-// deviceLimit is the largest limit of the clients of a subscription; 0 is none.
+// Apply the strictest shared cap to the existing subscription limit. Zero is unlimited.
 func deviceLimit(tx *gorm.DB, subID string) (int, error) {
 	var limit int
+	var shared int
+	if err := tx.Raw(`SELECT COALESCE(MIN(p.device_limit),0) FROM account_policies p JOIN account_members m ON m.account_id=p.id
+ JOIN client_traffics t ON t.id=m.traffic_id JOIN inbounds i ON i.id=t.inbound_id AND i.user_id=p.owner
+ WHERE p.device_limit>0 AND t.email IN (`+emailsOfSubID+`)`, subID).Scan(&shared).Error; err != nil {
+		return 0, err
+	}
 	var limits int64
 	// most panels set no limit: do not read the clients of every inbound for them
 	if err := tx.Model(&model.ClientDeviceLimit{}).Count(&limits).Error; err != nil || limits == 0 {
-		return 0, err
+		return shared, err
 	}
 	err := tx.Model(&model.ClientDeviceLimit{}).Where("email IN ("+emailsOfSubID+")", subID).
 		Select("COALESCE(MAX(devices), 0)").Scan(&limit).Error
+	if shared > 0 && (limit == 0 || limit > shared) {
+		limit = shared
+	}
 	return limit, err
 }
 
@@ -104,6 +113,16 @@ func (s *ClientExtrasService) CheckDevice(subID string, request DeviceRequest) (
 		case len(id) < minDeviceID:
 			verdict = DeviceNoID
 			return nil
+		case device.Id != 0:
+			// A central cap can decrease without removing device history.
+			var ahead int64
+			if err := tx.Model(&model.ClientDevice{}).Where("sub_id=? AND NOT blocked AND (last_seen>? OR (last_seen=? AND id>?))", subID, device.LastSeen, device.LastSeen, device.Id).Count(&ahead).Error; err != nil {
+				return err
+			}
+			if ahead >= int64(limit) {
+				verdict = DeviceOverLimit
+				return nil
+			}
 		case device.Id == 0:
 			var used int64
 			if err := tx.Model(&model.ClientDevice{}).Where("sub_id = ? AND NOT blocked", subID).Count(&used).Error; err != nil {

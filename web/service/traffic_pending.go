@@ -1,6 +1,12 @@
 package service
 
-import "github.com/mhsanaei/3x-ui/v2/xray"
+import (
+	"time"
+
+	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/mtproto"
+	"github.com/mhsanaei/3x-ui/v2/xray"
+)
 
 // trafficSample is traffic read from the core and not yet in the database.
 type trafficSample struct {
@@ -13,9 +19,6 @@ var pendingTraffic trafficSample
 
 // merge adds what is pending to a new sample, one entry per tag and e-mail.
 func (p trafficSample) merge(inbounds []*xray.Traffic, clients []*xray.ClientTraffic) ([]*xray.Traffic, []*xray.ClientTraffic) {
-	if len(p.inbounds) == 0 && len(p.clients) == 0 {
-		return inbounds, clients
-	}
 	type tag struct {
 		inbound bool
 		name    string
@@ -46,4 +49,32 @@ func (p trafficSample) merge(inbounds []*xray.Traffic, clients []*xray.ClientTra
 		mergedClients = append(mergedClients, &copied)
 	}
 	return mergedInbounds, mergedClients
+}
+
+// CollectSidecars takes what the cores beside Xray counted since the last call.
+func CollectSidecars() ([]*xray.Traffic, []*xray.ClientTraffic) {
+	clients, inbounds := CollectSing()
+	for _, collect := range []func() ([]*xray.ClientTraffic, []*xray.Traffic){CollectTrust, mtproto.Default.Collect} {
+		c, i := collect()
+		clients, inbounds = append(clients, c...), append(inbounds, i...)
+	}
+	return inbounds, clients
+}
+
+// SaveSidecarTraffic stores the last sample before the panel stops.
+func SaveSidecarTraffic() {
+	ReconcileTrust() // both read the counters of the running cores first
+	ReconcileSing()
+	mtproto.Default.Sample()
+	inbounds, clients := CollectSidecars()
+	// even with nothing new: a sample kept after a failed write dies with the process
+	var err error
+	for range 3 {
+		if _, _, err = (&InboundService{}).AddTraffic(inbounds, clients); err == nil {
+			return
+		}
+		inbounds, clients = nil, nil // now in pendingTraffic
+		time.Sleep(200 * time.Millisecond)
+	}
+	logger.Warning("could not save traffic before the stop:", err)
 }

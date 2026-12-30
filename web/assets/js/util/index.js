@@ -57,11 +57,11 @@ class HttpUtil {
         }
     }
 
-    static async postWithModal(url, data, modal) {
+    static async postWithModal(url, data, modal, options) {
         if (modal) {
             modal.loading(true);
         }
-        const msg = await this.post(url, data);
+        const msg = await this.post(url, data, options);
         if (modal) {
             modal.loading(false);
             if (msg instanceof Msg && msg.success) {
@@ -964,20 +964,111 @@ function xhttpSessionId(table, length) {
     return room >= 2 ** 31 ? { sessionIDTable: table, sessionIDLength: String(length).trim() } : {};
 }
 
+// A form shows only part of what the core reads. After this its toJson() also gives back what
+// the stored json held and the form does not, so opening and saving loses nothing.
+// ignore: names the form reads under another name or drops on purpose, "a.b" for nested ones.
+// key: give back only while this field keeps its value (another mask type has other settings).
+function keepUnknown(form, json, ignore = [], key = undefined) {
+    const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    const empty = v => v === null || v === undefined || v === '' || (typeof v === 'object' && Object.keys(v).length === 0);
+    const toJson = form.toJson, kind = form[key], lost = [];
+    const compare = (was, now, path) => {
+        for (const [name, value] of Object.entries(was)) {
+            const at = [...path, name];
+            if (empty(value) || ignore.includes(at.join('.'))) continue;
+            if (now[name] === undefined) lost.push([at, value]);
+            else if (object(value) && object(now[name])) compare(value, now[name], at);
+        }
+    };
+    compare(json ?? {}, toJson.call(form), []);
+    if (lost.length === 0) return form;
+    // not enumerable: Vue and {...form} must not see it
+    Object.defineProperty(form, 'toJson', { value() {
+        const out = { ...toJson.call(this) };
+        if (this[key] !== kind) return out;
+        for (const [path, value] of lost) {
+            let parent = out;
+            for (const name of path.slice(0, -1)) {
+                if (parent) parent = object(parent[name]) ? parent[name] = { ...parent[name] } : undefined;
+            }
+            if (parent && parent[path.at(-1)] === undefined) parent[path.at(-1)] = value;
+        }
+        return out;
+    } });
+    return form;
+}
+
+// "extra" replaces every XHTTP setting beside it except these three, as in the core. The
+// session fields have two names; the forms use the older one.
+function xhttpJson(json) {
+    json = json ?? {};
+    if (json.extra && typeof json.extra === 'object') json = { ...json.extra, path: json.path, host: json.host, mode: json.mode };
+    const { extra, sessionIDPlacement, sessionIDKey, ...xhttp } = json;
+    if (sessionIDPlacement !== undefined) xhttp.sessionPlacement = sessionIDPlacement;
+    if (sessionIDKey !== undefined) xhttp.sessionKey = sessionIDKey;
+    return xhttp;
+}
+
+// The core knows several names for a transport and its settings; the forms know one.
+function streamJson(json) {
+    const { method, rawSettings, splithttpSettings, ...stream } = json ?? {};
+    const network = method ?? stream.network;
+    if (network) stream.network = { raw: 'tcp', splithttp: 'xhttp', mkcp: 'kcp', websocket: 'ws' }[network] ?? network;
+    if (rawSettings) stream.tcpSettings = rawSettings;
+    if (stream.xhttpSettings ?? splithttpSettings) stream.xhttpSettings = xhttpJson(stream.xhttpSettings ?? splithttpSettings);
+    return stream;
+}
+
+// left out when the core would refuse them
+const XHTTP_CHECKED = ['downloadSettings', 'sessionIDTable', 'sessionIDLength'];
+const STREAM_CHECKED = ['tlsSettings.allowInsecure', ...XHTTP_CHECKED.map(name => 'xhttpSettings.' + name)];
+
+// A protocol without a transport form edits sockopt only; the rest goes back as it was stored.
+function sockoptStream(stream) {
+    const { sockopt, ...stored } = stream?.stored ?? {};
+    if (stream?.sockopt) stored.sockopt = stream.sockopt.toJson();
+    return Object.keys(stored).length > 0 ? stored : undefined;
+}
+
 // XHTTP downloadSettings: a second endpoint for the download half. The form edits
 // every nested key, so they all exist once it is switched on.
+function xhttpDownloadError(upload) {
+    const d = upload?.downloadSettings;
+    if (!d) return '';
+    if (upload.mode === 'stream-one') return 'XHTTP separate download requires auto, packet-up or stream-up.';
+    const hostOK = value => {
+        if (typeof value !== 'string' || !value || value.length > 253) return false;
+        if (value.includes(':')) {
+            if (!/^[a-fA-F0-9:.]+$/.test(value)) return false;
+            try { return !!new URL('http://[' + value + ']').hostname; } catch { return false; }
+        }
+        if (/^[\d.]+$/.test(value)) return value.split('.').length === 4 && value.split('.').every(p => /^\d{1,3}$/.test(p) && +p <= 255 && String(+p) === p);
+        return value.replace(/\.$/, '').split('.').every(p => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(p));
+    };
+    if (!hostOK(d.address)) return 'XHTTP download requires a hostname or IP address without a port.';
+    if (!Number.isInteger(d.port) || d.port < 1 || d.port > 65535) return 'XHTTP download port must be 1–65535.';
+    if (!['none','tls','reality'].includes(d.security)) return 'Invalid XHTTP download security.';
+    if (/[\r\n\x00]/.test((d.xhttpSettings?.host || '') + (d.xhttpSettings?.path || ''))) return 'Invalid XHTTP download host or path.';
+    if (d.security === 'tls' && d.tlsSettings.serverName && !hostOK(d.tlsSettings.serverName)) return 'Invalid download SNI.';
+    if (d.security === 'reality') {
+        const r = d.realitySettings;
+        if (!hostOK(r.serverName) || !/^[a-zA-Z0-9_-]{43}$/.test(r.publicKey) || !/^(?:[a-fA-F0-9]{2}){0,8}$/.test(r.shortId)) return 'Check download REALITY SNI, public key and short ID.';
+    }
+    return '';
+}
+
 function xhttpDownloadForm(ds) {
     if (!ds || typeof ds !== 'object') return undefined;
     return {
         ...ds,
         address: ds.address ?? '',
         port: ds.port ?? 443,
-        security: ds.security ?? 'tls',
-        xhttpSettings: { path: '', host: '', ...ds.xhttpSettings },
+        security: ds.security || (ds.address ? 'none' : 'tls'),
+        xhttpSettings: { path: '', host: '', ...(ds.xhttpSettings ?? ds.splithttpSettings) },
         tlsSettings: { serverName: '', fingerprint: '', alpn: [], ...ds.tlsSettings },
         realitySettings: {
             serverName: '', fingerprint: 'chrome', publicKey: ds.realitySettings?.password ?? '', shortId: '',
-            ...ds.realitySettings,
+            ...ds.realitySettings, password: undefined,
         },
     };
 }
@@ -1013,6 +1104,7 @@ function xhttpDownloadJson(ds, upload, isServer) {
     return {
         ...ds,
         network: 'xhttp',
+        splithttpSettings: undefined,
         security: security,
         xhttpSettings: filled(xhttp),
         tlsSettings: security === 'tls' ? filled(ds.tlsSettings ?? {}) : undefined,

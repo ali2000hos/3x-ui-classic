@@ -4,8 +4,11 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"embed"
+	"encoding/hex"
+	"fmt"
 	"html/template"
 	"io"
 	"io/fs"
@@ -15,6 +18,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
@@ -103,6 +107,21 @@ func (f *wrapAssetsFileInfo) ModTime() time.Time {
 func EmbeddedHTML() embed.FS {
 	return htmlFS
 }
+
+// AssetVersion changes with the embedded files, so an upgraded page never runs a cached older script.
+var AssetVersion = sync.OnceValue(func() string {
+	hash := sha256.New()
+	_ = fs.WalkDir(assetsFS, "assets", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := assetsFS.ReadFile(path)
+		fmt.Fprintf(hash, "%s %d\n", path, len(data))
+		hash.Write(data)
+		return err
+	})
+	return hex.EncodeToString(hash.Sum(nil)[:6])
+})
 
 // EmbeddedAssets returns the embedded assets filesystem for reuse by other servers.
 func EmbeddedAssets() embed.FS {
@@ -276,6 +295,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	}
 	engine.Use(func(c *gin.Context) {
 		c.Set("base_path", basePath)
+		c.Set("asset_ver", AssetVersion())
 	})
 	engine.Use(func(c *gin.Context) {
 		uri := c.Request.RequestURI
@@ -299,7 +319,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		"i18n": i18nWebFunc,
 	}
 	engine.SetFuncMap(funcMap)
-	engine.Use(locale.LocalizerMiddleware())
+	engine.Use(locale.LocalizerMiddleware(engine))
 
 	// set static files and template
 	if config.IsDebug() {
@@ -356,11 +376,18 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 // startTask schedules background jobs (Xray checks, traffic jobs, cron
 // jobs) which the panel relies on for periodic maintenance and monitoring.
 func (s *Server) startTask() {
-	s.customGeoService.EnsureOnStartup()
-	err := s.xrayService.RestartXray(true)
+	if err := service.OpenCores(); err != nil {
+		logger.Warning("Core Manager unavailable: ", err)
+	}
+	go s.customGeoService.EnsureOnStartup() // a slow download must not delay the core; the check below retries it
+	err := s.xrayService.StartSelectedXray()
 	if err != nil {
 		logger.Warning("start xray failed:", err)
 	}
+	go func() { // the jobs below start with a delay, and these inbounds would stay down for it
+		service.ReconcileTrust()
+		service.ReconcileSing()
+	}()
 	// Check whether xray is running every second
 	s.cron.AddJob("@every 1s", job.NewCheckXrayRunningJob())
 
@@ -384,14 +411,16 @@ func (s *Server) startTask() {
 		s.cron.AddJob("@every "+health.Interval.String(), health)
 	}
 
-	if err := service.OpenCores(); err != nil {
-		logger.Warning("Core Manager unavailable: ", err)
-	}
 	s.cron.AddFunc("@every 5s", service.CheckCores)
+	s.cron.AddFunc("@every 5s", service.ReconcileTrust)
+	s.cron.AddFunc("@every 5s", service.ReconcileSing)
+	s.cron.AddFunc("@every 10s", service.SyncAccounts)
 	s.cron.AddFunc("@every 10m", service.LocalBackups)
+	s.cron.AddFunc("@every 10m", func() { service.MonitorLocalDNS(s.ctx) })
 	s.cron.AddFunc("@every 1h", func() { service.LocalMaintenance(s.ctx) })
 	service.OpenTUIC()
 	s.cron.AddFunc("@every 10s", service.ReconcileTUIC)
+	s.cron.AddFunc("@every 10s", service.SampleActivity)
 	mtproto.Default.Open()
 	s.cron.AddJob("@every 10s", job.NewMTProtoJob())
 
@@ -518,12 +547,17 @@ func (s *Server) Start() (err error) {
 		// eight addresses at their limit fill the panel, the ratio upstream uses
 		listener = network.NewLimitListener(listener, 8*perIP, perIP)
 	}
+	var unregisterTLS func()
 	if certFile != "" || keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err == nil {
-			c := &tls.Config{
-				Certificates: []tls.Certificate{cert},
+			domain, readErr := s.settingService.GetWebDomain()
+			if readErr != nil {
+				listener.Close()
+				return readErr
 			}
+			var c *tls.Config
+			c, unregisterTLS = service.RegisterTLS("Panel", certFile, keyFile, domain, cert)
 			listener = network.NewAutoHttpsListener(listener)
 			listener = tls.NewListener(listener, c)
 			logger.Info("Web server running HTTPS on", listener.Addr())
@@ -545,6 +579,9 @@ func (s *Server) Start() (err error) {
 	}
 
 	go func() {
+		if unregisterTLS != nil {
+			defer unregisterTLS()
+		}
 		if err := s.httpServer.Serve(listener); err != nil && err != http.ErrServerClosed {
 			logger.Error("web server stopped:", err)
 		}
@@ -564,13 +601,18 @@ func (s *Server) Start() (err error) {
 // Stop gracefully shuts down the web server, stops Xray, cron jobs, and Telegram bot.
 func (s *Server) Stop() error {
 	s.cancel()
+	if s.cron != nil {
+		// no job may take or lose a sample while the cores stop
+		select {
+		case <-s.cron.Stop().Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
 	s.xrayService.StopXray()
+	mtproto.Default.StopAll() // keeps its last sample for the save below
+	service.SaveSidecarTraffic()
 	service.StopCores()
 	service.StopTUIC()
-	mtproto.Default.StopAll()
-	if s.cron != nil {
-		s.cron.Stop()
-	}
 	if s.tgbotService.IsRunning() {
 		s.tgbotService.Stop()
 	}

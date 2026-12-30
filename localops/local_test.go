@@ -91,6 +91,7 @@ func TestScheduledBackup(t *testing.T) {
 	os.MkdirAll(dir, 0700)
 	os.WriteFile(filepath.Join(dir, "value"), []byte("core secret"), 0600)
 	os.Symlink("/etc/passwd", filepath.Join(dir, "ignore"))
+	os.WriteFile(filepath.Join(h.Root, "cores", "connection.json"), []byte("{}"), 0600)
 	snapshot := func() ([]byte, error) { return []byte("SQLite snapshot"), nil }
 	cmd := Command{Action: "schedule", Confirm: true, Backup: BackupPlan{IncludeCores: true, Keep: 2, HourUTC: 2, Enabled: true}}
 	if _, e := h.BackupAction(cmd, snapshot); e == nil {
@@ -144,7 +145,7 @@ func TestScheduledBackup(t *testing.T) {
 		}
 		got[hdr.Name] = string(b)
 	}
-	if got["x-ui.db"] != "SQLite snapshot" || got["cores/data/demo/value"] != "core secret" || len(got) != 3 {
+	if got["x-ui.db"] != "SQLite snapshot" || got["cores/data/demo/value"] != "core secret" || got["cores/connection.json"] != "{}" || len(got) != 4 {
 		t.Fatal("wrong contents")
 	}
 	cmd.Action = "backup"

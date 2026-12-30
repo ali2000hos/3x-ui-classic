@@ -1,7 +1,7 @@
 // Ant Design 1.x renders many fields without associating their form labels.
 // Keep the association on the control itself, including dialogs mounted later.
 (() => {
-    const selector = 'input:not([type=hidden]),textarea,button,[role=switch],[role=combobox],.ant-table-row-expand-icon,.ant-table-column-has-sorters';
+    const selector = 'input:not([type=hidden]),textarea,button,[role=switch],[role=combobox],.ant-table-row-expand-icon,th.ant-table-column-has-sorters';
     function describe(el) {
         if (el.classList.contains('ant-table-row-expand-icon')) {
             if (el.classList.contains('ant-table-row-spaced')) return;
@@ -9,7 +9,8 @@
             el.tabIndex = 0;
             el.setAttribute('aria-expanded', String(el.classList.contains('ant-table-row-expanded')));
         }
-        if (el.classList.contains('ant-table-column-has-sorters')) el.tabIndex = 0;
+        // Ant puts this class on the body cells too, where Enter does nothing
+        if (el.matches('th.ant-table-column-has-sorters')) el.tabIndex = 0;
         if (el.hasAttribute('aria-labelledby') || el.getAttribute('aria-label') || el.labels?.length) return;
         const field = el.closest('.ant-form-item');
         const label = field?.querySelector('.ant-form-item-label')?.textContent.trim();
@@ -46,7 +47,7 @@
         if (event.defaultPrevented || event.repeat || !['Enter',' '].includes(event.key) ||
             el.matches('button,input,textarea,select,a[href]') || el.getAttribute('aria-disabled') === 'true') return;
         // Vue's icon buttons already handle Enter locally.
-        if (el.matches('.ant-table-row-expand-icon,.ant-table-column-has-sorters') ||
+        if (el.matches('.ant-table-row-expand-icon,th.ant-table-column-has-sorters') ||
             event.key === ' ' && el.matches('[role=button][tabindex="0"]')) {
             event.preventDefault();
             el.click();

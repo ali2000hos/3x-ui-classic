@@ -266,8 +266,8 @@ class TcpStreamSettings extends CommonClass {
         if (header.type == 'http' && header.request) {
             return new TcpStreamSettings(
                 header.type,
-                header.request.headers.Host.join(','),
-                header.request.path.join(','),
+                [].concat(header.request.headers?.Host ?? []).join(','),
+                [].concat(header.request.path ?? []).join(','),
             );
         }
         return new TcpStreamSettings(header.type, '', '');
@@ -439,17 +439,22 @@ class xHTTPStreamSettings extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new xHTTPStreamSettings(
+        json = xhttpJson(json);
+        const form = new xHTTPStreamSettings(
             json.path,
             json.host,
             json.mode,
             json.noGRPCHeader,
             json.scMinPostsIntervalMs,
-            json.xmux,
+            json.xmux && typeof json.xmux === 'object' ? json.xmux : undefined,
             json.sessionIDTable,
             json.sessionIDLength,
             json.downloadSettings,
         );
+        // no fields for these, but a separate download endpoint is built from them
+        for (const name of ['xPaddingBytes', 'xPaddingObfsMode', 'xPaddingKey', 'xPaddingHeader', 'xPaddingPlacement',
+            'xPaddingMethod', 'sessionPlacement', 'sessionKey', 'seqPlacement', 'seqKey']) form[name] = json[name];
+        return keepUnknown(form, json, XHTTP_CHECKED);
     }
 
     toJson() {
@@ -537,7 +542,7 @@ class RealityStreamSettings extends CommonClass {
     }
     static fromJson(json = {}) {
         return new RealityStreamSettings(
-            json.publicKey,
+            json.password || json.publicKey, // the core's newer name wins
             json.fingerprint,
             json.serverName,
             json.shortId,
@@ -680,7 +685,7 @@ class SockoptStreamSettings extends CommonClass {
 
     static fromJson(json = {}) {
         if (Object.keys(json).length === 0) return undefined;
-        return new SockoptStreamSettings(
+        return keepUnknown(new SockoptStreamSettings(
             json.dialerProxy,
             json.tcpFastOpen,
             json.tcpKeepAliveInterval,
@@ -691,7 +696,7 @@ class SockoptStreamSettings extends CommonClass {
             json.mark,
             json.interface,
             json.domainStrategy,
-        );
+        ), json);
     }
 
     toJson() {
@@ -772,10 +777,10 @@ class UdpMask extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new UdpMask(
+        return keepUnknown(new UdpMask(
             json.type || 'salamander',
             json.settings || {}
-        );
+        ), json, [], 'type');
     }
 
     toJson() {
@@ -852,10 +857,10 @@ class TcpMask extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new TcpMask(
+        return keepUnknown(new TcpMask(
             json.type || 'fragment',
             json.settings || {}
-        );
+        ), json, [], 'type');
     }
 
     toJson() {
@@ -978,8 +983,8 @@ class QuicParams extends CommonClass {
 class FinalMaskStreamSettings extends CommonClass {
     constructor(tcp = [], udp = [], quicParams = undefined) {
         super();
-        this.tcp = Array.isArray(tcp) ? tcp.map(t => t instanceof TcpMask ? t : new TcpMask(t.type, t.settings)) : [];
-        this.udp = Array.isArray(udp) ? udp.map(u => new UdpMask(u.type, u.settings)) : [new UdpMask(udp.type, udp.settings)];
+        this.tcp = Array.isArray(tcp) ? tcp.map(t => t instanceof TcpMask ? t : TcpMask.fromJson(t)) : [];
+        this.udp = Array.isArray(udp) ? udp.map(u => u instanceof UdpMask ? u : UdpMask.fromJson(u)) : [UdpMask.fromJson(udp)];
         this.quicParams = quicParams instanceof QuicParams ? quicParams : (quicParams ? QuicParams.fromJson(quicParams) : undefined);
     }
 
@@ -1094,7 +1099,9 @@ class StreamSettings extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new StreamSettings(
+        const stored = json;
+        json = streamJson(json);
+        const form = new StreamSettings(
             json.network,
             json.security,
             TlsStreamSettings.fromJson(json.tlsSettings),
@@ -1111,6 +1118,8 @@ class StreamSettings extends CommonClass {
             xdriveForm(json.xdriveSettings),
             json.masqueSettings,
         );
+        Object.defineProperty(form, 'stored', { value: stored });
+        return keepUnknown(form, json, [...STREAM_CHECKED, 'hysteriaSettings.udphop.interval', 'realitySettings.password']);
     }
 
     toJson() {
@@ -1232,17 +1241,7 @@ class Outbound extends CommonClass {
     }
 
     canEnableMux() {
-        // Disable Mux if flow is set
-        if (this.settings.flow && this.settings.flow !== '') {
-            this.mux.enabled = false;
-            return false;
-        }
-
-        // Disable Mux if network is xhttp
-        if (this.stream.network === 'xhttp') {
-            this.mux.enabled = false;
-            return false;
-        }
+        if (this.settings?.flow || this.stream.network === 'xhttp') return false;
 
         // Allow Mux only for these protocols
         return [
@@ -1278,15 +1277,18 @@ class Outbound extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound(
+        const protocol = { direct: Protocols.Freedom, block: Protocols.Blackhole }[json.protocol] ?? json.protocol;
+        const form = new Outbound(
             json.tag,
-            json.protocol,
-            Outbound.Settings.fromJson(json.protocol, json.settings),
+            protocol,
+            Outbound.Settings.fromJson(protocol, json.settings ?? {}),
             StreamSettings.fromJson(json.streamSettings),
             json.sendThrough,
-            Mux.fromJson(json.mux),
+            Mux.fromJson(json.mux ?? {}),
             json.targetStrategy,
-        )
+        );
+        form.hadMux = !!json.mux;
+        return keepUnknown(form, json, ['settings', 'streamSettings']);
     }
 
     toJson() {
@@ -1297,8 +1299,7 @@ class Outbound extends CommonClass {
         if (this.canEnableStream()) {
             stream = this.stream.toJson();
         } else {
-            if (this.stream?.sockopt)
-                stream = { sockopt: this.stream.sockopt.toJson() };
+            stream = sockoptStream(this.stream);
         }
         let settingsOut = this.settings instanceof CommonClass ? this.settings.toJson() : this.settings;
         return {
@@ -1309,7 +1310,7 @@ class Outbound extends CommonClass {
             ...(stream ? { streamSettings: stream } : {}),
             ...(this.sendThrough ? { sendThrough: this.sendThrough } : {}),
             ...(this.targetStrategy ? { targetStrategy: this.targetStrategy } : {}),
-            ...(this.mux?.enabled ? { mux: this.mux } : {}),
+            ...(this.mux?.enabled || this.hadMux ? { mux: this.mux.toJson() } : {}),
         };
     }
 
@@ -1430,7 +1431,7 @@ class Outbound extends CommonClass {
         }
     }
 
-    // socks://, socks5:// or http://[user:pass@]host:port[#tag]; user:pass may be base64
+    // SOCKS and HTTP proxy links may carry a Base64-encoded user and password.
     static fromProxyLink(link) {
         const match = /^(socks5?|http):\/\/(?:([^@\/#?]*)@)?(\[[^\]]+\]|[^:\/#?@\[\]]+):(\d{1,5})\/?(?:#(.*))?$/i.exec(link.trim());
         if (!match) return null;
@@ -1479,15 +1480,9 @@ class Outbound extends CommonClass {
         } else if (network === 'httpupgrade') {
             stream.httpupgrade = new HttpUpgradeStreamSettings(json.path, json.host);
         } else if (network === 'xhttp') {
-            // xHTTPStreamSettings positional args are (path, host, headers, ..., mode);
-            // passing `json.mode` as the 3rd argument used to land in the `headers`
-            // slot, dropping the mode on the floor. Build the object and set mode
-            // explicitly to avoid that.
-            const xh = new xHTTPStreamSettings(json.path, json.host);
-            if (json.mode) xh.mode = json.mode;
-            if (json.xmux && typeof json.xmux === 'object') xh.xmux = json.xmux;
-            xh.downloadSettings = xhttpDownloadForm(json.downloadSettings);
-            stream.xhttp = xh;
+            // the link's own fields are not XHTTP settings
+            const { v, ps, add, port, id, aid, scy, net, type, tls, sni, alpn, fp, pcs, vcn, ech, fm, x_padding_bytes, ...xhttp } = json;
+            stream.xhttp = xHTTPStreamSettings.fromJson({ xPaddingBytes: x_padding_bytes, ...xhttp });
         }
 
         if (json.tls && json.tls == 'tls') {
@@ -1536,28 +1531,10 @@ class Outbound extends CommonClass {
         } else if (type === 'httpupgrade') {
             stream.httpupgrade = new HttpUpgradeStreamSettings(path, host);
         } else if (type === 'xhttp') {
-            // Same positional bug as in the VMess-JSON branch above:
-            // passing `mode` as the 3rd positional arg put it into the
-            // `headers` slot. Build explicitly instead.
-            const xh = new xHTTPStreamSettings(path, host);
-            if (mode) xh.mode = mode;
-            const xpb = url.searchParams.get('x_padding_bytes');
-            if (xpb) xh.xPaddingBytes = xpb;
-            const extraRaw = url.searchParams.get('extra');
-            if (extraRaw) {
-                try {
-                    const extra = JSON.parse(extraRaw);
-                    if (typeof extra.xPaddingBytes === 'string' && extra.xPaddingBytes) xh.xPaddingBytes = extra.xPaddingBytes;
-                    if (extra.xPaddingObfsMode === true) xh.xPaddingObfsMode = true;
-                    if (extra.xmux && typeof extra.xmux === 'object') xh.xmux = extra.xmux;
-                    xh.downloadSettings = xhttpDownloadForm(extra.downloadSettings);
-                    Object.assign(xh, xhttpSessionId(extra.sessionIDTable, extra.sessionIDLength));
-                    ["xPaddingKey", "xPaddingHeader", "xPaddingPlacement", "xPaddingMethod"].forEach(k => {
-                        if (typeof extra[k] === 'string' && extra[k]) xh[k] = extra[k];
-                    });
-                } catch (_) { /* ignore malformed extra */ }
-            }
-            stream.xhttp = xh;
+            let extra;
+            try { extra = JSON.parse(url.searchParams.get('extra')); } catch (_) { /* ignore malformed extra */ }
+            const xPaddingBytes = url.searchParams.get('x_padding_bytes') ?? undefined;
+            stream.xhttp = xHTTPStreamSettings.fromJson({ path, host, mode, xPaddingBytes, extra: extra && { xPaddingBytes, ...extra } });
         }
 
         if (security == 'tls') {
@@ -1669,6 +1646,7 @@ class Outbound extends CommonClass {
             urlParams.get('pinSHA256') || urlParams.get('pcs') || '');
 
         // Set hysteria stream settings
+        try { password = decodeURIComponent(password); } catch (e) { /* a bare % stays as it is */ }
         stream.hysteria.auth = password;
         stream.hysteria.congestion = urlParams.get('congestion') ?? '';
         stream.hysteria.up = urlParams.get('up') ?? '0';
@@ -1768,7 +1746,7 @@ Outbound.Settings = class extends CommonClass {
             case Protocols.AmneziaWG: return {...json};
             case Protocols.OpenVPN: return {...Outbound.Settings.getSettings(protocol), ...json};
             case Protocols.Loopback: return Outbound.LoopbackSettings.fromJson(json);
-            default: return null;
+            default: return json; // a protocol without a form keeps what it has
         }
     }
 
@@ -1776,6 +1754,15 @@ Outbound.Settings = class extends CommonClass {
         return {};
     }
 };
+// The first server and its first user, which is all the core reads, lifted out of the nested
+// lists the forms save.
+function flatServer(json) {
+    const { vnext, servers, ...flat } = json;
+    if (flat.address) return flat;
+    const { users, ...server } = (vnext ?? servers)?.[0] ?? {};
+    return { ...flat, ...server, ...users?.[0] };
+}
+
 Outbound.FreedomSettings = class extends CommonClass {
     constructor(
         domainStrategy = '',
@@ -1783,8 +1770,11 @@ Outbound.FreedomSettings = class extends CommonClass {
         fragment = {},
         noises = [],
         finalRules = [],
+        rulesKey = 'firewall',
     ) {
         super();
+        // the core's name for these rules; "finalRules" is its older one, kept where it was saved
+        this.rulesKey = rulesKey;
         this.domainStrategy = domainStrategy;
         this.redirect = redirect;
         this.fragment = fragment || {};
@@ -1811,8 +1801,9 @@ Outbound.FreedomSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const finalRules = Array.isArray(json.finalRules)
-            ? json.finalRules.map(rule => Outbound.FreedomSettings.FinalRule.fromJson(rule))
+        const rulesKey = Array.isArray(json.finalRules) && !Array.isArray(json.firewall) ? 'finalRules' : 'firewall';
+        const finalRules = Array.isArray(json[rulesKey])
+            ? json[rulesKey].map(rule => Outbound.FreedomSettings.FinalRule.fromJson(rule))
             : [];
 
         // Backward compatibility: map legacy ipsBlocked entries to blocking finalRules.
@@ -1820,13 +1811,14 @@ Outbound.FreedomSettings = class extends CommonClass {
             finalRules.push(new Outbound.FreedomSettings.FinalRule('block', '', '', json.ipsBlocked, ''));
         }
 
-        return new Outbound.FreedomSettings(
+        return keepUnknown(new Outbound.FreedomSettings(
             json.domainStrategy,
             json.redirect,
             json.fragment ? Outbound.FreedomSettings.Fragment.fromJson(json.fragment) : {},
             json.noises ? json.noises.map(noise => Outbound.FreedomSettings.Noise.fromJson(noise)) : [],
             finalRules,
-        );
+            rulesKey,
+        ), json, ['ipsBlocked', 'finalRules', 'firewall']);
     }
 
     toJson() {
@@ -1835,7 +1827,7 @@ Outbound.FreedomSettings = class extends CommonClass {
             redirect: ObjectUtil.isEmpty(this.redirect) ? undefined : this.redirect,
             fragment: Object.keys(this.fragment).length === 0 ? undefined : this.fragment.toJson(),
             noises: this.noises.length === 0 ? undefined : Outbound.FreedomSettings.Noise.toJsonArray(this.noises),
-            finalRules: this.finalRules.length === 0 ? undefined : Outbound.FreedomSettings.FinalRule.toJsonArray(this.finalRules),
+            [this.rulesKey]: this.finalRules.length === 0 ? undefined : Outbound.FreedomSettings.FinalRule.toJsonArray(this.finalRules),
         };
     }
 };
@@ -1888,12 +1880,12 @@ Outbound.FreedomSettings.Noise = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.FreedomSettings.Noise(
+        return keepUnknown(new Outbound.FreedomSettings.Noise(
             json.type,
             json.packet,
             json.delay,
             json.applyTo
-        );
+        ), json);
     }
 
     toJson() {
@@ -1907,8 +1899,9 @@ Outbound.FreedomSettings.Noise = class extends CommonClass {
 };
 
 Outbound.FreedomSettings.FinalRule = class extends CommonClass {
-    constructor(action = 'block', network = '', port = '', ip = [], blockDelay = '') {
+    constructor(action = 'block', network = '', port = '', ip = [], blockDelay = '', delayKey = 'delay') {
         super();
+        this.delayKey = delayKey; // blockDelay is the older name
         this.action = action;
         this.network = network;
         this.port = port;
@@ -1917,13 +1910,14 @@ Outbound.FreedomSettings.FinalRule = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.FreedomSettings.FinalRule(
+        return keepUnknown(new Outbound.FreedomSettings.FinalRule(
             json.action,
             Array.isArray(json.network) ? json.network.join(',') : json.network,
             json.port,
-            json.ip || [],
-            json.blockDelay,
-        );
+            typeof json.ip === 'string' ? json.ip.split(',') : json.ip || [],
+            json.blockDelay ?? json.delay,
+            json.blockDelay === undefined ? 'delay' : 'blockDelay',
+        ), json, ['delay', 'blockDelay'], 'action');
     }
 
     toJson() {
@@ -1932,7 +1926,9 @@ Outbound.FreedomSettings.FinalRule = class extends CommonClass {
             network: ObjectUtil.isEmpty(this.network) ? undefined : this.network,
             port: ObjectUtil.isEmpty(this.port) ? undefined : this.port,
             ip: this.ip.length === 0 ? undefined : this.ip,
-            blockDelay: this.action === 'block' && !ObjectUtil.isEmpty(this.blockDelay) ? this.blockDelay : undefined,
+            ...(this.action === 'block' ? {
+                [this.delayKey]: ObjectUtil.isEmpty(this.blockDelay) ? undefined : this.blockDelay,
+            } : {}),
         };
     }
 };
@@ -1945,7 +1941,7 @@ Outbound.LoopbackSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.LoopbackSettings(json.inboundTag, ReverseSniffing.fromJson(json.sniffing));
+        return keepUnknown(new Outbound.LoopbackSettings(json.inboundTag, ReverseSniffing.fromJson(json.sniffing)), json);
     }
 
     toJson() {
@@ -1963,9 +1959,9 @@ Outbound.BlackholeSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.BlackholeSettings(
+        return keepUnknown(new Outbound.BlackholeSettings(
             json.response ? json.response.type : undefined,
-        );
+        ), json);
     }
 
     toJson() {
@@ -1985,12 +1981,12 @@ Outbound.DNSRule = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.DNSRule(
+        return keepUnknown(new Outbound.DNSRule(
             normalizeDNSRuleAction(json.action),
             normalizeDNSRuleField(json.qType ?? json.qtype),
             normalizeDNSRuleField(json.domain),
             json.rCode,
-        );
+        ), json, ['qtype', 'rCode'], 'action');
     }
 
     toJson() {
@@ -2047,19 +2043,20 @@ Outbound.DNSSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.DNSSettings(
-            json.network,
-            json.address,
-            json.port,
+        // the core's newer names, as pasted or imported JSON may carry them
+        return keepUnknown(new Outbound.DNSSettings(
+            json.network ?? json.rewriteNetwork ?? '', // unset: queries go on as they came
+            json.address ?? json.rewriteAddress,
+            json.port ?? json.rewritePort ?? null,
             getDNSRulesFromJson(json),
-        );
+        ), json, ['rewriteNetwork', 'rewriteAddress', 'rewritePort', 'nonIPQuery', 'blockTypes']);
     }
 
     toJson() {
         const json = {
-            network: this.network,
+            network: this.network || undefined,
             address: this.address,
-            port: this.port,
+            port: this.port ?? undefined,
         };
 
         if (this.rules.length > 0) {
@@ -2079,9 +2076,9 @@ Outbound.VmessSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const v = json.vnext?.[0] ?? json;
-        const u = v.users?.[0] ?? v;
-        return new Outbound.VmessSettings(v.address, v.port, u.id, u.security);
+        json = flatServer(json);
+        return keepUnknown(new Outbound.VmessSettings(json.address, json.port, json.id, json.security),
+            json, ['address', 'port', 'id', 'security']);
     }
 
     toJson() {
@@ -2112,12 +2109,8 @@ Outbound.VLESSSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        if (json.vnext?.length) {
-            const v = json.vnext[0];
-            json = { ...v, ...v.users?.[0] };
-        }
-        if (ObjectUtil.isEmpty(json.address) || ObjectUtil.isEmpty(json.port)) return new Outbound.VLESSSettings();
-        return new Outbound.VLESSSettings(
+        json = flatServer(json);
+        return keepUnknown(new Outbound.VLESSSettings(
             json.address,
             json.port,
             json.id,
@@ -2127,7 +2120,7 @@ Outbound.VLESSSettings = class extends CommonClass {
             ReverseSniffing.fromJson(json.reverse?.sniffing || {}),
             json.testpre || 0,
             json.testseed && json.testseed.length >= 4 ? json.testseed : [900, 500, 900, 256]
-        );
+        ), json);
     }
 
     toJson() {
@@ -2164,8 +2157,9 @@ Outbound.TrojanSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const server = json.servers?.[0] ?? json;
-        return new Outbound.TrojanSettings(server.address, server.port, server.password);
+        json = flatServer(json);
+        return keepUnknown(new Outbound.TrojanSettings(json.address, json.port, json.password),
+            json, ['address', 'port', 'password']);
     }
 
     toJson() {
@@ -2190,15 +2184,15 @@ Outbound.ShadowsocksSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const servers = json.servers?.length ? json.servers : [json];
-        return new Outbound.ShadowsocksSettings(
-            servers[0].address,
-            servers[0].port,
-            servers[0].password,
-            servers[0].method,
-            servers[0].uot,
-            servers[0].UoTVersion,
-        );
+        json = flatServer(json);
+        return keepUnknown(new Outbound.ShadowsocksSettings(
+            json.address,
+            json.port,
+            json.password,
+            json.method,
+            json.uot,
+            json.UoTVersion,
+        ), json, ['address', 'port', 'password', 'method', 'uot', 'UoTVersion']);
     }
 
     toJson() {
@@ -2225,14 +2219,13 @@ Outbound.SocksSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const servers = json.servers?.length ? json.servers : [json];
-        const account = servers[0].users?.[0] ?? servers[0];
-        return new Outbound.SocksSettings(
-            servers[0].address,
-            servers[0].port,
-            account.user ?? '',
-            account.pass ?? '',
-        );
+        json = flatServer(json);
+        return keepUnknown(new Outbound.SocksSettings(
+            json.address,
+            json.port,
+            json.user ?? '',
+            json.pass ?? '',
+        ), json, ['address', 'port', 'user', 'pass']);
     }
 
     toJson() {
@@ -2256,15 +2249,14 @@ Outbound.HttpSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        const servers = json.servers?.length ? json.servers : [json];
-        const account = servers[0].users?.[0] ?? servers[0];
-        return new Outbound.HttpSettings(
-            servers[0].address,
-            servers[0].port,
-            account.user ?? '',
-            account.pass ?? '',
+        json = flatServer(json);
+        return keepUnknown(new Outbound.HttpSettings(
+            json.address,
+            json.port,
+            json.user ?? '',
+            json.pass ?? '',
             json.headers,
-        );
+        ), json, ['address', 'port', 'user', 'pass']);
     }
 
     toJson() {
@@ -2311,16 +2303,19 @@ Outbound.WireguardSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.WireguardSettings(
+        // the core also takes the three reserved bytes as base64, as other clients export them
+        const reserved = typeof json.reserved === 'string' && !/^[\d,\s]*$/.test(json.reserved)
+            ? Array.from(atob(json.reserved), c => c.charCodeAt(0)) : json.reserved;
+        return keepUnknown(new Outbound.WireguardSettings(
             json.mtu,
             json.secretKey,
             json.address,
             json.workers,
             json.domainStrategy,
-            json.reserved,
-            json.peers.map(peer => Outbound.WireguardSettings.Peer.fromJson(peer)),
+            reserved,
+            (json.peers ?? []).map(peer => Outbound.WireguardSettings.Peer.fromJson(peer)),
             json.noKernelTun,
-        );
+        ), json);
     }
 
     toJson() {
@@ -2354,13 +2349,13 @@ Outbound.WireguardSettings.Peer = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Outbound.WireguardSettings.Peer(
+        return keepUnknown(new Outbound.WireguardSettings.Peer(
             json.publicKey,
             json.preSharedKey,
             json.allowedIPs,
             json.endpoint,
             json.keepAlive
-        );
+        ), json);
     }
 
     toJson() {
@@ -2383,12 +2378,11 @@ Outbound.HysteriaSettings = class extends CommonClass {
     }
 
     static fromJson(json = {}) {
-        if (Object.keys(json).length === 0) return new Outbound.HysteriaSettings();
-        return new Outbound.HysteriaSettings(
+        return keepUnknown(new Outbound.HysteriaSettings(
             json.address,
             json.port,
             json.version
-        );
+        ), json);
     }
 
     toJson() {

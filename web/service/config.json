@@ -32,7 +32,15 @@
       "protocol": "freedom",
       "settings": {
         "domainStrategy": "AsIs",
-        "redirect": ""
+        "redirect": "",
+        "firewall": [
+          {
+            "action": "block",
+            "ip": [
+              "geoip:private"
+            ]
+          }
+        ]
       }
     },
     {

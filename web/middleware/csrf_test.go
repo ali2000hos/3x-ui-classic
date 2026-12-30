@@ -41,6 +41,9 @@ func TestSessionCSRF(t *testing.T) {
 		q.Header.Set("X-CSRF-Token", tt.header)
 		w = httptest.NewRecorder()
 		r.ServeHTTP(w, q)
+		if (w.Body.String() == token) != (tt.session && tt.want == 200) {
+			t.Error("verified browser token marker mismatch")
+		}
 		if w.Code != tt.want {
 			t.Errorf("%+v got %d", tt, w.Code)
 		}

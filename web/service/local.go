@@ -68,7 +68,7 @@ func LocalTargets() ([]localops.Target, error) {
 		return nil, e
 	}
 	for _, i := range rows {
-		if !localRouteListener(i.Listen) || i.Protocol == model.MTProto || i.Protocol == model.AmneziaWG || i.Protocol == model.TUIC {
+		if !localRouteListener(i.Listen) || i.Protocol == model.SingBox || i.Protocol == model.TrustTunnel || i.Protocol == model.Mieru || i.Protocol == model.MTProto || i.Protocol == model.AmneziaWG || i.Protocol == model.TUIC {
 			continue
 		}
 		path, proto, secure := localInboundRoute(i.StreamSettings)

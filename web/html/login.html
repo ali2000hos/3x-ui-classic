@@ -26,7 +26,7 @@
                     <span>{{ i18n "pages.settings.language" }}</span>
                     <a-select ref="selectLang" class="w-100" v-model="lang" @change="LanguageManager.setLanguage(lang)"
                       :dropdown-class-name="themeSwitcher.currentTheme">
-                      <a-select-option :value="l.value" label="English" v-for="l in LanguageManager.supportedLanguages">
+                      <a-select-option :value="l.value" :label="l.name" v-for="l in LanguageManager.supportedLanguages">
                         <span role="img" :aria-label="l.name" v-text="l.icon"></span>
                         &nbsp;&nbsp;<span v-text="l.name"></span>
                       </a-select-option>
@@ -38,7 +38,7 @@
             </div>
             <a-row type="flex" justify="center">
               <a-col :style="{ width: '100%' }">
-                <h1>{{ i18n "pages.login.title" }}</h1>
+                <h1 dir="auto">{{ i18n "pages.login.title" }}</h1>
               </a-col>
             </a-row>
             <a-row type="flex" justify="center">
@@ -58,7 +58,7 @@
                       </a-input-password>
                     </a-form-item>
                     <a-form-item v-if="twoFactorEnable">
-                      <a-input autocomplete="one-time-code" name="twoFactorCode" aria-label='{{ i18n "twoFactorCode" }}' v-model.trim="user.twoFactorCode"
+                      <a-input autocomplete="one-time-code" inputmode="numeric" name="twoFactorCode" aria-label='{{ i18n "twoFactorCode" }}' v-model.trim="user.twoFactorCode"
                         placeholder='{{ i18n "twoFactorCode" }}' required>
                         <a-icon slot="prefix" type="key" class="fs-1rem"></a-icon>
                       </a-input>
@@ -81,7 +81,7 @@
 </a-layout>
 {{template "page/body_scripts" .}}
 {{template "component/aThemeSwitch" .}}
-<script src="{{ .base_path }}assets/js/util/next_page.js?{{ .cur_ver }}"></script>
+<script src="{{ .base_path }}assets/js/util/next_page.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false">
   const app = new Vue({
     delimiters: ['[[', ']]'],

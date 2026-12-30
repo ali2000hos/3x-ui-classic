@@ -32,7 +32,7 @@
     </a-form-item>
     <a-form-item label="Congestion control">
         <a-select v-model="inbound.settings.options.congestion_control">
-            <a-select-option v-for="cc in ['bbr', 'cubic', 'new_reno']" :key="cc" :value="cc">[[ cc ]]</a-select-option>
+            <a-select-option v-for="cc in ['bbr', 'new_reno']" :key="cc" :value="cc">[[ cc ]]</a-select-option>
         </a-select>
     </a-form-item>
 </a-form>

@@ -597,6 +597,11 @@ func parseXrayDigest(digest []byte) (string, error) {
 }
 
 func (s *ServerService) UpdateXray(version string) error {
+	xrayBuildMu.Lock()
+	defer xrayBuildMu.Unlock()
+	if xray.QuotaSelected.Load() {
+		return fmt.Errorf("switch back to official Xray before updating")
+	}
 	if !supportedXrayVersion(version) {
 		return fmt.Errorf("unsupported Xray version %q", version)
 	}
@@ -988,7 +993,10 @@ func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) err
 	}
 
 	// Open & migrate new DB
-	if err = database.InitDB(config.GetDBPath()); err != nil {
+	if err = database.InitDB(config.GetDBPath()); err == nil {
+		err = s.inboundService.MigrateDB()
+	}
+	if err != nil {
 		// close the imported file first, its log must not reach the restored one
 		if errClose := database.CloseDB(); errClose != nil {
 			logger.Warningf("Failed to close the imported DB: %v", errClose)
@@ -1002,7 +1010,6 @@ func (s *ServerService) ImportDB(file multipart.File, keepHostSettings bool) err
 		return common.NewErrorf("Error migrating db: %v", err)
 	}
 
-	s.inboundService.MigrateDB()
 	if keepHostSettings {
 		writeHostSettings(hostSettings)
 	}

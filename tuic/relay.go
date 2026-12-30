@@ -91,12 +91,11 @@ func (r *Relay) open(ctx context.Context, email string, command byte, target *Ad
 	}
 	if r.Gate != nil {
 		waiting, cancel := context.WithTimeout(ctx, relayOpenTimeout)
-		release, err := r.Gate.acquire(waiting, r.InboundID, email)
+		err := r.Gate.wait(waiting, r.InboundID, email)
 		cancel()
 		if err != nil {
 			return nil, err
 		}
-		defer release()
 	}
 	dialer := net.Dialer{Timeout: 10 * time.Second}
 	conn, err := dialer.DialContext(ctx, "tcp", r.Addr)
@@ -396,7 +395,7 @@ func PipeBiDirectional(a, b io.ReadWriteCloser, upCounter, downCounter *atomic.I
 	PipeBiDirectionalContext(context.Background(), a, b, upCounter, downCounter)
 }
 
-func PipeBiDirectionalContext(ctx context.Context, a, b io.ReadWriteCloser, upCounter, downCounter *atomic.Int64) {
+func PipeBiDirectionalContext(ctx context.Context, a, b io.ReadWriteCloser, upCounter, downCounter *atomic.Int64, session ...*UserTraffic) {
 	closeBoth := func() { _ = a.Close(); _ = b.Close() }
 	stop := context.AfterFunc(ctx, closeBoth)
 	defer stop()
@@ -414,6 +413,13 @@ func PipeBiDirectionalContext(ctx context.Context, a, b io.ReadWriteCloser, upCo
 			if n > 0 {
 				if counter != nil {
 					counter.Add(int64(n))
+					if len(session) > 0 && session[0] != nil {
+						if src == ga {
+							session[0].BytesUp.Add(int64(n))
+						} else {
+							session[0].BytesDown.Add(int64(n))
+						}
+					}
 				}
 				if _, werr := dst.Write(buf[:n]); werr != nil {
 					closeBoth()
@@ -452,9 +458,13 @@ const RelayBasePort = 64000
 // relayPortSlots is how many ids fit in the TUIC relay port window (64001..65000).
 const relayPortSlots = 1000
 
+// RelayLastPort is the last port of the window.
+const RelayLastPort = RelayBasePort + relayPortSlots
+
 // RelayPortForInbound derives one inbound's loopback relay port from its id,
 // bounded within the dedicated range 64001..65000 so it never collides
 // with AmneziaWG (65101..65535), API (62789), or node egress (62800..63800).
+// Two ids can share it, so an Instance names its own port when it has another one.
 func RelayPortForInbound(inboundID int) int {
 	if inboundID <= 0 {
 		return RelayBasePort + 1

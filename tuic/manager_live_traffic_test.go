@@ -217,9 +217,5 @@ func startManagedFakeRelay(t *testing.T, email string, inboundID int) {
 	t.Helper()
 	port := RelayPortForInbound(inboundID)
 	startFakeRelayOn(t, fmt.Sprintf("127.0.0.1:%d", port), email)
-	update, err := ManagedRelayGate(port).BeginUpdate(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	update.Finish(inboundID, []string{email}, true)
+	ManagedRelayGate(port).Set(inboundID, []string{email})
 }

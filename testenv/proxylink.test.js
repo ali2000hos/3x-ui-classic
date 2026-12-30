@@ -28,4 +28,21 @@ assert.strictEqual(hy.tlsSettings.serverName, 'h.example');
 assert.deepStrictEqual([...hy.tlsSettings.alpn], ['h3']);
 assert.strictEqual(hy.tlsSettings.pinnedPeerCertSha256, 'ab');
 assert.strictEqual(hy.finalmask.udp[0].settings.password, 'x');
+// the password arrives percent-encoded; a bare "%" is kept
+for (const [sent, stored] of [['p%40s%3As%2F%25', 'p@s:s/%'], ['100%sure', '100%sure']]) {
+    assert.strictEqual(parse(`hysteria2://${sent}@h.example:443?sni=h.example#h`).streamSettings.hysteriaSettings.auth, stored);
+}
 console.log('OK');
+
+context.btoa=btoa;
+vm.runInContext(read('util/config_tools.js'),context);
+const convert=context.convertConfig;
+for (const mode of ['Base64','URL']) {
+    const input='آزمایش +/?'.repeat(5000);
+    assert.equal(convert(mode+' −',convert(mode+' +',input)),input);
+}
+assert.equal(JSON.parse(convert('Link → Xray','socks5://u:p@localhost:1080')).outbounds[0].protocol,'socks');
+assert.throws(()=>convert('Link → Xray','http://example.org:65536'));
+assert.throws(()=>convert('Link → Xray','http://example.org:80\nunsupported://bad'));
+assert.throws(()=>convert('JSON','null'));
+assert.throws(()=>convert('Base64 −','/w=='));

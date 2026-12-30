@@ -12,6 +12,10 @@ ExecStart=/usr/lib/x-ui/x-ui
 ExecReload=kill -USR1 $MAINPID
 Restart=on-failure
 RestartSec=5s
+# only the panel gets the stop signal: it reads the last traffic counters before it stops the cores
+KillMode=mixed
+# a core killed for memory must not take the panel and the other cores with it
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target

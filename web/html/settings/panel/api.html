@@ -1,0 +1,45 @@
+{{define "settings/panel/api"}}
+<a-card title='{{ i18n "nav.api" }}'>
+    <a href="{{ .base_path }}panel/api-docs" target="_blank" rel="noopener"><a-icon type="book"></a-icon> {{ i18n "menu.apiDocs" }}</a>
+        <a-setting-list-item paddings="small">
+            <template #title>MCP · {{ .base_path }}panel/api/mcp</template>
+            <template #description>Bearer API token · read / full</template>
+            <template #control><a-switch v-model="allSetting.mcpEnabled"></a-switch></template>
+        </a-setting-list-item>
+</a-card>
+<a-card title="Bearer API" class="sub-profiles">
+    <a-alert v-if="!tokensSecure" type="warning" message='HTTPS / localhost · {{ i18n "pages.settings.security.webSecurityHeaders" }}'></a-alert>
+    <template v-else>
+        <div class="profile-grid">
+            <label>{{ i18n "nav.tokenName" }}<a-input v-model.trim="tokenForm.name" :maxlength="64"></a-input></label>
+            <label>{{ i18n "nav.scope" }}
+                <a-select v-model="tokenForm.scope" style="width:100%">
+                    <a-select-option value="read">{{ i18n "nav.read" }}</a-select-option>
+                    <a-select-option value="full">{{ i18n "nav.full" }}</a-select-option>
+                </a-select>
+            </label>
+            <label>{{ i18n "day" }}<a-input-number v-model="tokenForm.days" :min="1" :max="3650" :precision="0" style="width:100%"></a-input-number></label>
+        </div>
+        <a-button type="primary" :disabled="tokenBusy || !tokenForm.name || !tokenForm.days" @click="manageToken('create',tokenForm)">{{ i18n "create" }}</a-button>
+        <a-button :loading="tokenBusy" @click="manageToken('list')">{{ i18n "pages.inbounds.refresh" }}</a-button>
+        <a-card v-for="t in tokens" :key="t.name" size="small" style="margin-top:10px;overflow-wrap:anywhere">
+            <strong>[[t.name]]</strong> · [[t.scope]] · [[t.expires ? new Date(t.expires*1000).toLocaleString() : '∞']]
+            <div class="settings-links">
+                <a-checkbox :checked="!t.disabled" :disabled="tokenBusy" @change="manageToken(t.disabled?'enable':'disable',t)">{{ i18n "enabled" }}</a-checkbox>
+                <a-popconfirm :title="t.scope==='read'?'{{ i18n "nav.full" }}?':'{{ i18n "nav.read" }}?'" @confirm="manageToken('scope',{name:t.name,scope:t.scope==='read'?'full':'read'})">
+                    <a-button :disabled="tokenBusy">{{ i18n "nav.scope" }} → [[t.scope==='read'?'full':'read']]</a-button>
+                </a-popconfirm>
+                <a-popconfirm title='{{ i18n "nav.rotate" }}?' @confirm="manageToken('rotate',t)">
+                    <a-button :disabled="tokenBusy">{{ i18n "nav.rotate" }}</a-button>
+                </a-popconfirm>
+                <a-popconfirm title='{{ i18n "nav.revoke" }}?' @confirm="manageToken('revoke',t)">
+                    <a-button :disabled="tokenBusy" type="danger">{{ i18n "nav.revoke" }}</a-button>
+                </a-popconfirm>
+            </div>
+        </a-card>
+        <a-modal v-if="tokenSecret" visible :mask-closable="false" :footer="null" @cancel="tokenSecret=''" title='{{ i18n "nav.tokenOnce" }}'>
+            <a-input dir="ltr" readonly :value="tokenSecret" @focus="$event.target.select()"></a-input>
+        </a-modal>
+    </template>
+</a-card>
+{{end}}

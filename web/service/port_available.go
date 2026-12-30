@@ -32,6 +32,9 @@ func checkNewSocket(in *model.Inbound, owners []*model.Inbound) error {
 			listener.Close()
 		}
 	}
+	if err := checkRelayPorts(in); err != nil {
+		return err
+	}
 	pending := inboundTransports(in)
 	for _, owned := range owners {
 		if owned.Enable && owned.Port == in.Port && listenOverlaps(inboundBind(owned), inboundBind(in)) {
@@ -70,9 +73,14 @@ func preflightListeners(active, wanted *xray.Config) error {
 	owners := configSockets(active)
 	// Live additions can predate the next full restart. Only preflight a new
 	// panel-managed port at save time, when the old record is still available.
-	for i, in := range configSockets(wanted) {
+	sockets := configSockets(wanted)
+	for i, in := range sockets {
 		if strings.HasPrefix(wanted.InboundConfigs[i].Tag, "inbound-") {
 			continue
+		}
+		// a relay whose inbound was tagged by hand is alone on its port
+		if !slices.ContainsFunc(sockets, func(o *model.Inbound) bool { return o != in && loopbackSockets(o)[in.Port] != 0 }) {
+			in.Id = relayPortOwner(in.Port)
 		}
 		if err := checkNewSocket(in, owners); err != nil {
 			return err

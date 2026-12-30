@@ -66,6 +66,13 @@ func TestManagerLifecycle(t *testing.T) {
 		t.Error("Ensure with an unchanged Instance rebuilt the Device; expected an in-place reconfigure")
 	}
 
+	if err := m.Ensure(Desired{Instance: inst, RelayPort: 65400}); err != nil {
+		t.Fatalf("Ensure (relay port): %v", err)
+	}
+	if addr := m.ifaces[inst.Id].udpRelay.relay.Addr; addr != "127.0.0.1:65400" {
+		t.Errorf("the relay still dials %s", addr)
+	}
+
 	// Changing the interface address is structural (fixed at netstack
 	// construction time) and must force a rebuild -- verify by checking the
 	// *Device pointer changed.

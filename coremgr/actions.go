@@ -2,6 +2,7 @@ package coremgr
 
 import (
 	"errors"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -15,13 +16,50 @@ func (m *Manager) Action(action string, x Instance) (string, error) {
 // ConfirmedAction checks the stored instance under the same lock as the change.
 // A name-only request must never bypass confirmation by omitting the Tor kind.
 func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (string, error) {
+	return m.confirmedAction(action, x, confirmed, false, false)
+}
+func (m *Manager) confirmedAction(action string, x Instance, confirmed, linked, planSave bool) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
 		return "", errors.New("manager closed")
 	}
 	old, exists := m.instances[x.Name]
+	if old.Kind == VPN && (action == "delete" && old.Options["planSession"] != "" || m.syncing[x.Name] != nil && (action == "edit" || action == "delete" || action == "revokeVPN")) {
+		return "", errPlanBusy
+	}
+	rotate := action == "edit" && old.Kind == VPN && x.Options["extra"] != ""
+	if old.Kind == SingBox || x.Kind == SingBox || action == "create" && singName(x.Name) {
+		return "", errors.New("manage sing-box through Inbounds")
+	}
+	if (action == "start" || action == "restart" || action == "apply") && m.paused(old.Kind) {
+		return "", errors.New("core is in maintenance")
+	}
+	if accountServer(old.Kind) || accountServer(x.Kind) || action == "create" && (reservedServerName(x.Name) || matchesServer(Instance{Name: x.Name, Kind: MieruServer})) {
+		return "", errors.New("manage account servers through Inbounds")
+	}
 	i := old
+	hasLinks := false
+	if old.Kind == VPN {
+		for _, dep := range m.instances {
+			if dep.Kind == VPN && dep.Options["credentialSource"] == old.Name {
+				hasLinks = true
+				break
+			}
+		}
+		if action == "delete" && hasLinks {
+			return "", errors.New("remove the linked profiles first")
+		}
+		if action == "revokeVPN" {
+			if !confirmed || old.Options["accountID"] == "" || old.Options["credentialSource"] != "" || !shareable(old) {
+				return "", errLink
+			}
+			return "", m.updateGroup(old, true)
+		}
+		if old.Options["revoked"] != "" && action != "edit" && action != "stop" && action != "delete" {
+			return "", errLink
+		}
+	}
 	if !exists && action != "create" {
 		return "", errors.New("unknown instance")
 	}
@@ -40,7 +78,15 @@ func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (st
 			}
 		}
 	}
+	if old.Kind == "gost" && action != "edit" && action != "create" {
+		if err := m.gostTunnelDependencies(old, action); err != nil {
+			return "", err
+		}
+	}
 	c := m.jobs[x.Name]
+	if action == "restart" && x.Options["disconnectUser"] != "" && (!confirmed || !gostDisconnectAllowed(old, c, x.Options)) {
+		return "", errors.New("GOST identity changed or unavailable")
+	}
 	switch action {
 	case "create", "edit":
 		if action == "create" && exists {
@@ -60,12 +106,77 @@ func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (st
 			x.Port = l.Addr().(*net.TCPAddr).Port
 			l.Close()
 		}
+		// A caller retaining the request must not mutate validated settings
+		// or learn a stored key when a blank field preserves the old value.
+		x.Options = maps.Clone(x.Options)
 		if x.Options == nil {
 			x.Options = map[string]string{}
 		}
-		for _, f := range drivers[x.Kind].Fields {
-			if f.Secret && x.Options[f.Key] == "" {
-				x.Options[f.Key] = old.Options[f.Key]
+		if dnsServer(x.Kind) || dnsClient(x.Kind) {
+			for _, key := range []string{"listen", "peer", "dnsttCompat"} {
+				if _, ok := x.Options[key]; !ok && old.Options[key] != "" {
+					x.Options[key] = old.Options[key]
+				}
+			}
+			if dnsServer(x.Kind) && !net.ParseIP(dnsHost(x.Options["listen"])).IsLoopback() && !confirmed {
+				return "", errors.New("confirm remote DNS access and authentication on the destination service")
+			}
+		}
+		// Preserve optional settings when editing from an older client.
+		if old.Kind == "paqet" {
+			for _, key := range []string{"forward", "rcvwnd", "sndwnd"} {
+				if _, ok := x.Options[key]; !ok && old.Options[key] != "" {
+					x.Options[key] = old.Options[key]
+				}
+			}
+		}
+		if x.Kind == VPN {
+			if err := applyPlanFields(old, &x, planSave); err != nil {
+				return "", err
+			}
+		}
+		if x.Kind == VPN || x.Kind == "firefox" {
+			if !confirmed {
+				return "", errors.New("confirm VPN profile")
+			}
+			if exists && (old.Options["provider"] != x.Options["provider"] || old.Options["method"] != x.Options["method"] || old.Options["account"] != x.Options["account"]) {
+				return "", errors.New("create a separate profile to change provider, account or method")
+			}
+			if x.Kind == VPN {
+				if err := m.linkOptions(x, old, linked); err != nil {
+					return "", err
+				}
+				if hasLinks && x.Options["profile"] != "" {
+					return "", errors.New("remove linked profiles before replacing the source profile")
+				}
+			}
+			if x.Options["profile"] != "" && old.Options["extra"] != "" && x.Options["extra"] == "" {
+				return "", errors.New("re-enter credentials when replacing a profile")
+			}
+		}
+		if x.Kind == "gost" {
+			if !confirmed {
+				return "", errors.New("confirm GOST service settings")
+			}
+			expected := x.Options["_impact"]
+			delete(x.Options, "_impact")
+			if err := retainGostPassword(x, old); err != nil {
+				return "", err
+			}
+			if expected != "" {
+				running := old
+				if c == nil || !c.alive() {
+					running = Instance{}
+				}
+				if expected != m.gostImpact(running, x) {
+					return "", errors.New("GOST service state changed, preview again")
+				}
+			}
+		} else {
+			for _, f := range drivers[x.Kind].Fields {
+				if f.Secret && x.Options[f.Key] == "" {
+					x.Options[f.Key] = old.Options[f.Key]
+				}
 			}
 		}
 		if old.RulesApplied {
@@ -74,6 +185,11 @@ func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (st
 		x.RulesApplied = old.RulesApplied
 		x.Previous = old.Previous
 		x.Enabled = old.Enabled
+		if x.Kind == "gost" {
+			if err := m.gostTunnelDependencies(x, action); err != nil {
+				return "", err
+			}
+		}
 		i = x
 	case "start", "restart":
 		i.Enabled = true
@@ -152,10 +268,38 @@ func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (st
 		if e := m.validate(i); e != nil {
 			return "", e
 		}
+		if (i.Kind == "paqet" || i.Kind == "gost") && (action == "create" || action == "edit") {
+			var running Instance
+			if c != nil && c.alive() {
+				running = old
+			}
+			check := checkPaqetBinds
+			if i.Kind == "gost" {
+				check = checkGostBinds
+			}
+			if err := check(i, running); err != nil {
+				return "", err
+			}
+		}
 		r, _ := find(i.Kind, i.Version)
 		if e := verify(m.bin(i.Kind, i.Version), r); e != nil {
 			return "", errors.New("install verified version first")
 		}
+	}
+	if i.Kind == VPN && (action == "edit" || action == "create" || action == "switch" || action == "rollback") {
+		raw, _, err := providerConfig(i, false)
+		if err != nil {
+			return "", err
+		}
+		if err = m.checkSingBinary(m.bin(i.Kind, i.Version), raw); err != nil {
+			return "", err
+		}
+	}
+	if rotate && (hasLinks || old.Options["revoked"] != "") && old.Options["credentialSource"] == "" {
+		return "", m.updateGroup(i, false)
+	}
+	if action == "edit" && old.Kind == "gost" && c != nil && c.alive() && m.gostLiveEligible(old, i) {
+		return "", m.applyGostLive(old, i, c)
 	}
 	if e := m.persist(i, false); e != nil {
 		return "", e
@@ -168,7 +312,7 @@ func (m *Manager) ConfirmedAction(action string, x Instance, confirmed bool) (st
 	}
 	m.instances[i.Name] = i
 	c.event(action + " " + i.Version)
-	if i.Enabled {
+	if i.Enabled && !m.paused(i.Kind) {
 		e := m.start(i, c)
 		// A child rejecting a config usually exits immediately. Preserve the old working
 		// assignment for a failed hot change, not just a failed exec.

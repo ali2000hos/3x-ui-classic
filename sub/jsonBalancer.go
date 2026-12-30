@@ -7,11 +7,13 @@ import (
 	"slices"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 )
 
 // jsonBalancer is the admin's load balancing profile (after upstream v3.13.0,
 // which keeps a table of them; here there is one, in a setting).
 type jsonBalancer struct {
+	probe    *entity.SubProbe
 	Strategy string             `json:"strategy"`
 	Remarks  string             `json:"remarks"`
 	Weights  map[string]float64 `json:"weights"` // by inbound remark, for leastLoad; higher is used less
@@ -95,16 +97,25 @@ func (s *SubJsonService) balancerConfig(members []balancerMember) json_util.RawM
 	config["remarks"], config["outbounds"], config["routing"] = b.Remarks, outbounds, routing
 	if b.Strategy == "leastPing" || b.Strategy == "leastLoad" { // the core needs probes for these
 		balancer["fallbackTag"] = prefix + "1"
-		config["burstObservatory"] = map[string]any{
-			"subjectSelector": []string{prefix},
-			"pingConfig": map[string]any{
-				"destination": "https://www.google.com/generate_204",
-				"interval":    "1m",
-				"sampling":    2,
-				"timeout":     "5s",
-				"httpMethod":  "HEAD",
-			},
+		ping := map[string]any{
+			"destination": "https://www.google.com/generate_204",
+			"interval":    "1m",
+			"sampling":    2,
+			"timeout":     "5s",
+			"httpMethod":  "HEAD",
 		}
+		if q := b.probe; q != nil {
+			if q.URL != "" {
+				ping["destination"] = q.URL
+			}
+			if q.Interval > 0 {
+				ping["interval"] = fmt.Sprintf("%ds", q.Interval)
+			}
+			if q.Timeout > 0 {
+				ping["timeout"] = fmt.Sprintf("%ds", q.Timeout)
+			}
+		}
+		config["burstObservatory"] = map[string]any{"subjectSelector": []string{prefix}, "pingConfig": ping}
 	}
 	out, _ := json.MarshalIndent(config, "", "  ")
 	return out

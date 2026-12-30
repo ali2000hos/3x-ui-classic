@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v2/web/entity"
 )
 
 func TestRemoteRouting(t *testing.T) {
@@ -84,11 +85,38 @@ func TestRemoteJSONProfile(t *testing.T) {
 		t.Fatal("failed to publish rules")
 	}
 	prev := body
-	body = `[{"domain":["example.org"],"outboundTag":"unknown"}]`
-	r.tried, r.fetched = time.Time{}, time.Time{}
-	r.get()
-	r.wg.Wait()
-	if r.get() != prev {
-		t.Fatal("lost the last working remote rules")
+	for _, bad := range []string{`[{"domain":["example.org"],"outboundTag":"unknown"}]`, `[{"domain":["ext:../secret.dat:key"],"outboundTag":"direct"}]`, `[{"ip":["geoip:../../file"],"outboundTag":"direct"}]`, `[{"domain":["a,DIRECT"],"outboundTag":"proxy"}]`, `null`} {
+		body = bad
+		r.tried, r.fetched = time.Time{}, time.Time{}
+		r.get()
+		r.wg.Wait()
+		if r.get() != prev {
+			t.Fatal("lost the last working remote rules")
+		}
+	}
+}
+
+// Everything Xray reads is passed on; only file references, control characters and rules
+// that no core can use are refused.
+func TestRemoteRulesXraySyntax(t *testing.T) {
+	for _, good := range []string{"geosite:geolocation-!cn", "geosite:google@cn", "geosite:CN", "dotless:", "dotless:nas", "tracker_ads", "keyword:a_b", "ext-tracker.example", "https://example.org/path", `regexp:^ads{1,3}\.`} {
+		if err := validateRemoteRules([]entity.SubRule{{Outbound: "block", Domain: []string{good}}}); err != nil {
+			t.Error(good, err)
+		}
+	}
+	for _, good := range []string{"geoip:!ir", "geoip:IR", "!geoip:ir", "!192.0.2.0/24", "192.0.2.1", "2001:db8::/32"} {
+		if err := validateRemoteRules([]entity.SubRule{{Outbound: "block", IP: []string{good}}}); err != nil {
+			t.Error(good, err)
+		}
+	}
+	for _, bad := range []string{"ext:x.dat:y", "ext-domain:x.dat:y", "ext-site:x.dat:y", "geosite:../x", "a\nb", "a\x00", "regexp:(", "regexp:a\rb"} {
+		if validateRemoteRules([]entity.SubRule{{Outbound: "block", Domain: []string{bad}}}) == nil {
+			t.Error("accepted", bad)
+		}
+	}
+	for _, bad := range []string{"ext:x.dat:y", "!ext-ip:x.dat:y", "geoip:../x", "192.0.2.0/99", "geoip:ir\n"} {
+		if validateRemoteRules([]entity.SubRule{{Outbound: "block", IP: []string{bad}}}) == nil {
+			t.Error("accepted", bad)
+		}
 	}
 }

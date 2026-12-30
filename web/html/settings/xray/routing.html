@@ -27,6 +27,7 @@
         </a-row>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.xray.blockips" }}</template>
+            <template #description v-if="directBlocksPrivate">{{ i18n "pages.xray.directBlocksPrivate" }}</template>
             <template #control>
                 <a-select mode="tags" v-model="blockedIPs" :style="{ width: '100%' }"
                     :dropdown-class-name="themeSwitcher.currentTheme">

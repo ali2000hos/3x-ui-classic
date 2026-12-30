@@ -12,8 +12,14 @@ const Protocols = {
     TUN: 'tun',
     MASQUE: 'masque',
     TUIC: 'tuic',
+    TRUSTTUNNEL: 'trusttunnel',
+    MIERU: 'mieru',
+    SINGBOX: 'sing-box',
     MTPROTO: 'mtproto',
 };
+
+// other names the core and older panels store
+const PROTOCOL_ALIASES = { hysteria2: 'hysteria', socks: 'mixed', 'dokodemo-door': 'tunnel' };
 
 const SSMethods = {
     CHACHA20_POLY1305: 'chacha20-poly1305',
@@ -583,7 +589,8 @@ class xHTTPStreamSettings extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new xHTTPStreamSettings(
+        json = xhttpJson(json);
+        return keepUnknown(new xHTTPStreamSettings(
             json.path,
             json.host,
             XrayCommonClass.toHeaders(json.headers),
@@ -612,7 +619,7 @@ class xHTTPStreamSettings extends XrayCommonClass {
             json.serverMaxHeaderBytes,
             json.xmux,
             json.downloadSettings,
-        );
+        ), json, [...XHTTP_CHECKED, 'xmux.maxConnections']);
     }
 
     toJson() {
@@ -855,27 +862,19 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        if ('certificateFile' in json && 'keyFile' in json) {
-            return new TlsStreamSettings.Cert(
-                true,
-                json.certificateFile,
-                json.keyFile, '', '',
-                json.oneTimeLoading,
-                json.usage,
-                json.buildChain,
-                json.ocspStapling,
-            );
-        } else {
-            return new TlsStreamSettings.Cert(
-                false, '', '',
-                json.certificate.join('\n'),
-                json.key.join('\n'),
-                json.oneTimeLoading,
-                json.usage,
-                json.buildChain,
-                json.ocspStapling,
-            );
-        }
+        // the core reads the file when both are given; a certificate for "verify" has no key
+        const useFile = !!json.certificateFile || !json.certificate;
+        return keepUnknown(new TlsStreamSettings.Cert(
+            useFile,
+            useFile ? json.certificateFile : '',
+            useFile ? json.keyFile : '',
+            useFile ? '' : json.certificate,
+            useFile ? '' : json.key,
+            json.oneTimeLoading,
+            json.usage,
+            json.buildChain,
+            json.ocspStapling,
+        ), json, ['certificate', 'key'], 'useFile');
     }
 
     toJson() {
@@ -891,7 +890,7 @@ TlsStreamSettings.Cert = class extends XrayCommonClass {
         } else {
             return {
                 certificate: this.cert.split('\n'),
-                key: this.key.split('\n'),
+                key: this.key ? this.key.split('\n') : [],
                 oneTimeLoading: this.oneTimeLoading,
                 usage: this.usage,
                 buildChain: this.buildChain,
@@ -990,12 +989,12 @@ class RealityStreamSettings extends XrayCommonClass {
         return new RealityStreamSettings(
             json.show,
             json.xver,
-            json.target,
+            json.target ?? json.dest, // "dest" is the older name
             json.serverNames,
             json.privateKey,
             json.minClientVer,
             json.maxClientVer,
-            json.maxTimediff,
+            json.maxTimediff ?? json.maxTimeDiff,
             json.shortIds,
             json.mldsa65Seed,
             settings,
@@ -1104,7 +1103,7 @@ class SockoptStreamSettings extends XrayCommonClass {
 
     static fromJson(json = {}) {
         if (Object.keys(json).length === 0) return undefined;
-        return new SockoptStreamSettings(
+        return keepUnknown(new SockoptStreamSettings(
             json.acceptProxyProtocol,
             json.tcpFastOpen,
             json.mark,
@@ -1117,12 +1116,12 @@ class SockoptStreamSettings extends XrayCommonClass {
             json.tcpKeepAliveInterval,
             json.tcpKeepAliveIdle,
             json.tcpUserTimeout,
-            json.tcpcongestion,
-            json.V6Only,
+            json.tcpcongestion ?? json.tcpCongestion,
+            json.V6Only ?? json.v6only,
             json.tcpWindowClamp,
             json.interface,
             json.trustedXForwardedFor || [],
-        );
+        ), json, ['tcpCongestion', 'v6only']);
     }
 
     toJson() {
@@ -1202,10 +1201,10 @@ class UdpMask extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new UdpMask(
+        return keepUnknown(new UdpMask(
             json.type || 'salamander',
             json.settings || {}
-        );
+        ), json, [], 'type');
     }
 
     toJson() {
@@ -1282,10 +1281,10 @@ class TcpMask extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new TcpMask(
+        return keepUnknown(new TcpMask(
             json.type || 'fragment',
             json.settings || {}
-        );
+        ), json, [], 'type');
     }
 
     toJson() {
@@ -1408,8 +1407,8 @@ class QuicParams extends XrayCommonClass {
 class FinalMaskStreamSettings extends XrayCommonClass {
     constructor(tcp = [], udp = [], quicParams = undefined) {
         super();
-        this.tcp = Array.isArray(tcp) ? tcp.map(t => t instanceof TcpMask ? t : new TcpMask(t.type, t.settings)) : [];
-        this.udp = Array.isArray(udp) ? udp.map(u => new UdpMask(u.type, u.settings)) : [new UdpMask(udp.type, udp.settings)];
+        this.tcp = Array.isArray(tcp) ? tcp.map(t => t instanceof TcpMask ? t : TcpMask.fromJson(t)) : [];
+        this.udp = Array.isArray(udp) ? udp.map(u => u instanceof UdpMask ? u : UdpMask.fromJson(u)) : [UdpMask.fromJson(udp)];
         this.quicParams = quicParams instanceof QuicParams ? quicParams : (quicParams ? QuicParams.fromJson(quicParams) : undefined);
     }
 
@@ -1562,7 +1561,9 @@ class StreamSettings extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new StreamSettings(
+        const stored = json;
+        json = streamJson(json);
+        const form = new StreamSettings(
             json.network,
             json.security,
             json.externalProxy,
@@ -1580,6 +1581,9 @@ class StreamSettings extends XrayCommonClass {
             xdriveForm(json.xdriveSettings),
             json.masqueSettings,
         );
+        Object.defineProperty(form, 'stored', { value: stored });
+        return keepUnknown(form, json, [...STREAM_CHECKED, 'xhttpSettings.xmux.maxConnections', 'realitySettings.dest',
+            'realitySettings.maxTimeDiff', 'sockopt.tcpCongestion', 'sockopt.v6only']);
     }
 
     toJson() {
@@ -1689,6 +1693,9 @@ class Inbound extends XrayCommonClass {
             case Protocols.WIREGUARD: return this.settings.clients;
             case Protocols.MASQUE: return this.settings.clients;
             case Protocols.TUIC: return this.settings.tuics;
+            case Protocols.MIERU:
+            case Protocols.TRUSTTUNNEL: return this.settings.clients;
+            case Protocols.SINGBOX: return this.settings.clients;
             case Protocols.MTPROTO: return this.settings.mtprotos;
             default: return null;
         }
@@ -1940,6 +1947,11 @@ class Inbound extends XrayCommonClass {
         return links.join('\r\n');
     }
 
+    // what is saved as streamSettings, if anything
+    streamToJson() {
+        return this.canEnableStream() ? this.stream.toJson() : sockoptStream(this.stream);
+    }
+
     static fromJson(json = {}) {
         return new Inbound(
             json.port,
@@ -1954,16 +1966,12 @@ class Inbound extends XrayCommonClass {
     }
 
     toJson() {
-        let streamSettings;
-        if (this.canEnableStream() || this.stream?.sockopt) {
-            streamSettings = this.stream.toJson();
-        }
         return {
             port: this.port,
             listen: this.listen,
             protocol: this.protocol,
             settings: this.settings instanceof XrayCommonClass ? this.settings.toJson() : this.settings,
-            streamSettings: streamSettings,
+            streamSettings: this.streamToJson(),
             tag: this.tag,
             sniffing: this.sniffing.toJson(),
             clientStats: this.clientStats
@@ -1992,12 +2000,27 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.HYSTERIA: return new Inbound.HysteriaSettings(protocol);
             case Protocols.MASQUE: return new Inbound.MasqueSettings();
             case Protocols.TUIC: return new Inbound.TuicSettings(protocol);
+            case Protocols.MIERU: return new Inbound.MieruSettings();
+            case Protocols.TRUSTTUNNEL: return new Inbound.TrustSettings();
+            case Protocols.SINGBOX: return new Inbound.SingSettings();
             case Protocols.MTPROTO: return new Inbound.MtprotoSettings(protocol);
             default: return null;
         }
     }
 
     static fromJson(protocol, json) {
+        const form = Inbound.Settings.formFromJson(protocol, json);
+        // names a form reads and saves under another one
+        const renamed = {
+            [Protocols.TUNNEL]: ['rewriteAddress', 'rewritePort', 'allowedNetwork'],
+            [Protocols.TUN]: ['MTU', 'Gateway', 'DNS'],
+            [Protocols.MIXED]: ['users'],
+            [Protocols.HTTP]: ['users'],
+        }[protocol];
+        return form && keepUnknown(form, json, renamed);
+    }
+
+    static formFromJson(protocol, json) {
         switch (protocol) {
             case Protocols.VMESS: return Inbound.VmessSettings.fromJson(json);
             case Protocols.VLESS: return Inbound.VLESSSettings.fromJson(json);
@@ -2012,6 +2035,9 @@ Inbound.Settings = class extends XrayCommonClass {
             case Protocols.HYSTERIA: return Inbound.HysteriaSettings.fromJson(json);
             case Protocols.MASQUE: return new Inbound.MasqueSettings(json);
             case Protocols.TUIC: return Inbound.TuicSettings.fromJson(json);
+            case Protocols.MIERU: return new Inbound.MieruSettings(json);
+            case Protocols.TRUSTTUNNEL: return new Inbound.TrustSettings(json);
+            case Protocols.SINGBOX: return new Inbound.SingSettings(json);
             case Protocols.MTPROTO: return Inbound.MtprotoSettings.fromJson(json);
             default: return null;
         }
@@ -2039,6 +2065,7 @@ Inbound.ClientBase = class extends XrayCommonClass {
         extra = {},
     ) {
         super();
+        this.sessionLimit = extra.sessionLimit || 0;
         this.resetMax = extra.resetMax || 0;
         this.resetDay = extra.resetDay || 0;
         this.resetWeekday = extra.resetWeekday || 0;
@@ -2078,6 +2105,7 @@ Inbound.ClientBase = class extends XrayCommonClass {
         return {
             email: this.email,
             limitIp: this.limitIp,
+            ...(this.sessionLimit ? {sessionLimit:this.sessionLimit} : {}),
             totalGB: this.totalGB,
             expiryTime: this.expiryTime,
             enable: this.enable,
@@ -2174,11 +2202,11 @@ Inbound.VmessSettings.VMESS = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.VmessSettings.VMESS(
+        return keepUnknown(new Inbound.VmessSettings.VMESS(
             json.id,
             json.security,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 
     toJson() {
@@ -2281,12 +2309,12 @@ Inbound.VLESSSettings.VLESS = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.VLESSSettings.VLESS(
+        return keepUnknown(new Inbound.VLESSSettings.VLESS(
             json.id,
             json.flow,
             json.reverse?.tag ?? '',
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json, ['reverse.sniffing']);
     }
 
     toJson() {
@@ -2328,13 +2356,13 @@ Inbound.VLESSSettings.Fallback = class extends XrayCommonClass {
     static fromJson(json = []) {
         const fallbacks = [];
         for (let fallback of json) {
-            fallbacks.push(new Inbound.VLESSSettings.Fallback(
+            fallbacks.push(keepUnknown(new Inbound.VLESSSettings.Fallback(
                 fallback.name,
                 fallback.alpn,
                 fallback.path,
                 fallback.dest,
                 fallback.xver,
-            ))
+            ), fallback))
         }
         return fallbacks;
     }
@@ -2361,7 +2389,7 @@ Inbound.TrojanSettings = class extends Inbound.Settings {
         return new Inbound.TrojanSettings(
             Protocols.TROJAN,
             (json.clients || []).map(client => Inbound.TrojanSettings.Trojan.fromJson(client)),
-            Inbound.TrojanSettings.Fallback.fromJson(json.fallbacks),);
+            Inbound.TrojanSettings.Fallback.fromJson(json.fallbacks || []),);
     }
 
     toJson() {
@@ -2389,10 +2417,10 @@ Inbound.TrojanSettings.Trojan = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.TrojanSettings.Trojan(
+        return keepUnknown(new Inbound.TrojanSettings.Trojan(
             json.password,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 };
 
@@ -2423,13 +2451,13 @@ Inbound.TrojanSettings.Fallback = class extends XrayCommonClass {
     static fromJson(json = []) {
         const fallbacks = [];
         for (let fallback of json) {
-            fallbacks.push(new Inbound.TrojanSettings.Fallback(
+            fallbacks.push(keepUnknown(new Inbound.TrojanSettings.Fallback(
                 fallback.name,
                 fallback.alpn,
                 fallback.path,
                 fallback.dest,
                 fallback.xver,
-            ))
+            ), fallback))
         }
         return fallbacks;
     }
@@ -2493,11 +2521,11 @@ Inbound.ShadowsocksSettings.Shadowsocks = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.ShadowsocksSettings.Shadowsocks(
+        return keepUnknown(new Inbound.ShadowsocksSettings.Shadowsocks(
             json.method,
             json.password,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 };
 
@@ -2541,10 +2569,10 @@ Inbound.HysteriaSettings.Hysteria = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.HysteriaSettings.Hysteria(
+        return keepUnknown(new Inbound.HysteriaSettings.Hysteria(
             json.auth,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 };
 
@@ -2575,8 +2603,8 @@ Inbound.TuicSettings.Client = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.TuicSettings.Client(json.id || json.uuid, json.password,
-            ...Inbound.ClientBase.commonArgsFromJson(json));
+        return keepUnknown(new Inbound.TuicSettings.Client(json.id || json.uuid, json.password,
+            ...Inbound.ClientBase.commonArgsFromJson(json)), json, ['uuid']);
     }
 
     toJson() {
@@ -2595,6 +2623,473 @@ Inbound.MasqueSettings = class extends Inbound.Settings {
 
     toJson() {
         return { clients: this.clients.map(c => c.toJson()), address: this.address, mtu: this.mtu || undefined };
+    }
+};
+
+// Each instance owns one native graph and one account at most.
+Inbound.SingSettings = class extends Inbound.Settings {
+    static shared = ['socks','http','shadowsocks','snell','vmess','trojan','naive','shadowtls','vless','anytls','hysteria','hysteria2','tuic'];
+    static unmanaged = ['tun','redirect','tproxy','cloudflared','direct'];
+    static inboundTypes = ['mixed',...this.shared,...this.unmanaged];
+    static templates = {
+        outbounds:['direct','block','selector','urltest','ssh','tor','bridge',...this.shared],
+        endpoints:['openconnect','openvpn-client','tailscale','wireguard'],
+        services:['derp','resolved','hysteria-realm'],
+        http_clients:['go'],
+        certificate_providers:['acme','cloudflare-origin-ca'],
+        'route.rule_set':['inline','remote'],
+        'route.rules':['default','logical'],
+        'dns.rules':['default','logical'],
+        dns:['udp','tcp','tls','https','quic','h3','local','hosts','mdns','dhcp','fakeip','resolved','tailscale','openconnect','openvpn'],
+    };
+    constructor(json = {}) {
+        super(Protocols.SINGBOX);
+        const {clients, config, version, previous, apiPort, ...other} = json;
+        this.extra = other;
+        this.version = version || '1.14.12';
+        this.previous = previous || '';
+        this.apiPort = apiPort || RandomUtil.randomInteger(20000,60000);
+        this.write(config ?? {inbounds:[{type:'mixed'}],outbounds:[{type:'direct',tag:'direct'}]});
+        this.clients = clients ? clients.map(c => keepUnknown(new Inbound.SingSettings.Client(c), c, ['uuid', 'auth'])) :
+            this.hasUser ? [this.newClient()] : [];
+    }
+    write(config) {this.draft = JSON.stringify(config,null,2);}
+    get graph() {
+        try {
+            const c=JSON.parse(this.draft,(_,v)=>{
+                if (Number.isInteger(v) && !Number.isSafeInteger(v)) throw Error();
+                return v;
+            });
+            const object=v=>v && typeof v==='object' && !Array.isArray(v);
+            const typed=v=>object(v) && typeof v.type==='string' && v.type!=='';
+            const list=(v,test=object)=>v===undefined || Array.isArray(v) && v.every(test);
+            return Array.isArray(c?.inbounds) && c.inbounds.length===1 && typed(c.inbounds[0])
+                && ['outbounds','endpoints','services','certificate_providers'].every(k=>list(c[k],typed))
+                && list(c.http_clients)
+                && (c.route==null || object(c.route) && list(c.route.rules) && list(c.route.rule_set))
+                && (c.dns==null || object(c.dns) && list(c.dns.rules) && list(c.dns.servers,typed))
+                ? c : null;
+        } catch {return null;}
+    }
+    get type() {return this.graph?.inbounds[0].type;}
+    get hasUser() {return !!this.type && !Inbound.SingSettings.unmanaged.includes(this.type);}
+    get hasLink() {
+        const input = this.graph?.inbounds[0];
+        if (!input || input.tls?.reality?.enabled && !['vless','trojan'].includes(input.type)
+            || input.tls?.ech?.enabled && (!input.tls.ech.key || !['vless','trojan','vmess','hysteria2'].includes(input.type))
+            || input.obfs && !(input.type==='hysteria' || input.type==='hysteria2' && input.obfs.type==='salamander')) return false;
+        if (['mixed','socks'].includes(input.type)) return !input.tls?.enabled && !input.transport?.type;
+        if (input.type==='naive' && [].concat(input.network)[0]==='udp') return false;
+        if (['naive','hysteria'].includes(input.type)) return !!input.tls?.enabled && !input.transport?.type;
+        if (['anytls','tuic','hysteria2'].includes(input.type)) return !!input.tls?.enabled && !input.transport?.type;
+        return ['vless','vmess','trojan','shadowsocks'].includes(input.type)
+            && (!input.transport?.type || ['ws','grpc'].includes(input.transport.type));
+    }
+    password() {
+        const method = this.graph?.inbounds[0].method;
+        return method?.startsWith('2022-') ? RandomUtil.randomShadowsocksPassword(method) : RandomUtil.randomSeq(32);
+    }
+    newClient() {return new Inbound.SingSettings.Client({password:this.password()});}
+    useType(type) {
+        const c = this.graph;
+        if (!c || this.type===type) return;
+        const entry={type};
+        if (['anytls','trojan','hysteria','hysteria2','tuic','naive'].includes(type))
+            entry.tls={enabled:true,certificate_path:'',key_path:''};
+        if (type==='hysteria') Object.assign(entry,{up_mbps:100,down_mbps:100});
+        if (type==='snell') Object.assign(entry,{version:6,psk:RandomUtil.randomSeq(32)});
+        if (type==='shadowsocks') entry.method='aes-256-gcm';
+        if (type==='shadowtls') Object.assign(entry,{version:3,handshake:{server:'',server_port:443}});
+        if (type==='tun') Object.assign(entry,{address:['172.19.0.1/30'],auto_route:false,dns_mode:'disabled'});
+        if (type==='cloudflared') entry.token='';
+        if (type==='direct') Object.assign(entry,{override_address:'127.0.0.1',override_port:0});
+        c.inbounds=[entry];
+        this.write(c);
+    }
+    nodes(c=this.graph) {
+        if (!c) return [];
+        const nodes=[];
+        const add=(path,row,mutable=false)=>{
+            if (!row || typeof row!=='object' || Array.isArray(row) || path.length>40) return;
+            const key=path.join('.');
+            const named=mutable && (path.length===2 || ['servers','rule_set'].includes(path.at(-2)));
+            const tag=named && typeof row.tag==='string'?row.tag:'';
+            const type=row.type || row.engine || '';
+            const append=[];
+            if (row.type==='logical' || row.type==='inline') append.push('rules','logical');
+            if (row.type==='wireguard') append.push('peers');
+            if (row.type==='hysteria-realm') append.push('users');
+            nodes.push({row,path,key,tag,named,mutable,type,append,label:[key,type,tag].filter(Boolean).join(' · ')});
+            for (const child of ['rules','peers','users','rule_set','servers']) {
+                if (child==='users' && row.type!=='hysteria-realm' || child==='servers' && key!=='dns') continue;
+                if (Array.isArray(row[child])) row[child].forEach((item,i)=>add([...path,child,i],item,true));
+            }
+        };
+        add(['inbounds',0],c.inbounds[0]);
+        add(['dns'],c.dns ?? {});
+        add(['route'],c.route ?? {});
+        for (const k of ['outbounds','endpoints','services','http_clients','certificate_providers']) {
+            if (Array.isArray(c[k])) c[k].forEach((row,i)=>add([k,i],row,true));
+        }
+        return nodes;
+    }
+    // Only typed tag references may be rewritten. A hostname, user or header may match a tag.
+    dependencies(tag,c=this.graph) {
+        const refs=[];
+        if (!tag) return refs;
+        function visit(obj,path) {
+            if (!obj || typeof obj!=='object' || path.length>40) return;
+            for (const [k,v] of Object.entries(obj)) {
+                if (['headers','extra_headers','predefined'].includes(k)) continue;
+                const ref=['final','outbound','outbounds','download_detour','detour','rule_set','route_address_set',
+                    'route_exclude_address_set','endpoint','verify_client_endpoint','domain_resolver','default_domain_resolver',
+                    'stun_domain_resolver','http_client','default_http_client','service','certificate_provider'].includes(k)
+                    || k==='default' && obj.type==='selector'
+                    || k==='server' && (path.includes('rules') || String(path.at(-1)).endsWith('domain_resolver'));
+                if (ref && v===tag) refs.push([...path,k]);
+                if (ref && Array.isArray(v)) v.forEach((value,i)=>{if(value===tag) refs.push([...path,k,i]);});
+                visit(v,[...path,k]);
+            }
+        }
+        visit(c,[]);
+        return refs;
+    }
+    editNode(key,action,arg) {
+        const c=this.graph;
+        const nodes=this.nodes(c);
+        const node=nodes.find(n=>n.key===key);
+        if (!node?.mutable) return;
+        const {row,path,tag}=node;
+        const list=path.slice(0,-1).reduce((o,k)=>o[k],c);
+        const i=path.at(-1);
+        let selected=key;
+        if (action==='rename') {
+            if (!node.named || !arg || arg!==arg.trim() || /[\r\n\0]/.test(arg) || new TextEncoder().encode(arg).length>255
+                || nodes.some(n=>n!==node && (n.tag===arg || tag && tag===n.tag))) return;
+            for (const ref of this.dependencies(tag,c)) ref.slice(0,-1).reduce((o,k)=>o[k],c)[ref.at(-1)]=arg;
+            row.tag=arg;
+        } else if (action==='delete') {
+            if (this.dependencies(tag,c).length) return;
+            list.splice(i,1);
+            selected=nodes[0].key;
+        } else if (action==='up' || action==='down') {
+            const j=i+(action==='up'?-1:1);
+            if (j<0 || j>=list.length) return;
+            [list[j],list[i]]=[list[i],list[j]];
+            selected=[...path.slice(0,-1),j].join('.');
+        } else if(node.append.includes(action)) {
+            const k=action==='logical'?'rules':action;
+            const children=row[k] ??= [];
+            if (!Array.isArray(children)) return;
+            selected=[...path,k,children.length].join('.');
+            children.push(action==='logical'?{type:'logical',mode:'and',rules:[{},{}]}:{});
+        } else return;
+        this.write(c);
+        return selected;
+    }
+    formFields(node,nodes) {
+        const {path,row,type,key}=node;
+        const section=path[0];
+        const fields=[];
+        const tags=(...sections)=>nodes.filter(n=>sections.includes(n.path.slice(0,-1).join('.')) && n.tag && n!==node).map(n=>n.tag);
+        const outputs=tags('outbounds','endpoints'),dns=tags('dns.servers'),http=tags('http_clients');
+        const field=(name,kind='text',options)=>{
+            const parts=name.split('.');
+            const value=parts.reduce((o,k)=>o?.[k],row);
+            if (kind!=='cert' && kind!=='hosts' && value && typeof value==='object' && (!Array.isArray(value) || !['list','multiple','ports','pem'].includes(kind)
+                || value.some(v=>!['string','number'].includes(typeof v)))) return;
+            if (fields.some(f=>f.name===name)) return;
+            fields.push({path:[...path,...parts],label:row.tag || type,key:parts.at(-1),name,kind,options,value});
+        };
+        const add=(names,kind,options)=>names.split(' ').forEach(name=>field(name,kind,options));
+        const pick=(name,options)=>field(name,'pick',options);
+        const resolver=(name='domain_resolver',obj=row)=>pick(name+(obj?.[name.split('.').at(-1)]?.server!==undefined?'.server':''),dns);
+        const dnsStrategies=['prefer_ipv4','prefer_ipv6','ipv4_only','ipv6_only'];
+        const sub=path.at(-2);
+        if (key==='dns') {
+            pick('final',dns);pick('strategy',dnsStrategies);
+            add('reverse_mapping disable_cache disable_expire','flag');
+            field('cache_capacity','number');add('timeout client_subnet');
+        } else if (key==='route') {
+            pick('final',outputs);resolver('default_domain_resolver');pick('default_http_client',http);
+            add('find_process find_neighbor auto_detect_interface','flag');field('default_interface');
+        } else if (sub==='rules') {
+            const inline=path.includes('rule_set');
+            const dnsRule=section==='dns';
+            if(type==='logical') pick('mode',['and','or']);
+            else {
+                add('domain domain_suffix domain_keyword domain_regex ip_cidr source_ip_cidr port_range source_port_range process_name','list');
+                add('port source_port','ports');
+                field('network','multiple',['tcp','udp']);
+                if(dnsRule || inline) field('query_type','list');
+                if(!inline) {
+                    add('protocol auth_user inbound','list');
+                    add('ip_is_private source_ip_is_private','flag');
+                    pick('ip_version',[4,6]);
+                    field('rule_set','multiple',tags('route.rule_set'));
+                }
+            }
+            field('invert','flag');
+            if (path.length===3 || row.action) {
+                pick('action',dnsRule?['route','evaluate','respond','route-options','reject','predefined']:['route','route-options','reject','hijack-dns','sniff','resolve']);
+                if (row.action==='reject') pick('method',['default','drop','reply']);
+                if (row.action==='sniff') field('sniffer','list');
+                if (row.action==='resolve' || dnsRule && ['route','evaluate',undefined].includes(row.action)) pick('server',dns);
+                if (row.action==='resolve') pick('strategy',dnsStrategies);
+                if (row.action==='predefined') {field('rcode');add('answer ns extra','list');}
+                if (!dnsRule && (!row.action || row.action==='route')) pick('outbound',outputs);
+                if (['resolve','sniff','evaluate'].includes(row.action)) field('timeout');
+                if (row.action==='route-options') {
+                    if(dnsRule) {field('disable_cache','flag');field('rewrite_ttl','number');}
+                    else {field('override_address');field('override_port','number');field('udp_timeout');}
+                }
+            }
+        } else if(sub==='rule_set') {
+            if(type==='remote') {add('url update_interval');pick('format',['binary','source']);pick('http_client',http);}
+        } else if(sub==='peers') {
+            add('address public_key');field('pre_shared_key','secret');field('allowed_ips','list');add('port persistent_keepalive_interval','number');
+        } else if(sub==='users') {
+            field('name');field('token','secret');field('max_realms','number');
+        } else if(section==='certificate_providers') {
+            field('domain','list');pick('http_client',http);
+            if(type==='acme') {
+                add('email provider default_server_name');pick('key_type',['ed25519','p256','p384','rsa2048','rsa4096']);
+                add('disable_http_challenge disable_tls_alpn_challenge','flag');
+                add('alternative_http_port alternative_tls_port','number');
+                pick('dns01_challenge.provider',['cloudflare','alidns','acmedns']);
+                if(row.dns01_challenge?.provider==='cloudflare') add('dns01_challenge.api_token dns01_challenge.zone_token','secret');
+                if(row.dns01_challenge?.provider==='alidns') {field('dns01_challenge.region_id');add('dns01_challenge.access_key_id dns01_challenge.access_key_secret dns01_challenge.security_token','secret');}
+                if(row.dns01_challenge?.provider==='acmedns') {add('dns01_challenge.username dns01_challenge.subdomain dns01_challenge.server_url');field('dns01_challenge.password','secret');}
+            } else {
+                add('api_token origin_ca_key','secret');pick('request_type',['origin-rsa','origin-ecc']);pick('requested_validity',[7,30,90,365,730,1095,5475]);
+            }
+        } else if (section==='http_clients') {
+            pick('version',[1,2,3]);field('disable_version_fallback','flag');pick('detour',outputs);resolver();field('connect_timeout');
+        } else if (section==='dns') {
+            if (['tls','quic','https','h3','tcp','udp'].includes(type)) {
+                field('server');field('server_port','number');resolver();pick('detour',outputs);
+            }
+            if(['tls','quic','https','h3'].includes(type)) field('tls.server_name');
+            if(['https','h3'].includes(type)) {field('path');pick('method',['GET','POST']);}
+            if(type==='hosts') field('predefined','hosts');
+            if(type==='local') field('prefer_go','flag');
+            if(type==='dhcp') field('interface');
+            if(type==='mdns') field('interface','list');
+            if(type==='fakeip') add('inet4_range inet6_range');
+            if(type==='resolved') pick('service',tags('services').filter(t=>nodes.some(n=>n.tag===t && n.type==='resolved')));
+            if(['tailscale','openvpn','openconnect'].includes(type)) {
+                pick('endpoint',nodes.filter(n=>n.path[0]==='endpoints' && n.type===(type==='openvpn'?'openvpn-client':type)).map(n=>n.tag));
+                add('accept_default_resolvers accept_search_domain','flag');
+            }
+        } else if(section==='endpoints') {
+            if(type==='wireguard') {
+                field('address','list');field('private_key','secret');add('listen_port mtu workers','number');field('udp_timeout');
+            }
+            if(type==='tailscale') {
+                add('hostname control_url');field('auth_key','secret');field('ephemeral','flag');field('advertise_tags','list');add('listen_port relay_server_port','number');
+            }
+            if(type==='openconnect' || type==='openvpn-client') {
+                add('server username');field('password','secret');field('mtu','number');
+                if(type==='openconnect') {
+                    pick('flavor',['anyconnect','gp','fortinet','f5','pulse','nc']);add('auth_group user_agent');field('cookie','secret');
+                    add('no_udp ipv6_disabled','flag');field('dtls_local_port','number');
+                } else {
+                    field('server_port','number');pick('mode',['tls','static_key']);pick('network',['udp','tcp','udp4','tcp4','udp6','tcp6']);
+                    add('cipher auth');add('address data_ciphers routes','list');field('route_no_pull','flag');
+                    if(row.mode==='static_key') {field('static_key','secret');pick('key_direction',['client','server']);field('peer_address');}
+                    else {field('tls.server_name');add('tls.certificate tls.client_certificate','pem');field('tls.client_key','secret');}
+                }
+            }
+            pick('detour',outputs);resolver();
+        } else if(section==='services') {
+            field('listen');field('listen_port','number');
+            if(type==='derp') {
+                field('verify_client_endpoint','multiple',nodes.filter(n=>n.path[0]==='endpoints' && n.type==='tailscale').map(n=>n.tag));
+                field('verify_client_url','list');field('home');field('mesh_psk','secret');
+                if(typeof row.stun==='number') field('stun','number');
+                else {field('stun.enabled','flag');field('stun.listen');field('stun.listen_port','number');}
+            }
+        } else if(section==='outbounds') {
+            if (type==='selector' || type==='urltest') {
+                field('outbounds','multiple',outputs);
+                if(type==='selector') pick('default',Array.isArray(row.outbounds)?row.outbounds:[]);
+                else {add('url interval idle_timeout');field('tolerance','number');}
+                field('interrupt_exist_connections','flag');
+            } else if(type==='tor') field('instance','tor');
+            else if(type==='bridge') {add('interface bridge_name');field('acknowledge_network_changes','flag');}
+            else if(type!=='block') {
+                if(type!=='direct') {field('server');field('server_port','number');pick('detour',outputs);}
+                resolver();field('connect_timeout');
+                if(type==='ssh') {field('user');field('host_key','list');field('private_key','pem');field('private_key_passphrase','secret');}
+                if(type==='socks') pick('version',['4','4a','5']);
+                if(type==='vless') pick('flow',['xtls-rprx-vision']);
+            }
+        } else if(type==='direct') {
+            field('override_address');field('override_port','number');pick('network',['tcp','udp']);
+        } else if(type==='cloudflared') {
+            field('token','secret');field('ha_connections','number');pick('protocol',['auto','quic','http2','h2mux']);
+            field('post_quantum','flag');pick('edge_ip_version',[0,4,6]);pick('datagram_version',['v2','v3']);add('grace_period region');
+            add('control_dialer.detour tunnel_dialer.detour','pick',outputs);
+        } else if(type==='tun') {field('address','list');field('mtu','number');}
+        else if(type==='shadowtls') {field('handshake.server');field('handshake.server_port','number');}
+
+        if(section==='inbounds' || section==='outbounds') {
+            for(const name of ['username','user','method','uuid','password','auth_str','psk','userkey','up_mbps','down_mbps']) {
+                if (typeof row[name]==='string') field(name,['username','user','method'].includes(name)?'text':'secret');
+                else if (typeof row[name]==='number') field(name,'number');
+            }
+            if(type==='hysteria2') {
+                add('realm.server_url realm.realm_id');field('realm.token','secret');field('realm.stun_servers','list');
+                pick('realm.http_client',http);
+                if(section==='inbounds') resolver('realm.stun_domain_resolver',row.realm);
+            }
+        }
+        const server=section==='inbounds' || section==='services';
+        if (['vless','vmess','http','mixed'].includes(type) || row.tls && type!=='openvpn-client') {
+            field('tls.enabled','flag');
+            if(row.tls?.enabled) {
+                field('tls.server_name');field('tls.alpn','list');
+                if (server && !row.tls.reality?.enabled && !row.tls.certificate && !row.tls.key) {
+                    if(!row.tls.certificate_provider) {add('tls.certificate_path tls.key_path');field('tls','cert');}
+                    if(!row.tls.certificate_path && !row.tls.key_path) pick('tls.certificate_provider',tags('certificate_providers'));
+                }
+            }
+        }
+        return fields;
+    }
+    get fields() {
+        const nodes=this.nodes();
+        return nodes.flatMap(n=>this.formFields(n,nodes));
+    }
+    setHost(path,domain,addresses) {
+        const name=domain.trim();
+        const c=this.graph;
+        const obj=path.slice(0,-1).reduce((o,k)=>o?.[k],c);
+        if (!name || name!==domain || /[\s\0]/.test(name) || obj?.type!=='hosts' || !Array.isArray(addresses)) return false;
+        const entries=new Map(Object.entries(obj.predefined || {}));
+        if (addresses.length) entries.set(name,addresses);
+        else entries.delete(name);
+        obj.predefined=Object.fromEntries(entries);
+        this.write(c);
+        return true;
+    }
+    setOption(path,value) {
+        const c=this.graph;
+        if (!c) return;
+        let obj=c;
+        const parents=[];
+        for (const key of path.slice(0,-1)) {
+            if (Object.hasOwn(Object.prototype,key)) return;
+            parents.push([obj,key]);
+            obj=obj[key] ??= {};
+            if (typeof obj!=='object') return;
+        }
+        const key=path.at(-1);
+        if(Object.hasOwn(Object.prototype,key)) return;
+        if (value==null) {
+            delete obj[key];
+            for (const [parent,k] of parents.reverse()) {
+                if (Array.isArray(parent) || Object.keys(parent[k]).length) break;
+                delete parent[k];
+            }
+        } else obj[key]=value;
+        this.write(c);
+    }
+    append(section,type) {
+        const c=this.graph;
+        if (!c || !Inbound.SingSettings.templates[section]?.includes(type)) return;
+        const path=section==='dns'?['dns','servers']:section.split('.');
+        const parent=path.length===1 ? c : (c[path[0]] ??= {});
+        const list=parent[path.at(-1)] ??= [];
+        if (!Array.isArray(list)) return;
+        const tags=new Set(this.nodes(c).map(n=>n.tag));
+        let n=1;
+        while(tags.has(type+'-'+n)) n++;
+        const item={type,tag:type+'-'+n};
+        if(section==='outbounds'){
+            if(['selector','urltest'].includes(type)) item.outbounds=list.map(o=>o.tag);
+            else if(type==='tor') item.instance='';
+            else if(type==='bridge') item.acknowledge_network_changes=false;
+            else if (!['direct','block'].includes(type)) Object.assign(item,{server:'',server_port:type==='ssh'?22:443});
+            if(type==='ssh') item.user='';
+            if(['socks','http','naive'].includes(type)) item.username='';
+            if(['vless','vmess','tuic'].includes(type)) item.uuid='';
+            if(['socks','http','naive','shadowsocks','tuic','hysteria2','shadowtls','trojan','anytls','ssh'].includes(type)) item.password='';
+            if(['anytls','hysteria2','tuic','hysteria','trojan','naive','shadowtls'].includes(type)) item.tls={enabled:true,server_name:''};
+            if(type==='shadowsocks') item.method='aes-256-gcm';
+            if(type==='snell') Object.assign(item,{version:6,psk:'',userkey:''});
+            if(type==='shadowtls') item.version=3;
+            if(type==='hysteria') Object.assign(item,{up_mbps:100,down_mbps:100,auth_str:''});
+            if(type==='urltest') Object.assign(item,{url:'https://www.gstatic.com/generate_204',interval:'3m'});
+        } else if(section==='dns') {
+            if(['udp','tcp','tls','https','quic','h3'].includes(type)) item.server='';
+            if(['https','h3'].includes(type)) item.path='/dns-query';
+            if(type==='fakeip') Object.assign(item,{inet4_range:'198.18.0.0/15',inet6_range:'fc00::/18'});
+        } else if(type==='openconnect') Object.assign(item,{server:'',username:'',password:''});
+        else if(type==='openvpn-client') Object.assign(item,{server:'',server_port:1194,mode:'tls',tls:{certificate:[]}});
+        else if(type==='wireguard') Object.assign(item,{address:[],private_key:'',peers:[{address:'',port:51820,allowed_ips:[],public_key:''}]});
+        else if(type==='tailscale') Object.assign(item,{ephemeral:true,hostname:'',auth_key:''});
+        else if(type==='derp') Object.assign(item,{listen:'127.0.0.1',listen_port:8443,tls:{enabled:true,certificate_path:'',key_path:''}});
+        else if(section==='http_clients') {delete item.type;item.engine='go';}
+        else if(section==='certificate_providers') {
+            item.domain=[];
+            if(type==='acme') Object.assign(item,{disable_http_challenge:true,disable_tls_alpn_challenge:true});
+        }
+        else if(section==='route.rule_set') Object.assign(item,type==='inline'?{rules:[{}]}:{url:'',format:'binary'});
+        else if(section.endsWith('.rules')) {
+            delete item.tag;
+            if(type==='logical') Object.assign(item,{mode:'and',rules:[{},{}]});
+        }
+        else if(type==='resolved') Object.assign(item,{listen:'127.0.0.1',listen_port:5353});
+        else if(type==='hysteria-realm') Object.assign(item,{listen:'127.0.0.1',listen_port:8444,tls:{enabled:true},users:[{}]});
+        list.push(item);
+        this.write(c);
+        return [...path,list.length-1].join('.');
+    }
+    toJson() {
+        const {version,previous,apiPort}=this;
+        return {...this.extra,version,previous,apiPort,config:this.graph,clients:this.hasUser?this.clients.map(c=>c.toJson()):[]};
+    }
+};
+
+Inbound.SingSettings.Client = class extends Inbound.TuicSettings.Client {
+    constructor(c) {
+        super(c.id || c.uuid,c.password || c.auth,...Inbound.ClientBase.commonArgsFromJson(c));
+        this.flow=c.flow;
+    }
+    toJson() {return {...super.toJson(),...(this.flow?{flow:this.flow}:{})};}
+};
+
+Inbound.MieruSettings = class extends Inbound.Settings {
+    constructor(json = {}) {
+        super(Protocols.MIERU);
+        this.clients = json.clients ? json.clients.map(c => Inbound.TuicSettings.Client.fromJson(c)) : [new Inbound.TuicSettings.Client()];
+        this.address = json.address || '';
+        this.protocol = json.protocol || 'TCP';
+        this.version = json.version || 'v3.41.0';
+        this.previous = json.previous || '';
+    }
+    toJson() {
+        const {address,protocol,version,previous}=this;
+        return {address,protocol,version,previous,clients:this.clients.map(c=>c.toJson())};
+    }
+};
+
+Inbound.TrustSettings = class extends Inbound.Settings {
+    constructor(json = {}) {
+        super(Protocols.TRUSTTUNNEL);
+        this.clients = json.clients ? json.clients.map(c => Inbound.TuicSettings.Client.fromJson(c)) : [new Inbound.TuicSettings.Client()];
+        this.hostname = json.hostname || '';
+        this.address = json.address || '';
+        this.certificate = json.certificate || '';
+        this.privateKey = json.privateKey || '';
+        this.protocol = json.protocol || 'both';
+        this.version = json.version || 'v1.3.1';this.previous=json.previous||'';
+        this.metricsPort = json.metricsPort || (20000 + Math.floor(Math.random()*20000));
+    }
+    toJson() {
+        const {hostname,address,certificate,privateKey,protocol,version,metricsPort}=this;
+        return {hostname,address,certificate,privateKey,protocol,version,previous:this.previous,metricsPort,clients:this.clients.map(c=>c.toJson())};
     }
 };
 
@@ -2645,9 +3140,9 @@ Inbound.MtprotoSettings = class extends Inbound.Settings {
 Inbound.MtprotoSettings.Mtproto = class extends Inbound.ClientBase {
     constructor(
         id = Inbound.MtprotoSettings.newSecret(),
-        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at,
+        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at, extra,
     ) {
-        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at);
+        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at, extra);
         this.id = id;
     }
 
@@ -2659,10 +3154,10 @@ Inbound.MtprotoSettings.Mtproto = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.MtprotoSettings.Mtproto(
+        return keepUnknown(new Inbound.MtprotoSettings.Mtproto(
             json.id,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 };
 
@@ -2724,15 +3219,17 @@ Inbound.MixedSettings = class extends Inbound.Settings {
     }
 
     static fromJson(json = {}) {
+        // the core takes "users" too, and lets everyone in unless told otherwise
+        const auth = json.auth ?? 'noauth';
         let accounts;
-        if (json.auth === 'password') {
-            accounts = json.accounts.map(
+        if (auth === 'password') {
+            accounts = (json.accounts ?? json.users ?? []).map(
                 account => Inbound.MixedSettings.SocksAccount.fromJson(account)
             )
         }
         return new Inbound.MixedSettings(
             Protocols.MIXED,
-            json.auth,
+            auth,
             accounts,
             json.udp,
             json.ip,
@@ -2756,7 +3253,7 @@ Inbound.MixedSettings.SocksAccount = class extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.MixedSettings.SocksAccount(json.user, json.pass);
+        return keepUnknown(new Inbound.MixedSettings.SocksAccount(json.user, json.pass), json);
     }
 };
 
@@ -2782,7 +3279,7 @@ Inbound.HttpSettings = class extends Inbound.Settings {
     static fromJson(json = {}) {
         return new Inbound.HttpSettings(
             Protocols.HTTP,
-            json.accounts.map(account => Inbound.HttpSettings.HttpAccount.fromJson(account)),
+            (json.accounts ?? json.users ?? []).map(account => Inbound.HttpSettings.HttpAccount.fromJson(account)),
             json.allowTransparent,
         );
     }
@@ -2803,7 +3300,7 @@ Inbound.HttpSettings.HttpAccount = class extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.HttpSettings.HttpAccount(json.user, json.pass);
+        return keepUnknown(new Inbound.HttpSettings.HttpAccount(json.user, json.pass), json);
     }
 };
 
@@ -2899,9 +3396,9 @@ Inbound.WireguardSettings.Client = class extends Inbound.ClientBase {
     constructor(
         id = RandomUtil.randomUUID(),
         keys, preSharedKey = '', allowedIPs = [], keepAlive = 0, clientAllowedIPs = '',
-        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at,
+        email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at, extra,
     ) {
-        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at);
+        super(email, limitIp, totalGB, expiryTime, enable, tgId, subId, comment, reset, created_at, updated_at, extra);
         this.id = id;
         // a new client gets its own pair; a stored one keeps what it has
         const pair = keys || Wireguard.generateKeypair();
@@ -2935,7 +3432,7 @@ Inbound.WireguardSettings.Client = class extends Inbound.ClientBase {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.WireguardSettings.Client(
+        return keepUnknown(new Inbound.WireguardSettings.Client(
             json.id,
             { privateKey: json.privateKey, publicKey: json.publicKey },
             json.preSharedKey,
@@ -2943,7 +3440,7 @@ Inbound.WireguardSettings.Client = class extends Inbound.ClientBase {
             json.keepAlive,
             json.clientAllowedIPs,
             ...Inbound.ClientBase.commonArgsFromJson(json),
-        );
+        ), json);
     }
 };
 
@@ -2966,7 +3463,7 @@ Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
     }
 
     static fromJson(json = {}) {
-        return new Inbound.WireguardSettings.Peer(
+        return keepUnknown(new Inbound.WireguardSettings.Peer(
             json.privateKey,
             json.publicKey,
             json.preSharedKey,
@@ -2974,7 +3471,7 @@ Inbound.WireguardSettings.Peer = class extends XrayCommonClass {
             json.keepAlive,
             json.comment,
             json.clientAllowedIPs
-        );
+        ), json);
     }
 
     toJson() {

@@ -48,6 +48,8 @@ type Server struct {
 	lastOnline  sync.Map // email string -> time.Time
 	logThrottle sync.Map // event name -> *atomic.Int64 timestamp
 
+	measured      map[*quic.Conn]*measuredConn
+	recent        []Session
 	activeConnsMu sync.Mutex
 	activeConns   map[[16]byte]map[*quic.Conn]*User
 	connectionsMu sync.Mutex
@@ -210,13 +212,14 @@ func (s *Server) applyCongestionControl(conn *quic.Conn) {
 func (s *Server) registerConn(user *User, conn *quic.Conn) bool {
 	s.activeConnsMu.Lock()
 	defer s.activeConnsMu.Unlock()
-	if user.sessions.Load() >= maxUserSessions {
+	if user.sessions.Load() >= maxUserSessions || (user.SessionLimit > 0 && int(user.sessions.Load()) >= user.SessionLimit) {
 		return false
 	}
 	if s.activeConns[user.UUID] == nil {
 		s.activeConns[user.UUID] = make(map[*quic.Conn]*User)
 	}
 	s.activeConns[user.UUID][conn] = user
+	s.beginSession(conn, user)
 	user.sessions.Add(1)
 	return true
 }
@@ -225,6 +228,7 @@ func (s *Server) unregisterConn(user *User, conn *quic.Conn) {
 	s.activeConnsMu.Lock()
 	if conns := s.activeConns[user.UUID]; conns != nil {
 		if registered, ok := conns[conn]; ok {
+			s.endSession(conn)
 			delete(conns, conn)
 			if registered == user {
 				s.users.sessionEnded(user)
@@ -396,7 +400,7 @@ func (s *Server) handleConn(conn *quic.Conn) {
 			}
 			if !s.registerConn(user, conn) {
 				authState.Store(2)
-				s.logLimited(tuicLogWarn, "tuic-sessions", 30*time.Second, "client refused: more than %d connections", maxUserSessions)
+				s.logLimited(tuicLogWarn, "tuic-sessions", 30*time.Second, "client refused: session limit reached")
 				return false
 			}
 			authUser.Store(user)
@@ -651,7 +655,7 @@ func (s *Server) handleBiStream(
 		}
 		s.logf(tuicLogInfo, "TCP relay started")
 
-		PipeBiDirectionalContext(ctx, tcpRelayStream{stream}, relayConn, &user.Traffic.BytesUp, &user.Traffic.BytesDown)
+		PipeBiDirectionalContext(ctx, tcpRelayStream{stream}, relayConn, &user.Traffic.BytesUp, &user.Traffic.BytesDown, s.meter(conn))
 		s.logf(tuicLogDebug, "TCP relay closed")
 	}
 }
@@ -901,7 +905,7 @@ func (s *Server) forwardUDPPacket(
 		return
 	}
 	if sess != nil {
-		s.sendUDPRequest(user, sess, target, payload)
+		s.sendUDPRequest(conn, user, sess, target, payload)
 		return
 	}
 	if opening == nil {
@@ -938,18 +942,21 @@ func (s *Server) openUDPRelay(ctx, opening context.Context, conn *quic.Conn, use
 			return
 		}
 		if ctx.Err() == nil {
-			s.sendUDPRequest(user, sess, packet.target, packet.payload)
+			s.sendUDPRequest(conn, user, sess, packet.target, packet.payload)
 		}
 		udpAssociations.releasePendingPacket(packet)
 	}
 }
 
-func (s *Server) sendUDPRequest(user *User, sess *udpRelaySession, target *Address, payload []byte) {
+func (s *Server) sendUDPRequest(conn *quic.Conn, user *User, sess *udpRelaySession, target *Address, payload []byte) {
 	if _, err := sess.relay.Send(target, payload); err != nil {
 		s.logLimited(tuicLogWarn, "udp-send", 30*time.Second, "UDP relay request failed: %v", err)
 		return
 	}
 	user.Traffic.BytesUp.Add(int64(len(payload)))
+	if meter := s.meter(conn); meter != nil {
+		meter.BytesUp.Add(int64(len(payload)))
+	}
 	s.markActive(user.Email)
 }
 
@@ -988,6 +995,9 @@ func (s *Server) relayUDPResponses(
 		}
 
 		user.Traffic.BytesDown.Add(int64(len(respPayload)))
+		if meter := s.meter(conn); meter != nil {
+			meter.BytesDown.Add(int64(len(respPayload)))
+		}
 		s.markActive(user.Email)
 
 		nextPktID++

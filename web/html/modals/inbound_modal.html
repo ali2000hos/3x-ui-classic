@@ -3,6 +3,7 @@
     @ok="inModal.ok" :confirm-loading="inModal.confirmLoading" :closable="true" :mask-closable="false"
     :class="themeSwitcher.currentTheme" :ok-text="inModal.okText" cancel-text='{{ i18n "close" }}'>
     {{template "form/inbound" .}}
+    {{template "settings/xray/coreForm" .}}
 </a-modal>
 <script data-cfasync="false">
     // Make inModal globally available to ensure it works with any base path
@@ -16,9 +17,22 @@
         inbound: new Inbound(),
         dbInbound: new DBInbound(),
         scan: { targets: '', busy: false, results: [] },
+        sing: {target:'', tag:'', host:'', links:'', certificates:[], tor:[], source:'', imported:[], result:'', busy:false, installed:[], original:''},
+        vpn: new VPNChoice(),
         ok() {
+            const {vpn,dbInbound}=inModal;
+            if (vpn.provider && !vpn.valid(inboundModalVueInstance.coreData.Instances))
+                return Vue.prototype.$message.error('Choose a matching VPN account and server.');
+            dbInbound.clearVPN = !vpn.provider && (!!dbInbound.vpnProfile || dbInbound.clearVPN);
+            dbInbound.vpnProfile = vpn.provider ? JSON.stringify(vpn) : '';
+            if (inModal.inbound.protocol===Protocols.SINGBOX) {
+                const s=inModal.inbound.settings;
+                if (!s.graph || !Inbound.SingSettings.inboundTypes.includes(s.type)
+                    || inModal.sing.original && inModal.sing.original!==s.type || s.hasUser && s.clients.length!==1)
+                    return Vue.prototype.$message.error('Check the sing-box JSON, original protocol and account.');
+            }
             const stream = inModal.inbound.stream;
-            const problem = stream.network === 'xdrive' ? xdriveError(stream.xdrive, inModal.inbound.protocol, inModal.inbound.settings.decryption) : '';
+            const problem = stream.network === 'xdrive' ? xdriveError(stream.xdrive, inModal.inbound.protocol, inModal.inbound.settings.decryption) : stream?.network === 'xhttp' ? xhttpDownloadError(stream.xhttp) : '';
             if (problem) return Vue.prototype.$message.error(problem);
             ObjectUtil.execute(inModal.confirm, inModal.inbound, inModal.dbInbound);
         },
@@ -54,7 +68,12 @@
             } else {
                 this.dbInbound = new DBInbound();
             }
+            this.sing={target:'', tag:'', host:'', links:'', certificates:[], tor:[], source:'',imported:[],result:'',busy:false,installed:[],
+                original:isEdit && this.inbound.protocol===Protocols.SINGBOX ? this.inbound.settings.type : ''};
             this.confirm = confirm;
+            this.vpn=new VPNChoice(this.dbInbound.vpnProfile);
+            inboundModalVueInstance.coreRefresh();
+            inboundModalVueInstance.delayedStart = !!(this.inbound.clients?.[0]?.expiryTime < 0);
             this.visible = true;
             this.isEdit = isEdit;
         },
@@ -116,6 +135,7 @@
     inboundModalVueInstance = new Vue({
         delimiters: ["[[", "]]"],
         el: "#inbound-modal",
+        mixins: [CoreManagerMixin],
         data: {
             inModal: inModal,
             delayedStart: false,
@@ -135,6 +155,11 @@
                     inModal.inbound.clients[0] :
                     null;
             },
+            get isExpiry() {
+                return !!this.client && this.inbound.isExpiry(0);
+            },
+            // Traffic resets belong to the separate client editor.
+            clientStats: null,
             get datepicker() {
                 return app.datepicker;
             },
@@ -162,7 +187,57 @@
                 }
             },
         },
+        computed: {
+            vpn() {return inModal.vpn;},
+            vpnProvider() {return this.coreData.Providers?.find(p=>p.ID===this.vpn.provider);},
+            vpnSavedOnly() {
+                // A distinct current value lets an old Auto route opt in by selecting Auto again.
+                return !this.vpn.dynamic && !this.vpn.city && !this.vpn.server && this.vpn.canUseCatalog(this.coreData.Instances);
+            },
+            vpnTargets() {
+                const names=this.vpnOptions.server;
+                return (this.coreData.Instances||[]).filter(i=>names.includes(i.Name)&&(!this.vpn.server||this.vpn.server===i.Name) &&
+                    (!this.vpn.dynamic || (i.DynamicVPN && !i.Options?.revoked)));
+            },
+            vpnOptions() {
+                const opts={};
+                for (const k of ['account','country','city','server']) opts[k]=this.vpn.options(this.coreData.Instances,k);
+                return opts;
+            },
+            singNodes() {
+                return inModal.inbound.protocol===Protocols.SINGBOX?inModal.inbound.settings.nodes():[];
+            },
+            singActive() {
+                return this.singNodes.find(n=>n.key===inModal.sing.target) || this.singNodes[0];
+            },
+            singReferences() {
+                return this.singActive?.tag ? inModal.inbound.settings.dependencies(this.singActive.tag).map(p=>p.join('.')):[];
+            },
+            singFields() {
+                return this.singActive?inModal.inbound.settings.formFields(this.singActive,this.singNodes):[];
+            },
+            singPayload() {
+                const {listen,port,protocol,settings}=inModal.inbound;
+                if (protocol!==Protocols.SINGBOX) return null;
+                const {id,remark,enable,expiryTime,total}=inModal.dbInbound;
+                const tag='inbound-'+(['','0.0.0.0','::','::0'].includes(listen)?'':listen+':')+port;
+                return {id,tag,remark,enable,expiryTime,total,listen,port,protocol,settings:settings.toString()};
+            },
+        },
         watch: {
+            'inModal.visible'(open) {if(!open)this.coreCancelForm();},
+            "inModal.inbound.settings": {
+                async handler(settings) {
+                    if (settings?.protocol!==Protocols.SINGBOX) return;
+                    const msg=await HttpUtil.get('/panel/api/cores');
+                    if (msg.success && inModal.inbound.settings===settings) {
+                        inModal.sing.certificates=msg.obj.Certificates || [];
+                        inModal.sing.tor=(msg.obj.Instances || []).filter(i=>i.Kind==='tor' && i.Enabled && i.Ready).map(i=>i.Name);
+                        inModal.sing.installed=msg.obj.Cores.find(c=>c.Kind==='sing-box')?.Installed || [];
+                    }
+                },
+            },
+            singPayload() {inModal.sing.result='';},
             "inModal.inbound.stream.security"(newVal, oldVal) {
                 // Clear flow when security changes from reality/tls to none
                 if (
@@ -207,6 +282,131 @@
             },
         },
         methods: {
+            vpnAccountLabel(id) {
+                const row=this.coreData.Instances.find(i=>i.Options?.accountID===id&&!i.Options.credentialSource);
+                return row ? (row.Options.account ? row.Options.account+' · '+row.Name:row.Name):id;
+            },
+            vpnSelect(key,value) {this.vpn.choose(key,value,this.coreData.Instances);},
+            vpnCore(value) {
+                if (value==='sing-box'||value==='default') {
+                    if (!this.isEdit && value==='sing-box' && this.inbound.protocol!==Protocols.SINGBOX) this.inbound.protocol=Protocols.SINGBOX;
+                    if (!this.isEdit && value==='default' && this.inbound.protocol===Protocols.SINGBOX) this.inbound.protocol=Protocols.VLESS;
+                    inModal.vpn=new VPNChoice();
+                    return;
+                }
+                this.vpnSelect('provider',value);
+            },
+            vpnAdd() {
+                const v=this.vpn, method=v.method;
+                this.coreCreateProvider(v.provider,method,async name=>{
+                    await this.coreRefresh();
+                    if (this.vpn!==v || v.method!==method) return;
+                    const i=this.coreData.Instances.find(i=>i.Name===name);
+                    if (i) this.vpnSelect('account',i.Options?.accountID||i.Options?.account||name);
+                });
+            },
+            singText(en,fa) {return LanguageManager.getLanguage().startsWith('fa')?fa:en;},
+            singSelect(key) {
+                inModal.sing.target=key || '';
+                inModal.sing.tag='';
+                inModal.sing.host='';
+            },
+            singEdit(action) {
+                const state=inModal.sing, s=inModal.inbound.settings;
+                const {key}=this.singActive;
+                const draft=s.draft;
+                const apply=()=>{
+                    if(state!==inModal.sing || draft!==s.draft) return;
+                    const next=s.editNode(key,action,state.tag);
+                    if(next) this.singSelect(next);
+                    else this.$message.error(this.singText('Check tag uniqueness, references and position.','یکتایی تگ، ارجاع‌ها و جایگاه را بررسی کنید.'));
+                };
+                if(action==='delete') this.$confirm({title:this.singText('Remove from draft?','از پیش‌نویس حذف شود؟'),content:this.singActive.label,onOk:apply});
+                else apply();
+            },
+            singHost(field) {
+                const state=inModal.sing;
+                const name=state.host.trim();
+                if(Object.hasOwn(field.value || {},name) || !inModal.inbound.settings.setHost(field.path,name,['127.0.0.1']))
+                    return this.$message.error(this.singText('Check the host name for spaces or duplicates.','نام میزبان تکراری یا دارای فاصله است.'));
+                state.host='';
+            },
+            singField(field,value) {
+                const s=inModal.inbound.settings;
+                if(field.kind==='cert') {
+                    const cert=inModal.sing.certificates[value];
+                    if(!cert) return;
+                    value={...field.value,certificate_path:cert.CertificatePath,key_path:cert.KeyPath};
+                }
+                if(field.name==='tls.certificate_provider' && value) {
+                    const path=field.path.slice(0,-1);
+                    const options={...this.singActive.row.tls,certificate_provider:value};
+                    if(!options.certificate_path) delete options.certificate_path;
+                    if(!options.key_path) delete options.key_path;
+                    return s.setOption(path,options);
+                }
+                if(field.name==='action' && value!==field.value) {
+                    const draft=s.draft, node=this.singActive;
+                    const next={...node.row};
+                    const keys=['server','outbound','sniffer','method','no_drop','rcode','answer','ns','extra','timeout','strategy','disable_cache','rewrite_ttl','override_address','override_port','udp_timeout'];
+                    if(keys.some(k=>Object.hasOwn(next,k))) {
+                        for(const key of keys) delete next[key];
+                        if(value) next.action=value;
+                        else delete next.action;
+                        return this.$confirm({title:this.singText('Replace existing action settings?','تنظیمات کنش فعلی جایگزین شود؟'),
+                            onOk:()=>{if(draft===s.draft) s.setOption(node.path,next);}});
+                    }
+                }
+                if(field.kind==='ports') {
+                    if(value.some(v=>!/^\d+$/.test(v) || +v<1 || +v>65535)) return this.$message.error('1–65535');
+                    value=value.map(Number);
+                }
+                if(value==='' || Array.isArray(value) && !value.length && field.name!=='outbounds') value=null;
+                s.setOption(field.path,value);
+            },
+            singType(type) {
+                const inbound=inModal.inbound;
+                if (inModal.isEdit || inbound.settings.type===type) return;
+                const change=()=>{
+                    inbound.settings.useType(type);
+                    this.singSelect('inbounds.0');
+                    if (['tproxy','redirect','direct'].includes(type)) inbound.listen='127.0.0.1';
+                };
+                if (Object.keys(inbound.settings.graph.inbounds[0]).length===1) change();
+                else this.$confirm({title:this.singText('Replace the current inbound options?','تنظیمات این ورودی جایگزین شود؟'),onOk:change});
+            },
+            singAppendImported() {
+                const s=inModal.inbound.settings;
+                const graph=s.graph;
+                if(!graph) return;
+                const tags=new Set(s.nodes(graph).map(o=>o.tag));
+                for (const o of inModal.sing.imported) {
+                    if (!o?.tag || tags.has(o.tag)) return this.$message.error(this.singText('Missing or duplicate tag','تگ خالی یا تکراری است'));
+                    tags.add(o.tag);
+                }
+                (graph.outbounds ??= []).push(...inModal.sing.imported);
+                s.write(graph);
+                inModal.sing.source='';
+                inModal.sing.links='';
+                inModal.sing.imported=[];
+            },
+            async singCheck(action) {
+                const state=inModal.sing;
+                const preview=action==='singPreview';
+                const data=preview ? {Inbound:this.singPayload} : {Source:state.source,Confirm:true,Format:action==='links'?'links':undefined};
+                state.busy=true;
+                state.result='';
+                state.links='';
+                state.imported=[];
+                try {
+                    const reply=await coreRequest({Action:preview?action:'singImport',...data});
+                    if (state!==inModal.sing || (preview ? data.Inbound!==this.singPayload : state.source!==data.Source)) return;
+                    if (preview) state.result=reply.obj;
+                    else if(action==='links') state.links=reply.obj;
+                    else state.imported=JSON.parse(reply.obj);
+                } catch(e) {this.$message.error(e.message,8);}
+                finally {state.busy=false;}
+            },
             streamNetworkChange() {
                 if (!inModal.inbound.canEnableTls()) {
                     this.inModal.inbound.stream.security = "none";

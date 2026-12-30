@@ -65,7 +65,7 @@ function clientDirectory(inbounds, filters, online, now) {
             const active = enabled && connected.has(email);
             if (filters.state === 'active' && !enabled || filters.state === 'disabled' && enabled ||
                 filters.state === 'depleted' && !spent || filters.online && !active) continue;
-            rows.push({ key: inbound.id + ':' + email, inbound, client, email, used, expiry,
+            rows.push({ key: inbound.id + ':' + email, inbound, client, email, used, total, expiry,
                 source: inbound.remark || inbound.tag, enabled, active, spent });
         }
     }
@@ -77,4 +77,54 @@ function sizedColumns(columns, widths) {
         const width = Number(widths[c.key]);
         return Number.isFinite(width) && width >= 60 && width <= 640 ? { ...c, width } : c;
     });
+}
+
+// A preset is a one-time patch. A saved inbound never references the editor.
+function presetStream(record, protocol, network, path) {
+    if (!['vless','vmess','trojan','shadowsocks'].includes(protocol) ||
+        !['tcp','ws','grpc','xhttp'].includes(network) || record.protocol!==protocol) throw Error('Protocol');
+    const stream=JSON.parse(record.streamSettings || '{}');
+    if (!record.revision || stream.security!=='tls') throw Error('TLS / revision');
+    const alpn=stream.tlsSettings?.alpn || [];
+    const required={ws:'http/1.1', grpc:'h2'}[network];
+    if (required && alpn.length && !alpn.includes(required)) throw Error('ALPN · '+required);
+    const settings=JSON.parse(record.settings);
+    if (network!=='tcp' && (settings.clients?.some(c=>c.flow) || settings.fallbacks?.length)) throw Error('Flow / fallback');
+    const before=stream.network || 'tcp';
+    const old=stream[before+'Settings'];
+    const previous=before+' '+(old?.path || old?.serviceName || '');
+    const key=network+'Settings';
+    if (network!=='tcp') {
+        if (network==='grpc' ? !/^[\w.-]{1,128}$/.test(path) : !/^\/[^\s#?]*$/.test(path)) throw Error('Path / serviceName');
+        stream[key]={...stream[key],[network==='grpc'?'serviceName':'path']:path};
+    }
+
+    stream.network=network;
+    return {before:previous, stream};
+}
+
+// A hash selects a view or opens a draft. It never submits a change.
+function inboundDestination(hash) {
+    if(hash.startsWith('#user='))return 'users';
+    const key = hash.slice(1);
+    if (['users','accounts','sessions','quotas','traffic','diagnostics','add-inbound','add-client',
+        'wireguard','amneziawg','sing-box'].includes(key)) return key;
+    return '';
+}
+
+function clientTargets(inbounds, action) {
+    return inbounds.filter(row => row.isMultiUser() && (row.protocol !== 'sing-box' ||
+        action === 'export' || (action === 'add' && !row.toInbound().clients.length)));
+}
+
+// A repeated email on two listeners is two distinct rows. Never act on hidden selections.
+function directoryGroups(rows, keys) {
+    const selected = new Set(keys);
+    const groups = new Map();
+    for (const {key,inbound,email} of rows) {
+        if (!selected.has(key)) continue;
+        if (!groups.has(inbound.id)) groups.set(inbound.id, []);
+        groups.get(inbound.id).push(email);
+    }
+    return groups;
 }

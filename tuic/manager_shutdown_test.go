@@ -29,11 +29,7 @@ func TestAudit3ManagerStopMustInterruptIdleTCPRelay(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	update, err := ManagedRelayGate(RelayPortForInbound(inboundID)).BeginUpdate(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	update.Finish(inboundID, []string{"close-idle@audit3"}, true)
+	ManagedRelayGate(RelayPortForInbound(inboundID)).Set(inboundID, []string{"close-idle@audit3"})
 	target := &Address{Type: AddrTypeIPv4, IP: net.ParseIP("1.1.1.1"), Port: 443}
 	request, err := relayRequest(RelayPassword("close-idle@audit3"), relayCommandTCP, target)
 	if err != nil {

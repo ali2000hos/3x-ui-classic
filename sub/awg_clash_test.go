@@ -43,7 +43,7 @@ func TestAWGClashEndpoints(t *testing.T) {
 	svc := NewSubClashService(NewSubService(false, "-ieo"))
 	ib := &model.Inbound{Protocol: model.AmneziaWG, Remark: "test", Settings: `{"server":{"publicKey":"s","s4":25,"primaryDns":"dns.example","jc":4}}`, StreamSettings: `{"externalProxy":[{"dest":"one.example","port":501},{"dest":"two.example","port":502}]}`}
 	c := model.Client{Email: "c", PrivateKey: "k", AllowedIPs: []string{"10.0.0.2/32"}}
-	proxies := svc.getProxies(ib, c, "vpn.example")
+	proxies := svc.getProxies(ib, c, "vpn.example", false)
 	if len(proxies) != 2 || proxies[1]["server"] != "two.example" || proxies[1]["port"] != 502 {
 		t.Fatal(proxies)
 	}
@@ -53,7 +53,7 @@ func TestAWGClashEndpoints(t *testing.T) {
 		}
 	}
 	c.PrivateKey = ""
-	if len(svc.getProxies(ib, c, "vpn.example")) != 0 {
+	if len(svc.getProxies(ib, c, "vpn.example", false)) != 0 {
 		t.Fatal("exported unusable client")
 	}
 }

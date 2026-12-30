@@ -96,6 +96,22 @@ func TestLifecycle(t *testing.T) {
 	if !c.alive() {
 		t.Fatal("restart")
 	}
+	c.failures = maxStartFailures
+	c.cmd.Process.Kill()
+	<-c.done
+	m.Tick()
+	if st := m.Snapshot().Instances[0]; st.Running || st.Retry <= time.Now().Add(time.Minute).Unix() {
+		t.Fatal("no slow retry", st.Retry)
+	}
+	m.Tick()
+	if c.alive() {
+		t.Fatal("retried early")
+	}
+	c.retry = time.Now()
+	m.Tick()
+	if !c.alive() {
+		t.Fatal("never retried")
+	}
 	act("stop")
 	m.Tick()
 	if c.alive() {
@@ -108,5 +124,103 @@ func TestLifecycle(t *testing.T) {
 	act("delete")
 	if e := install("1", true); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestDefaultTelegram(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip()
+	}
+	var buf bytes.Buffer
+	g := gzip.NewWriter(&buf)
+	w := tar.NewWriter(g)
+	w.WriteHeader(&tar.Header{Name: "telemt", Mode: 0755, Size: 4})
+	w.Write([]byte("core"))
+	w.Close()
+	g.Close()
+	d := drivers["telemt"]
+	defer func() { drivers["telemt"] = d }()
+	fake := d
+	fake.Releases = []Release{{Version: "9", URL: "https://github.com/example/core", Files: map[string]string{"telemt": "core"}, SHA256: fmt.Sprintf("%x", sha256.Sum256(buf.Bytes()))}}
+	drivers["telemt"] = fake
+	good := &http.Client{Transport: testArchive(buf.Bytes())}
+
+	m, _ := New(t.TempDir())
+	defer m.Close()
+	if err := m.DefaultTelegram(t.Context(), &http.Client{Transport: testArchive("bad")}); err == nil || !m.TelegramUndecided() {
+		t.Fatal("a failed download must leave the choice open", err)
+	}
+	if err := m.DefaultTelegram(t.Context(), good); err != nil || m.TelegramUndecided() {
+		t.Fatal("not selected", err)
+	}
+	if path, err := m.TelegramBinary(); err != nil || path == "" {
+		t.Fatal(path, err)
+	}
+	if err := m.SelectTelegram(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.DefaultTelegram(t.Context(), good); err != nil {
+		t.Fatal(err)
+	}
+	if path, _ := m.TelegramBinary(); path != "" || m.TelegramUndecided() {
+		t.Fatal("overruled the administrator")
+	}
+}
+
+func TestTelegramPins(t *testing.T) {
+	for _, arch := range []string{"arm64", "amd64"} {
+		pins := telegramReleases("linux", arch)
+		if len(pins) != 2 || len(pins[0].SHA256) != 64 || pins[0].SHA256 == pins[1].SHA256 {
+			t.Fatal(arch)
+		}
+	}
+	if len(telegramReleases("linux", "arm")) > 0 || len(telegramReleases("darwin", "arm64")) > 0 {
+		t.Fatal("unsupported platform")
+	}
+	m, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	if err = m.SelectTelegram("latest"); err == nil {
+		t.Fatal("accepted unverified build")
+	}
+	if p, e := m.TelegramBinary(); p != "" || e != nil {
+		t.Fatal("enabled by default")
+	}
+	if os.Getenv("TELEMT_TEST_BINARY") == "" {
+		t.Skip("no local release fixtures")
+	}
+	for _, p := range []string{"/t/prev/", "/t/"} {
+		file, e := os.ReadFile(p + "telemt-aarch64-linux-musl.tar.gz")
+		if e != nil {
+			t.Fatal(e)
+		}
+		v := "3.5.18"
+		if p == "/t/prev/" {
+			v = "3.5.17"
+		}
+		if e = m.Install(t.Context(), "telemt", v, &http.Client{Transport: testArchive(file)}, false); e != nil {
+			t.Fatal(e)
+		}
+		if e = m.SelectTelegram(v); e != nil {
+			t.Fatal(e)
+		}
+		if e = m.Install(t.Context(), "telemt", v, nil, true); e == nil {
+			t.Fatal("removed active build")
+		}
+	}
+	if e := m.SelectTelegram("3.5.17"); e != nil {
+		t.Fatal(e)
+	}
+	path, e := m.TelegramBinary()
+	if e != nil || !strings.Contains(path, "3.5.17") {
+		t.Fatal("rollback failed")
+	}
+	if err = os.WriteFile(path, []byte("changed"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, e = m.TelegramBinary(); e == nil {
+		t.Fatal("accepted damaged binary")
 	}
 }

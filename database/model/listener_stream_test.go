@@ -17,3 +17,10 @@ func TestListenerStreamDropsClientFields(t *testing.T) {
 		t.Fatal("unchanged settings were rewritten:", got)
 	}
 }
+
+func TestSplitHTTPListenerExtra(t *testing.T) {
+	raw := listenerStream(`{"network":"splithttp","splithttpSettings":{"path":"/listener","extra":{"downloadSettings":{"address":"down.example"},"xmux":{},"xPaddingBytes":"5-9"}}}`)
+	if strings.Contains(raw, "downloadSettings") || strings.Contains(raw, "xmux") || !strings.Contains(raw, "5-9") || !strings.Contains(raw, "/listener") {
+		t.Fatal(raw)
+	}
+}

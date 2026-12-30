@@ -1,4 +1,5 @@
 {{define "form/mtproto"}}
+<a-alert type="info" show-icon message="Telemt · Linux amd64 / arm64" description='{{ i18n "pages.inbounds.telemtNote" }}'></a-alert>
 <a-collapse activeKey="0" v-for="(client, index) in inbound.settings.mtprotos.slice(0,1)" v-if="!isEdit">
     <a-collapse-panel header='{{ i18n "pages.inbounds.client" }}'>
         {{template "form/client" .}}

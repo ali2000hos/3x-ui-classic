@@ -12,8 +12,9 @@ func TestResolveInboundAddress(t *testing.T) {
 	for listen, want := range map[string]string{
 		"": "server.example", "0.0.0.0": "server.example", "::": "server.example", "::0": "server.example",
 		"127.0.0.1": "server.example", "::1": "server.example", "localhost": "server.example",
-		"/run/xray.sock": "server.example", "@abstract": "server.example",
+		"[::]": "server.example", "[::1]": "server.example", "/run/xray.sock": "server.example", "@abstract": "server.example",
 		"192.0.2.7": "192.0.2.7", "node.example": "node.example",
+		"[2001:db8::7]": "2001:db8::7",
 	} {
 		if got := s.resolveInboundAddress(&model.Inbound{Listen: listen}); got != want {
 			t.Errorf("listen %q gave %q, want %q", listen, got, want)

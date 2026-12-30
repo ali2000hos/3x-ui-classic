@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,15 +9,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
-	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -29,28 +29,7 @@ import (
 type OutboundService struct{}
 
 // testSemaphore limits concurrent outbound tests to prevent resource exhaustion.
-var testSemaphore sync.Mutex
-
-func (s *OutboundService) AddTraffic(traffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (error, bool) {
-	var err error
-	db := database.GetDB()
-	tx := db.Begin()
-
-	defer func() {
-		if err != nil {
-			tx.Rollback()
-		} else {
-			tx.Commit()
-		}
-	}()
-
-	err = s.addOutboundTraffic(tx, traffics)
-	if err != nil {
-		return err, false
-	}
-
-	return nil, false
-}
+var testSemaphore = make(chan struct{}, 2)
 
 func (s *OutboundService) addOutboundTraffic(tx *gorm.DB, traffics []*xray.Traffic) error {
 	if len(traffics) == 0 {
@@ -121,12 +100,20 @@ func (s *OutboundService) ResetOutboundTraffic(tag string) error {
 
 // TestOutboundResult represents the result of testing an outbound
 type TestOutboundResult struct {
-	Success    bool   `json:"success"`
-	Delay      int64  `json:"delay"` // Delay in milliseconds
-	Error      string `json:"error,omitempty"`
-	StatusCode int    `json:"statusCode,omitempty"`
-	IP         string `json:"ip,omitempty"`      // the address the world sees behind this outbound
-	Country    string `json:"country,omitempty"` // two-letter code
+	Category    string `json:"category,omitempty"`
+	RetryAfter  int    `json:"retryAfter,omitempty"`
+	ConnectMS   int64  `json:"connectMs"`
+	FirstByteMS int64  `json:"firstByteMs"`
+	Bytes       int64  `json:"bytes"`
+	ElapsedMS   int64  `json:"elapsedMs"`
+	Capped      bool   `json:"capped,omitempty"`
+	Split       bool   `json:"split,omitempty"`
+	Success     bool   `json:"success"`
+	Delay       int64  `json:"delay"` // Delay in milliseconds
+	Error       string `json:"error,omitempty"`
+	StatusCode  int    `json:"statusCode,omitempty"`
+	IP          string `json:"ip,omitempty"`      // the address the world sees behind this outbound
+	Country     string `json:"country,omitempty"` // two-letter code
 }
 
 // egressURL answers with the caller's address and country as "key=value" lines.
@@ -134,13 +121,17 @@ const egressURL = "https://cloudflare.com/cdn-cgi/trace"
 
 // lookupEgress asks through the tested proxy where its traffic leaves from. It is extra
 // information only: any failure leaves both empty.
-func lookupEgress(proxyPort int, lookupURL string) (ip, country string) {
+func lookupEgress(ctx context.Context, proxyPort int, lookupURL string) (ip, country string) {
 	client := &http.Client{
 		Timeout:   5 * time.Second,
 		Transport: &http.Transport{Proxy: http.ProxyURL(&url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", proxyPort)}), DisableKeepAlives: true},
 	}
 	client.Transport = externalTransport(client.Transport)
-	resp, err := client.Get(lookupURL)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, lookupURL, nil)
+	if err != nil {
+		return "", ""
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", ""
 	}
@@ -169,64 +160,62 @@ func parseEgress(body string) (ip, country string) {
 // allOutboundsJSON must be a JSON array of all outbounds; they are copied into the test config unchanged.
 // Only the test inbound and a route rule (to the tested outbound tag) are added.
 func (s *OutboundService) TestOutbound(outboundJSON string, testURL string, allOutboundsJSON string) (*TestOutboundResult, error) {
+	return s.ProbeOutbound(context.Background(), outboundJSON, testURL, allOutboundsJSON, "full"), nil
+}
+
+// ProbeOutbound shares a bounded pool across tabs. Cancellation stops pending network I/O.
+func (s *OutboundService) ProbeOutbound(ctx context.Context, outboundJSON, testURL, allOutboundsJSON, mode string) *TestOutboundResult {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	select {
+	case testSemaphore <- struct{}{}:
+		defer func() { <-testSemaphore }()
+	default:
+		return probeFailure("busy")
+	}
+	if ctx.Err() != nil {
+		return probeFailure(probeCause(ctx.Err(), "tcp"))
+	}
+	if mode == "tcp" {
+		return s.testOutboundTCP(ctx, outboundJSON)
+	}
 	if testURL == "" {
 		testURL = "https://www.google.com/generate_204"
 	}
-
-	// Limit to one concurrent test at a time
-	if !testSemaphore.TryLock() {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   "Another outbound test is already running, please wait",
-		}, nil
+	if mode == "upload" && testURL == "https://www.google.com/generate_204" {
+		return probeFailure("config")
 	}
-	defer testSemaphore.Unlock()
-
-	// Parse the outbound being tested to get its tag
 	var testOutbound map[string]any
-	if err := json.Unmarshal([]byte(outboundJSON), &testOutbound); err != nil {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Invalid outbound JSON: %v", err),
-		}, nil
+	if json.Unmarshal([]byte(outboundJSON), &testOutbound) != nil {
+		return probeFailure("config")
 	}
 	outboundTag, _ := testOutbound["tag"].(string)
-	if outboundTag == "" {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   "Outbound has no tag",
-		}, nil
+	if outboundTag == "" || outboundTag == "blocked" || testOutbound["protocol"] == "blackhole" {
+		return probeFailure("config")
 	}
-	if protocol, _ := testOutbound["protocol"].(string); protocol == "blackhole" || outboundTag == "blocked" {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   "Blocked/blackhole outbound cannot be tested",
-		}, nil
-	}
-
-	// Use all outbounds when provided; otherwise fall back to single outbound
 	var allOutbounds []any
-	if allOutboundsJSON != "" {
-		if err := json.Unmarshal([]byte(allOutboundsJSON), &allOutbounds); err != nil {
-			return &TestOutboundResult{
-				Success: false,
-				Error:   fmt.Sprintf("Invalid allOutbounds JSON: %v", err),
-			}, nil
-		}
+	if allOutboundsJSON != "" && json.Unmarshal([]byte(allOutboundsJSON), &allOutbounds) != nil {
+		return probeFailure("config")
 	}
 	if len(allOutbounds) == 0 {
 		allOutbounds = []any{testOutbound}
+	} else {
+		// Avoid testing a different route or a default fallback under a stale tag.
+		matches := 0
+		for i, item := range allOutbounds {
+			if ob, ok := item.(map[string]any); ok && ob["tag"] == outboundTag {
+				allOutbounds[i] = testOutbound
+				matches++
+			}
+		}
+		if matches != 1 {
+			return probeFailure("config")
+		}
 	}
-
-	// Find an available port for test inbound
 	testPort, err := findAvailablePort()
 	if err != nil {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Failed to find available port: %v", err),
-		}, nil
+		return probeFailure("core")
 	}
-
 	// Copy all outbounds as-is, add only test inbound and route rule
 	testConfig := s.createTestConfig(outboundTag, allOutbounds, testPort)
 	out, _ := panelOpenVPN.TransformProbe(json.RawMessage(testConfig.OutboundConfigs))
@@ -235,70 +224,30 @@ func (s *OutboundService) TestOutbound(outboundJSON string, testURL string, allO
 	// Use a temporary config file so the main config.json is never overwritten
 	testConfigPath, err := createTestConfigPath()
 	if err != nil {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Failed to create test config path: %v", err),
-		}, nil
+		return probeFailure("core")
 	}
-	defer os.Remove(testConfigPath) // ensure temp file is removed even if process is not stopped
-
-	// Create temporary xray process with its own config file
+	defer os.Remove(testConfigPath)
 	testProcess := xray.NewTestProcess(testConfig, testConfigPath)
-	defer func() {
-		if testProcess.IsRunning() {
-			testProcess.Stop()
-		}
-	}()
-
-	// Start the test process
 	if err := testProcess.Start(); err != nil {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Failed to start test xray instance: %v", err),
-		}, nil
+		return probeFailure("core")
 	}
-
-	// Wait for xray to start listening on the test port
-	if err := waitForPort(testPort, 3*time.Second); err != nil {
-		if !testProcess.IsRunning() {
-			result := testProcess.GetResult()
-			return &TestOutboundResult{
-				Success: false,
-				Error:   fmt.Sprintf("Xray process exited: %s", result),
-			}, nil
-		}
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Xray failed to start listening: %v", err),
-		}, nil
+	// Stop is promoted from the embedded process. Keep the finalizable
+	// wrapper alive too, or GC can tear down a busy test tunnel.
+	defer runtime.KeepAlive(testProcess)
+	defer testProcess.Stop()
+	if err := waitForPort(ctx, testPort, 3*time.Second); err != nil || !testProcess.IsRunning() {
+		return probeFailure(probeCause(ctx.Err(), "core"))
 	}
-
-	// Check if process is still running
-	if !testProcess.IsRunning() {
-		result := testProcess.GetResult()
-		return &TestOutboundResult{
-			Success: false,
-			Error:   fmt.Sprintf("Xray process exited: %s", result),
-		}, nil
+	proxy := &url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", testPort)}
+	tr := &http.Transport{Proxy: http.ProxyURL(proxy), DisableCompression: true,
+		DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, MaxIdleConns: 1, IdleConnTimeout: 10 * time.Second}
+	defer tr.CloseIdleConnections()
+	result := measureOutbound(ctx, tr, testURL, mode)
+	result.Split = isSplitOutbound(testOutbound)
+	if result.Success && mode != "upload" && mode != "download" {
+		result.IP, result.Country = lookupEgress(ctx, testPort, egressURL)
 	}
-
-	// Test the connection through proxy
-	delay, statusCode, err := s.testConnection(testPort, testURL)
-	if err != nil {
-		return &TestOutboundResult{
-			Success: false,
-			Error:   err.Error(),
-		}, nil
-	}
-
-	ip, country := lookupEgress(testPort, egressURL)
-	return &TestOutboundResult{
-		Success:    true,
-		Delay:      delay,
-		StatusCode: statusCode,
-		IP:         ip,
-		Country:    country,
-	}, nil
+	return result
 }
 
 // createTestConfig creates a test config by copying all outbounds unchanged and adding
@@ -379,62 +328,10 @@ func (s *OutboundService) createTestConfig(outboundTag string, allOutbounds []an
 	return cfg
 }
 
-// testConnection tests the connection through the proxy and measures delay.
-// It performs a warmup request first to establish the SOCKS connection and populate DNS caches,
-// then measures the second request for a more accurate latency reading.
-func (s *OutboundService) testConnection(proxyPort int, testURL string) (int64, int, error) {
-	// Create SOCKS5 proxy URL
-	proxyURL := fmt.Sprintf("socks5://127.0.0.1:%d", proxyPort)
-
-	// Parse proxy URL
-	proxyURLParsed, err := url.Parse(proxyURL)
-	if err != nil {
-		return 0, 0, common.NewErrorf("Invalid proxy URL: %v", err)
-	}
-
-	// Create HTTP client with proxy and keep-alive for connection reuse
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-		Transport: &http.Transport{
-			Proxy: http.ProxyURL(proxyURLParsed),
-			DialContext: (&net.Dialer{
-				Timeout:   5 * time.Second,
-				KeepAlive: 30 * time.Second,
-			}).DialContext,
-			MaxIdleConns:       1,
-			IdleConnTimeout:    10 * time.Second,
-			DisableCompression: true,
-		},
-	}
-
-	// Warmup request: establishes SOCKS/TLS connection, DNS, and TCP to the target.
-	// This mirrors real-world usage where connections are reused.
-	client.Transport = externalTransport(client.Transport)
-	warmupResp, err := client.Get(testURL)
-	if err != nil {
-		return 0, 0, common.NewErrorf("Request failed: %v", err)
-	}
-	io.Copy(io.Discard, warmupResp.Body)
-	warmupResp.Body.Close()
-
-	// Measure the actual request on the warm connection
-	startTime := time.Now()
-	resp, err := client.Get(testURL)
-	delay := time.Since(startTime).Milliseconds()
-
-	if err != nil {
-		return 0, 0, common.NewErrorf("Request failed: %v", err)
-	}
-	io.Copy(io.Discard, resp.Body)
-	resp.Body.Close()
-
-	return delay, resp.StatusCode, nil
-}
-
 // waitForPort polls until the given TCP port is accepting connections or the timeout expires.
-func waitForPort(port int, timeout time.Duration) error {
+func waitForPort(ctx context.Context, port int, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	for ctx.Err() == nil && time.Now().Before(deadline) {
 		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 100*time.Millisecond)
 		if err == nil {
 			conn.Close()
@@ -447,7 +344,7 @@ func waitForPort(port int, timeout time.Duration) error {
 
 // findAvailablePort finds an available port for testing
 func findAvailablePort() (int, error) {
-	listener, err := net.Listen("tcp", ":0")
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, err
 	}

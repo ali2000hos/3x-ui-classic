@@ -131,14 +131,16 @@ jobs:
           export CC=$(realpath "$(find "$TOOLCHAIN_DIR/bin" -name '*-gcc.br_real' -type f -executable | head -n1)")
           [ -z "$CC" ] && { echo "No gcc.br_real found in $TOOLCHAIN_DIR/bin" >&2; exit 1; }
           cd -
-          go build -buildvcs=true -ldflags "-w -s -linkmode external -extldflags '-static'" -o xui-release -v .
+          mkdir core
+          sh scripts/build-quota-xray.sh "core/xray-quota-$GOARCH"
+          hash=$(sha256sum "core/xray-quota-$GOARCH")
+          go build -buildvcs=true -ldflags "-w -s -linkmode external -extldflags '-static' -X github.com/mhsanaei/3x-ui/v2/xray.QuotaSHA256=${hash%% *}" -o xui-release -v .
           file xui-release
           if readelf -l xui-release | grep -q INTERP; then
             echo "Unexpected dynamically linked Linux binary" >&2
             exit 1
           fi
 
-          mkdir core
           cd core
 
           # Download dependencies

@@ -23,7 +23,7 @@
       <template v-if="outbound.protocol === Protocols.OpenVPN">
         <a-form-item label="OpenVPN (.ovpn)">
           <a-textarea v-model="outbound.settings.profile" dir="ltr" :rows="9" :maxlength="131072" spellcheck="false" placeholder="client"></a-textarea>
-          <input type="file" accept=".ovpn" @change="outModal.readOpenVPN($event)" />
+          <input type="file" style="max-width:100%" accept=".ovpn" @change="outModal.readOpenVPN($event)" />
         </a-form-item>
         <a-form-item label='{{ i18n "username" }}'>
           <a-input v-model="outbound.settings.username" autocomplete="off"></a-input>
@@ -446,7 +446,7 @@
         </template>
         <template v-if="outbound.canEnableTlsFlow()">
           <a-form-item label="Flow">
-            <a-select v-model="outbound.settings.flow" :dropdown-class-name="themeSwitcher.currentTheme">
+            <a-select v-model="outbound.settings.flow" @change="muxOff" :dropdown-class-name="themeSwitcher.currentTheme">
               <a-select-option value selected>{{ i18n "none" }}</a-select-option>
               <a-select-option v-for="key in TLS_FLOW_CONTROL" :value="key">[[ key ]]</a-select-option>
             </a-select>

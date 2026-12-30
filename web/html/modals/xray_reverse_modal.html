@@ -1,7 +1,7 @@
 {{define "modals/reverseModal"}}
 <a-modal id="reverse-modal" v-model="reverseModal.visible" :title="reverseModal.title" @ok="reverseModal.ok"
     :confirm-loading="reverseModal.confirmLoading" :closable="true" :mask-closable="false"
-    ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
+    :ok-text="reverseModal.title" cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
     <a-form :colon="false" :label-col="{ md: {span:8} }" :wrapper-col="{ md: {span:14} }">
         <a-form-item label='{{ i18n "pages.xray.outbound.type" }}'>
             <a-select v-model="reverseModal.form.type" :disabled="reverseModal.isEdit"
@@ -128,7 +128,7 @@
         },
         clients() {
             const inbound = this.vlessInbounds.find(i => i.id === this.form.inboundId);
-            return inbound ? (JSON.parse(inbound.settings).clients || []).filter(c => !c.reverse) : [];
+            return inbound ? inbound.clients.filter(c => !c.reverse) : [];
         },
         // the outbound exactly as saving would write it, for hand editing
         outboundJson() {
@@ -139,8 +139,14 @@
         editJson() {
             this.form.json = JSON.stringify(this.outboundJson(), null, 2);
         },
-        ok() {
-            reverseModal.confirm(reverseModal.form);
+        async ok() {
+            if (reverseModal.confirmLoading) return;
+            reverseModal.confirmLoading = true;
+            try {
+                await reverseModal.confirm(reverseModal.form);
+            } finally {
+                reverseModal.confirmLoading = false;
+            }
         },
         show({ title, row, template, inbounds, inboundTags, confirm }) {
             this.title = title;
@@ -152,9 +158,10 @@
             this.exits = outbounds.filter(o => o.tag && o.protocol !== 'blackhole' && !o.settings?.reverse).map(o => o.tag);
             if (!this.exits.includes(ReverseTunnel.exitTag)) this.exits.unshift(ReverseTunnel.exitTag);
             this.vlessInbounds = inbounds.filter(i => i.protocol === 'vless');
-            this.inboundTags = [...new Set([...(template.inbounds || []).map(i => i.tag), ...inboundTags])]
+            this.inboundTags = [...new Set([...(template.inbounds || []).map(i => i.tag), ...inboundTags,
+                ...(row?.inbounds || [])])]
                 .filter(t => t && t !== 'api');
-            const outbound = row?.type === 'bridge' ? outbounds.find(o => o.tag === row.connection) : null;
+            const outbound = row?.type === 'bridge' ? outbounds.find(o => o.settings?.reverse?.tag === row.tag) : null;
             this.form = {
                 type: row?.type || 'bridge',
                 tag: row?.tag || '',
@@ -179,7 +186,6 @@
         },
         close() {
             reverseModal.visible = false;
-            reverseModal.confirmLoading = false;
         },
     };
 
@@ -193,6 +199,10 @@
                 const outbound = app.templateSettings.outbounds.find(o => o.tag === tag);
                 reverseModal.form.outbound = outbound ? JSON.parse(JSON.stringify(outbound)) : null;
                 if (!tag) reverseModal.readLink();
+            },
+            // the chosen client belongs to the other inbound
+            'reverseModal.form.inboundId'() {
+                reverseModal.form.client = '';
             },
         },
     });

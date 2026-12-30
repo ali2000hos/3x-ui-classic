@@ -76,6 +76,7 @@
         },
         addClient(inbound, clients) {
             switch (inbound.protocol) {
+                case Protocols.SINGBOX: return clients.length ? null : clients.push(inbound.settings.newClient());
                 case Protocols.VMESS:
                     return clients.push(new Inbound.VmessSettings.VMESS());
                 case Protocols.VLESS:
@@ -90,6 +91,8 @@
                 case Protocols.WIREGUARD:
                     return clients.push(new Inbound.WireguardSettings.Client());
                 case Protocols.MASQUE:
+                case Protocols.MIERU:
+                case Protocols.TRUSTTUNNEL:
                 case Protocols.TUIC:
                     return clients.push(new Inbound.TuicSettings.Client());
                 case Protocols.MTPROTO:
@@ -156,7 +159,7 @@
                 clientExtrasModal.open(email);
             },
             async getDBClientIps(email) {
-                const msg = await HttpUtil.post(`/panel/api/inbounds/clientIps/${email}`);
+                const msg = await HttpUtil.post(`/panel/api/inbounds/clientIps/${encodeURIComponent(email)}`);
                 if (!msg.success) {
                     document.getElementById("clientIPs").value = msg.obj;
                     return;
@@ -174,7 +177,7 @@
             },
             async clearDBClientIps(email) {
                 try {
-                    const msg = await HttpUtil.post(`/panel/api/inbounds/clearClientIps/${email}`);
+                    const msg = await HttpUtil.post(`/panel/api/inbounds/clearClientIps/${encodeURIComponent(email)}`);
                     if (!msg.success) {
                         return;
                     }
@@ -191,7 +194,7 @@
                     onOk: async () => {
                         iconElement.disabled = true;
                         const msg = await HttpUtil.postWithModal('/panel/api/inbounds/' +
-                            dbInboundId + '/resetClientTraffic/' + email);
+                            dbInboundId + '/resetClientTraffic/' + encodeURIComponent(email));
                         if (msg.success) {
                             this.clientModal.clientStats.up = 0;
                             this.clientModal.clientStats.down = 0;

@@ -45,6 +45,17 @@ func paqetRules(i Instance) (table, owner, plan string) {
 	return
 }
 
+// paqetInstalled looks for every rule of the plan in the listed table. nft prints these
+// rules as they were typed; where it does not, the same rules are only installed again.
+func paqetInstalled(listing, plan string) bool {
+	for line := range strings.Lines(plan) {
+		if fields := strings.SplitN(strings.TrimSpace(line), " ", 6); fields[0] == "add" && fields[1] == "rule" && !strings.Contains(listing, "\t"+fields[5]+"\n") {
+			return false
+		}
+	}
+	return strings.Contains(listing, "hook prerouting") && strings.Contains(listing, "hook output")
+}
+
 type paqetNFT func(string, ...string) ([]byte, error)
 
 func paqetTransaction(i Instance, action string, nft paqetNFT) (string, error) {
@@ -81,10 +92,15 @@ func paqetTransaction(i Instance, action string, nft paqetNFT) (string, error) {
 		if !strings.Contains(string(b), fmt.Sprintf("comment %q", owner)) {
 			return "", errors.New("refusing foreign nftables table")
 		}
-		if action == "apply" {
+		if action == "apply" && paqetInstalled(string(b), plan) {
 			return "Rules already installed", nil
 		}
-		plan = "delete table inet " + table + "\n"
+		remove := "delete table inet " + table + "\n"
+		if action == "apply" {
+			plan = remove + plan // a flushed table is replaced in the same transaction
+		} else {
+			plan = remove
+		}
 	} else if action == "removeRules" {
 		return "No managed rules", nil
 	}

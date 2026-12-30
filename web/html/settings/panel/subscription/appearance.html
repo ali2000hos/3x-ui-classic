@@ -1,0 +1,80 @@
+{{define "settings/panel/subscription/appearance"}}
+<a-row :gutter="[16, 16]">
+    <a-col :xs="24" :xl="14">
+        <a-card size="small">
+        <a-divider>{{ i18n "pages.xray.basicTemplate"}}</a-divider>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subTitle"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subTitleDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subTitle"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subSupportUrl"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subSupportUrlDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subSupportUrl" placeholder="https://example.com"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subProfileUrl"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subProfileUrlDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subProfileUrl" placeholder="https://example.com"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subHideProfileUrl"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subHideProfileUrlDesc"}}</template>
+            <template #control>
+                <a-switch v-model="allSetting.subHideProfileUrl"></a-switch>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subAnnounce"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subAnnounceDesc"}}</template>
+            <template #control>
+                <a-textarea v-model="allSetting.subAnnounce"></a-textarea>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subPageStyle" }}</template>
+            <template #description>{{ i18n "pages.settings.subPageStyleDesc" }}</template>
+            <template #control>
+                <a-select v-model="allSetting.subPageStyle" style="min-width:145px">
+                    <a-select-option value="">{{ i18n "pages.settings.defaultTag" }}</a-select-option>
+                    <a-select-option value="compact">{{ i18n "pages.settings.subCompact" }}</a-select-option>
+                    <a-select-option value="ocean">{{ i18n "pages.settings.subOcean" }}</a-select-option>
+                </a-select>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.subThemeDir"}}</template>
+            <template #description>{{ i18n
+                "pages.settings.subThemeDirDesc"}}</template>
+            <template #control>
+                <a-input type="text" v-model="allSetting.subThemeDir" placeholder="/etc/x-ui/sub_theme/"></a-input>
+            </template>
+        </a-setting-list-item>
+        </a-card>
+    </a-col>
+    <a-col :xs="24" :xl="10">
+        <a-card size="small" title='{{ i18n "nav.preview" }}' class="subscriber-preview"
+            :class="{compact: allSetting.subPageStyle==='compact', ocean: allSetting.subPageStyle==='ocean'}">
+            <h3 dir="auto" v-if="allSetting.subTitle" v-text="allSetting.subTitle"></h3>
+            <h3 v-else>{{ i18n "subscription.title" }}</h3>
+            <p v-if="allSetting.subAnnounce" dir="auto" style="white-space:pre-line" v-text="allSetting.subAnnounce"></p>
+            <strong>{{ i18n "subscription.helpTitle" }}</strong>
+            <p>{{ i18n "subscription.helpSteps" }}</p>
+            <p dir="ltr" v-if="allSetting.subSupportUrl" v-text="allSetting.subSupportUrl"></p>
+        </a-card>
+        <small v-if="allSetting.subThemeDir">{{ i18n "pages.settings.subThemeDirDesc" }}</small>
+    </a-col>
+</a-row>
+{{end}}

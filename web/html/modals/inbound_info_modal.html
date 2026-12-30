@@ -1,5 +1,5 @@
 {{define "modals/inboundInfoModal"}}
-<a-modal id="inbound-info-modal" v-model="infoModal.visible" title='{{ i18n "pages.inbounds.details"}}' :closable="true"
+<a-modal id="inbound-info-modal" wrap-class-name="inbound-details" v-model="infoModal.visible" title='{{ i18n "pages.inbounds.details"}}' :closable="true"
   :mask-closable="true" :footer="null" width="600px" :class="themeSwitcher.currentTheme">
   <a-row>
     <a-col :xs="24" :md="12">
@@ -90,7 +90,7 @@
       <a-tag :color="inbound.stream.security == 'none' ? 'red' : 'green'">[[
         inbound.stream.security ]]</a-tag>
       <br />
-      <td>Authentication</td>
+      <td>{{ i18n "pages.inbounds.authentication" }}</td>
       <a-tag v-if="inbound.settings.selectedAuth" color="green">[[
         inbound.settings.selectedAuth ? inbound.settings.selectedAuth : ''
         ]]</a-tag>
@@ -547,8 +547,8 @@
                       @click="FileManager.downloadTextFile(infoModal.links[index], `peer-${index + 1}.conf`)"></a-button>
                   </a-tooltip>
                 </tr-info-title>
-                <div v-html="infoModal.links[index].replaceAll(`\n`,`<br />`)"
-                  :style="{ borderRadius: '1rem', padding: '0.5rem' }" class="client-table-odd-row">
+                <div v-text="infoModal.links[index]"
+                  :style="{ borderRadius: '1rem', padding: '0.5rem', whiteSpace: 'pre-wrap' }" class="client-table-odd-row">
                 </div>
                 <a-divider orientation="center">Link</a-divider>
                 <tr-info-title class="tr-info-title">
@@ -570,7 +570,7 @@
 </a-modal>
 <script data-cfasync="false">
   function refreshIPs(email) {
-    return HttpUtil.post(`/panel/api/inbounds/clientIps/${email}`).then((msg) => {
+    return HttpUtil.post(`/panel/api/inbounds/clientIps/${encodeURIComponent(email)}`).then((msg) => {
       if (!msg.success) {
         return {
           text: 'No IP Record',
@@ -693,7 +693,7 @@
           Protocols.VLESS,
           Protocols.TROJAN,
           Protocols.SHADOWSOCKS,
-          Protocols.TUIC, Protocols.MASQUE, Protocols.AMNEZIAWG, Protocols.MTPROTO
+          Protocols.TUIC, Protocols.MASQUE, Protocols.AMNEZIAWG, Protocols.TRUSTTUNNEL, Protocols.MIERU, Protocols.MTPROTO
         ].includes(this.inbound.protocol)
       ) {
         if (app.ipLimitEnable && this.clientSettings.limitIp) {
@@ -824,7 +824,7 @@
           })
       },
       statsColor(stats) {
-        return ColorUtils.usageColor(stats.up + stats.down, app.trafficDiff, stats.total);
+        return ColorUtils.usageColor(stats.up + stats.down, app.usageMargin(stats.total), stats.total);
       },
       getRemStats() {
         remained = this.infoModal.clientStats.total - this.infoModal.clientStats.up - this.infoModal.clientStats
@@ -843,7 +843,7 @@
           });
       },
       clearClientIps() {
-        HttpUtil.post(`/panel/api/inbounds/clearClientIps/${this.infoModal.clientStats.email}`)
+        HttpUtil.post(`/panel/api/inbounds/clearClientIps/${encodeURIComponent(this.infoModal.clientStats.email)}`)
           .then((msg) => {
             if (!msg.success) {
               return;

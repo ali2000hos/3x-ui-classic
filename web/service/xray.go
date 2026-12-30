@@ -290,13 +290,8 @@ func confineLogPaths(logConfig json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
-// GetXrayConfig retrieves and builds the Xray configuration from settings and inbounds.
+// GetXrayConfig builds the Xray configuration for display, with secrets removed. It changes nothing.
 func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
-	_, _, _ = s.inboundService.AddTraffic(nil, nil)
-	return s.exportXrayConfig()
-}
-
-func (s *XrayService) exportXrayConfig() (*xray.Config, error) {
 	cfg, err := s.buildXrayConfig()
 	if err != nil {
 		return nil, err
@@ -346,6 +341,12 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 				}
 			}
 		}
+		if inbound.Enable && hasRelay(inbound) {
+			if _, err := relayPort(inbound); err != nil {
+				logger.Warning("inbound ", inbound.Tag, " skipped: ", err)
+				continue
+			}
+		}
 		if inbound.Enable && inbound.Protocol == model.AmneziaWG {
 			cfg, d, e := awgInbound(inbound)
 			if e != nil {
@@ -391,6 +392,10 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 	if err := applyPanelLua(xrayConfig); err != nil {
 		return nil, err
 	}
+	if err := injectXrayVPN(xrayConfig, inbounds, inboundVPNPort); err != nil {
+		return nil, err
+	}
+	xrayConfig.MoveAPIToSocket()
 	return xrayConfig, nil
 }
 
@@ -504,6 +509,16 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 
 // GetXrayTraffic fetches the current traffic statistics from the running Xray process.
 func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, error) {
+	traffic, clientTraffic, err := s.coreTraffic()
+	// kernel interfaces pass traffic, and are billed, whatever the state of the core
+	kt, kc := collectKernelAWG()
+	if err != nil && len(kt) == 0 {
+		return nil, nil, err
+	}
+	return append(traffic, kt...), append(clientTraffic, kc...), nil
+}
+
+func (s *XrayService) coreTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, error) {
 	if !s.IsXrayRunning() {
 		err := errors.New("xray is not running")
 		logger.Debug("Attempted to fetch Xray traffic, but Xray is not running:", err)
@@ -522,8 +537,7 @@ func (s *XrayService) GetXrayTraffic() ([]*xray.Traffic, []*xray.ClientTraffic, 
 		logger.Debug("Failed to fetch Xray traffic:", err)
 		return nil, nil, err
 	}
-	kt, kc := collectKernelAWG()
-	return append(traffic, kt...), append(clientTraffic, kc...), nil
+	return traffic, clientTraffic, nil
 }
 
 // RestartXray restarts the Xray process, optionally forcing a restart even if config unchanged.
@@ -537,10 +551,7 @@ func (s *XrayService) saveTrafficBeforeStop() {
 	if err != nil {
 		logger.Warning("could not save traffic before the restart:", err)
 	}
-	if err, _ := (&OutboundService{}).AddTraffic(traffics, clients); err != nil {
-		logger.Warning("could not save outbound traffic before the restart:", err)
-	}
-	if needRestart || disabled { // the config about to start was built before this sample
+	if needRestart || disabled.Count > 0 { // the config about to start was built before this sample
 		s.SetToNeedRestart()
 	}
 }
@@ -548,9 +559,20 @@ func (s *XrayService) saveTrafficBeforeStop() {
 func (s *XrayService) RestartXray(isForce bool) error {
 	lock.Lock()
 	defer lock.Unlock()
+	return s.restartLocked(isForce)
+}
+
+func (s *XrayService) restartLocked(isForce bool) error {
+	if m, err := Cores(); err == nil && m.Maintenance("xray") {
+		isManuallyStopped.Store(true)
+		return fmt.Errorf("Xray maintenance active")
+	}
 	logger.Debug("restart Xray, force:", isForce)
 	isManuallyStopped.Store(false)
 
+	if !s.IsXrayRunning() {
+		releaseRelayPorts()
+	}
 	awg := &awgPlan{}
 	xrayConfig, plan, err := s.prepareXrayConfig(awg)
 	defer panelOpenVPN.Release(plan)
@@ -585,6 +607,7 @@ func (s *XrayService) RestartXray(isForce bool) error {
 	publishCore(xray.NewProcess(xrayConfig))
 	err = startWithOpenVPN(plan)
 	if err != nil {
+		s.saveTrafficBeforeStop() // the kernel interfaces count without the core
 		stopAWG()
 		return err
 	}
@@ -629,6 +652,13 @@ func (s *XrayService) ApplyLive() error {
 	if change.Empty() {
 		return nil
 	}
+	// Live removal precedes replacement of routing rules. A missing target
+	// can make Xray fall back to its default outbound during that window.
+	for _, tag := range change.Remove {
+		if strings.HasPrefix(tag, "~panel-vpn-") {
+			return errors.New("restart Xray to replace inbound VPN routes")
+		}
+	}
 	if err := xray.Validate(wanted); err != nil {
 		return err
 	}
@@ -668,8 +698,8 @@ func (s *XrayService) StopXray() error {
 	isManuallyStopped.Store(true)
 	defer stopAWG()
 	logger.Debug("Attempting to stop Xray...")
+	s.saveTrafficBeforeStop()
 	if s.IsXrayRunning() {
-		s.saveTrafficBeforeStop()
 		return p.Stop()
 	}
 	return errors.New("xray is not running")
@@ -678,10 +708,12 @@ func (s *XrayService) StopXray() error {
 // ApplyPendingRestart applies a background change. A core the admin stopped stays
 // stopped, and a failed restart is tried again.
 func (s *XrayService) ApplyPendingRestart(force bool) error {
+	lock.Lock()
+	defer lock.Unlock()
 	if isManuallyStopped.Load() {
 		return nil
 	}
-	err := s.RestartXray(force)
+	err := s.restartLocked(force)
 	if err != nil && !errors.Is(err, xray.ErrRefused) {
 		s.SetToNeedRestart()
 	}

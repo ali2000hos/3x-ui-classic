@@ -1,0 +1,1 @@
+Optional private WSNet 1.5.51 archive. See tools/windscribe-login/README.md for the source and build instructions.

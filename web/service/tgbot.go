@@ -263,12 +263,6 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		logger.Warning("unknown Telegram users are not limited, the setting cannot be read:", err)
 	}
 
-	tgBotMutex.Lock()
-	restrictUnknown = restrict
-	adminIds = parsedAdminIds
-	adminTopics = parsedAdminTopics
-	tgBotMutex.Unlock()
-
 	// Get Telegram bot proxy URL
 	tgBotProxy, err := t.settingService.GetTgBotProxy()
 	if err != nil {
@@ -282,13 +276,19 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 	}
 
 	// Create new Telegram bot instance
-	bot, err = t.NewBot(tgBotToken, tgBotProxy, tgBotAPIServer)
+	newBot, err := t.NewBot(tgBotToken, tgBotProxy, tgBotAPIServer)
 	if err != nil {
 		logger.Error("Failed to initialize Telegram bot API:", err)
 		return err
 	}
 
-	t.trySetBotCommands(bot)
+	tgBotMutex.Lock()
+	restrictUnknown = restrict
+	adminIds = parsedAdminIds
+	adminTopics = parsedAdminTopics
+	bot = newBot
+	tgBotMutex.Unlock()
+	t.trySetBotCommands(newBot)
 
 	// Start receiving Telegram bot messages
 	tgBotMutex.Lock()
@@ -3987,7 +3987,7 @@ func (t *Tgbot) sendBackup(chatId int64) {
 	time.Sleep(500 * time.Millisecond)
 
 	// Do not distribute process-local OpenVPN bridge credentials.
-	cfg, err := (&XrayService{}).exportXrayConfig()
+	cfg, err := (&XrayService{}).GetXrayConfig()
 	if err == nil {
 		data, err := json.MarshalIndent(cfg, "", "  ")
 		if err != nil {

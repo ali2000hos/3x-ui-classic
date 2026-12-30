@@ -15,7 +15,24 @@ import (
 // checkInboundSettings refuses changed values the core cannot use. Like
 // checkCertificates it leaves values saved earlier editable.
 func checkInboundSettings(protocol model.Protocol, oldSettings, newSettings string) error {
+	if protocol == model.TrustTunnel || protocol == model.MTProto || protocol == model.TUIC {
+		var cfg struct{ Clients []struct{ SessionLimit int } }
+		if err := json.Unmarshal([]byte(newSettings), &cfg); err != nil {
+			return err
+		}
+		for _, client := range cfg.Clients {
+			if client.SessionLimit < 0 || client.SessionLimit > 65535 || protocol == model.TUIC && client.SessionLimit > 32 {
+				return common.NewError("invalid session limit")
+			}
+		}
+	}
 	switch protocol {
+	case model.SingBox:
+		return ValidateSingUsers(newSettings)
+	case model.Mieru:
+		return validateMieruUsers(newSettings)
+	case model.TrustTunnel:
+		return validateTrustUsers(newSettings)
 	case model.Shadowsocks:
 		return checkShadowsocksKey(oldSettings, newSettings)
 	case model.WireGuard:
@@ -54,10 +71,16 @@ func checkMTProto(settings string) error {
 	if parsed.RouteThroughXray && (parsed.RouteXrayPort < 1 || parsed.RouteXrayPort > 65535) {
 		return common.NewError("routing through Xray needs a free local port")
 	}
+	seen := map[string]bool{}
 	for _, client := range parsed.Clients {
 		if !mtproto.ValidSecret(client.ID) {
-			return common.NewError("not an MTProto FakeTLS secret:", client.ID)
+			return common.NewError("invalid MTProto FakeTLS secret")
 		}
+		key := strings.ToLower(client.ID[2:34])
+		if seen[key] {
+			return common.NewError("duplicate Telemt client secret")
+		}
+		seen[key] = true
 	}
 	return nil
 }

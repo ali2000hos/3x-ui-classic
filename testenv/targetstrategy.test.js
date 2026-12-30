@@ -6,4 +6,11 @@ vm.runInContext(read('util/index.js') + read('model/outbound.js') + ';globalThis
 const base = { protocol: 'freedom', tag: 'direct', settings: {} };
 assert.strictEqual(context.O.fromJson({ ...base, targetStrategy: 'UseIPv4' }).toJson().targetStrategy, 'UseIPv4');
 assert.ok(!('targetStrategy' in context.O.fromJson(base).toJson()));
+// the rules a freedom outbound dials by survive the form, under the key they were saved with
+for (const key of ['firewall', 'finalRules']) {
+    const settings = { [key]: [{ action: 'block', ip: ['geoip:private'], delay: '1-2', logLevel: 'info' }, { action: 'allow' }] };
+    const saved = JSON.parse(JSON.stringify(context.O.fromJson({ ...base, settings }).toJson())).settings;
+    assert.deepStrictEqual(saved[key], settings[key]);
+    assert.ok(!((key === 'firewall' ? 'finalRules' : 'firewall') in saved));
+}
 console.log('OK');

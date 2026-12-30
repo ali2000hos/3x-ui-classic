@@ -1,8 +1,9 @@
 {{define "settings/xray/local"}}
 <section class="cores-ui local-ui" :class="themeSwitcher.currentTheme">
     <div class="cores-row">
-        <a-radio-group v-model="localSection" button-style="solid">
+        <a-radio-group :value="localSection" @change="changePage('tpl-'+({sites:'domains',server:'webserver',backup:'backups'})[$event.target.value])" button-style="solid">
             <a-radio-button value="sites">[[ct('Domains & TLS','دامنه و گواهی')]]</a-radio-button>
+            <a-radio-button value="server">{{ i18n "nav.webserver" }}</a-radio-button>
             <a-radio-button value="backup">[[ct('Backups','بکاپ‌ها')]]</a-radio-button>
         </a-radio-group>
         <a-button class="cores-end" icon="reload" @click="localConfirm(ct('Discard pending changes?','تغییرات ذخیره‌نشده کنار گذاشته شود؟'),()=>localLoad(true))">[[ct('Reload','بارگذاری مجدد')]]</a-button>
@@ -13,7 +14,57 @@
     <template v-if="localView && localBackup && localPolicy">
         <template v-if="localSection==='sites'">
             <p>[[ct('Only services on this machine are listed. Nginx uses port 443. Direct access to the original ports is outside these rules.','فقط سرویس‌های همین سرور نمایش داده می‌شوند. پورت ورودی Nginx برابر ۴۴۳ است. دسترسی مستقیم به پورت‌های اصلی مشمول این قوانین نیست.')]]</p>
-            <a-alert v-if="!localView.Managed" type="info" show-icon :message="ct('Preview only. To change Nginx, enable XUI_MANAGE_NGINX=true on the Linux host.','فقط پیش‌نمایش. برای اعمال روی لینوکس XUI_MANAGE_NGINX=true را در محیط پنل فعال کنید.')"></a-alert>
+            <article class="cores-panel">
+                <div class="cores-row">
+                    <h3>[[ct('Saved domain bindings','دامنه‌های ثبت‌شده')]]</h3>
+                    <a-button icon="reload" @click="localInspect('domains')">[[ct('Review domains','بررسی دامنه‌ها')]]</a-button>
+                </div>
+                <template v-if="localDomains">
+                    <p>[[ct('DNS checks are manual unless monitoring is enabled for a domain. TLS checks the local certificate file, SAN and dates. Public reachability and chain trust are separate checks.','بررسی DNS دستی است مگر اینکه پایش یک دامنه را فعال کنید. بررسی TLS شامل نام یا IP در SAN و تاریخ فایل محلی است. دسترسی عمومی و اعتماد به زنجیره بررسی جداگانه می‌خواهند.')]]</p>
+                    <p v-if="!localDomains.length">[[ct('No domains configured','دامنه‌ای ثبت نشده است')]]</p>
+                    <div class="cores-row cores-version" v-for="(d,di) in localDomains" :key="d.Domain" :id="'local-domain-'+di" :class="{'core-focus':di===domainIndex}">
+                        <b dir="ltr" style="overflow-wrap:anywhere">[[d.Domain]]</b>
+                        <span dir="ltr">[[d.Uses.join(' · ')]]</span>
+                        <a-button size="small" @click="localInspect('domains','',d.Domain)">[[ct('Check DNS / IP','بررسی DNS یا IP')]]</a-button>
+                        <a-button v-for="id in d.InboundIDs" :key="'in-'+id" size="small" @click="localCheckInbound(d.Domain,id)">[[ct('Check inbound','بررسی ورودی')]] #[[id]]</a-button>
+                        <div style="width:100%" v-if="localHealth&&localHealth.domain===d.Domain">
+                            <p v-for="(step,si) in localHealth.steps" :key="si" dir="ltr">#[[localHealth.id]] · [[step.Check]] · [[step.State]] · [[step.Detail]]</p>
+                        </div>
+                        <span v-if="d.IsIP&&d.DNS" dir="ltr">[[d.DNS.join(', ')]]</span>
+                        <a-button v-if="!d.IsIP" size="small" :disabled="localBusy" @click="localDNSAction(d)">[[d.Monitor&&d.Monitor.Watch?ct('Stop DNS monitoring','توقف پایش DNS'):ct('Monitor every 10 min','پایش هر ۱۰ دقیقه')]]</a-button>
+                        <div v-if="d.Monitor&&d.Monitor.Latest.At" style="width:100%;overflow-wrap:anywhere">
+                            <bdi>[[localDNSDetail(d.Monitor.Latest)]]</bdi>
+                            <p v-if="!d.Monitor.Latest.IPs.length&&d.Monitor.LastValid">[[ct('Last valid answer','آخرین پاسخ معتبر')]] · <bdi>[[localDNSDetail(d.Monitor.LastValid)]]</bdi></p>
+                            <div v-if="d.Monitor.Changed">
+                                <a-tag color="orange">[[ct('Unexpected DNS change','تغییر غیرمنتظرهٔ DNS')]]</a-tag>
+                                [[ct('Expected','مورد انتظار')]] · <bdi>[[d.Monitor.Baseline.join(', ')]]</bdi>
+                                <a-button v-if="d.Monitor.Latest.IPs.length" size="small" :disabled="localBusy" @click="localDNSAction(d,true)">[[ct('Accept new addresses','پذیرش نشانی‌های جدید')]]</a-button>
+                            </div>
+                            <details>
+                                <summary>[[ct('DNS changes and failures','تغییرات و خطاهای DNS')]]</summary>
+                                <div v-for="(row,i) in d.Monitor.History" :key="i"><bdi>[[localDNSDetail(row)]]</bdi></div>
+                            </details>
+                        </div>
+                        <a-tag v-for="(c,i) in d.Certificates" :key="i" :color="c.Problem||c.Expires*1000-Date.now()<2592000000?'orange':'green'">[[c.Domain]] · TLS · [[localExpiry(c)]]</a-tag>
+                    </div>
+                </template>
+                <h3>[[ct('Activate renewed TLS files','فعال‌سازی گواهی تمدیدشده')]]</h3>
+                <p>[[ct('Only the selected live listener changes. Disk files and other services stay unchanged. Rollback lasts until restart.','فقط سرویس فعال انتخاب‌شده تغییر می‌کند. فایل‌ها و سایر سرویس‌ها تغییر نمی‌کنند. بازگشت تا راه‌اندازی دوباره در دسترس است.')]]</p>
+                <div class="cores-row" v-for="role in ['Panel','Subscription']" :key="role">
+                    <b>[[role==='Panel'?ct('Panel','پنل'):ct('Subscription','اشتراک')]]</b>
+                    <a-button size="small" @click="localInspect('tls-preview',role)">[[ct('Preview renewal','پیش‌نمایش تمدید')]]</a-button>
+                    <a-button size="small" @click="localInspect('tls-rollback-preview',role)">[[ct('Preview rollback','پیش‌نمایش بازگشت')]]</a-button>
+                </div>
+                <template v-if="localTLS">
+                    <p dir="ltr" style="overflow-wrap:anywhere">[[localTLS.Target]] · SAN [[(localTLS.Names||[]).join(', ')]] · [[localExpiry(localTLS)]]<br>SHA-256 [[localTLS.Active]] → [[localTLS.Next]]</p>
+                    <p v-if="localTLS.Dependents.length">[[ct('Related inbound IDs','شناسهٔ ورودی‌های مرتبط')]] [[localTLS.Dependents.join(', ')]]</p>
+                    <a-button type="primary" @click="localActivateTLS">[[localTLS.rollback?ct('Rollback TLS','بازگشت گواهی'):ct('Activate TLS','فعال‌سازی گواهی')]]</a-button>
+                </template>
+            </article>
+            <a href="#webserver">{{ i18n "nav.webserver" }} · Nginx · TLS</a>
+        </template>
+        <template v-else-if="localSection==='server'">
+            <a-alert v-if="!localView.Managed" type="info" show-icon :message="ct('Nginx preview only. To change Nginx, enable XUI_MANAGE_NGINX=true on the Linux host.','Nginx فقط در حالت پیش‌نمایش است. برای اعمال روی لینوکس XUI_MANAGE_NGINX=true را در محیط پنل فعال کنید.')"></a-alert>
             <a-alert v-if="localView.NeedsApply" type="warning" show-icon :message="ct('The saved Nginx configuration differs from the current routes or IP lists. Review a new preview before applying.','تنظیمات ذخیره‌شدهٔ Nginx با خروجی فعلی مسیرها یا فهرست IPها متفاوت است. پیش از اعمال، پیش‌نمایش تازه بگیرید.')"></a-alert>
             <a-alert v-if="localView.Problem"  type="warning" :message="localView.Problem"></a-alert>
             <div class="cores-grid">
@@ -22,7 +73,7 @@
                     <div class="cores-row"><span>[[localView.Ranges]] [[ct('trusted ranges','محدودهٔ معتبر')]]</span>
                         <a-button icon="sync" @click="localAsk('refresh')">[[ct('Refresh IPs','دریافت IPها')]]</a-button>
                     </div>
-                    <p v-if="localView.Updated">[[new Date(localView.Updated*1000).toLocaleString()]]</p>
+                    <p v-if="localView.Updated">[[IntlUtil.formatDate(localView.Updated*1000)]]</p>
                     <a-checkbox v-model="localPolicy.RefreshCDN">[[ct('Update applied ranges daily','به‌روزرسانی روزانهٔ محدوده‌های فعال')]]</a-checkbox>
                 </div>
                 <div class="cores-panel">
@@ -77,7 +128,10 @@
         </template>
         <template v-else>
             <article class="cores-panel">
-                <h3>[[ct('Local backups','بکاپ محلی')]]</h3>
+                <div class="cores-row">
+                    <h3>[[ct('Local backups','بکاپ محلی')]]</h3>
+                    <a href="{{ .base_path }}panel/#backup">{{ i18n "nav.backup" }} · SQLite</a>
+                </div>
                 <p>[[ct('Includes SQLite and local settings. Certificates, executable files and system services are excluded.','شامل SQLite و تنظیمات محلی است. گواهی‌ها، فایل اجرایی هسته‌ها و سرویس‌های سیستم در بکاپ نیستند.')]]</p>
                 <div class="cores-row">
                     <a-checkbox v-model="localBackup.IncludeCores">[[ct('Include core data and keys','داده‌ها و کلیدهای هسته‌ها')]]</a-checkbox>

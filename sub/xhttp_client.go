@@ -14,6 +14,11 @@ func applyXhttpClientFields(xhttp map[string]any, out map[string]any) {
 			out[field] = v
 		}
 	}
+	// the server refuses a larger upload than its own limit, so the client must know it; the
+	// 2.9.4 form stored the core's default, which must not change existing links
+	if v := xhttp["scMaxEachPostBytes"]; v != nil && v != "" && v != "1000000" && v != 1e6 {
+		out["scMaxEachPostBytes"] = v
+	}
 }
 
 // clashDownloadSettings is the download endpoint under mihomo's names. Mihomo fills

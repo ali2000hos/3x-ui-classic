@@ -38,3 +38,58 @@ const col = {key:'client',width:120};
 assert.strictEqual(context.sizedColumns([col],{client:200})[0].width,200);
 assert.strictEqual(context.sizedColumns([col],{client:2})[0].width,120);
 assert.strictEqual(col.width,120);
+
+const record={revision:'r1',protocol:'vless',settings:'{"clients":[{"email":"kept"}]}',
+    streamSettings:'{"network":"tcp","security":"tls","tlsSettings":{"alpn":["h2"]},"sockopt":{"tcpFastOpen":true}}'};
+const plan=context.presetStream(record,'vless','grpc','echo');
+assert.equal(plan.stream.grpcSettings.serviceName,'echo');
+assert(plan.stream.sockopt.tcpFastOpen);
+assert.equal(JSON.parse(record.streamSettings).network,'tcp');
+assert.throws(()=>context.presetStream(record,'vless','ws','/path'));
+assert.throws(()=>context.presetStream(record,'vless','grpc','bad path'));
+assert.throws(()=>context.presetStream({...record,revision:''},'vless','grpc','test'));
+assert.throws(()=>context.presetStream({...record,settings:'{"clients":[{"flow":"vision"}]}'},'vless','grpc','test'));
+assert.throws(()=>context.presetStream(record,'vmess','grpc','test'));
+
+for(const route of ['users','accounts','sessions','quotas','traffic','diagnostics','add-inbound','add-client','sing-box','wireguard','amneziawg']){
+    assert.equal(context.inboundDestination('#'+route), route);
+}
+for (const key of ['#search=users','#delete','#users?active','#constructor']) assert.equal(context.inboundDestination(key),'');
+const targets=entries.map(e=>({...e,isMultiUser:()=>true}));
+targets[1].protocol='sing-box';
+targets.push({...targets[0],id:3,isMultiUser:()=>false});
+for(const action of ['bulk','import','add'])assert.deepEqual(Array.from(context.clientTargets(targets,action),r=>r.id),[1]);
+assert.deepEqual(Array.from(context.clientTargets(targets,'export'),r=>r.id),[1,2]);
+const groups=context.directoryGroups(find({id:2}),find({}).map(r=>r.key));
+assert.equal(groups.size,1);
+assert.deepEqual(Array.from(groups.get(2)),['test']);
+assert.equal(context.inboundDestination('#user=client%40test'),'users');
+
+// methods of the page itself, read from its template
+const page = fs.readFileSync(`${__dirname}/../web/html/inbounds.html`, 'utf8');
+const method = (name, globals) => {
+  const code = page.match(new RegExp(`\\n      ((?:async )?${name}\\([\\s\\S]*?\\n      }),`))[1];
+  return vm.runInNewContext(`({${code}}).${name}`, globals);
+};
+const nodes = method('deletedInbounds', {}).call({ clientCount: { 1: { clients: 12 }, 2: { clients: 3 } } },
+  [{ id: 1, remark: 'Office' }, { id: 2, remark: '<b>x' }, { id: 9, remark: 'Tunnel' }]);
+const text = n => Array.isArray(n) ? n.map(text).join('') : n == null ? '' : String(n);
+const h = (tag, data, children = data) => text(children);
+const shown = nodes(h);
+for (const part of ['Office #1', '<b>x #2', 'Tunnel #9', ': 15']) assert.ok(shown.includes(part), part);
+let exported;
+method('exportClients', { txtModal: { show: (title, body) => { exported = JSON.parse(body); } } }).call({
+  dbInbounds: [{ id: 1, storedProtocol: 'vless', settings: '{"clients":[{"email":"a"}]}' }],
+  getClientStats: () => ({ up: 1, down: 2, allTime: 3, lastOnline: 4, resetCount: 5 }),
+}, 1);
+assert.strictEqual(exported.clients[0].resetCount, 5);
+(async () => {
+  let reply = { success: false }, rows;
+  const list = method('getDBInbounds', { HttpUtil: { get: async () => reply }, setTimeout: run => run() });
+  const state = { getLastOnlineMap() {}, getOnlineUsers() {}, setInbounds: r => { rows = r; } };
+  await list.call(state);
+  assert.deepStrictEqual([state.loadFailed, state.refreshing, rows], [true, false, undefined]);
+  reply = { success: true, obj: [] };
+  await list.call(state);
+  assert.deepStrictEqual([state.loadFailed, state.refreshing, rows.length], [false, false, 0]);
+})().catch(e => { console.error(e); process.exit(1); });

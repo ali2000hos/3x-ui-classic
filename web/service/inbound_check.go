@@ -9,9 +9,59 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
+// engine names the program that holds a protocol's listener, empty for Xray.
+func engine(protocol model.Protocol) model.Protocol {
+	switch protocol {
+	case model.SingBox, model.Mieru, model.TrustTunnel, model.TUIC, model.MTProto, model.AmneziaWG:
+		return protocol
+	}
+	return ""
+}
+
 // checkInboundLoads refuses an inbound the core would not load: saved, it would keep the
 // core from starting the next time. old is nil for a new inbound.
 func checkInboundLoads(old, inbound *model.Inbound) error {
+	// each engine drops its listener on its own schedule, so the old one could outlive the switch
+	if old != nil && engine(old.Protocol) != engine(inbound.Protocol) {
+		return common.NewError("create a separate inbound to change engine")
+	}
+	if inbound.Protocol == model.SingBox {
+		return checkSingServer(old, inbound)
+	}
+	if inbound.Protocol == model.Mieru {
+		return checkTrustServer(inbound)
+	}
+	if inbound.Protocol == model.TrustTunnel {
+		if err := checkTrustServer(inbound); err != nil {
+			return err
+		}
+		var cfg trustConfig
+		if err := json.Unmarshal([]byte(inbound.Settings), &cfg); err != nil {
+			return err
+		}
+		id := 0
+		if old != nil {
+			id = old.Id
+		}
+		taken, err := (&InboundService{}).checkPortExist(bindAddr{listen: "127.0.0.1"}, cfg.MetricsPort, id, transportTCP)
+		if err != nil {
+			return err
+		}
+		if taken {
+			return common.NewError("TrustTunnel management port already reserved")
+		}
+		return nil
+	}
+	if hasRelay(inbound) {
+		if _, err := relayPort(inbound); err != nil {
+			return err
+		}
+	}
+	if inbound.Protocol == model.TUIC {
+		if err := checkTUICServer(old, inbound); err != nil {
+			return err
+		}
+	}
 	template, err := (&SettingService{}).GetXrayConfigTemplate()
 	if err != nil {
 		return err

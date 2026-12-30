@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/op/go-logging"
@@ -22,6 +23,24 @@ func TestInboundStorageSafety(t *testing.T) {
 	logger.InitLogger(logging.CRITICAL)
 	s := &InboundService{}
 	p = xray.NewProcess(&xray.Config{}) // never started: live API calls just fail
+
+	for _, method := range []string{"aes-128-gcm", "2022-blake3-aes-256-gcm"} {
+		in := &model.Inbound{Protocol: model.Shadowsocks, Settings: fmt.Sprintf(`{"method":%q,"clients":[{"email":"a"},{"email":"b","method":"stale"}]}`, method)}
+		live, err := s.buildRuntimeInboundForAPI(db, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var settings struct{ Clients []map[string]any }
+		if err := json.Unmarshal([]byte(live.Settings), &settings); err != nil || len(settings.Clients) != 2 {
+			t.Fatalf("live Shadowsocks clients: %v", err)
+		}
+		for _, client := range settings.Clients {
+			got, exists := client["method"]
+			if strings.HasPrefix(method, "2022-") && exists || !strings.HasPrefix(method, "2022-") && got != method {
+				t.Fatalf("live method for %s: %v", method, got)
+			}
+		}
+	}
 
 	// a posted id must not overwrite an existing inbound
 	for port := 1001; port <= 1002; port++ {
@@ -183,5 +202,30 @@ func TestInboundStorageSafety(t *testing.T) {
 	found, err := s.GetClientTrafficsBySubID("abc")
 	if err != nil || len(found) != 1 || found[0].Email != "s1" {
 		t.Error("by sub id:", len(found), err)
+	}
+}
+
+func TestQuotaRestartScope(t *testing.T) {
+	if err := database.InitDB(filepath.Join(t.TempDir(), "quota.db")); err != nil {
+		t.Fatal(err)
+	}
+	defer database.CloseDB()
+	defer publishCore(currentCore())
+	publishCore(xray.NewProcess(&xray.Config{})) // no live API
+	db := database.GetDB()
+	for i, protocol := range []model.Protocol{model.SingBox, model.Mieru, model.TrustTunnel, model.MTProto, model.VLESS} {
+		email := string(protocol)
+		in := model.Inbound{UserId: 1, Port: 23001 + i, Tag: "inbound-" + email, Enable: true, Protocol: protocol, Settings: fmt.Sprintf(`{"clients":[{"email":%q,"enable":true}]}`, email)}
+		if err := db.Create(&in).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Create(&xray.ClientTraffic{InboundId: in.Id, Email: email, Enable: true, Total: 512, Up: 256, Down: 256}).Error; err != nil {
+			t.Fatal(err)
+		}
+		restart, disabled, err := (&InboundService{}).disableInvalidClients(db)
+		fallback := protocol == model.VLESS
+		if err != nil || disabled.Count != 1 || disabled.Fallback != fallback || restart != fallback {
+			t.Fatal(protocol, restart, disabled, err)
+		}
 	}
 }

@@ -127,7 +127,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	// Strip any such wrapper here, and heal the DB if we found one so
 	// the next read is O(1) instead of climbing the same pile again.
 	if unwrapped := service.UnwrapXrayTemplateConfig(xraySetting); unwrapped != xraySetting {
-		if saveErr := a.XraySettingService.SaveXraySetting(unwrapped); saveErr == nil {
+		if saveErr := a.XraySettingService.SaveXraySetting(unwrapped, ""); saveErr == nil {
 			xraySetting = unwrapped
 		} else {
 			// Don't fail the read — just serve the unwrapped value
@@ -154,6 +154,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	}
 	xrayResponse := map[string]any{
 		"xraySetting":       json.RawMessage(xraySetting),
+		"revision":          service.XrayTemplateRevision(xraySetting),
 		"inboundTags":       json.RawMessage(inboundTags),
 		"clientReverseTags": json.RawMessage(clientReverseTags),
 		"clientEmails":      json.RawMessage(clientEmails),
@@ -170,7 +171,10 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 // updateSetting updates the Xray configuration settings.
 func (a *XraySettingController) updateSetting(c *gin.Context) {
 	xraySetting := c.PostForm("xraySetting")
-	if err := a.XraySettingService.SaveXraySetting(xraySetting); err != nil {
+	if prior, e := a.SettingService.GetXrayConfigTemplate(); e == nil {
+		c.Set("auditDiff", "Xray"+auditGraph(prior, xraySetting, ""))
+	}
+	if err := a.XraySettingService.SaveXraySetting(xraySetting, c.PostForm("revision")); err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
 	}
@@ -204,10 +208,12 @@ func (a *XraySettingController) warp(c *gin.Context) {
 	var err error
 	switch action {
 	case "data":
+		c.Set("auditRead", true)
 		resp, err = a.WarpService.GetWarpData()
 	case "del":
 		err = a.WarpService.DelWarpData()
 	case "config":
+		c.Set("auditRead", true)
 		resp, err = a.WarpService.GetWarpConfig()
 	case "reg":
 		skey := c.PostForm("privateKey")
@@ -246,8 +252,10 @@ func (a *XraySettingController) nord(c *gin.Context) {
 	var err error
 	switch action {
 	case "countries":
+		c.Set("auditRead", true)
 		resp, err = a.NordService.GetCountries()
 	case "servers":
+		c.Set("auditRead", true)
 		countryId := c.PostForm("countryId")
 		resp, err = a.NordService.GetServers(countryId)
 	case "reg":
@@ -257,6 +265,7 @@ func (a *XraySettingController) nord(c *gin.Context) {
 		key := c.PostForm("key")
 		resp, err = a.NordService.SetKey(key)
 	case "data":
+		c.Set("auditRead", true)
 		resp, err = a.NordService.GetNordData()
 	case "del":
 		err = a.NordService.DelNordData()
@@ -271,6 +280,7 @@ func (a *XraySettingController) pia(c *gin.Context) {
 	var err error
 	switch c.Param("action") {
 	case "regions":
+		c.Set("auditRead", true)
 		obj, err = a.PiaService.Regions()
 	case "outbound":
 		obj, err = a.PiaService.Outbound(c.PostForm("username"), c.PostForm("password"), c.PostForm("region"), c.PostForm("ca"))
@@ -315,19 +325,12 @@ func (a *XraySettingController) testOutbound(c *gin.Context) {
 		return
 	}
 
-	if c.PostForm("mode") == "tcp" {
-		jsonObj(c, a.OutboundService.TestOutboundTCP(outboundJSON), nil)
+	// Only the saved destination is eligible, including for the explicit upload test.
+	testURL, err := a.SettingService.GetXrayOutboundTestUrl()
+	if err != nil || c.PostForm("expectedURL") != "" && testURL != c.PostForm("expectedURL") {
+		jsonMsg(c, "", common.NewError("Saved test target unavailable or changed"))
 		return
 	}
-
-	// Load the test URL from server settings to prevent SSRF via user-controlled URLs
-	testURL, _ := a.SettingService.GetXrayOutboundTestUrl()
-
-	result, err := a.OutboundService.TestOutbound(outboundJSON, testURL, allOutboundsJSON)
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
-		return
-	}
-
+	result := a.OutboundService.ProbeOutbound(c.Request.Context(), outboundJSON, testURL, allOutboundsJSON, c.PostForm("mode"))
 	jsonObj(c, result, nil)
 }

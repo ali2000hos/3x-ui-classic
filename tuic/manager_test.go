@@ -1,6 +1,7 @@
 package tuic
 
 import (
+	"cmp"
 	"context"
 	"crypto/tls"
 	"fmt"
@@ -67,6 +68,61 @@ func TestEnsureStartsServerAndReconciles(t *testing.T) {
 		t.Fatalf("expected port to be free after reconcile: %v", err)
 	}
 	_ = c.Close()
+}
+
+func TestEnsureKeepsListenerWhenItsReplacementIsBroken(t *testing.T) {
+	certPEM, keyPEM := generateTestCert(t)
+	_, otherKey := generateTestCert(t)
+	kept := TuicClientSettings{UUID: "a0000000-0000-0000-0000-000000000001", Password: "p", Email: "kept"}
+	revoked := TuicClientSettings{UUID: "a0000000-0000-0000-0000-000000000002", Password: "p", Email: "revoked"}
+	good := Instance{Id: 12, Listen: "127.0.0.1", Certificate: string(certPEM), PrivateKey: string(keyPEM), Clients: []TuicClientSettings{kept, revoked}}
+	m := &Manager{servers: map[int]*managed{}, lastStartErr: map[int]string{}}
+	t.Cleanup(m.StopAll)
+	if err := m.Ensure(good); err != nil {
+		t.Fatal(err)
+	}
+	server := m.servers[good.Id].server
+
+	wrongKey, tooLong := good, good
+	wrongKey.PrivateKey = string(otherKey)
+	wrongKey.Clients = []TuicClientSettings{kept}
+	tooLong.MaxIdleTime = MaxTimeoutSeconds + 1
+	tooLong.Clients = []TuicClientSettings{kept}
+	for _, broken := range []Instance{wrongKey, tooLong} {
+		server.UpdateUsers(good.Clients)
+		m.servers[good.Id].usersFP = good.UsersFingerprint()
+		if err := m.Ensure(broken); err == nil {
+			t.Fatal("broken settings accepted")
+		}
+		if current := m.servers[good.Id]; current == nil || current.server != server || !server.IsRunning() {
+			t.Fatal("a listener was closed for a replacement that cannot start")
+		}
+		if server.users.hasClient("revoked") || !server.users.hasClient("kept") {
+			t.Fatal("the kept listener serves the old client list")
+		}
+	}
+	good.MaxIdleTime = 40
+	if err := m.Ensure(good); err != nil || m.servers[good.Id].server == server || server.IsRunning() {
+		t.Fatal("a working replacement did not take over", err)
+	}
+}
+
+func TestEnsureFollowsTheRelayPort(t *testing.T) {
+	certPEM, keyPEM := generateTestCert(t)
+	inst := Instance{Id: 1001, Listen: "127.0.0.1", Certificate: string(certPEM), PrivateKey: string(keyPEM),
+		Clients: []TuicClientSettings{{UUID: "a0000000-0000-0000-0000-000000000001", Password: "p", Email: "e1"}}}
+	m := &Manager{servers: map[int]*managed{}, lastStartErr: map[int]string{}}
+	t.Cleanup(m.StopAll)
+	for _, port := range []int{0, 64002} {
+		inst.RelayPort = port
+		if err := m.Ensure(inst); err != nil {
+			t.Fatal(err)
+		}
+		want := cmp.Or(port, 64001)
+		if relay := m.servers[1001].server.relay; relay.Addr != fmt.Sprintf("127.0.0.1:%d", want) || relay.Gate != ManagedRelayGate(want) {
+			t.Fatalf("relay port %d: listener dials %s", want, relay.Addr)
+		}
+	}
 }
 
 func TestEnsureHotUpdatesUsersWithoutRestart(t *testing.T) {

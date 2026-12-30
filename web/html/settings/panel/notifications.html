@@ -1,6 +1,6 @@
 {{define "settings/panel/notifications"}}
 <a-collapse default-active-key="email">
-    <a-collapse-panel key="email" header='{{ i18n "pages.settings.smtpSettings" }}'>
+    <a-collapse-panel key="email" id="topic-notifications-email" header='{{ i18n "pages.settings.smtpSettings" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.smtpHost" }}</template>
             <template #description>{{ i18n "pages.settings.smtpHostDesc" }}</template>
@@ -56,7 +56,7 @@
             <a-notify-events v-model="allSetting.smtpEvents"></a-notify-events>
         </div>
     </a-collapse-panel>
-    <a-collapse-panel key="webhook" header='{{ i18n "pages.settings.webhookSettings" }}'>
+    <a-collapse-panel key="webhook" id="topic-notifications-webhook" header='{{ i18n "pages.settings.webhookSettings" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.webhookUrl" }}</template>
             <template #description>{{ i18n "pages.settings.webhookUrlDesc" }}</template>
@@ -69,7 +69,7 @@
             <a-notify-events v-model="allSetting.webhookEvents"></a-notify-events>
         </div>
     </a-collapse-panel>
-    <a-collapse-panel key="discord" header='{{ i18n "pages.settings.discordSettings" }}'>
+    <a-collapse-panel key="discord" id="topic-notifications-discord" header='{{ i18n "pages.settings.discordSettings" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.discordBotToken" }}</template>
             <template #description>{{ i18n "pages.settings.discordBotTokenDesc" }}</template>
@@ -88,6 +88,22 @@
             <p>{{ i18n "pages.settings.notifyEvents" }}</p>
             <a-notify-events v-model="allSetting.discordEvents"></a-notify-events>
         </div>
+    </a-collapse-panel>
+    <a-collapse-panel key="2" id="topic-notifications-2" header='{{ i18n "pages.settings.notifications" }}'>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.expireTimeDiff" }} <a-tag v-if="isDefault('expireDiff')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
+            <template #description>{{ i18n "pages.settings.expireTimeDiffDesc" }}</template>
+            <template #control>
+                <a-input-number :min="0" v-model="allSetting.expireDiff" :style="{ width: '100%' }"></a-input>
+            </template>
+        </a-setting-list-item>
+        <a-setting-list-item paddings="small">
+            <template #title>{{ i18n "pages.settings.trafficDiff" }} <a-tag v-if="isDefault('trafficDiff')">{{ i18n "pages.settings.defaultTag" }}</a-tag></template>
+            <template #description>{{ i18n "pages.settings.trafficDiffDesc" }}</template>
+            <template #control>
+                <a-input-number :min="0" v-model="allSetting.trafficDiff" :style="{ width: '100%' }"></a-input>
+            </template>
+        </a-setting-list-item>
     </a-collapse-panel>
 </a-collapse>
 {{end}}

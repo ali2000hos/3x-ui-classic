@@ -17,10 +17,13 @@ class DBInbound {
         this.keepClientUsage = false;
         this.excludeFromSub = false;
         this.subSortIndex = 0;
+        this.vpnProfile = '';
+        this.clearVPN = false;
 
         this.listen = "";
         this.port = 0;
         this.protocol = "";
+        this.storedProtocol = "";
         this.settings = "";
         this.streamSettings = "";
         this.tag = "";
@@ -30,6 +33,9 @@ class DBInbound {
             return;
         }
         ObjectUtil.cloneProps(this, data);
+        // the forms know one name per protocol; saving puts the stored one back
+        this.storedProtocol ||= this.protocol;
+        this.protocol = PROTOCOL_ALIASES[this.protocol] ?? this.protocol;
     }
 
     get totalGB() {
@@ -149,6 +155,7 @@ class DBInbound {
 
     isMultiUser() {
         switch (this.protocol) {
+            case Protocols.SINGBOX: return this.toInbound().settings.hasUser;
             case Protocols.VMESS:
             case Protocols.VLESS:
             case Protocols.TROJAN:
@@ -156,6 +163,8 @@ class DBInbound {
             case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
             case Protocols.MASQUE:
+            case Protocols.MIERU:
+            case Protocols.TRUSTTUNNEL:
             case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;
@@ -168,6 +177,7 @@ class DBInbound {
 
     hasLink() {
         switch (this.protocol) {
+            case Protocols.SINGBOX: return this.toInbound().settings.hasLink;
             case Protocols.VMESS:
             case Protocols.VLESS:
             case Protocols.TROJAN:
@@ -176,11 +186,77 @@ class DBInbound {
             case Protocols.AMNEZIAWG:
             case Protocols.WIREGUARD:
             case Protocols.MASQUE:
+            case Protocols.MIERU:
+            case Protocols.TRUSTTUNNEL:
             case Protocols.TUIC:
             case Protocols.MTPROTO:
                 return true;
             default:
                 return false;
         }
+    }
+}
+// A choice contains public labels and an instance name, never a provider credential.
+class VPNChoice {
+    constructor(saved='') {
+        this.provider = this.method = this.account = this.country = this.city = this.server = '';
+        this.failover = false;
+        this.anti403 = false;
+        this.dynamic = false;
+        if (saved) {
+            const values=JSON.parse(saved);
+            for (const k of Object.keys(this)) if (typeof values[k]===typeof this[k]) this[k]=values[k];
+        }
+    }
+
+    toJSON() {
+        const value={...this};
+        if (!value.anti403) delete value.anti403;
+        if (!value.dynamic) delete value.dynamic;
+        return value;
+    }
+
+    options(instances, field) {
+        const choices=new Set();
+        for (const i of instances || []) {
+            const o=i.Options || {};
+            const method=i.Kind==='aether' ? o.mode || 'masque-h3' : o.method;
+            const provider=i.Kind==='aether' ? (method==='psiphon'?'psiphon':'warp') :
+                i.Kind==='firefox'?'firefox':i.Kind==='vpn'?o.provider:'';
+            if (!provider || provider!==this.provider || this.method!==method) continue;
+            const legacy=o.account||i.Name;
+            const row={account:(!i.PlanServers||i.PlanPublic) && this.account===legacy?legacy:o.accountID||legacy,country:o.country,city:o.city,server:i.Name};
+            for (const k of Object.keys(row)) {
+                if (field===k) {
+                    if (row[k]) choices.add(row[k]);
+                    break;
+                }
+                if (this[k] && this[k]!==row[k]) break;
+            }
+        }
+        return [...choices].sort();
+    }
+
+    canUseCatalog(instances) {
+        if (!this.account || this.country) return false;
+        const sources=(instances||[]).filter(i=>i.DynamicVPN && !i.Options?.revoked);
+        return this.options(sources,'account').includes(this.account);
+    }
+
+    choose(key, value, instances) {
+        const keys=['provider','method','account','country','city','server','failover'];
+        for (const k of keys.slice(keys.indexOf(key)+1)) this[k]=k==='failover'?false:'';
+        if (keys.indexOf(key)<=keys.indexOf('country')) this.anti403=key==='country' && value==='@anti403';
+        this[key]=this.anti403 && key==='country'?'':value;
+        if (this.anti403) this.failover=true;
+        const accounts=this.options(instances,'account');
+        if (!this.account && accounts.length===1) this.account=accounts[0];
+        this.dynamic=!this.city && !this.server && this.canUseCatalog(instances);
+    }
+
+    valid(instances) {
+        if (this.dynamic) return !this.city && !this.server && this.canUseCatalog(instances);
+        const servers=this.options(instances,'server');
+        return !!this.account && (this.server ? servers.includes(this.server) : servers.length>0);
     }
 }

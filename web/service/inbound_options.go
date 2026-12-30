@@ -17,10 +17,11 @@ type InboundOption struct {
 	Clients  []ClientOption `json:"clients"`
 }
 
-// ClientOption names a client without its credentials.
+// ClientOption names a client without its credentials. Reverse marks one that carries a tunnel.
 type ClientOption struct {
-	Email   string `json:"email"`
-	Comment string `json:"comment,omitempty"`
+	Email   string               `json:"email"`
+	Comment string               `json:"comment,omitempty"`
+	Reverse *model.ClientReverse `json:"reverse,omitempty"`
 }
 
 // GetInboundOptions lists a user's inbounds without settings, secrets or traffic.
@@ -41,7 +42,7 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		// an inbound without a client list just has none
 		if json.Unmarshal([]byte(inbound.Settings), &settings) == nil {
 			for _, client := range settings.Clients {
-				if client.Email != "" {
+				if client.Email != "" || client.Reverse != nil {
 					option.Clients = append(option.Clients, client)
 				}
 			}
@@ -49,4 +50,29 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		options = append(options, option)
 	}
 	return options, nil
+}
+
+// settings can be large, and only these two need theirs read
+const routedTagColumns = "tag, protocol, CASE WHEN protocol IN ('amneziawg', 'mtproto') THEN settings ELSE '' END AS settings"
+
+// routedTags lists the inbounds whose traffic a routing rule can meet. AmneziaWG has no inbound
+// of its own in Xray, but outside kernel mode its users arrive through a local one with its tag.
+func routedTags(inbounds []*model.Inbound) []string {
+	tags := []string{}
+	for _, inbound := range inbounds {
+		var awg struct {
+			Server struct {
+				KernelMode bool `json:"kernelMode"`
+			} `json:"server"`
+		}
+		if inbound.Protocol == model.AmneziaWG {
+			_ = json.Unmarshal([]byte(inbound.Settings), &awg)
+		} else if inbound.OutsideXray() {
+			continue
+		}
+		if !awg.Server.KernelMode {
+			tags = append(tags, inbound.Tag)
+		}
+	}
+	return tags
 }

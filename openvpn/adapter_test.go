@@ -294,7 +294,9 @@ func connectTestTCP(t *testing.T, adapter *packetAdapter) (net.Conn, net.Conn, f
 	}
 	t.Cleanup(stop)
 
-	dialCtx, cancelDial := context.WithTimeout(ctx, 2*time.Second)
+	// The in-memory TCP handshake can outlast two seconds under -race in Docker.
+	// Keep the retirement and data exchange deadlines independent of setup.
+	dialCtx, cancelDial := context.WithTimeout(ctx, 10*time.Second)
 	defer cancelDial()
 	stopAccept := context.AfterFunc(dialCtx, listener.Shutdown)
 	defer stopAccept()

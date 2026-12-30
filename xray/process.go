@@ -244,8 +244,8 @@ func (p *process) refreshAPIPort() {
 }
 
 // refreshVersion updates the version string by running the Xray binary with -version.
-func (p *process) refreshVersion() {
-	cmd := exec.Command(GetBinaryPath(), "-version")
+func (p *process) refreshVersion(binary string) {
+	cmd := exec.Command(binary, "-version")
 	data, err := cmd.Output()
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -268,8 +268,9 @@ func (p *process) Start() (err error) {
 	if p.IsRunning() {
 		return errors.New("xray is already running")
 	}
+	port, socket := p.config.apiSocket()
 	if p.configPath == "" { // a test process for outbounds does not replace the running core
-		resetAPIConn()
+		resetAPIConn(port, socket)
 	}
 
 	defer func() {
@@ -286,14 +287,22 @@ func (p *process) Start() (err error) {
 		logger.Warningf("Failed to create log folder: %s", err)
 	}
 
+	if err = clearAPISocket(socket); err != nil {
+		return err
+	}
 	configPath, err := p.writeConfig(p.config)
 	if err != nil {
 		return err
 	}
 
-	cmd := exec.Command(GetBinaryPath(), "-c", configPath)
+	binary, err := ServerBinary(QuotaSelected.Load())
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(binary, "-c", configPath)
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
+	endWithPanel(cmd)
 	if err = cmd.Start(); err != nil {
 		return err
 	}
@@ -318,7 +327,7 @@ func (p *process) Start() (err error) {
 			}
 		}
 	}()
-	p.refreshVersion()
+	p.refreshVersion(binary)
 	return nil
 }
 
@@ -426,7 +435,11 @@ func Validate(config *Config) error {
 	if err != nil {
 		return err
 	}
-	return TestConfig(GetBinaryPath(), data)
+	binary, err := ServerBinary(QuotaSelected.Load())
+	if err != nil {
+		return err
+	}
+	return TestConfig(binary, data)
 }
 
 // TestConfig returns ErrRefused when the core does not load data, and nil when it

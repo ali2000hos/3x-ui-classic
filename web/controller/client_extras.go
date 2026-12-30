@@ -6,6 +6,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
+	"github.com/mhsanaei/3x-ui/v2/web/session"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,11 +16,34 @@ type ClientExtrasController struct {
 	service service.ClientExtrasService
 }
 
+var ClientCompatibility func(owner int, email, profile string) string
+
 // initClientExtrasRoutes adds the routes to the inbound API group.
 func initClientExtrasRoutes(g *gin.RouterGroup) {
 	a := &ClientExtrasController{}
-	g.GET("/externalLinks/:email", a.getExternalLinks)
-	g.POST("/externalLinks/:email", a.setExternalLinks)
+	checkOwner := func(c *gin.Context) {
+		user := session.GetLoginUser(c)
+		if user != nil {
+			allowed, e := a.service.OwnedLinkClients(user.Id, []string{c.Param("email")})
+			if e == nil && len(allowed) == 1 {
+				return
+			}
+		}
+		c.AbortWithStatus(404)
+	}
+	g.GET("/compatibility/:email", checkOwner, func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		if ClientCompatibility != nil {
+			report := ClientCompatibility(session.GetLoginUser(c).Id, c.Param("email"), c.Query("profile"))
+			if report != "" {
+				jsonObj(c, report, nil)
+				return
+			}
+		}
+		c.Status(404)
+	})
+	g.GET("/externalLinks/:email", checkOwner, a.getExternalLinks)
+	g.POST("/externalLinks/:email", checkOwner, a.setExternalLinks)
 	g.POST("/addExternalLink", a.addExternalLink)
 	g.GET("/devices/:email", a.getDevices)
 	g.POST("/devices/:email", a.setDeviceLimit)
@@ -36,13 +60,30 @@ func (a *ClientExtrasController) done(c *gin.Context, err error) {
 	jsonMsg(c, I18nWeb(c, "success"), nil)
 }
 
+// Source health is read from the subscription cache without a network request.
+var ExternalLinkHealth func(model.ClientExternalLink) (string, int64, int)
+
 func (a *ClientExtrasController) getExternalLinks(c *gin.Context) {
 	links, err := a.service.ExternalLinks(c.Param("email"))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	jsonObj(c, links, nil)
+	c.Header("Cache-Control", "no-store")
+	type row struct {
+		model.ClientExternalLink
+		Status  string `json:"status,omitempty"`
+		Checked int64  `json:"checked,omitempty"`
+		Count   int    `json:"count,omitempty"`
+	}
+	out := make([]row, len(links))
+	for i, link := range links {
+		out[i].ClientExternalLink = link
+		if ExternalLinkHealth != nil && link.Kind == model.ExternalLinkKindSubscription {
+			out[i].Status, out[i].Checked, out[i].Count = ExternalLinkHealth(link)
+		}
+	}
+	jsonObj(c, out, nil)
 }
 
 func (a *ClientExtrasController) setExternalLinks(c *gin.Context) {
@@ -61,7 +102,17 @@ func (a *ClientExtrasController) addExternalLink(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	added, err := a.service.AddExternalLink(c.PostFormArray("emails"), link)
+	user := session.GetLoginUser(c)
+	if user == nil {
+		c.Status(403)
+		return
+	}
+	allowed, err := a.service.OwnedLinkClients(user.Id, c.PostFormArray("emails"))
+	if err != nil {
+		c.Status(500)
+		return
+	}
+	added, err := a.service.AddExternalLink(allowed, link)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return

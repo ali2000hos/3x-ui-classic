@@ -1,12 +1,15 @@
 package service
 
 import (
+	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
 	"fmt"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -18,7 +21,24 @@ type XraySettingService struct {
 	SettingService
 }
 
-func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
+// XrayTemplateRevision names the state of the template a page was given. The keys a WARP
+// rotation replaces are left out: keepRotatedWarp merges those into a page opened before it.
+func XrayTemplateRevision(template string) string {
+	var value map[string]any
+	if json.Unmarshal([]byte(template), &value) == nil {
+		settings := warpSettings(value)
+		for _, key := range rotatedWarpKeys {
+			delete(settings, key)
+		}
+		if canonical, err := json.Marshal(value); err == nil {
+			template = string(canonical)
+		}
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(template)))
+}
+
+// SaveXraySetting stores the template. A revision, when given, must still be the stored one's.
+func (s *XraySettingService) SaveXraySetting(newXraySettings, revision string) error {
 	// The frontend round-trips the whole getXraySetting response back
 	// through the textarea, so if it has ever received a wrapped
 	// payload (see UnwrapXrayTemplateConfig) it sends that same wrapper
@@ -37,12 +57,51 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	if hoisted, err := EnsureStatsRouting(newXraySettings); err == nil {
 		newXraySettings = hoisted
 	}
+	// Serialize a draft save with listener changes, including changes by
+	// another administrator. Leave pre-existing, unmanaged templates alone.
+	coreLifecycle.Lock()
+	defer coreLifecycle.Unlock()
+	if r := activeCores.Load(); r != nil {
+		st := r.connection.Snapshot()
+		if st.LastSwitch != 0 || st.Config.Enabled {
+			if err := checkConnectionOutbound(newXraySettings, st.Config); err != nil {
+				return err
+			}
+		}
+	}
+	inboundWrites.Lock()
+	defer inboundWrites.Unlock()
+	if revision != "" {
+		stored, err := s.SettingService.GetXrayConfigTemplate()
+		if err != nil {
+			return err
+		}
+		if revision != XrayTemplateRevision(UnwrapXrayTemplateConfig(stored)) {
+			return common.NewError("These settings changed while the page was open. Copy what you need, then reload the page.")
+		}
+	}
+	if err := validateVPNTemplate(newXraySettings); err != nil {
+		var n int64
+		if e := database.GetDB().Model(&model.Inbound{}).Where("vpn_profile <> '' AND protocol <> ?", model.SingBox).Count(&n).Error; e != nil {
+			return e
+		}
+		if n > 0 {
+			return err
+		}
+	}
 	return s.SettingService.saveSetting("xrayTemplateConfig", newXraySettings)
 }
 
 func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
+	stored, err := s.GetXrayConfigTemplate()
+	if err != nil {
+		return err
+	}
+	if err := validateResolvers(XrayTemplateConfig, stored); err != nil {
+		return err
+	}
 	xrayConfig := &xray.Config{}
-	err := json.Unmarshal([]byte(XrayTemplateConfig), xrayConfig)
+	err = json.Unmarshal([]byte(XrayTemplateConfig), xrayConfig)
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
 	}

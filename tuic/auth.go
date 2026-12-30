@@ -26,13 +26,14 @@ const (
 
 // User represents a configured TUIC client for authentication and billing.
 type User struct {
-	TrafficID int
-	UUID      [16]byte
-	UUIDStr   string
-	Password  string
-	Email     string
-	Traffic   *UserTraffic
-	sessions  atomic.Int64
+	SessionLimit int
+	TrafficID    int
+	UUID         [16]byte
+	UUIDStr      string
+	Password     string
+	Email        string
+	Traffic      *UserTraffic
+	sessions     atomic.Int64
 	// udpRelays counts the open UDP relays over all the client's connections.
 	udpRelays atomic.Int64
 }
@@ -80,7 +81,7 @@ func (ur *UserRegistry) SetUsers(clients []TuicClientSettings) (revoked []*User)
 		if err != nil {
 			continue
 		}
-		if existing, ok := ur.users[parsed]; ok && existing.Password == c.Password && existing.Email == c.Email && existing.TrafficID == c.TrafficID {
+		if existing, ok := ur.users[parsed]; ok && existing.SessionLimit == c.SessionLimit && existing.Password == c.Password && existing.Email == c.Email && existing.TrafficID == c.TrafficID {
 			newMap[parsed] = existing
 		} else if ok {
 			ur.retired[existing] = struct{}{}
@@ -101,7 +102,7 @@ func (ur *UserRegistry) SetUsers(clients []TuicClientSettings) (revoked []*User)
 }
 
 func newUser(id [16]byte, c TuicClientSettings) *User {
-	return &User{
+	return &User{SessionLimit: c.SessionLimit,
 		TrafficID: c.TrafficID, UUID: id, UUIDStr: uuid.UUID(id).String(), Password: c.Password, Email: c.Email,
 		Traffic: &UserTraffic{},
 	}

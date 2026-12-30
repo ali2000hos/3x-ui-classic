@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"filippo.io/age"
+	"github.com/mhsanaei/3x-ui/v2/coremgr"
 )
 
 type BackupPlan struct {
@@ -157,7 +158,7 @@ func archive(dest io.Writer, root string, p BackupPlan, db []byte, now time.Time
 	defer base.Close()
 	include := []string{"local/sites.json", "local/backup.json"}
 	if p.IncludeCores {
-		include = append(include, "cores/instances.json", "cores/data")
+		include = append(include, "cores/instances.json", "cores/maintenance.json", "cores/connection.json", "cores/data")
 	}
 	var total int64
 	for _, path := range include {
@@ -195,6 +196,25 @@ func archive(dest io.Writer, root string, p BackupPlan, db []byte, now time.Time
 			total += info.Size()
 			if total > 2<<30 {
 				return errors.New("core data exceeds 2 GiB")
+			}
+			if name == "cores/instances.json" {
+				if info.Size() > 64<<20 {
+					return errors.New("instance settings exceed 64 MiB")
+				}
+				state, err := io.ReadAll(io.LimitReader(f, 64<<20))
+				if err != nil {
+					return err
+				}
+				key, err := coremgr.ProviderBackupKey(base, state)
+				if err != nil {
+					return err
+				}
+				if key != nil {
+					if err = add("cores/provider.key", int64(len(key)), bytes.NewReader(key)); err != nil {
+						return err
+					}
+				}
+				return add(name, int64(len(state)), bytes.NewReader(state))
 			}
 			return add(name, info.Size(), f)
 		})

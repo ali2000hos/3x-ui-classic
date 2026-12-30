@@ -2,6 +2,7 @@
 <a-modal id="prompt-modal" v-model="promptModal.visible" :title="promptModal.title" :closable="true"
     @ok="promptModal.ok" :mask-closable="false" :confirm-loading="promptModal.confirmLoading"
     :ok-text="promptModal.okText" cancel-text='{{ i18n "cancel" }}' :class="themeSwitcher.currentTheme">
+    <a-progress v-if="promptModal.confirmLoading && promptModal.progress!==null" :percent="promptModal.progress" status="active"></a-progress>
     <div v-show="promptModal.json"><textarea id="prompt-modal-json"></textarea></div>
     <a-input v-show="!promptModal.json" id="prompt-modal-input" :type="promptModal.type" v-model="promptModal.value"
         :autosize="{minRows: 10, maxRows: 20}" @keydown.enter.native="promptModal.keyEnter"
@@ -16,6 +17,7 @@
         okText: '{{ i18n "sure"}}',
         visible: false,
         confirmLoading: false,
+        progress:null,
         json: false,
         cm: null,
         keyEnter(e) {
@@ -46,6 +48,7 @@
             this.type = type;
             this.value = value;
             this.okText = okText;
+            this.progress=null;
             this.confirm = confirm;
             // the code editor is only there on pages that load CodeMirror
             this.json = json && !!window.CodeMirror;

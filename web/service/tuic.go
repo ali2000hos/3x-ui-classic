@@ -1,11 +1,9 @@
 package service
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"sync"
-	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
@@ -33,6 +31,21 @@ func checkTUIC(settings string) error {
 	return tuic.ValidateClients(inst.Clients)
 }
 
+// checkTUICServer refuses settings the listener could not start with. Like the core's own
+// check it leaves an inbound that is already broken editable.
+func checkTUICServer(old, inbound *model.Inbound) error {
+	test := func(in *model.Inbound) error {
+		inst, _ := tuic.ConfiguredInstanceFromInbound(in)
+		_, err := tuic.NewServer(inst, nil)
+		return err
+	}
+	err := test(inbound)
+	if err != nil && old != nil && test(old) != nil {
+		return nil
+	}
+	return err
+}
+
 // Both the live API and a full restart use the same local Trojan relay. Xray
 // remains the sole source of accounting deltas for these clients.
 func tuicRelay(in model.Inbound) (*model.Inbound, error) {
@@ -48,9 +61,11 @@ func tuicRelay(in model.Inbound) (*model.Inbound, error) {
 	if err != nil {
 		return nil, err
 	}
+	if in.Port, err = relayPort(&in); err != nil {
+		return nil, err
+	}
 	in.Protocol = model.Trojan
 	in.Listen = "127.0.0.1"
-	in.Port = tuic.RelayPortForInbound(in.Id)
 	in.Settings = string(data)
 	in.StreamSettings = "{}"
 	return &in, nil
@@ -72,6 +87,10 @@ func StopTUIC() {
 func ReconcileTUIC() {
 	tuicLifecycle.Lock()
 	defer tuicLifecycle.Unlock()
+	if m, e := Cores(); e == nil && m.Maintenance("tuic") {
+		tuic.GetManager().StopAll()
+		return
+	}
 	if !tuicLifecycle.open {
 		return
 	}
@@ -103,15 +122,15 @@ func ReconcileTUIC() {
 			continue
 		}
 		inst.Clients = active
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		update, err := tuic.ManagedRelayGate(tuic.RelayPortForInbound(inst.Id)).BeginUpdate(ctx)
-		cancel()
-		if err != nil {
+		var err error
+		if inst.RelayPort, err = relayPort(&in); err != nil {
 			logger.Warning("tuic:", err)
 			continue
 		}
-		update.Finish(inst.Id, emails, true)
+		tuic.ManagedRelayGate(inst.RelayPort).Set(inst.Id, emails)
 		desired = append(desired, inst)
 	}
 	tuic.GetManager().Reconcile(desired)
+	// Xray bills these clients. Draining the listener's own counters releases revoked users.
+	tuic.GetManager().CollectClientTraffic()
 }

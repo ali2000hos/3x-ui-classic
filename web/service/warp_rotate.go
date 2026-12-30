@@ -123,7 +123,7 @@ func (s *WarpService) ChangeIP() (bool, error) {
 		return false, err
 	}
 	if changed {
-		if err := (&XraySettingService{}).SaveXraySetting(updated); err != nil {
+		if err := (&XraySettingService{}).SaveXraySetting(updated, ""); err != nil {
 			return false, err
 		}
 	}
@@ -215,21 +215,24 @@ func updateWarpOutbound(template, secretKey string, device *warpDeviceConfig) (s
 	return string(out), true, err
 }
 
+var rotatedWarpKeys = []string{"secretKey", "address", "reserved", "peers"}
+
+func warpSettings(template map[string]any) map[string]any {
+	outbounds, _ := template["outbounds"].([]any)
+	for _, raw := range outbounds {
+		outbound, _ := raw.(map[string]any)
+		if outbound["tag"] == "warp" && outbound["protocol"] == "wireguard" {
+			settings, _ := outbound["settings"].(map[string]any)
+			return settings
+		}
+	}
+	return nil
+}
+
 // keepRotatedWarp returns submitted with the current keys in its "warp" outbound when it
 // still has the ones a rotation replaced: a page opened before the rotation must not
 // put a deleted device back.
 func keepRotatedWarp(submitted, stored, oldKey string) string {
-	warpSettings := func(template map[string]any) map[string]any {
-		outbounds, _ := template["outbounds"].([]any)
-		for _, raw := range outbounds {
-			outbound, _ := raw.(map[string]any)
-			if outbound["tag"] == "warp" && outbound["protocol"] == "wireguard" {
-				settings, _ := outbound["settings"].(map[string]any)
-				return settings
-			}
-		}
-		return nil
-	}
 	var next, current map[string]any
 	if oldKey == "" || json.Unmarshal([]byte(submitted), &next) != nil || json.Unmarshal([]byte(stored), &current) != nil {
 		return submitted
@@ -238,7 +241,7 @@ func keepRotatedWarp(submitted, stored, oldKey string) string {
 	if stale == nil || fresh == nil || stale["secretKey"] != oldKey || fresh["secretKey"] == oldKey {
 		return submitted
 	}
-	for _, key := range []string{"secretKey", "address", "reserved", "peers"} {
+	for _, key := range rotatedWarpKeys {
 		stale[key] = fresh[key]
 	}
 	out, err := json.MarshalIndent(next, "", "  ")

@@ -1,6 +1,6 @@
 {{define "settings/panel/subscription/json"}}
 <a-collapse default-active-key="1">
-    <a-collapse-panel key="1" header='{{ i18n "pages.xray.generalConfigs"}}'>
+    <a-collapse-panel key="1" id="topic-subscription-json-1" header='{{ i18n "pages.xray.generalConfigs"}}'>
         <a-setting-list-item paddings="small" v-if="allSetting.subJsonEnable">
             <template #title>{{ i18n "pages.settings.subPath"}} (JSON)</template>
             <template #description>{{ i18n "pages.settings.subPathDesc"}}</template>
@@ -77,7 +77,7 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="2" header='{{ i18n "pages.settings.fragment"}}'>
+    <a-collapse-panel key="2" id="topic-subscription-json-2" header='{{ i18n "pages.settings.fragment"}}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.fragment"}}</template>
             <template #description>{{ i18n "pages.settings.fragmentDesc"}}</template>
@@ -117,7 +117,7 @@
             </a-collapse>
         </a-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="3" header="Noises">
+    <a-collapse-panel key="3" id="topic-subscription-json-3" header="Noises">
         <a-setting-list-item paddings="small">
             <template #title>Noises</template>
             <template #description>{{ i18n "pages.settings.noisesDesc"}}</template>
@@ -178,7 +178,7 @@
             <a-button v-if="noises" type="primary" @click="addNoise" :style="{ marginTop: '10px' }">Add Noise</a-button>
         </a-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="4" header='{{ i18n "pages.settings.mux"}}'>
+    <a-collapse-panel key="4" id="topic-subscription-json-4" header='{{ i18n "pages.settings.mux"}}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.mux"}}</template>
             <template #description>{{ i18n "pages.settings.muxDesc"}}</template>
@@ -218,7 +218,7 @@
             </a-collapse>
         </a-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="6" header="FinalMask">
+    <a-collapse-panel key="6" id="topic-subscription-json-6" header="FinalMask">
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subJsonFinalMask"}}</template>
             <template #description>{{ i18n "pages.settings.subJsonFinalMaskDesc"}}</template>
@@ -228,17 +228,220 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="profiles" header='{{ i18n "pages.settings.subJsonBalancer" }} · DNS · JSON'>
-        <a-setting-list-item paddings="small">
-            <template #title>Profiles</template>
-            <template #description>JSON · name, inbounds, strategy, weights, dns, rules, source (HTTPS). The first matching profile without a strategy applies. Balancers require two matching proxies. Only leastLoad uses weights.</template>
-            <template #control>
-                <a-textarea v-model="allSetting.subJsonProfiles" :auto-size="{ minRows: 4, maxRows: 16 }"
-                    placeholder='[{"name":"Pool","inbounds":["A","B"],"strategy":"leastLoad","weights":{"A":2},"rules":[{"domain":["example.org"],"outboundTag":"block"}]}]'></a-textarea>
-            </template>
-        </a-setting-list-item>
+    <a-collapse-panel key="profiles" id="topic-subscription-json-profiles" :header="profileText('Subscription profiles','پروفایل‌های اشتراک')">
+        <div class="sub-profiles">
+            <a-alert v-if="!profileList" type="warning" show-icon
+                :message="profileText('Check advanced JSON. Use up to 32 profile objects.','بخش JSON پیشرفته را بررسی کنید. حداکثر ۳۲ پروفایل مجاز است.')"></a-alert>
+            <div class="profile-actions" v-else>
+                <a-select v-if="profileList.length" v-model="profileIndex" style="flex:1;min-width:150px" aria-label="Profile">
+                    <a-select-option v-for="(item,i) in profileList" :key="i" :value="i">[[ i+1 ]] · [[ item.name ]]</a-select-option>
+                </a-select>
+                <a-button icon="plus" :disabled="profileList.length>=32" @click="addSubProfile">[[profileText('Add profile','پروفایل جدید')]]</a-button>
+                <a-button icon="download" :disabled="!profileList.length" @click="shareProfiles">[[profileText('Share public template','خروجی الگوی عمومی')]]</a-button>
+                <template v-if="currentProfile">
+                    <a-button icon="arrow-up" aria-label="Move up" :disabled="!profileIndex" @click="moveProfile(-1)"></a-button>
+                    <a-button icon="arrow-down" aria-label="Move down" :disabled="profileIndex+1===profileList.length" @click="moveProfile(1)"></a-button>
+                    <a-popconfirm :title="profileText('Delete profile?','پروفایل حذف شود؟')" @confirm="moveProfile(0)">
+                        <a-button icon="delete" aria-label="Delete profile"></a-button>
+                    </a-popconfirm>
+                </template>
+            </div>
+            <div v-if="currentProfile" :key="profileIndex">
+                <template v-for="p in [currentProfile]">
+                    <div class="profile-grid">
+                        <label>[[profileText('Name','نام')]]
+                            <a-input :value="p.name" @change="setProfile({name:$event.target.value})"></a-input>
+                        </label>
+                        <label>[[profileText('Inbound remarks · empty allows all eligible','نام ورودی‌ها · خالی یعنی همهٔ موارد مجاز')]]
+                            <a-select mode="tags" :value="p.inbounds || []" @change="setProfile({inbounds:$event})">
+                                <a-select-option v-for="r in profileRemarks" :key="r">[[r]]</a-select-option>
+                            </a-select>
+                        </label>
+                        <label>[[profileText('Selection strategy','روش انتخاب خروجی')]]
+                            <a-select :value="p.strategy || ''" @change="setProfile({strategy:$event})">
+                                <a-select-option value="">[[profileText('Default','پیش‌فرض')]]</a-select-option>
+                                <a-select-option v-for="s in ['leastPing','leastLoad','roundRobin','random']" :key="s">[[s]]</a-select-option>
+                            </a-select>
+                        </label>
+                    </div>
+                    <a-checkbox :checked="!!p.explicitOnly" @change="setProfile({explicitOnly:$event.target.checked})">[[profileText('Use only when selected by the subscriber','فقط با انتخاب مشترک')]]</a-checkbox>
+                    <p><small>[[profileText('Advanced client policies always require explicit selection. Only leastLoad uses weights.','سیاست‌های پیشرفته همیشه به انتخاب مشترک نیاز دارند. وزن‌ها فقط برای leastLoad اعمال می‌شوند.')]]</small></p>
+                    <div v-if="p.strategy==='leastLoad'" class="profile-grid">
+                        <label v-for="r in profileWeights" :key="r">[[r]]
+                            <a-input-number :value="p.weights && p.weights[r]" :min="0.000001" placeholder="1" @change="setProfileOption('weights',r,$event)"></a-input-number>
+                        </label>
+                    </div>
+                    <details>
+                        <summary>[[profileText('Client template · JSON and Mihomo','الگوی کلاینت · JSON و Mihomo')]]</summary>
+                        <div class="profile-grid">
+                            <label>[[profileText('Local mixed port','پورت محلی Mixed')]]
+                                <a-input-number :value="p.template && p.template.mixedPort" :min="1024" :max="65535" @change="setProfileOption('template','mixedPort',$event)"></a-input-number>
+                            </label>
+                            <label v-for="k in ['httpPort','socksPort']" :key="k">[[k==='httpPort'?'HTTP':'SOCKS']] · [[profileText('Local port','پورت محلی')]]
+                                <a-input-number :value="p.template && p.template[k]" :min="1024" :max="65535" :precision="0" @change="setProfileOption('template',k,$event)"></a-input-number>
+                            </label>
+                            <label>[[profileText('Log level','سطح گزارش')]]
+                                <a-select :value="p.template && p.template.logLevel || ''" @change="setProfileOption('template','logLevel',$event)">
+                                    <a-select-option value="">[[profileText('Default','پیش‌فرض')]]</a-select-option>
+                                    <a-select-option v-for="level in ['info','warn','error']" :key="level">[[level]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>[[profileText('Traffic sniffing','تشخیص پروتکل')]]
+                                <a-select :value="p.template && p.template.sniffing || ''" @change="setProfileOption('template','sniffing',$event)">
+                                    <a-select-option value="">[[profileText('Default','پیش‌فرض')]]</a-select-option>
+                                    <a-select-option value="on">[[profileText('On','روشن')]]</a-select-option>
+                                    <a-select-option value="off">[[profileText('Off','خاموش')]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>Xray · [[profileText('Idle timeout (s)','مهلت اتصال بیکار (ثانیه)')]]
+                                <a-input-number :value="p.template && p.template.connIdle" :min="10" :max="86400" :precision="0" @change="setProfileOption('template','connIdle',$event)"></a-input-number>
+                            </label>
+                            <label>sing-box / Mihomo · TCP keepalive (s)
+                                <a-input-number :value="p.template && p.template.keepAlive" :min="5" :max="3600" :precision="0" @change="setProfileOption('template','keepAlive',$event)"></a-input-number>
+                            </label>
+                            <label v-for="k in ['tcpConcurrent','unifiedDelay']" :key="k">Mihomo · [[k==='tcpConcurrent'?'TCP concurrent':'Unified delay']]
+                                <a-select :value="p.template && p.template[k] != null ? String(p.template[k]) : ''" @change="setProfileOption('template',k,$event==='' ? null : $event==='true')">
+                                    <a-select-option value="">[[profileText('Default','پیش‌فرض')]]</a-select-option>
+                                    <a-select-option value="true">[[profileText('On','روشن')]]</a-select-option>
+                                    <a-select-option value="false">[[profileText('Off','خاموش')]]</a-select-option>
+                                </a-select>
+                            </label>
+                        </div>
+                        <p><small>[[profileText('Use distinct loopback ports. Leave fields blank to inherit defaults. Sniffing inspects traffic headers locally.','پورت‌های محلی متفاوت انتخاب کنید. فیلد خالی پیش‌فرض را حفظ می‌کند. تشخیص پروتکل، سربرگ ترافیک را روی کلاینت بررسی می‌کند.')]]</small></p>
+                    </details>
+                    <details>
+                        <summary>DNS · FakeDNS · DoH · ECH</summary>
+                        <p v-if="p.dns && Object.keys(p.dns).length">[[profileText('Remove native Xray dns in advanced JSON to use shared resolvers.','برای تنظیم DNS مشترک، dns اختصاصی Xray را از JSON پیشرفته حذف کنید.')]]</p>
+                        <template v-else>
+                            <div class="profile-actions">
+                                <a-button size="small" @click="setProfile({localDNS:'1.1.1.1',remoteDNS:'https://cloudflare-dns.com/dns-query'})">Cloudflare DNS</a-button>
+                                <a-button size="small" @click="setProfile({localDNS:'9.9.9.9',remoteDNS:'https://dns.quad9.net/dns-query'})">Quad9</a-button>
+                            </div>
+                            <div class="profile-grid">
+                                <label>[[profileText('Local resolver IP','آی‌پی DNS محلی')]]
+                                    <a-input dir="ltr" :value="p.localDNS" @change="setProfile({localDNS:$event.target.value})"></a-input>
+                                </label>
+                                <label>[[profileText('Remote resolver IP or HTTPS','آی‌پی یا HTTPS برای DNS راه دور')]]
+                                    <a-input dir="ltr" :value="p.remoteDNS" @change="setProfile({remoteDNS:$event.target.value})"></a-input>
+                                </label>
+                            </div>
+                            <a-checkbox :checked="!!p.fakeDNS" @change="setProfile({fakeDNS:$event.target.checked})">FakeDNS</a-checkbox>
+                            <a-checkbox :checked="!!p.privateDoH" @change="setProfile({privateDoH:$event.target.checked})">[[profileText('Private DoH relay','واسط خصوصی DoH')]]</a-checkbox>
+                            <a-alert v-if="p.privateDoH" type="warning" show-icon :message="profileText('DNS requests pass through your server. Configure an HTTPS subscription URI or domain, local DNS IP and HTTPS resolver. Keep subscriber URLs private.','درخواست‌های DNS از سرور شما عبور می‌کنند. آدرس HTTPS یا دامنهٔ اشتراک، آی‌پی DNS محلی و سرویس HTTPS را تنظیم کنید. آدرس مشترک را محرمانه نگه دارید.')"></a-alert>
+                        </template>
+                        <div class="profile-grid">
+                            <label>ECH
+                                <a-select :value="p.ech || ''" @change="setProfile({ech:$event})">
+                                    <a-select-option value="">[[profileText('Inherit','ارث‌بری')]]</a-select-option>
+                                    <a-select-option value="off">[[profileText('Off','خاموش')]]</a-select-option>
+                                    <a-select-option value="require" :disabled="!!p.warp">[[profileText('Require ECH','اجباری')]]</a-select-option>
+                                </a-select>
+                            </label>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>[[profileText('Routing and filters','مسیریابی و فیلترها')]] · Geo</summary>
+                        <div class="profile-grid">
+                            <label>[[profileText('Geo source','منبع Geo')]]
+                                <a-select :value="p.geoSource || ''" @change="setProfile({geoSource:$event})">
+                                    <a-select-option value="">Chocolate4U</a-select-option>
+                                    <a-select-option value="metacubex">MetaCubeX</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>[[profileText('Remote rules URL','آدرس قوانین راه دور')]]
+                                <a-input dir="ltr" :value="p.source" placeholder="https://" @change="setProfile({source:$event.target.value})"></a-input>
+                            </label>
+                        </div>
+                        <a-checkbox-group :value="p.filters || []" @change="setProfile({filters:$event})">
+                            <a-checkbox v-for="(label,id) in {ads:'تبلیغات',malware:'بدافزار',phishing:'فیشینگ',mining:'استخراج',adult:'بزرگسال',udp443:'UDP 443'}" :key="id" :value="id">[[profileText(id==='udp443'?'UDP 443':id,label)]]</a-checkbox>
+                        </a-checkbox-group>
+                        <p><small>[[profileText('Select presets or enter custom values. Use separate rules for domains and IPs across clients.','از گزینه‌های آماده انتخاب کنید یا مقدار دلخواه وارد کنید. برای سازگاری از قوانین جدا برای دامنه و آی‌پی استفاده کنید.')]]</small></p>
+                        <div v-for="(rule,i) in p.rules" :key="i" class="profile-grid">
+                            <label>[[i+1]] · [[profileText('Route','مسیر')]]
+                                <a-select :value="rule.outboundTag" @change="editProfileRule(i,{outboundTag:$event})">
+                                    <a-select-option v-for="tag in ['direct','proxy','block']" :key="tag">[[tag]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>[[profileText('Service or domain','سرویس یا دامنه')]]
+                                <a-select mode="tags" :value="rule.domain || []" @change="editProfileRule(i,{domain:$event})">
+                                    <a-select-option v-for="site in ['ir','cn','google','youtube','telegram','netflix','openai']" :key="'geosite:'+site">geosite:[[site]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>[[profileText('Country or IP','کشور یا آی‌پی')]]
+                                <a-select mode="tags" :value="rule.ip || []" @change="editProfileRule(i,{ip:$event})">
+                                    <a-select-option v-for="country in ['ir','cn','ru','de','tr','us']" :key="'geoip:'+country">geoip:[[country]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <div class="profile-actions">
+                                <a-button icon="arrow-up" aria-label="Move rule up" :disabled="i===0" @click="editProfileRule(i,null,-1)"></a-button>
+                                <a-button icon="arrow-down" aria-label="Move rule down" :disabled="i+1===p.rules.length" @click="editProfileRule(i,null,1)"></a-button>
+                                <a-button icon="delete" aria-label="Delete rule" @click="editProfileRule(i,null)"></a-button>
+                            </div>
+                        </div>
+                        <a-button icon="plus" @click="editProfileRule((p.rules || []).length,{outboundTag:'direct'})">[[profileText('Add rule','افزودن قانون')]]</a-button>
+                    </details>
+                    <details>
+                        <summary>[[profileText('First hop','گام اول')]] · Fragment · WARP</summary>
+                        <div class="profile-grid">
+                            <label>[[profileText('First hop','گام اول')]]
+                                <a-select :disabled="!!p.warp && !p.chain" :value="p.chain || ''" @change="setProfile({chain:$event})">
+                                    <a-select-option value="">[[profileText('None','بدون زنجیره')]]</a-select-option>
+                                    <a-select-option v-for="r in profileHops" :key="r">[[r]]</a-select-option>
+                                </a-select>
+                            </label>
+                            <label>WARP
+                                <a-select :value="p.warp || ''" :disabled="!p.warp && !!(p.chain || p.fragment || p.ech==='require')" @change="setProfile({warp:$event})">
+                                    <a-select-option value="" :disabled="!!(p.warpEndpoints && p.warpEndpoints.length)">[[profileText('Off','خاموش')]]</a-select-option>
+                                    <a-select-option value="warp">WARP</a-select-option>
+                                    <a-select-option value="warp-pro">WARP Pro · Xray / Mihomo</a-select-option>
+                                    <a-select-option value="wow">WoW</a-select-option>
+                                </a-select>
+                            </label>
+                        </div>
+                        <template v-if="p.warp || (p.warpEndpoints && p.warpEndpoints.length)">
+                            <p>[[profileText('Add private WireGuard links in each subscriber’s external links. WoW needs a second key. Clear endpoint overrides before switching WARP off.','لینک خصوصی WireGuard را در لینک‌های خارجی هر مشترک وارد کنید. برای WoW کلید دوم لازم است. پیش از خاموش کردن WARP فهرست مقصدها را خالی کنید.')]]</p>
+                            <div class="profile-grid">
+                                <label>[[profileText('Endpoint overrides · up to 16','مقصدهای جایگزین · حداکثر ۱۶')]]
+                                    <a-select mode="tags" :value="p.warpEndpoints || []" placeholder="host:port · [IPv6]:port" @change="setProfile({warpEndpoints:$event})"></a-select>
+                                </label>
+                            </div>
+                        </template>
+                        <a-checkbox :checked="!!p.fragment" :disabled="!!p.warp && !p.fragment" @change="setProfile({fragment:$event.target.checked?{packets:'tlshello',length:'100-200',interval:'10-20'}:undefined})">Fragment · TLS/TCP</a-checkbox>
+                        <template v-if="p.fragment">
+                            <p>[[profileText('Xray uses the ranges below. sing-box uses TLS record fragmentation. Mihomo does not support this option.','بازه‌ها برای Xray هستند. sing-box رکورد TLS را قطعه‌بندی می‌کند. Mihomo این گزینه را پشتیبانی نمی‌کند.')]]</p>
+                            <div class="profile-grid">
+                                <label v-for="k in ['packets','length','interval']" :key="k">[[k]]
+                                    <a-input dir="ltr" :value="p.fragment[k]" @change="setProfileOption('fragment',k,$event.target.value)"></a-input>
+                                </label>
+                            </div>
+                        </template>
+                    </details>
+                    <details>
+                        <summary>Best Ping · URLTest</summary>
+                        <p>[[profileText('Use HTTPS without credentials, query or fragment. Leave blank for defaults. WARP can override the general test.','نشانی HTTPS بدون اطلاعات ورود، پارامتر و بخش # وارد کنید. مقدار خالی پیش‌فرض است. برای WARP می‌توانید آزمون جدا تعیین کنید.')]]</p>
+                        <div v-for="k in ['test','warpTest']" :key="k" class="profile-grid">
+                            <label>[[k==='test'?profileText('General','عمومی'):'WARP']] · URL
+                                <a-input dir="ltr" placeholder="https://" :value="p[k] && p[k].url" @change="setProfileOption(k,'url',$event.target.value)"></a-input>
+                            </label>
+                            <label>[[profileText('Interval (seconds)','فاصله (ثانیه)')]]
+                                <a-input-number :min="10" :max="86400" :precision="0" :value="p[k] && p[k].interval" @change="setProfileOption(k,'interval',$event)"></a-input-number>
+                            </label>
+                            <label>[[profileText('Timeout (seconds)','مهلت (ثانیه)')]]
+                                <a-input-number :min="1" :max="60" :precision="0" :value="p[k] && p[k].timeout" @change="setProfileOption(k,'timeout',$event)"></a-input-number>
+                            </label>
+                        </div>
+                    </details>
+                </template>
+            </div>
+            <details :open="!profileList">
+                <summary>[[profileText('Advanced JSON · all profiles','JSON پیشرفته · همهٔ پروفایل‌ها')]]</summary>
+                <a-textarea dir="ltr" aria-label="Client profiles JSON" v-model="allSetting.subJsonProfiles" @change="profileIndex=0"
+                    :auto-size="{ minRows: 4, maxRows: 16 }" placeholder='[{"name":"Pool","explicitOnly":true,"inbounds":["A","B"]}]'></a-textarea>
+            </details>
+            <small>[[profileText('Public templates include only strategy, filters, FakeDNS and WARP mode. Supply your own DNS for FakeDNS. Use an encrypted panel backup for full recovery.','الگوی عمومی فقط شامل روش انتخاب، فیلترها، حالت FakeDNS و نوع WARP است. برای FakeDNS آدرس DNS خود را اضافه کنید. برای بازیابی کامل، از پشتیبان رمزگذاری‌شدهٔ پنل استفاده کنید.')]]</small>
+        </div>
     </a-collapse-panel>
-    <a-collapse-panel key="7" header='DNS / {{ i18n "pages.settings.subJsonBlock" }}'>
+    <a-collapse-panel key="7" id="topic-subscription-json-7" header='DNS / {{ i18n "pages.settings.subJsonBlock" }}'>
         <a-setting-list-item paddings="small">
             <template #title>DNS</template>
             <template #description>{{ i18n "pages.settings.subJsonDnsDesc"}}</template>
@@ -271,7 +474,7 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="8" header='{{ i18n "pages.settings.subJsonBalancer" }}'>
+    <a-collapse-panel key="8" id="topic-subscription-json-8" header='{{ i18n "pages.settings.subJsonBalancer" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.subJsonBalancer"}}</template>
             <template #description>{{ i18n "pages.settings.subJsonBalancerDesc"}}</template>
@@ -300,7 +503,7 @@
             </template>
         </a-setting-list-item>
     </a-collapse-panel>
-    <a-collapse-panel key="5" header='{{ i18n "pages.settings.direct" }}'>
+    <a-collapse-panel key="5" id="topic-subscription-json-5" header='{{ i18n "pages.settings.direct" }}'>
         <a-setting-list-item paddings="small">
             <template #title>{{ i18n "pages.settings.direct"}}</template>
             <template #description>{{ i18n "pages.settings.directDesc"}}</template>

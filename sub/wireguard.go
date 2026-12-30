@@ -24,6 +24,7 @@ type wireguardServer struct {
 	publicKey string
 	mtu       int
 	finalmask map[string]any
+	reserved  []int
 }
 
 func readWireguardServer(inbound *model.Inbound) (server wireguardServer, ok bool) {
@@ -110,31 +111,7 @@ func (s *SubJsonService) wireguardConfigs(inbound *model.Inbound, client model.C
 		return nil
 	}
 	for _, ep := range wireguardEndpoints(inbound, host) {
-		peer := map[string]any{
-			"publicKey":  server.publicKey,
-			"endpoint":   net.JoinHostPort(strings.Trim(ep.host, "[]"), strconv.Itoa(ep.port)),
-			"allowedIPs": []string{"0.0.0.0/0", "::/0"},
-		}
-		if client.PreSharedKey != "" {
-			peer["preSharedKey"] = client.PreSharedKey
-		}
-		if client.KeepAlive > 0 {
-			peer["keepAlive"] = client.KeepAlive
-		}
-		settings := map[string]any{"secretKey": client.PrivateKey, "address": client.AllowedIPs, "peers": []any{peer}}
-		if server.mtu > 0 {
-			settings["mtu"] = server.mtu
-		}
-		outbound := map[string]any{"tag": "proxy", "protocol": "wireguard", "settings": settings}
-		finalmask := server.finalmask
-		if s.finalMask != nil {
-			finalmask = mergeFinalMask(finalmask, s.finalMask)
-		}
-		if len(finalmask) > 0 {
-			outbound["streamSettings"] = map[string]any{"finalmask": finalmask}
-		}
-		proxy, _ := json.MarshalIndent(outbound, "", "  ")
-
+		proxy, _ := json.MarshalIndent(s.wireguardOutbound(client, server, ep), "", "  ")
 		config := maps.Clone(s.configJson)
 		config["outbounds"] = append([]json_util.RawMessage{proxy}, s.defaultOutbounds...)
 		config["remarks"] = s.SubService.genRemark(inbound, client.Email, ep.remark)
@@ -142,6 +119,36 @@ func (s *SubJsonService) wireguardConfigs(inbound *model.Inbound, client model.C
 		configs = append(configs, out)
 	}
 	return configs
+}
+
+func (s *SubJsonService) wireguardOutbound(client model.Client, server wireguardServer, ep wireguardEndpoint) map[string]any {
+	peer := map[string]any{
+		"publicKey":  server.publicKey,
+		"endpoint":   net.JoinHostPort(strings.Trim(ep.host, "[]"), strconv.Itoa(ep.port)),
+		"allowedIPs": []string{"0.0.0.0/0", "::/0"},
+	}
+	if client.PreSharedKey != "" {
+		peer["preSharedKey"] = client.PreSharedKey
+	}
+	if client.KeepAlive > 0 {
+		peer["keepAlive"] = client.KeepAlive
+	}
+	settings := map[string]any{"secretKey": client.PrivateKey, "address": client.AllowedIPs, "peers": []any{peer}}
+	if server.mtu > 0 {
+		settings["mtu"] = server.mtu
+	}
+	outbound := map[string]any{"tag": "proxy", "protocol": "wireguard", "settings": settings}
+	finalmask := server.finalmask
+	if s.finalMask != nil {
+		finalmask = mergeFinalMask(finalmask, s.finalMask)
+	}
+	if len(finalmask) > 0 {
+		outbound["streamSettings"] = map[string]any{"finalmask": finalmask}
+	}
+	if len(server.reserved) > 0 {
+		settings["reserved"] = server.reserved
+	}
+	return outbound
 }
 
 // wireguardProxies are the Clash (mihomo) entries of one WireGuard client.
@@ -183,6 +190,9 @@ func (s *SubClashService) wireguardPeerProxies(inbound *model.Inbound, client mo
 		}
 		if server.mtu > 0 {
 			proxy["mtu"] = server.mtu
+		}
+		if len(server.reserved) > 0 {
+			proxy["reserved"] = server.reserved
 		}
 		proxies = append(proxies, proxy)
 	}

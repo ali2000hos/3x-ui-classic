@@ -158,7 +158,11 @@ func awgInbound(ib *model.Inbound) (*xray.InboundConfig, *amneziawgnet.Desired, 
 	if err != nil {
 		return nil, nil, err
 	}
-	desired := &amneziawgnet.Desired{Instance: inst, Options: awgOptions(inst.Obfuscation)}
-	relay := &xray.InboundConfig{Tag: ib.Tag, Protocol: "socks", Listen: []byte(`"127.0.0.1"`), Port: amneziawgnet.SOCKSPortForInbound(ib.Id), Settings: settings, Sniffing: []byte(`{"enabled":true,"destOverride":["http","tls","quic","fakedns"],"routeOnly":true}`)}
+	port, err := relayPort(ib)
+	if err != nil {
+		return nil, nil, err
+	}
+	desired := &amneziawgnet.Desired{Instance: inst, Options: awgOptions(inst.Obfuscation), RelayPort: port}
+	relay := &xray.InboundConfig{Tag: ib.Tag, Protocol: "socks", Listen: []byte(`"127.0.0.1"`), Port: port, Settings: settings, Sniffing: []byte(`{"enabled":true,"destOverride":["http","tls","quic","fakedns"],"routeOnly":true}`)}
 	return relay, desired, nil
 }

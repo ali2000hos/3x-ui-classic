@@ -28,14 +28,21 @@ COPY scripts/downloads.sha256 scripts/release-geo.sh scripts/
 RUN --mount=from=classic-assets,target=/classic-assets \
     ./DockerInit.sh "$TARGETARCH$TARGETVARIANT"
 
+COPY scripts/build-quota-xray.sh scripts/
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=from=classic-go,target=/classic-go \
+    if [ -d /classic-go/github.com ]; then export GOPROXY=file:///classic-go; fi && \
+    sh scripts/build-quota-xray.sh "build/bin/xray-quota-$TARGETARCH"
+
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    go build -p 3 -mod=readonly -ldflags "-w -s" -o build/x-ui .
+    hash=$(sha256sum "build/bin/xray-quota-$TARGETARCH") && \
+    go build -p 3 -mod=readonly -ldflags "-w -s -X github.com/mhsanaei/3x-ui/v2/xray.QuotaSHA256=${hash%% *}" -o build/x-ui .
 
 # ========================================================
 # Stage: Final Image of 3x-ui
 # ========================================================
-FROM alpine:3.25
+FROM alpine:3.25 AS runtime-arm
 ENV TZ=Asia/Tehran
 WORKDIR /app
 
@@ -71,3 +78,26 @@ EXPOSE 2053
 VOLUME [ "/etc/x-ui" ]
 CMD [ "./x-ui" ]
 ENTRYPOINT [ "/app/DockerEntrypoint.sh" ]
+
+# Slipstream's pinned GNU binaries need __res_init, missing in gcompat.
+# Keep Debian libraries off the musl search path and out of 32-bit images.
+FROM debian:trixie-slim AS slipstream-libs
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      arm64) loader=/lib/ld-linux-aarch64.so.1 ;; \
+      amd64) loader=/lib64/ld-linux-x86-64.so.2 ;; \
+    esac; \
+    mkdir /runtime; \
+    cp -L --parents "$loader" /runtime; \
+    for lib in libc.so.6 libgcc_s.so.1 libssl.so.3 libcrypto.so.3 libz.so.1 libzstd.so.1; do \
+      cp -L --parents /lib/*-linux-gnu/"$lib" /runtime; \
+    done; \
+    for pkg in libc6 libgcc-s1 libssl3t64 zlib1g libzstd1; do \
+      cp -L --parents /usr/share/doc/"$pkg"/copyright /runtime; \
+    done
+
+FROM runtime-arm AS runtime-386
+FROM runtime-arm AS runtime-amd64
+COPY --from=slipstream-libs /runtime/ /
+FROM runtime-amd64 AS runtime-arm64
+FROM runtime-${TARGETARCH}

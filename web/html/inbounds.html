@@ -1,6 +1,7 @@
 {{ template "page/head_start" .}}
 <link rel="manifest" href="{{ .base_path }}assets/manifest.json">
 <link rel="apple-touch-icon" href="{{ .base_path }}assets/icons/3x-ui-192.png">
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/inbound_health.js?{{ .asset_ver }}"></script>
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
@@ -9,20 +10,275 @@
   <a-layout id="content-layout">
     <a-layout-content>
       <a-spin :spinning="loadingStates.spinning" :delay="500" tip='{{ i18n "loading"}}' size="large">
+        <div v-if="loadingStates.fetched && !reportView" class="inbound-shortcuts" style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <a-button href="#users" icon="user">{{ i18n "nav.users" }}</a-button>
+          <a-button href="#diagnostics" icon="medicine-box">{{ i18n "nav.diagnostics" }}</a-button>
+          <a-button icon="profile" @click="presetOpen=true">[[healthText('Inbound presets','قالب‌های ورودی')]]</a-button>
+          <a-button icon="link" href="#accounts">{{ i18n "nav.accounts" }}</a-button>
+          <a-button icon="team"  href="#sessions">{{ i18n "nav.sessions" }}</a-button>
+          <a-button icon="pie-chart" href="#quotas">{{ i18n "nav.quotas" }}</a-button>
+          <a-button v-if="quotaReport.alerts" type="danger" ghost @click="quotaScope='alerts';quotaSearch='';quotaOpen=true">
+            <span dir="auto"><bdi>[[ quotaReport.alerts ]]</bdi> · [[ healthText('Quota alerts','هشدار سهمیه') ]] <bdi dir="ltr">≥ [[quotaThreshold]]%</bdi></span>
+          </a-button>
+        </div>
+        <a-modal :visible="presetOpen" :title="healthText('Inbound presets','قالب‌های ورودی')" :class="themeSwitcher.currentTheme"
+          :footer="null" :closable="!presetBusy" :mask-closable="false" :keyboard="!presetBusy" @cancel="presetOpen=false;presetIds=[];presetRows=[]">
+          <a-form layout="vertical">
+            <a-form-item label="Protocol · TLS">
+              <a-select v-model="presetProtocol" :disabled="presetBusy" @change="presetRows=[];presetIds=[]">
+                <a-select-option v-for="p in ['vless','vmess','trojan','shadowsocks']" :key="p" :value="p">[[p]]</a-select-option>
+              </a-select>
+            </a-form-item>
+            <a-form-item :label="healthText('Transport','انتقال')">
+              <a-radio-group v-model="presetNetwork" :disabled="presetBusy" @change="presetRows=[];presetPath=$event.target.value==='grpc'?'service':'/vpn'">
+                <a-radio-button v-for="n in ['tcp','ws','grpc','xhttp']" :key="n" :value="n">[[n]]</a-radio-button>
+              </a-radio-group>
+            </a-form-item>
+            <a-form-item v-if="presetNetwork!=='tcp'" :label="presetNetwork==='grpc'?'serviceName':'Path'">
+              <a-input v-model="presetPath" :disabled="presetBusy" @input="presetRows=[]"></a-input>
+            </a-form-item>
+            <a-button :disabled="presetBusy" @click="presetCreate">[[healthText('New draft · select a certificate','پیش‌نویس جدید · گواهی را انتخاب کنید')]]</a-button>
+            <a-divider></a-divider>
+            <p>[[healthText('Change transport only on selected TLS inbounds. Update client links afterwards.','فقط انتقال ورودی‌های TLS انتخابی تغییر می‌کند. سپس لینک‌های کاربران را به‌روز کنید.')]]</p>
+            <a-select mode="multiple" style="width:100%" v-model="presetIds" :disabled="presetBusy" @change="presetRows=[]">
+              <a-select-option v-for="r in dbInbounds.filter(x=>x.protocol===presetProtocol)" :key="r.id" :value="r.id">#[[r.id]] [[r.remark]] · [[r.port]]</a-select-option>
+            </a-select>
+            <a-button style="margin:10px 0" :disabled="!presetIds.length||presetBusy" @click="previewPresets">[[healthText('Preview','پیش‌نمایش')]]</a-button>
+            <div v-for="r in presetRows" :key="r.id" dir="ltr">#[[r.id]] · [[r.status]]</div>
+            <a-button v-if="presetRows.length && presetRows.every(r=>r.form)" type="primary" :loading="presetBusy" @click="applyPresets">
+              [[healthText('Confirm and apply','تأیید و اعمال')]]
+            </a-button>
+          </a-form>
+        </a-modal>
+        <component v-if="accountsOpen" :is="inboundView==='accounts' ? 'a-card' : 'a-modal'" :visible="accountsOpen" @cancel="accountsOpen=false;accountDraft=null;accountToken=''" :footer="null" :width="830"
+          :class="themeSwitcher.currentTheme" title='{{ i18n "nav.accounts" }}'>
+          <div v-if="!accountDraft">
+            <a-button type="primary" icon="plus" @click="accountEdit(null)">[[healthText('Link clients','پیوند کاربران')]]</a-button>
+            <a-button icon="reload" :loading="accountLoading" @click="accountLoad" aria-label='{{ i18n "pages.inbounds.refresh" }}'></a-button>
+            <a-alert v-if="accountError" type="error" style="margin-top:12px" :message="healthText('Data unavailable','داده در دسترس نیست')"></a-alert>
+            <a-list v-if="accounts.length || !accountError" :loading="accountLoading && !accounts.length" :data-source="accounts" :pagination="{pageSize:8,hideOnSinglePage:true}"
+              :locale="{emptyText:accountLoading?' ':healthText('No shared accounts yet. Use Link clients to give several clients one quota and expiry.','هنوز حساب مشترکی نیست. با «پیوند کاربران» چند کاربر را زیر یک سهمیه و انقضا ببرید.')}">
+              <a-list-item slot="renderItem" slot-scope="row">
+                <a-button @click="accountEdit(row)">[[row.Name]]</a-button>
+                <span>[[row.Clients.length]] · [[row.Protocols]]</span>
+                <span dir="ltr">[[SizeFormatter.sizeFormat(row.Used)]] / [[row.Quota?SizeFormatter.sizeFormat(row.Quota):'∞']]</span>
+                <a-tag :color="row.Enabled && !row.Clients.some(c=>c.Held)?'green':'orange'">[[row.Clients.filter(c=>c.Enabled).length]] / [[row.Clients.length]]</a-tag>
+              </a-list-item>
+            </a-list>
+          </div>
+          <a-form v-else layout="vertical">
+            <a-form-item :label="healthText('Account name','نام حساب')"><a-input v-model.trim="accountDraft.Name"></a-input></a-form-item>
+            <a-form-item :label="healthText('Members · existing inbound clients','اعضا · کاربران ورودی‌های موجود')">
+              <a-select mode="multiple" v-model="accountDraft.Members" option-filter-prop="title" @search="accountSearch=$event" @change="accountSearch=''" @blur="accountSearch=''">
+                <a-select-option v-for="c in accountOptions" :value="c.id" :key="c.id" :title="c.label">[[c.label]]</a-select-option>
+              </a-select>
+            </a-form-item>
+            <a-form-item :label="healthText('Allowed protocols · other members will be paused','پروتکل‌های مجاز · سایر اعضا متوقف می‌شوند')">
+              <a-select mode="multiple" v-model="accountDraft.Protocols">
+                <a-select-option v-for="p in accountProtocols" :key="p" :value="p">[[p]]</a-select-option>
+              </a-select>
+            </a-form-item>
+            <div style="display:flex;gap:14px;flex-wrap:wrap">
+              <label>[[healthText('Enabled','فعال')]] <a-switch v-model="accountDraft.Enabled"></a-switch></label>
+              <label>GiB <a-input-number v-model="accountDraft.Quota" :min="0"></a-input-number></label>
+              <label>[[healthText('Expiry · UTC','انقضا · UTC')]] <input style="color:inherit;background:transparent" type="datetime-local" v-model="accountDraft.Expiry"></label>
+              <label>[[healthText('Sessions','نشست‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.SessionLimit"></a-input-number></label>
+              <label>[[healthText('Devices','دستگاه‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.DeviceLimit"></a-input-number></label>
+            </div>
+            <p style="margin:12px 0">[[healthText('Usage starts at enrollment. Zero means unlimited. Device limits require one shared subscription ID. Only TUIC, Telemt and TrustTunnel provide session counts. Excess sessions pause the group for one minute.','مصرف از زمان پیوند حساب می‌شود. صفر نامحدود است. سقف دستگاه به شناسهٔ اشتراک مشترک نیاز دارد. شمارش نشست فقط برای TUIC، Telemt و TrustTunnel انجام می‌شود. عبور از سقف نشست، حساب را یک دقیقه متوقف می‌کند.')]]</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <a-button @click="accountDraft=null;accountToken=''">[[healthText('Back','بازگشت')]]</a-button>
+              <a-button type="primary" :loading="accountBusy" @click="accountSave('save')">[[healthText('Apply','اعمال')]]</a-button>
+              <template v-if="accountDraft.ID">
+                <a-button @click="accountConfirm('reset',healthText('Reset usage','صفر کردن مصرف'),healthText('Shared usage starts again from zero.','مصرف مشترک از صفر شروع می‌شود.'))">[[healthText('Reset usage','صفر کردن مصرف')]]</a-button>
+                <a-button @click="accountConfirm('rotate',healthText('New read token','توکن خواندن جدید'),healthText('The current token stops working.','توکن فعلی از کار می‌افتد.'))">[[healthText('New read token','توکن خواندن جدید')]]</a-button>
+                <a-button @click="accountConfirm('revoke',healthText('Revoke token','لغو توکن'),healthText('Programs that use this token can no longer read the usage.','برنامه‌هایی که این توکن را دارند دیگر مصرف را نمی‌خوانند.'))">[[healthText('Revoke token','لغو توکن')]]</a-button>
+                <a-button type="danger" ghost @click="accountConfirm('delete',healthText('Unlink group','حذف پیوند حساب'),healthText('The clients stay. The shared quota, expiry and limits no longer apply to them.','کاربران می‌مانند. سهمیه، انقضا و سقف‌های مشترک دیگر برایشان اعمال نمی‌شود.'))">[[healthText('Unlink group','حذف پیوند حساب')]]</a-button>
+              </template>
+            </div>
+            <div v-if="accountToken" style="margin:10px 0">
+              <p>[[healthText('Copy once. GET account/usage under the subscription path with Authorization Bearer.','فقط یک بار نمایش داده می‌شود. مسیر account/usage زیر اشتراک، با هدر Authorization Bearer.')]]</p>
+              <input readonly :value="accountToken" @focus="$event.target.select()" dir="ltr" style="width:100%;color:inherit;background:transparent">
+            </div>
+            <template v-if="accountDetail">
+              <h4 style="margin-top:16px">[[healthText('Member usage','مصرف اعضا')]]</h4>
+              <p v-for="c in accountDetail.Clients" :key="c.TrafficID"><bdi>[[c.Email]]</bdi> · [[c.Protocol]] · [[SizeFormatter.sizeFormat(c.Used)]] · [[c.Held?healthText('Paused by policy','توقف با سیاست حساب'):c.Enabled?'✓':'—']]</p>
+              <details><summary>[[healthText('History','تاریخچه')]]</summary>
+                <p v-for="ev in accountDetail.Events" :key="ev.ID">[[new Date(ev.At).toLocaleString()]] · [[ev.Event]] · [[SizeFormatter.sizeFormat(ev.Used)]]</p>
+              </details>
+            </template>
+          </a-form>
+        </component>
+
+        <component v-if="sessionsOpen" :is="inboundView==='sessions' ? 'a-card' : 'a-modal'" :visible="sessionsOpen" @cancel="sessionsOpen=false" :footer="null" :width="850" :class="themeSwitcher.currentTheme"
+          title='{{ i18n "nav.sessions" }}'>
+          <p>[[healthText('TUIC shows individual QUIC sessions and payload rates sampled every 3 s. Telemt and TrustTunnel report counts only. Subscription devices are identified at subscription fetch time and cannot be mapped to live connections. sing-box shows live flows, which can share a session. Rates use consecutive samples.','در TUIC سرعت هر اتصال QUIC هر ۳ ثانیه نمونه‌برداری می‌شود. Telemt و TrustTunnel فقط تعداد اتصال را می‌دهد. شناسهٔ دستگاه هنگام دریافت اشتراک ثبت می‌شود و به اتصال زنده قابل انتساب نیست. در sing-box یک نشست می‌تواند چند جریان داشته باشد. سرعت هر جریان از دو نمونه محاسبه می‌شود.')]]</p>
+          <div v-if="!pastSessions && activity.Gost && activity.Gost.length">
+            <strong>GOST · [[healthText('Service requests since start, excluded from subscriber totals','درخواست‌های سرویس از زمان اجرا، بدون افزودن به مصرف کاربر')]]</strong>
+            <p>[[healthText('Only authenticated SOCKS5 reports user totals. These include SOCKS overhead. Individual flow IDs and per-flow disconnect are unavailable.','فقط SOCKS5 با احراز هویت آمار کاربر را گزارش می‌دهد. آمار شامل سربار SOCKS است. شناسه و قطع جداگانهٔ هر جریان در دسترس نیست.')]]</p>
+            <p v-for="g in activity.Gost" :key="g.Name"><bdi>[[g.Name]]</bdi> ·
+              <span v-if="g.Available">[[healthText('In flight','در حال پردازش')]] [[g.Active]] / [[g.Requests]] · ↑ [[g.Input]] B · ↓ [[g.Output]] B · [[healthText('Errors','خطاها')]] [[g.Errors]]</span>
+              <span v-else>[[healthText('Metrics unavailable','آمار در دسترس نیست')]]</span>
+              <span v-if="g.Identity">
+                <br><bdi>[[g.Identity.User]]</bdi> ·
+                <template v-if="g.Identity.At">
+                  [[healthText('Active / total','فعال / کل')]] [[g.Identity.CurrentConns]] / [[g.Identity.TotalConns]]
+                  · ↑ [[g.Identity.InputBytes]] B · ↓ [[g.Identity.OutputBytes]] B
+                  <bdi v-if="g.Identity.upRate!=null"> · ↑ [[g.Identity.upRate]] B/s · ↓ [[g.Identity.downRate]] B/s</bdi>
+                  · [[healthText('Last change','آخرین تغییر')]] [[new Date(g.Identity.At).toLocaleTimeString()]]
+                  <a-button v-if="g.Identity.CurrentConns" type="danger" size="small" @click="endGostConnections(g)">[[healthText('Restart dedicated instance','بازراه‌اندازی نمونهٔ اختصاصی')]]</a-button>
+                </template>
+                <span v-else>[[healthText('Waiting for authenticated traffic','در انتظار ترافیک احرازشده')]]</span>
+              </span>
+            </p>
+          </div>
+          <p v-if="activity.Unavailable && activity.Unavailable.length">[[healthText('No recent sample for inbounds','ورودی‌های بدون نمونهٔ تازه')]] · [[activity.Unavailable.join(', ')]]</p>
+          <a-button href="#users" icon="team" @click="directoryFilter={text:'',online:true}">{{ i18n "online" }} · [[onlineClients.length]]</a-button>
+          <a-input v-model="sessionSearch" :placeholder="healthText('Filter by user or protocol','جستجوی کاربر یا پروتکل')" allow-clear></a-input>
+          <a-radio-group v-model="pastSessions" style="margin:12px 0">
+            <a-radio-button :value="false">[[healthText('Active','فعال')]] ([[sessionCount]]) · [[activity.Rows.filter(r=>r.Flow).length]] [[healthText('flows','جریان')]]</a-radio-button>
+            <a-radio-button :disabled="!activity.History" :value="true">[[healthText('History','تاریخچه')]]</a-radio-button>
+          </a-radio-group>
+          <p v-if="!activity.History">[[healthText('Enable client history to keep recent sessions.','برای ثبت نشست‌های اخیر تاریخچهٔ کاربر را فعال کنید.')]]</p>
+          <p v-else-if="pastSessions">[[healthText('Up to 512 recent records per listener in memory. Telegram timestamps mark sampled count changes.','حداکثر ۵۱۲ رکورد اخیر هر ورودی در حافظه. زمان تلگرام مربوط به تغییر تعداد اتصال در نمونه‌برداری است.')]]</p>
+          <a-alert v-if="activityError" type="error" :message="healthText('Data unavailable','داده در دسترس نیست')"></a-alert>
+          <a-list v-else :data-source="sessionRows" :pagination="{pageSize:8}">
+            <a-list-item slot="renderItem" slot-scope="row">
+              <div style="overflow-wrap:anywhere">
+                <strong>[[row.Email]]</strong> · #[[row.Inbound]] · [[row.Protocol]]
+                <a-button type="link" size="small" @click="sessionDevices(row.Email)">[[healthText('Subscription devices','دستگاه‌های اشتراک')]]</a-button>
+                <div dir="ltr" v-if="row.ID">
+                  <div v-if="row.Flow">
+                    [[row.Flow.Metadata.Network]] · [[row.Flow.Metadata.SourceIP]]:[[row.Flow.Metadata.SourcePort]] → [[row.Flow.Metadata.Host || row.Flow.Metadata.DestinationIP]]:[[row.Flow.Metadata.DestinationPort]]
+                    <div>[[row.Flow.Rule]] · [[(row.Flow.Chains||[]).join(' → ')]]</div>
+                    <a-button size="small" type="danger" @click="closeSingFlow(row)">[[healthText('Close flow','قطع جریان')]]</a-button>
+                  </div>
+                  <code>[[row.ID.slice(0,8)]]</code> · [[new Date(row.Started).toLocaleString()]]
+                  <span v-if="row.Ended"> → [[new Date(row.Ended).toLocaleString()]]</span>
+                  <div>↑ [[SizeFormatter.sizeFormat(row.Up)]] · ↓ [[SizeFormatter.sizeFormat(row.Down)]]</div>
+                  <b v-if="row.upRate!=null">↑ [[SizeFormatter.sizeFormat(Math.round(row.upRate))]]/s · ↓ [[SizeFormatter.sizeFormat(Math.round(row.downRate))]]/s</b>
+                </div>
+                <div v-else>[[row.Count]] [[row.Protocol==="mtproto"?"TCP":"sessions"]] <span v-if="row.Ended">· [[new Date(row.Ended).toLocaleString()]]</span></div>
+              </div>
+            </a-list-item>
+          </a-list>
+        </component>
+
+        <component v-if="quotaOpen" :is="['quotas','traffic'].includes(inboundView) ? 'a-card' : 'a-modal'" :visible="quotaOpen" @cancel="quotaOpen=false" :footer="null" :width="720" :class="themeSwitcher.currentTheme"
+           :title="inboundView==='traffic'?'{{ i18n "nav.traffic" }}':'{{ i18n "nav.quotas" }}'">
+          <a-button icon="reload" @click="fetchActivity(true);if(inboundView==='traffic')loadTrafficSources()" aria-label='{{ i18n "nav.traffic" }}'></a-button>
+          <a-alert v-if="activityError" type="error" :message="healthText('Hourly data unavailable','اطلاعات ساعتی در دسترس نیست')"></a-alert>
+          <section v-if="inboundView==='traffic'">
+            <h4>{{ i18n "nav.outbound" }} · {{ i18n "nav.cores" }} · VPN</h4>
+            <p>[[healthText('Xray per outbound since reset, sing-box and GOST since process start, VPN quotas as reported by providers. These counters overlap and are not added to usage below.', 'هر خروجی Xray از زمان ریست، sing-box و GOST از زمان اجرای فرایند و سهمیهٔ VPN طبق گزارش ارائه‌دهنده. این شمارنده‌ها هم‌پوشانی دارند و به مصرف پایین اضافه نمی‌شوند.')]]</p>
+            <a-alert v-if="trafficError" type="warning" :message="healthText('Some counters are unavailable','بعضی شمارنده‌ها در دسترس نیستند')"></a-alert>
+            <a-list :loading="trafficLoading" :data-source="trafficSources" :pagination="{pageSize:8}" size="small">
+              <a-list-item slot="renderItem" slot-scope="row">
+                <div style="overflow-wrap:anywhere">
+                  <bdi>[[row.name]]</bdi> ·
+                  <span v-if="row.remaining!=null">[[healthText('Remaining','باقی‌مانده')]] [[SizeFormatter.sizeFormat(row.remaining)]] / [[SizeFormatter.sizeFormat(row.limit)]]</span>
+                  <bdi v-else-if="row.limit">[[SizeFormatter.sizeFormat(row.used)]] / [[SizeFormatter.sizeFormat(row.limit)]]</bdi>
+                  <bdi v-else>↑ [[SizeFormatter.sizeFormat(row.up)]] · ↓ [[SizeFormatter.sizeFormat(row.down)]]</bdi>
+                </div>
+              </a-list-item>
+            </a-list>
+            <p v-for="g in activity.Gost" :key="g.Name">GOST · <bdi>[[g.Name]]</bdi> ·
+              <bdi v-if="g.Available">↑ [[SizeFormatter.sizeFormat(g.Input)]] · ↓ [[SizeFormatter.sizeFormat(g.Output)]]</bdi>
+              <span v-else>{{ i18n "noData" }}</span>
+            </p>
+          </section>
+          <section v-if="activity.Now">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+              <strong>{{ i18n "nav.daily" }} · [[SizeFormatter.sizeFormat(usagePeriods.daily)]]</strong>
+              <strong>{{ i18n "nav.monthly" }} · [[SizeFormatter.sizeFormat(usagePeriods.monthly)]]</strong>
+              <small v-if="Number.isFinite(usagePeriods.first)">UTC · [[healthText('Recorded traffic since','ترافیک ثبت‌شده از')]] [[new Date(usagePeriods.first).toISOString().slice(0,10)]]</small>
+              <small v-else>{{ i18n "noData" }}</small>
+            </div>
+            <b>[[healthText('Hourly inbound traffic · 24 hours','مصرف ساعتی ورودی‌ها · ۲۴ ساعت')]]</b>
+            <div dir="ltr" style="display:flex;align-items:end;gap:3px;height:110px;margin:10px 0">
+              <a-tooltip v-for="bar in usageChart.bars" :key="bar.at" :title="new Date(bar.at).toLocaleString()+' · '+SizeFormatter.sizeFormat(bar.bytes)">
+                <div :style="{flex:1,height:Math.max(2,100*bar.bytes/usageChart.peak)+'%',background:bar.bytes?'#168879':'#adb8c466',borderRadius:'3px'}"></div>
+              </a-tooltip>
+            </div>
+            <div dir="ltr" style="display:flex;justify-content:space-between"><small>[[new Date(usageChart.bars[0].at).getHours()]]h</small><small>[[new Date(activity.Now).getHours()]]h</small></div>
+            <a-button size="small" @click="chartProtocol=''">[[healthText('All','همه')]]</a-button>
+            <a-button size="small" v-for="item in usageChart.totals" :key="item.name" :type="chartProtocol===item.name?'primary':'default'" @click="chartProtocol=item.name">[[item.name]] · [[SizeFormatter.sizeFormat(item.bytes)]]</a-button>
+          </section>
+          <p>[[healthText('Inbounds' ,'ورودی‌ها')]] · [[SizeFormatter.sizeFormat(quotaReport.inboundBytes)]] &nbsp;
+             [[healthText('Clients','کاربران')]] · [[SizeFormatter.sizeFormat(quotaReport.clientBytes)]]</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <a-input v-model="quotaSearch" style="width:160px" allow-clear :placeholder="healthText('Search','جستجو')"></a-input>
+            <a-select v-model="quotaScope" style="min-width:120px">
+              <a-select-option value="all">[[healthText('All','همه')]]</a-select-option>
+              <a-select-option value="top">{{ i18n "nav.topUsers" }}</a-select-option>
+              <a-select-option value="alerts">[[healthText('Alerts','هشدارها')]] ([[quotaReport.alerts]])</a-select-option>
+              <a-select-option value="inbounds">[[healthText('Inbounds','ورودی‌ها')]]</a-select-option>
+              <a-select-option value="clients">[[healthText('Clients','کاربران')]]</a-select-option>
+            </a-select>
+            <label>[[healthText('Warn at','هشدار از')]]
+              <a-select v-model="quotaThreshold" style="width:88px"><a-select-option v-for="n in [70,80,90,95,100]" :key="n" :value="n">[[n]]%</a-select-option></a-select>
+            </label>
+          </div>
+          <a-list :data-source="quotaRows" :pagination="{pageSize:8}" size="small">
+            <a-list-item slot="renderItem" slot-scope="row">
+              <div style="width:100%;overflow-wrap:anywhere">
+                <strong>[[row.label]]</strong> <small>[[row.parent]]</small>
+                <a-tag v-if="row.warning" :color="row.ratio>=1?'red':'orange'">[[row.ratio>=1?healthText('Exhausted','تمام شده'):healthText('Near limit','نزدیک سقف')]]</a-tag>
+                <div dir="ltr">[[SizeFormatter.sizeFormat(row.used)]] / [[row.limit?SizeFormatter.sizeFormat(row.limit):'∞']]</div>
+                <small v-if="row.period">UTC · [[new Date(row.period.FirstDay*86400000).toISOString().slice(0,10)]] ·
+                  {{ i18n "nav.daily" }} [[SizeFormatter.sizeFormat(row.period.Daily)]] ·
+                  {{ i18n "nav.monthly" }} [[SizeFormatter.sizeFormat(row.period.Monthly)]]</small>
+                <a-progress v-if="row.limit" :percent="Math.min(100,Math.floor(100*row.ratio))" :stroke-color="row.warning?'#e7763c':'#3887ca'" size="small"></a-progress>
+              </div>
+            </a-list-item>
+          </a-list>
+        </component>
+        <a-card v-if="inboundView==='diagnostics'" title='{{ i18n "nav.diagnostics" }}'>
+          <a-space style="flex-wrap:wrap">
+            <a-button href="{{ .base_path }}panel/xray#outbound-test">{{ i18n "nav.outboundTest" }}</a-button>
+            <a-button href="{{ .base_path }}panel/xray#config-tools">{{ i18n "nav.configTools" }}</a-button>
+          </a-space>
+          <a-input v-model="diagnosticFilter" allow-clear placeholder='{{ i18n "search" }}' style="margin-top:12px"></a-input>
+          <a-list :data-source="diagnosticRows" :pagination="{pageSize:12}">
+            <a-list-item slot="renderItem" slot-scope="ib">
+              <a-button icon="medicine-box" :disabled="healthBusy" @click="checkListener(ib)">{{ i18n "nav.diagnostics" }}</a-button>
+              <span dir="auto">#[[ib.id]] · [[ib.remark || ib.tag]] · [[ib.protocol]] · [[ib.port]]</span>
+            </a-list-item>
+          </a-list>
+        </a-card>
+        <a-modal v-model="clientPicker" :footer="null" :class="themeSwitcher.currentTheme" title='{{ i18n "nav.selectInbound" }}'>
+          <a-list :data-source="clientDestinations" :pagination="{pageSize:10}">
+            <a-list-item slot="renderItem" slot-scope="ib">
+              <a-button type="link" @click="runClientAction(ib.id)">#[[ib.id]] · [[ib.remark || ib.tag]] · [[ib.protocol]] · [[ib.port]]</a-button>
+            </a-list-item>
+          </a-list>
+          <a-button v-if="!clientDestinations.length" icon="plus" @click="clientPicker=false;openAddInbound()">{{ i18n "nav.addInbound" }}</a-button>
+        </a-modal>
+        <a-modal :visible="healthOpen" @cancel="healthOpen=false" :footer="null" :class="themeSwitcher.currentTheme" :title="healthTitle">
+          <p>[[healthText('Local checks only. A listening port or HTTP response does not verify a client tunnel.','این بررسی محلی است. باز بودن پورت یا پاسخ HTTP اتصال کامل کاربر را تأیید نمی‌کند.')]]</p>
+          <a-spin v-if="healthBusy"></a-spin>
+          <p v-for="(step,i) in healthSteps" :key="i">
+            <a-tag :color="({verified:'green',local:'blue',observed:'purple',ok:'green',fail:'red',partial:'orange',skip:'default'})[step.State]">[[step.Check]] · [[step.State]]</a-tag>
+            <span dir="auto">[[step.Detail]]</span>
+          </p>
+        </a-modal>
+
         <transition name="list" appear>
-          <a-alert type="error" v-if="showAlert && loadingStates.fetched" :style="{ marginBottom: '10px' }"
-            message='{{ i18n "secAlertTitle" }}' color="red" description='{{ i18n "secAlertSsl" }}' show-icon closable>
-          </a-alert>
+          <a-security-alert v-if="showAlert && loadingStates.fetched" class="mb-10" :items="['{{ i18n "secAlertSsl" }}']"></a-security-alert>
         </transition>
         <transition name="list" appear>
           <a-row v-if="!loadingStates.fetched">
-            <div :style="{ minHeight: 'calc(100vh - 120px)' }"></div>
+            <div :style="{ minHeight: 'calc(100vh - 120px)' }">
+              <a-alert v-if="loadFailed" type="error" message='{{ i18n "somethingWentWrong" }}' show-icon>
+                <a-button slot="description" icon="reload" :loading="refreshing" @click="retryLoad">{{ i18n "pages.inbounds.refresh" }}</a-button>
+              </a-alert>
+            </div>
           </a-row>
-          <a-row :gutter="[isMobile ? 8 : 16, isMobile ? 0 : 12]" v-else>
+          <a-row :gutter="[isMobile ? 8 : 16, isMobile ? 0 : 12]" v-else-if="!reportView">
             <a-col>
               <a-card size="small" :style="{ padding: '16px' }" hoverable>
                 <a-row>
-                  <a-col :sm="12" :md="5">
+                  <a-col :xs="12" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.totalDownUp" }}'
                       :value="`${SizeFormatter.sizeFormat(total.up)} / ${SizeFormatter.sizeFormat(total.down)}`">
                       <template #prefix>
@@ -30,16 +286,15 @@
                       </template>
                     </a-custom-statistic>
                   </a-col>
-                  <a-col :sm="12" :md="5">
+                  <a-col :xs="12" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.totalUsage" }}'
-                      :value="SizeFormatter.sizeFormat(total.up + total.down)"
-                      :style="{ marginTop: isMobile ? '10px' : 0 }">
+                      :value="SizeFormatter.sizeFormat(total.up + total.down)">
                       <template #prefix>
                         <a-icon type="pie-chart"></a-icon>
                       </template>
                     </a-custom-statistic>
                   </a-col>
-                  <a-col :sm="12" :md="5">
+                  <a-col :xs="12" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.allTimeTrafficUsage" }}'
                       :value="SizeFormatter.sizeFormat(total.allTime)" :style="{ marginTop: isMobile ? '10px' : 0 }">
                       <template #prefix>
@@ -47,7 +302,7 @@
                       </template>
                     </a-custom-statistic>
                   </a-col>
-                  <a-col :sm="12" :md="5">
+                  <a-col :xs="12" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.inboundCount" }}' :value="dbInbounds.length"
                       :style="{ marginTop: isMobile ? '10px' : 0 }">
                       <template #prefix>
@@ -55,7 +310,7 @@
                       </template>
                     </a-custom-statistic>
                   </a-col>
-                  <a-col :sm="12" :md="4">
+                  <a-col :xs="12" :md="4">
                     <a-custom-statistic title='{{ i18n "clients" }}' value=" "
                       :style="{ marginTop: isMobile ? '10px' : 0 }">
                       <template #prefix>
@@ -120,11 +375,12 @@
               <a-card hoverable>
                 <template #title>
                   <a-space direction="horizontal">
-                    <a-button type="primary" icon="plus" aria-label='{{ i18n "pages.inbounds.addInbound" }}' @click="openAddInbound">
+                    <a-button v-if="directory" type="primary" icon="user-add" @click="chooseClientAction('add')">{{ i18n "nav.addClient" }}</a-button>
+                    <a-button v-else type="primary" icon="plus" aria-label='{{ i18n "pages.inbounds.addInbound" }}' @click="openFilteredInbound">
                       <template v-if="!isMobile">{{ i18n
                         "pages.inbounds.addInbound" }}</template>
                     </a-button>
-                    <a-dropdown :trigger="['click']">
+                    <a-dropdown v-if="!directory" :trigger="['click']">
                       <a-button type="primary" icon="menu" aria-label='{{ i18n "pages.inbounds.generalActions" }}'>
                         <template v-if="!isMobile">{{ i18n
                           "pages.inbounds.generalActions" }}</template>
@@ -204,11 +460,17 @@
                   </a-button-group>
                 </template>
                 <a-space direction="vertical">
-                  <a-radio-group v-model="directory" button-style="solid" size="small">
+                  <a-radio-group v-model="directory" @change="switchDirectory($event.target.value)" button-style="solid" size="small">
                     <a-radio-button :value="false">{{ i18n "menu.inbounds" }}</a-radio-button>
                     <a-radio-button :value="true">{{ i18n "clients" }}</a-radio-button>
                   </a-radio-group>
+                  <a-tag v-if="protocolView" closable @close="switchDirectory(false)">[[protocolView]]</a-tag>
                   <template v-if="directory">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-block:8px">
+                      <a-button icon="usergroup-add" @click="chooseClientAction('bulk')">{{ i18n "pages.client.bulk" }}</a-button>
+                      <a-button icon="upload" @click="chooseClientAction('import')">{{ i18n "pages.client.importList" }}</a-button>
+                      <a-button icon="download" @click="chooseClientAction('export')">{{ i18n "pages.client.exportList" }}</a-button>
+                    </div>
                     <div class="directory-filters">
                       <a-input v-model="directoryFilter.text" allow-clear placeholder='{{ i18n "search" }}'
                         aria-label='{{ i18n "search" }}'></a-input>
@@ -225,16 +487,34 @@
                       <a-checkbox v-model="directoryFilter.online">{{ i18n "online" }}</a-checkbox>
                       <a-tag aria-live="polite">{{ i18n "clients" }} · [[ directoryRows.length ]]</a-tag>
                     </div>
-                    <a-table :columns="directoryColumns" :data-source="directoryRows" :scroll="{x:650}" size="small"
+                    <div v-if="directorySelected.length" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-block:8px">
+                      <strong>{{ i18n "pages.client.selected" }} · [[directorySelected.length]]</strong>
+                      <a-button size="small" @click="directoryKeys=[]">{{ i18n "pages.client.clearAll" }}</a-button>
+                      <a-button size="small" @click="changeDirectoryUsers('enable')">{{ i18n "pages.client.enable" }}</a-button>
+                      <a-button size="small" @click="changeDirectoryUsers('disable')">{{ i18n "pages.client.disable" }}</a-button>
+                      <label>{{ i18n "pages.client.addDays" }} <a-input-number v-model="adjust.days" :precision="0"></a-input-number></label>
+                      <label>{{ i18n "pages.client.addTraffic" }} <a-input-number v-model="adjust.gb"></a-input-number></label>
+                      <a-button size="small" :disabled="!adjust.days && !adjust.gb" @click="changeDirectoryUsers('adjust')">{{ i18n "pages.client.adjust" }}</a-button>
+                    </div>
+                    <a-table :columns="directoryColumns" :data-source="directoryRows" :row-selection="{selectedRowKeys:directorySelected,onChange:keys=>directoryKeys=keys}" :scroll="{x:900}" size="small"
                       :pagination="{ pageSize: pageSize || 50, size: 'small' }" @change="(p,f,s) => setSort('directorySort',s)">
                       <template slot="email" slot-scope="text,row">
                         <a-button type="link" @click="openEditClient(row.inbound.id,row.client)">[[ row.email ]]</a-button>
                       </template>
                       <template slot="source" slot-scope="text,row">[[ row.source ]] · [[ row.inbound.protocol ]]</template>
                       <template slot="state" slot-scope="text,row">
+                        <a-switch size="small" :checked="row.client.enable" @change="switchEnableClient(row.inbound.id,row.client,$event)"></a-switch>
                         <a-tag :color="row.active ? 'green' : undefined">[[ row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}' ]]</a-tag>
                       </template>
-                      <template slot="used" slot-scope="text,row">[[ SizeFormatter.sizeFormat(row.used) ]]</template>
+                      <template slot="used" slot-scope="text,row">
+                        <a-tag :color="ColorUtils.usageColor(row.used, usageMargin(row.total), row.total)">[[ SizeFormatter.sizeFormat(row.used) ]] / [[row.total ? SizeFormatter.sizeFormat(row.total) : '∞']]</a-tag>
+                      </template>
+                      <template slot="actions" slot-scope="text,row">
+                        <a-button size="small" icon="info-circle" aria-label='{{ i18n "info" }}' @click="showInfo(row.inbound.id,row.client)"></a-button>
+                        <a-button v-if="row.inbound.hasLink()" icon="qrcode" size="small" aria-label='{{ i18n "qrCode" }}' @click="showQrcode(row.inbound.id,row.client)"></a-button>
+                        <a-button icon="mobile" size="small" aria-label='{{ i18n "pages.clientExtras.devices" }}' @click="sessionDevices(row.email)"></a-button>
+                        <a-button icon="history" size="small" aria-label='{{ i18n "pages.clientExtras.history" }}' @click="openHistory(row.email)"></a-button>
+                      </template>
                       <template slot="expiry" slot-scope="text,row">[[ row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞' ]]</template>
                     </a-table>
                   </template>
@@ -245,7 +525,7 @@
                       <a-icon slot="checkedChildren" type="search"></a-icon>
                       <a-icon slot="unCheckedChildren" type="filter"></a-icon>
                     </a-switch>
-                    <a-input v-if="!enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}' autofocus
+                    <a-input v-if="!enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}' :autofocus="!isMobile"
                       :style="{ maxWidth: '300px' }" :size="isMobile ? 'small' : ''"></a-input>
                     <a-radio-group v-if="enableFilter" v-model="filterBy" @change="filterInbounds" button-style="solid"
                       :size="isMobile ? 'small' : ''">
@@ -264,22 +544,25 @@
                     <a-input v-if="enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
                       :style="isMobile ? { marginTop: '.5rem' } : { maxWidth: '200px', marginLeft: '.5rem' }"
                       :size="isMobile ? 'small' : ''"></a-input>
-                    <a-tag v-if="searchedInbounds.length !== dbInbounds.length">[[ searchedInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
+                    <a-tag v-if="shownInbounds.length !== dbInbounds.length">[[ shownInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
-                  <a-button v-if="!directory && selectedInboundIds.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
-                    {{ i18n "delete" }} ([[ selectedInboundIds.length ]])
+                  <a-button v-if="!directory && visibleSelection.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
+                    {{ i18n "delete" }} ([[ visibleSelection.length ]])
                   </a-button>
                   <a-table v-if="!directory" class="inbound-cards" :columns="inboundColumns" @change="(p, f, sorter) => setSort('inboundSort', sorter)"
                     :row-key="dbInbound => dbInbound.id"
                     :row-selection="{ selectedRowKeys: selectedInboundIds, onChange: keys => selectedInboundIds = keys, columnWidth: 40 }"
-                    :data-source="searchedInbounds" :scroll="isMobile ? {} : { x: 1000 }"
-                    :pagination=pagination(searchedInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
+                    :data-source="shownInbounds" :scroll="isMobile ? {} : { x: 1000 }"
+                    :pagination=pagination(shownInbounds) :expand-icon-as-cell="false" :expand-row-by-click="false"
                     :expand-icon-column-index="1" :indent-size="0"
                     :row-class-name="dbInbound => (dbInbound.isMultiUser() ? '' : 'hideExpandIcon')"
                     :style="{ marginTop: '10px' }"
                     :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}`, emptyText: `{{ i18n "noData" }}` }'>
+                    <template slot="remark" slot-scope="text">
+                      <div class="inbound-remark" :title="text">[[ text ]]</div>
+                    </template>
                     <template slot="mobileRemark" slot-scope="text, dbInbound">
-                      <div>[[ dbInbound.remark ]]</div>
+                      <div class="inbound-remark">[[ dbInbound.remark ]]</div>
                       <small class="card-line">
                         [[ dbInbound.protocol ]]:[[ dbInbound.port ]] ·
                         [[ SizeFormatter.sizeFormat(dbInbound.up + dbInbound.down) ]]
@@ -298,6 +581,7 @@
                           :style="{ fontSize: '20px', textDecoration: 'solid' }"></a-icon>
                         <a-menu slot="overlay" @click="a => clickAction(a, dbInbound)"
                           :theme="themeSwitcher.currentTheme">
+                          <a-menu-item key="health"><a-icon type="medicine-box"></a-icon>[[healthText('Connection checks','عیب‌یابی اتصال')]]</a-menu-item>
                           <a-menu-item key="edit">
                             <a-icon type="edit"></a-icon>
                             {{ i18n "edit" }}
@@ -312,15 +596,15 @@
                               <a-icon type="info-circle"></a-icon>
                               {{ i18n "info"}}
                             </a-menu-item>
-                            <a-menu-item key="addClient">
+                            <a-menu-item key="addClient" v-if="dbInbound.protocol!==Protocols.SINGBOX || !dbInbound.toInbound().clients.length">
                               <a-icon type="user-add"></a-icon>
                               {{ i18n "pages.client.add"}}
                             </a-menu-item>
-                            <a-menu-item key="addBulkClient">
+                            <a-menu-item key="addBulkClient" v-if="dbInbound.protocol!==Protocols.SINGBOX">
                               <a-icon type="usergroup-add"></a-icon>
                               {{ i18n "pages.client.bulk"}}
                             </a-menu-item>
-                            <a-menu-item key="copyClients">
+                            <a-menu-item key="copyClients" v-if="dbInbound.protocol!==Protocols.SINGBOX">
                               <a-icon type="copy"></a-icon>
                               {{ i18n "pages.client.copyFromInbound"}}
                             </a-menu-item>
@@ -328,7 +612,7 @@
                               <a-icon type="download"></a-icon>
                               {{ i18n "pages.client.exportList"}}
                             </a-menu-item>
-                            <a-menu-item key="importClients">
+                            <a-menu-item key="importClients" v-if="dbInbound.protocol!==Protocols.SINGBOX">
                               <a-icon type="upload"></a-icon>
                               {{ i18n "pages.client.importList"}}
                             </a-menu-item>
@@ -345,14 +629,6 @@
                               <a-icon type="export"></a-icon>
                               {{ i18n "pages.inbounds.export"}} - {{ i18n
                               "pages.settings.subSettings" }}
-                            </a-menu-item>
-                            <a-menu-item key="deleteAllClients" :style="{ color: '#FF4D4F' }">
-                              <a-icon type="delete"></a-icon>
-                              {{ i18n "pages.client.deleteAll" }}
-                            </a-menu-item>
-                            <a-menu-item key="delDepletedClients" :style="{ color: '#FF4D4F' }">
-                              <a-icon type="rest"></a-icon>
-                              {{ i18n "pages.inbounds.delDepletedClients" }}
                             </a-menu-item>
                           </template>
                           <template v-else>
@@ -373,6 +649,17 @@
                             <a-icon type="block"></a-icon> {{ i18n
                             "pages.inbounds.clone"}}
                           </a-menu-item>
+                          <a-menu-divider></a-menu-divider>
+                          <template v-if="dbInbound.isMultiUser()">
+                            <a-menu-item key="delDepletedClients" :style="{ color: '#FF4D4F' }">
+                              <a-icon type="rest"></a-icon>
+                              {{ i18n "pages.inbounds.delDepletedClients" }}
+                            </a-menu-item>
+                            <a-menu-item key="deleteAllClients" :style="{ color: '#FF4D4F' }">
+                              <a-icon type="delete"></a-icon>
+                              {{ i18n "pages.client.deleteAll" }}
+                            </a-menu-item>
+                          </template>
                           <a-menu-item key="delete">
                             <span :style="{ color: '#FF4D4F' }">
                               <a-icon type="delete"></a-icon> {{ i18n "delete"}}
@@ -389,6 +676,7 @@
                     <template slot="protocol" slot-scope="text, dbInbound">
                       <div class="protocol-tags">
                         <a-tag color="purple">[[ dbInbound.protocol ]]</a-tag>
+                        <a-tag v-if="dbInbound.protocol===Protocols.SINGBOX">[[dbInbound.toInbound().settings.type]]</a-tag>
                         <template
                           v-if="dbInbound.isVMess || dbInbound.isVLess || dbInbound.isTrojan || dbInbound.isSS">
                           <a-tag color="green">[[ dbInbound.toInbound().stream.network ]]</a-tag>
@@ -505,7 +793,7 @@
                           </table>
                         </template>
                         <a-tag
-                          :color="ColorUtils.usageColor(dbInbound.up + dbInbound.down, app.trafficDiff, dbInbound.total)">
+                          :color="ColorUtils.usageColor(dbInbound.up + dbInbound.down, usageMargin(dbInbound.total), dbInbound.total)">
                           [[ SizeFormatter.sizeFormat(dbInbound.up +
                           dbInbound.down) ]] /
                           <template v-if="dbInbound.total > 0">
@@ -701,7 +989,7 @@
                                     </table>
                                   </template>
                                   <a-tag
-                                    :color="ColorUtils.usageColor(dbInbound.up + dbInbound.down, app.trafficDiff, dbInbound.total)">
+                                    :color="ColorUtils.usageColor(dbInbound.up + dbInbound.down, usageMargin(dbInbound.total), dbInbound.total)">
                                     [[ SizeFormatter.sizeFormat(dbInbound.up +
                                     dbInbound.down) ]] /
                                     <template v-if="dbInbound.total > 0">
@@ -815,18 +1103,20 @@
   </a-layout>
 </a-layout>
 {{template "page/body_scripts" .}}
-<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .cur_ver }}">
-<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .cur_ver }}">
-<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .cur_ver }}"></script>
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/codemirror.min.css?{{ .asset_ver }}">
+<link rel="stylesheet" href="{{ .base_path }}assets/codemirror/xq.min.css?{{ .asset_ver }}">
+<script data-cfasync="false" src="{{ .base_path }}assets/codemirror/codemirror.min.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/codemirror/javascript.js"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/uri/URI.min.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/inbound.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/model/dbinbound.js?{{ .cur_ver }}"></script>
-<script data-cfasync="false" src="{{ .base_path }}assets/js/util/inbounds_ui.js?{{ .cur_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/uri/URI.min.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/reality_targets.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/inbound.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/core_manager.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/dbinbound.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/util/inbounds_ui.js?{{ .asset_ver }}"></script>
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
+{{template "component/aSecurityAlert" .}}
 {{template "component/aCustomStatistic" .}}
 {{template "component/aPersianDatepicker" .}}
 {{template "modals/inboundModal" .}}
@@ -1063,19 +1353,19 @@
     align: 'right',
     key: 'id',
     dataIndex: "id",
-    width: 30,
+    width: 56,
     responsive: ["xs"],
   }, {
     title: '{{ i18n "pages.inbounds.operate" }}',
     align: 'center',
-    width: 45,
+    width: 73,
     scopedSlots: {
       customRender: 'action'
     },
   }, {
     title: '{{ i18n "pages.inbounds.enable" }}',
     align: 'center',
-    width: 35,
+    width: 84,
     key: 'enable',
     scopedSlots: {
       customRender: 'enable'
@@ -1083,19 +1373,22 @@
   }, {
     title: '{{ i18n "pages.inbounds.remark" }}',
     align: 'center',
-    width: 60,
+    width: 104,
     key: 'remark',
     dataIndex: "remark",
+    scopedSlots: {
+      customRender: 'remark'
+    },
   }, {
     title: '{{ i18n "pages.inbounds.port" }}',
     align: 'center',
     key: 'port',
     dataIndex: "port",
-    width: 40,
+    width: 64,
   }, {
     title: '{{ i18n "pages.inbounds.protocol" }}',
     align: 'left',
-    width: 70,
+    width: 101,
     key: 'protocol',
     scopedSlots: {
       customRender: 'protocol'
@@ -1103,7 +1396,7 @@
   }, {
     title: '{{ i18n "clients" }}',
     align: 'left',
-    width: 50,
+    width: 88,
     key: 'clients',
     scopedSlots: {
       customRender: 'clients'
@@ -1111,7 +1404,7 @@
   }, {
     title: '{{ i18n "pages.inbounds.traffic" }}',
     align: 'center',
-    width: 90,
+    width: 132,
     key: 'traffic',
     scopedSlots: {
       customRender: 'traffic'
@@ -1119,14 +1412,14 @@
   }, {
     title: '{{ i18n "pages.inbounds.speed" }}',
     align: 'center',
-    width: 60,
+    width: 84,
     scopedSlots: {
       customRender: 'speed'
     },
   }, {
     title: '{{ i18n "pages.inbounds.allTimeTraffic" }}',
     align: 'center',
-    width: 60,
+    width: 88,
     key: 'allTime',
     scopedSlots: {
       customRender: 'allTimeInbound'
@@ -1134,7 +1427,7 @@
   }, {
     title: '{{ i18n "pages.inbounds.expireDate" }}',
     align: 'center',
-    width: 40,
+    width: 90,
     key: 'expiryTime',
     scopedSlots: {
       customRender: 'expiryTime'
@@ -1213,19 +1506,22 @@
   const app = new Vue({
     delimiters: ['[[', ']]'],
     el: '#app',
-    mixins: [MediaQueryMixin],
+    mixins: [MediaQueryMixin, InboundHealthMixin],
     data: {
+      presetOpen:false,presetBusy:false,presetProtocol:'vless',presetNetwork:'ws',presetPath:'/vpn',presetIds:[],presetRows:[],
       themeSwitcher,
       persianDatepicker,
       loadingStates: {
         fetched: false,
         spinning: false
       },
+      loadFailed: false,
       inbounds: [],
       dbInbounds: [],
       searchKey: '',
       selectedInboundIds: [],
       directory: false,
+      inboundView:'',diagnosticFilter:'',clientPicker:false,clientAction:'add',directoryKeys:[],
       directoryFilter: { text:'', state:undefined, id:undefined, online:false },
       directorySort: JSON.parse(localStorage.getItem('directorySort')) || {},
       columnWidths: JSON.parse(localStorage.getItem('clientColumnWidths')) || {},
@@ -1282,11 +1578,14 @@
       selectAllClients(record) {
         this.$set(this.selectedClients, record.id, (this.getInboundClients(record) || []).map(c => c.email));
       },
-      async adjustSelectedClients(record) {
-        const extra = {
+      clientAdjustment() {
+        return {
           addDays: Math.trunc(this.adjust.days || 0),
           addBytes: Math.round((this.adjust.gb || 0) * SizeFormatter.ONE_GB),
         };
+      },
+      async adjustSelectedClients(record) {
+        const extra=this.clientAdjustment();
         this.adjust = { days: 0, gb: 0 };
         await this.bulkClients(record, 'adjust', extra);
       },
@@ -1304,6 +1603,7 @@
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete" }}',
           okType: 'danger',
+          autoFocusButton: 'cancel',
           cancelText: '{{ i18n "cancel" }}',
           onOk: () => this.bulkClients(record, 'deleteAll', { revision }, emails),
         });
@@ -1315,20 +1615,41 @@
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete"}}',
           okType: 'danger',
+          autoFocusButton: 'cancel',
           cancelText: '{{ i18n "cancel"}}',
           onOk: () => this.bulkClients(record, 'delete'),
         });
+      },
+      async changeDirectoryUsers(action){
+        const groups=directoryGroups(this.directoryRows,this.directorySelected);
+        const extra=action==='adjust'?this.clientAdjustment():{};
+        if(!groups.size||this.loadingStates.spinning)return;
+        this.loading();
+        try{
+          for(const [id,emails] of groups){
+            if(!await this.postBulk(id,action,extra,emails))break;
+          }
+        }finally{
+          this.directoryKeys=[];
+          this.adjust={days:0,gb:0};
+          this.loading(false);
+          await this.getDBInbounds();
+        }
+      },
+      async postBulk(id,action,extra,emails){
+        const msg=await HttpUtil.post(`/panel/api/inbounds/${id}/bulkClients`,{emails,action,...extra});
+        if(!msg.success)return false;
+        const result=msg.obj||{};
+        const skipped=(result.skipped||[]).length;
+        this.$message.success(`#${id} · {{ i18n "pages.client.bulkChanged" }}: ${result.changed||0}`+
+          (skipped?`, {{ i18n "pages.client.bulkSkipped" }}: ${skipped}`:''));
+        return true;
       },
       async bulkClients(record, action, extra = {}, emails = this.selectedIn(record)) {
         if (emails.length === 0) return;
         this.loading();
         try {
-          const msg = await HttpUtil.post(`/panel/api/inbounds/${record.id}/bulkClients`, { emails, action, ...extra });
-          if (!msg.success) return;
-          const result = msg.obj || {};
-          const skipped = (result.skipped || []).length;
-          this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}` +
-            (skipped ? `, {{ i18n "pages.client.bulkSkipped" }}: ${skipped}` : ''));
+          if(!await this.postBulk(record.id,action,extra,emails))return;
           this.$set(this.selectedClients, record.id, []);
           await this.getDBInbounds();
         } finally {
@@ -1449,6 +1770,7 @@
       async getDBInbounds() {
         this.refreshing = true;
         const msg = await HttpUtil.get('/panel/api/inbounds/list');
+        this.loadFailed = !msg.success;
         if (!msg.success) {
           this.refreshing = false;
           return;
@@ -1511,7 +1833,7 @@
           to_inbound = dbInbound.toInbound()
           this.inbounds.push(to_inbound);
           this.dbInbounds.push(dbInbound);
-          if ([Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS, Protocols.HYSTERIA, Protocols.WIREGUARD, Protocols.TUIC, Protocols.MASQUE, Protocols.AMNEZIAWG, Protocols.MTPROTO].includes(inbound
+          if ([Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS, Protocols.HYSTERIA, Protocols.WIREGUARD, Protocols.TUIC, Protocols.MASQUE, Protocols.AMNEZIAWG, Protocols.TRUSTTUNNEL, Protocols.MIERU, Protocols.SINGBOX, Protocols.MTPROTO].includes(dbInbound
             .protocol)) {
             if (dbInbound.isSS && (!to_inbound.isSSMultiUser)) {
               continue;
@@ -1522,7 +1844,8 @@
           }
         }
         if (!this.loadingStates.fetched) {
-          this.loadingStates.fetched = true
+          this.loadingStates.fetched = true;
+          this.$nextTick(this.openInboundView);
         }
         if (this.enableFilter) {
           this.filterInbounds();
@@ -1639,7 +1962,62 @@
           });
         }
       },
+      switchDirectory(users) {
+        this.directory=users;
+        const hash=users?'#users':'';
+        if (window.location.hash!==hash) window.location.hash=hash;
+      },
+      openFilteredInbound() {
+        if(!this.protocolView) return this.openAddInbound();
+        const draft=new Inbound();
+        draft.protocol=this.protocolView;
+        this.openAddInbound(draft);
+      },
+      openHistory(email){
+        clientExtrasModal.open(email);
+        clientExtrasModal.tab='history';
+      },
+      chooseClientAction(action) {
+        this.clientAction=action;
+        const id=this.directoryFilter.id;
+        if(id && this.clientDestinations.some(ib=>ib.id===id)) return this.runClientAction(id);
+        this.clientPicker=true;
+      },
+      runClientAction(id) {
+        if(!this.clientDestinations.some(ib=>ib.id===id))return;
+        this.clientPicker=false;
+        const actions={add:this.openAddClient,bulk:this.openAddBulkClient,import:this.importClients,export:this.exportClients};
+        actions[this.clientAction](id);
+      },
+      openInboundView(){
+        if(!this.loadingStates.fetched)return;
+        const view=inboundDestination(window.location.hash);
+        this.inboundView=view;
+        this.directory=view==='users'||view==='add-client';
+        this.accountsOpen=view==='accounts';
+        if(!this.accountsOpen)this.accountToken='';
+        if(this.accountsOpen)this.accountLoad();
+        this.sessionsOpen=view==='sessions';
+        this.quotaOpen=view==='quotas'||view==='traffic';
+        this.clientPicker=false;
+        this.healthOpen=false;
+        if(view==='add-client'||view==='add-inbound'){
+          history.replaceState(history.state,'',location.pathname+location.search+(this.directory?'#users':''));
+          this.inboundView=this.directory?'users':'';
+          if(inModal.visible||clientModal.visible||clientsBulkModal.visible||this.presetOpen)return;
+          if(this.directory)this.chooseClientAction('add');
+          else this.openAddInbound();
+        }
+        this.applyHashSearch();
+      },
       applyHashSearch() {
+        const user = window.location.hash.match(/^#user=(.*)$/);
+        if(user){
+          try {this.directoryFilter={text:decodeURIComponent(user[1]),online:false};}
+          catch {return;}
+          history.replaceState(history.state,'',location.pathname+location.search+'#users');
+          return;
+        }
         const match = window.location.hash.match(/^#search=(.*)$/);
         if (!match) return;
         this.enableFilter = false;
@@ -1650,12 +2028,12 @@
           return; // a hand-written link with a stray % must not stop the page
         }
         // picking the same result again must count as a change
-        history.replaceState(null, '', window.location.pathname);
+        history.replaceState(history.state, '', window.location.pathname+window.location.search);
         this.refreshRows();
       },
       // a click on a number of the summary card shows those clients; a second click shows all
       showBucket(bucket) {
-        this.directory = false;
+        if(this.directory)this.switchDirectory(false);
         const off = !bucket || (this.enableFilter && this.filterBy === bucket);
         this.enableFilter = !off;
         this.searchKey = '';
@@ -1701,6 +2079,7 @@
         }
       },
       clickAction(action, dbInbound) {
+        if (action.key === "health") return this.checkListener(dbInbound);
         switch (action.key) {
           case "qrcode":
             this.showQrcode(dbInbound.id);
@@ -1785,6 +2164,7 @@
           keepClientUsage: dbInbound.keepClientUsage,
           excludeFromSub: dbInbound.excludeFromSub,
           subSortIndex: dbInbound.subSortIndex,
+          vpnProfile: dbInbound.vpnProfile, clearVPN: dbInbound.clearVPN,
 
           listen: '',
           port: RandomUtil.randomInteger(10000, 60000),
@@ -1795,8 +2175,48 @@
         };
         await this.submit('/panel/api/inbounds/add', data, inModal);
       },
-      openAddInbound() {
+      presetCreate() {
+        const inbound=new Inbound();
+        inbound.protocol=this.presetProtocol;
+        inbound.stream.isTls=true;
+        inbound.stream.tls.alpn=this.presetNetwork==='grpc'?['h2']:['h2','http/1.1'];
+        try {
+          const draft={revision:'new',protocol:inbound.protocol,streamSettings:inbound.stream.toString(),settings:inbound.settings.toString()};
+          const plan=presetStream(draft,inbound.protocol,this.presetNetwork,this.presetPath);
+          inbound.stream=StreamSettings.fromJson(plan.stream);
+          this.presetOpen=false;
+          this.openAddInbound(inbound);
+        } catch {this.$message.error(this.healthText('Invalid transport settings','تنظیمات انتقال نامعتبر است'));}
+      },
+      previewPresets() {
+        this.presetRows=this.presetIds.map(id=>{
+          const row=this.dbInbounds.find(r=>r.id===id);
+          try {
+            const plan=presetStream(row,this.presetProtocol,this.presetNetwork,this.presetPath);
+            const form=new FormData();
+            for(const [key,value] of Object.entries(row)) {
+              if(!['clientStats','streamSettings','userId','id'].includes(key) && value!=null) form.append(key,value);
+            }
+            form.append('streamSettings',JSON.stringify(plan.stream));
+            return {id,form,status:plan.before+' → '+this.presetNetwork+' '+(this.presetNetwork==='tcp'?'':this.presetPath)};
+          } catch(e) {return {id,status:this.healthText('Incompatible','ناسازگار')+' · '+(e instanceof SyntaxError?'JSON':e.message)};}
+        });
+      },
+      async applyPresets() {
+        if(this.presetBusy || this.presetRows.some(r=>!r.form)) return;
+        this.presetBusy=true;
+        try {
+          for(const row of this.presetRows) {
+            const msg=await HttpUtil.post('/panel/api/inbounds/update/'+row.id,row.form);
+            row.status=msg.success?'✓':this.healthText('Failed · preview again','خطا · دوباره پیش‌نمایش بگیرید');
+            row.form=null;
+          }
+          await this.getDBInbounds();
+        } finally {this.presetBusy=false;}
+      },
+      openAddInbound(draft) {
         inModal.show({
+          inbound:draft instanceof Inbound?draft:null,
           title: '{{ i18n "pages.inbounds.addInbound"}}',
           okText: '{{ i18n "create"}}',
           cancelText: '{{ i18n "close" }}',
@@ -1837,19 +2257,15 @@
           keepClientUsage: dbInbound.keepClientUsage,
           excludeFromSub: dbInbound.excludeFromSub,
           subSortIndex: dbInbound.subSortIndex,
+          vpnProfile: dbInbound.vpnProfile, clearVPN: dbInbound.clearVPN,
 
           listen: inbound.listen,
           port: inbound.port,
           protocol: inbound.protocol,
           settings: inbound.settings.toString(),
         };
-        if (inbound.canEnableStream()) {
-          data.streamSettings = inbound.stream.toString();
-        } else if (inbound.stream?.sockopt) {
-          data.streamSettings = JSON.stringify({
-            sockopt: inbound.stream.sockopt.toJson()
-          }, null, 2);
-        }
+        const stream = inbound.streamToJson();
+        if (stream) data.streamSettings = JSON.stringify(stream, null, 2);
         data.sniffing = inbound.sniffing.toString();
 
         await this.submit('/panel/api/inbounds/add', data, inModal);
@@ -1880,19 +2296,15 @@
           keepClientUsage: dbInbound.keepClientUsage,
           excludeFromSub: dbInbound.excludeFromSub,
           subSortIndex: dbInbound.subSortIndex,
+          vpnProfile: dbInbound.vpnProfile, clearVPN: dbInbound.clearVPN,
 
           listen: inbound.listen,
           port: inbound.port,
-          protocol: inbound.protocol,
+          protocol: inbound.protocol === dbInbound.protocol && dbInbound.storedProtocol || inbound.protocol,
           settings: await this.inboundSettingsToSave(inbound, dbInbound.id, clientsAtOpen),
         };
-        if (inbound.canEnableStream()) {
-          data.streamSettings = inbound.stream.toString();
-        } else if (inbound.stream?.sockopt) {
-          data.streamSettings = JSON.stringify({
-            sockopt: inbound.stream.sockopt.toJson()
-          }, null, 2);
-        }
+        const stream = inbound.streamToJson();
+        if (stream) data.streamSettings = JSON.stringify(stream, null, 2);
         data.sniffing = inbound.sniffing.toString();
 
         const formData = new FormData();
@@ -1965,19 +2377,32 @@
             return clients.findIndex(item => item && item.id === client.id && item.email === client.email);
         }
       },
+      async uploadClients(url,data,modal) {
+        const start=modal===clientsBulkModal?50:0;
+        modal.progress=start;
+        return HttpUtil.postWithModal(url,data,modal,{onUploadProgress:({loaded,total})=>{
+          if(total) modal.progress=start+Math.floor((99-start)*loaded/total);
+        }});
+      },
       async addClient(clients, dbInboundId, modal) {
         const data = {
           id: dbInboundId,
           settings: '{"clients": [' + clients.toString() + ']}',
         };
+        if (modal===clientsBulkModal) {
+          const msg=await this.uploadClients('/panel/api/inbounds/addClient',data,modal);
+          if(msg.success) await this.getDBInbounds();
+          return;
+        }
         await this.submit(`/panel/api/inbounds/addClient`, data, modal);
       },
       async updateClient(client, dbInboundId, clientId) {
         const data = {
           id: dbInboundId,
+          clientId,
           settings: '{"clients": [' + client.toString() + ']}',
         };
-        await this.submit(`/panel/api/inbounds/updateClient/${clientId}`, data, clientModal);
+        await this.submit('/panel/api/inbounds/updateClient', data, clientModal);
       },
       resetTraffic(dbInboundId) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
@@ -1990,31 +2415,42 @@
           onOk: () => this.submit(`/panel/api/inbounds/${dbInboundId}/resetTraffic`),
         });
       },
+      // what a delete takes with it: every inbound by name and id, and the number of clients
+      deletedInbounds(rows) {
+        const clients = rows.reduce((sum, row) => sum + (this.clientCount[row.id]?.clients || 0), 0);
+        return h => h('div', [
+          h('div', { style: { maxHeight: '45vh', overflow: 'auto', overflowWrap: 'anywhere' } }, rows.map(row =>
+            h('div', [h('bdi', row.remark), ' ', h('bdi', { attrs: { dir: 'ltr' } }, '#' + row.id)]))),
+          clients ? h('b', '{{ i18n "pages.inbounds.deleteInboundClients"}}: ' + clients) : null,
+        ]);
+      },
       delInbound(dbInboundId) {
         this.$confirm({
-          title: '{{ i18n "pages.inbounds.deleteInbound"}}' + ' #' + dbInboundId,
-          content: '{{ i18n "pages.inbounds.deleteInboundContent"}}',
+          title: '{{ i18n "pages.inbounds.deleteInboundContent"}}',
+          content: this.deletedInbounds(this.dbInbounds.filter(row => row.id === dbInboundId)),
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          autoFocusButton: 'cancel',
           cancelText: '{{ i18n "cancel"}}',
           onOk: () => this.submit('/panel/api/inbounds/del/' + dbInboundId),
         });
       },
       delSelectedInbounds() {
         // a row may have gone since it was ticked
-        const targets = this.dbInbounds.filter(i => this.selectedInboundIds.includes(i.id));
+        const targets = this.visibleSelection;
         if (targets.length === 0) {
           this.selectedInboundIds = [];
           return;
         }
         const ids = targets.map(i => i.id);
-        const names = targets.map(i => i.remark || '#' + i.id);
         this.$confirm({
           title: '{{ i18n "pages.inbounds.deleteInbound"}}' + ' (' + ids.length + ')',
-          content: names.join(', '),
+          content: this.deletedInbounds(targets),
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete"}}',
           okType: 'danger',
+          autoFocusButton: 'cancel',
           cancelText: '{{ i18n "cancel"}}',
           onOk: async () => {
             this.loading();
@@ -2030,19 +2466,22 @@
         });
       },
       delClient(dbInboundId, client, confirmation = true) {
-        dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
-        clientId = this.getClientId(dbInbound.protocol, client);
+        const dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
+        const remove = () => this.submit(`/panel/api/inbounds/${dbInboundId}/delClient`,
+          { clientId: this.getClientId(dbInbound.protocol, client) });
         if (confirmation) {
           this.$confirm({
             title: '{{ i18n "pages.inbounds.deleteClient"}}' + ' ' + client.email,
             content: '{{ i18n "pages.inbounds.deleteClientContent"}}',
             class: themeSwitcher.currentTheme,
             okText: '{{ i18n "delete"}}',
+            okType: 'danger',
+            autoFocusButton: 'cancel',
             cancelText: '{{ i18n "cancel"}}',
-            onOk: () => this.submit(`/panel/api/inbounds/${dbInboundId}/delClient/${clientId}`),
+            onOk: remove,
           });
         } else {
-          this.submit(`/panel/api/inbounds/${dbInboundId}/delClient/${clientId}`);
+          remove();
         }
       },
       getSubGroupClients(dbInbounds, currentClient) {
@@ -2206,11 +2645,11 @@
             class: themeSwitcher.currentTheme,
             okText: '{{ i18n "reset"}}',
             cancelText: '{{ i18n "cancel"}}',
-            onOk: () => this.submit('/panel/api/inbounds/' + dbInboundId + '/resetClientTraffic/' + client
-              .email),
+            onOk: () => this.submit('/panel/api/inbounds/' + dbInboundId + '/resetClientTraffic/' + encodeURIComponent(client
+              .email)),
           })
         } else {
-          this.submit('/panel/api/inbounds/' + dbInboundId + '/resetClientTraffic/' + client.email);
+          this.submit('/panel/api/inbounds/' + dbInboundId + '/resetClientTraffic/' + encodeURIComponent(client.email));
         }
       },
       resetAllTraffic() {
@@ -2241,6 +2680,8 @@
           content: '{{ i18n "pages.inbounds.delDepletedClientsContent"}}',
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete"}}',
+          okType: 'danger',
+          autoFocusButton: 'cancel',
           cancelText: '{{ i18n "cancel"}}',
           onOk: () => this.submit('/panel/api/inbounds/delDepletedClients/' + dbInboundId),
         })
@@ -2300,7 +2741,7 @@
       clientStatsColor(dbInbound, email) {
         if (!email || email.length == 0) return ColorUtils.clientUsageColor();
         let clientStats = this.getClientStats(dbInbound, email);
-        return ColorUtils.clientUsageColor(clientStats, app.trafficDiff)
+        return ColorUtils.clientUsageColor(clientStats, this.usageMargin(clientStats?.total))
       },
       statsProgress(dbInbound, email) {
         if (!email || email.length == 0) return 100;
@@ -2320,8 +2761,8 @@
         if (!email || email.length == 0) return '#7a316f';
         let clientStats = this.getClientStats(dbInbound, email);
         if (!clientStats) return '#7a316f';
-        let statsColor = ColorUtils.usageColor(clientStats.down + clientStats.up, this.trafficDiff, clientStats
-          .total);
+        let statsColor = ColorUtils.usageColor(clientStats.down + clientStats.up, this.usageMargin(clientStats
+          .total), clientStats.total);
         let expColor = ColorUtils.usageColor(new Date().getTime(), this.expireDiff, clientStats.expiryTime);
         switch (true) {
           case statsColor == "red" || expColor == "red":
@@ -2401,11 +2842,11 @@
         const clients = (settings.clients || []).map(client => {
           const stats = this.getClientStats(dbInbound, client.email);
           if (!stats) return client;
-          const { up, down, allTime, lastOnline } = stats;
-          return { ...client, up, down, allTime, lastOnline };
+          const { up, down, allTime, lastOnline, resetCount } = stats;
+          return { ...client, up, down, allTime, lastOnline, resetCount };
         });
         txtModal.show('{{ i18n "pages.client.exportList" }}',
-          JSON.stringify({ protocol: dbInbound.protocol, method: settings.method, clients }, null, 2),
+          JSON.stringify({ protocol: dbInbound.storedProtocol, method: settings.method, clients }, null, 2),
           `${dbInbound.remark || dbInbound.id}-clients.json`, true);
       },
       importClients(dbInboundId) {
@@ -2416,9 +2857,14 @@
           okText: '{{ i18n "pages.inbounds.import" }}',
           json: true,
           confirm: async (data) => {
-            const msg = await HttpUtil.postWithModal(`/panel/api/inbounds/${dbInboundId}/importClients`, { data }, promptModal);
+            if (promptModal.confirmLoading) return;
+            const msg = await this.uploadClients(`/panel/api/inbounds/${dbInboundId}/importClients`, { data }, promptModal);
             if (!msg.success) return;
             const result = msg.obj || {};
+            if(result.rowErrors) this.$info({
+              title:this.healthText('Skipped rows','ردیف‌های ردشده'),
+              content:h=>h('pre',{style:{maxHeight:'45vh',overflow:'auto'}},Object.entries(result.rowErrors).map(([row,reason])=>'#'+row+' · '+reason).join('\n'))
+            });
             this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${result.changed || 0}, ` +
               `{{ i18n "pages.client.bulkSkipped" }}: ${(result.skipped || []).length}`);
             await this.getDBInbounds();
@@ -2487,6 +2933,11 @@
       changeRefreshInterval() {
         localStorage.setItem("refreshInterval", this.refreshInterval);
       },
+      // the settings usually failed together with the list
+      retryLoad() {
+        this.getDefaultSettings();
+        this.manualRefresh();
+      },
       async manualRefresh() {
         if (!this.refreshing) {
           this.loadingStates.spinning = true;
@@ -2527,10 +2978,10 @@
         this.refreshRows();
       }, 500)
     },
+    beforeDestroy(){window.removeEventListener('hashchange',this.openInboundView);},
     mounted() {
       // the quick search of the sidebar opens this page at #search=...
-      this.applyHashSearch();
-      window.addEventListener('hashchange', () => this.applyHashSearch());
+      window.addEventListener('hashchange', this.openInboundView);
       if (window.location.protocol !== "https:") {
         this.showAlert = true;
       }
@@ -2667,12 +3118,25 @@
       });
     },
     computed: {
+      reportView() {return ['accounts','sessions','quotas','traffic','diagnostics'].includes(this.inboundView);},
+      protocolView(){return ['sing-box','wireguard','amneziawg'].includes(this.inboundView) ? this.inboundView : '';},
+      shownInbounds(){return this.protocolView ? this.searchedInbounds.filter(i=>i.protocol===this.protocolView) : this.searchedInbounds;},
+      visibleSelection(){
+        const selected=new Set(this.selectedInboundIds);
+        return this.shownInbounds.filter(row=>selected.has(row.id));
+      },
+      diagnosticRows(){return this.dbInbounds.filter(i=>[i.id,i.port,i.protocol,i.remark,i.tag].join(' ').toLowerCase().includes(this.diagnosticFilter.trim().toLowerCase()));},
+      clientDestinations(){return clientTargets(this.dbInbounds,this.clientAction);},
+      directorySelected(){
+        const selected=new Set(this.directoryKeys);
+        return this.directoryRows.filter(r=>selected.has(r.key)).map(r=>r.key);
+      },
       directoryRows() {
         return clientDirectory(this.dbInbounds, this.directoryFilter, this.onlineClients, Date.now());
       },
       directoryColumns() {
         const headings = {email:'{{ i18n "pages.inbounds.client" }}', source:'{{ i18n "menu.inbounds" }}',
-          state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}'};
+          state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}',actions:'{{ i18n "pages.inbounds.generalActions" }}'};
         const columns = Object.keys(headings).map(key => ({ key, title: headings[key], scopedSlots: { customRender: key } }));
         return sortableColumns(columns, {
           email:r=>r.email, source:r=>r.source, state:r=>Number(r.enabled)+Number(r.active),
@@ -2728,6 +3192,11 @@
   });
 </script>
 <style>
+  .inbound-details .ant-tag {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   #content-layout>.ant-layout-content>.ant-spin-nested-loading>div>.ant-spin {
     position: fixed !important;
     top: 50vh !important;
@@ -2754,6 +3223,60 @@
   .inbounds-page .protocol-tags .ant-tag {
     margin: 0;
     line-height: 20px;
+  }
+
+  .dark :is(.ant-list, h4) {
+    color: var(--dark-color-text-primary);
+  }
+  .dark .ant-list-item {
+    border-color: var(--dark-color-surface-400) !important;
+  }
+  .ant-dropdown-menu-dark .ant-dropdown-menu-item-divider {
+    background-color: var(--dark-color-surface-400);
+  }
+
+  /* the content area is left to right, which scrambles sentences with Latin names or numbers */
+  :is(p, .ant-alert-description, .ant-modal-confirm-title, .ant-modal-confirm-content):is(:lang(fa), :lang(ar)) {
+    unicode-bidi: plaintext;
+    text-align: left;
+  }
+
+  .inbounds-page td .ant-btn-link {
+    height: auto;
+    padding-inline: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .inbounds-page .inbound-cards .ant-table-thead th {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .inbounds-page .inbound-remark {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .inbounds-page tr:has(:focus-visible, .ant-table-row-expanded) .inbound-remark {
+    -webkit-line-clamp: none;
+  }
+
+  @media (max-width: 768px) {
+    /* the menu has the same links */
+    .inbounds-page .inbound-shortcuts > a {
+      display: none;
+    }
+    .inbounds-page :is(.inbound-cards, .client-cards) td :is(.anticon-more, .anticon-ellipsis) {
+      padding: 6px;
+      margin: -6px;
+    }
+    .inbounds-page .ant-table-row-expand-icon {
+      transform: scale(1.5);
+    }
   }
 
   .inbounds-page .card-line {
@@ -2809,8 +3332,7 @@
   }
   .inbounds-page .tr-table-lt {
     text-align: start;
-    flex-basis: 28px;
-    min-width: 28px;
+    min-width: 44px;
   }
   .inbounds-page .tr-table-bar {
     flex: 1 1 0;

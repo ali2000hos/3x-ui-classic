@@ -21,7 +21,7 @@ func inboundBind(inbound *model.Inbound) bindAddr {
 		} `json:"sockopt"`
 	}
 	_ = json.Unmarshal([]byte(inbound.StreamSettings), &stream)
-	return bindAddr{listen: inbound.Listen, v6only: stream.Sockopt.V6Only}
+	return bindAddr{listen: model.ListenHost(inbound.Listen), v6only: stream.Sockopt.V6Only}
 }
 
 // listenOverlaps reports whether two listeners on one port would take the same address.

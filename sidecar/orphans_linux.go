@@ -2,6 +2,7 @@ package sidecar
 
 import (
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 	"syscall"
@@ -9,9 +10,14 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/logger"
 )
 
-// KillOrphans ends copies of binary that an earlier panel left running: they would
-// keep their ports with an old configuration.
-func KillOrphans(binary string) {
+// dieWithParent ends the program with the panel, also when the panel is killed.
+func dieWithParent(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+}
+
+// KillOrphans ends the programs under dir that an earlier panel left running: they
+// would keep their ports with an old configuration.
+func KillOrphans(dir string) {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
 		return
@@ -25,9 +31,9 @@ func KillOrphans(binary string) {
 		if err != nil {
 			continue
 		}
-		if argv0, _, _ := strings.Cut(string(cmdline), "\x00"); argv0 == binary {
+		if argv0, _, _ := strings.Cut(string(cmdline), "\x00"); strings.HasPrefix(argv0, dir+"/") {
 			if syscall.Kill(pid, syscall.SIGKILL) == nil {
-				logger.Warning("ended an orphaned sidecar process:", binary, pid)
+				logger.Warning("ended an orphaned sidecar process:", argv0, pid)
 			}
 		}
 	}

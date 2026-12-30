@@ -20,4 +20,9 @@ const warp = Outbound.fromJson({
     streamSettings: { sockopt: { domainStrategy: 'ForceIPv4v6' } },
 });
 assert.strictEqual(plain(warp.toJson()).streamSettings.sockopt.domainStrategy, 'ForceIPv4v6');
+const split = Outbound.fromJson({protocol:'vless', settings:{address:'a',port:1,id:'i'},streamSettings:{network:'splithttp',splithttpSettings:{path:'/test',extra:{downloadSettings:{address:'download.test',port:443}}}}});
+const stream=plain(split.toJson()).streamSettings;
+assert.strictEqual(stream.network,'xhttp');
+assert.strictEqual(stream.xhttpSettings.downloadSettings.address,'download.test');
+assert.strictEqual(stream.xhttpSettings.downloadSettings.security,'none');
 console.log('OK');

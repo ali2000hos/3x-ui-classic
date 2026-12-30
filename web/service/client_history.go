@@ -72,6 +72,7 @@ func clientChanges(before, after model.Client) []model.ClientChange {
 	add("expiryTime", before.ExpiryTime, after.ExpiryTime)
 	add("reset", before.Reset, after.Reset)
 	add("limitIp", before.LimitIP, after.LimitIP)
+	add("sessionLimit", before.SessionLimit, after.SessionLimit)
 	add("flow", before.Flow, after.Flow)
 	add("security", before.Security, after.Security)
 	add("subId", before.SubID, after.SubID)
@@ -96,7 +97,7 @@ func recordChanges(tx *gorm.DB, changes []model.ClientChange) {
 	if len(changes) == 0 || !clientHistoryOn(tx) {
 		return
 	}
-	err := tx.Create(&changes).Error
+	err := tx.CreateInBatches(&changes, 500).Error
 	for _, change := range changes {
 		if err != nil {
 			break

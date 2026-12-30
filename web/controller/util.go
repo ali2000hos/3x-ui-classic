@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"crypto/sha256"
 	"fmt"
 	"net"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
+	"github.com/mhsanaei/3x-ui/v2/web/locale"
 
 	"github.com/gin-gonic/gin"
 )
@@ -83,6 +83,7 @@ func jsonObj(c *gin.Context, obj any, err error) {
 
 // jsonMsgObj sends a JSON response with a message, object, and error status.
 func jsonMsgObj(c *gin.Context, msg string, obj any, err error) {
+	c.Set("auditError", err != nil)
 	m := entity.Msg{
 		Obj: obj,
 	}
@@ -132,12 +133,13 @@ func html(c *gin.Context, name string, title string, data gin.H) {
 		}
 	}
 	data["host"] = host
-	if name == "login.html" { // no version for visitors who are not signed in; a digest still busts caches
-		data["cur_ver"] = fmt.Sprintf("%x", sha256.Sum256([]byte(config.GetVersion())))[:8]
+	if name == "login.html" { // no version for visitors who are not signed in
+		data["cur_ver"] = ""
 	}
+	data["asset_ver"] = c.GetString("asset_ver")
 	data["request_uri"] = c.Request.RequestURI
 	data["base_path"] = c.GetString("base_path")
-	c.HTML(http.StatusOK, name, getContext(data))
+	locale.HTML(c, name, getContext(data))
 }
 
 // getContext adds version and other context data to the provided gin.H.

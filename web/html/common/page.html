@@ -1,6 +1,6 @@
 {{ define "page/head_start" }}
 <!DOCTYPE html>
-<html>
+<html lang="{{ .pageLocale }}">
 
 <head>
   <meta charset="UTF-8">
@@ -9,8 +9,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="{{ .base_path }}assets/ant-design-vue/antd.min.css">
-  <link rel="stylesheet" href="{{ .base_path }}assets/css/custom.min.css?{{ .cur_ver }}">
-  <link rel="stylesheet" href="{{ .base_path }}assets/css/panel.css?{{ .cur_ver }}">
+  <link rel="stylesheet" href="{{ .base_path }}assets/css/custom.min.css?{{ .asset_ver }}">
+  <link rel="stylesheet" href="{{ .base_path }}assets/css/panel.css?{{ .asset_ver }}">
   <style>
     [v-cloak] {
       display: none;
@@ -86,20 +86,31 @@
   <div id="message"></div>
   {{ end }}
 
+  {{ define "page/loading" }}
+  <a-row v-if="!loadingStates.fetched">
+    <div :style="{ minHeight: 'calc(100vh - 120px)' }">
+      <a-alert v-if="loadingStates.failed" type="error" show-icon message='{{ i18n "pages.index.loadFailed" }}'>
+        <a-button slot="description" icon="reload" onclick="location.reload()">{{ i18n "pages.inbounds.refresh" }}</a-button>
+      </a-alert>
+      <p v-else role="status" class="text-center"><a-icon type="loading"></a-icon> <bdi>{{ i18n "loading" }}</bdi></p>
+    </div>
+  </a-row>
+  {{ end }}
+
   {{ define "page/body_scripts" }}
-  <script data-cfasync="false" src="{{ .base_path }}assets/vue/vue.min.js?{{ .cur_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/vue/vue.min.js?{{ .asset_ver }}"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/moment/moment.min.js"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/ant-design-vue/antd.min.js"></script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/axios/axios.min.js?{{ .cur_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/axios/axios.min.js?{{ .asset_ver }}"></script>
   <script data-cfasync="false" src="{{ .base_path }}assets/qs/qs.min.js"></script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/js/axios-init.js?csrf=1&{{ .cur_ver }}"></script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/js/util/accessibility.js?{{ .cur_ver }}"></script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/js/util/index.js?{{ .cur_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/js/axios-init.js?{{ .asset_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/js/util/accessibility.js?{{ .asset_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/js/util/index.js?{{ .asset_ver }}"></script>
   <script data-cfasync="false">
     const basePath = '{{ .base_path }}';
     axios.defaults.baseURL = basePath;
   </script>
-  <script data-cfasync="false" src="{{ .base_path }}assets/js/websocket.js?{{ .cur_ver }}"></script>
+  <script data-cfasync="false" src="{{ .base_path }}assets/js/websocket.js?{{ .asset_ver }}"></script>
   {{ end }}
 
   {{ define "page/body_end" }}

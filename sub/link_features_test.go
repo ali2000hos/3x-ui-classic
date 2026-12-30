@@ -137,3 +137,32 @@ func TestJsonEndpointTLSStaysWithItsEntry(t *testing.T) {
 		t.Error(second)
 	}
 }
+
+func TestSplitHTTPFormats(t *testing.T) {
+	const stream = `{"network":"splithttp","security":"tls","tlsSettings":{"serverName":"up.example"},"splithttpSettings":{"path":"/test","mode":"packet-up","extra":{"downloadSettings":{"address":"down.example","port":8443,"security":"tls","tlsSettings":{"serverName":"down.example","alpn":["h2"]}}}}}`
+	cfg := jsonConfigs(t, stream, SubOptions{})[0]
+	if dig(cfg, "outbounds", 0, "streamSettings", "xhttpSettings", "downloadSettings", "xhttpSettings", "path") != "/test" {
+		t.Fatal("missing XHTTP download path")
+	}
+	raw, _ := json.Marshal(cfg)
+	checkTransportXray(t, string(raw))
+	proxy := NewSubClashService(NewSubService(false, "-ieo"))
+	yaml, _, err := proxy.GetMihomo("s", "up.example", nil)
+	if err != nil || !strings.Contains(yaml, "download-settings") || !strings.Contains(yaml, "down.example") {
+		t.Fatal("missing Mihomo download", err)
+	}
+	mihomoCheck(t, yaml)
+	report := ""
+	profile := subProfile{report: func(_ string, _ int, reason string) { report = reason }}
+	body, _, _ := proxy.GetSingBox("s", "up.example", &profile)
+	if body != "" || !strings.Contains(report, "XHTTP") {
+		t.Fatal("unreported XHTTP omission", report)
+	}
+	bad := strings.Replace(stream, `"alpn":["h2"]`, `"certificates":[{"key":"never-export"}]`, 1)
+	if link := featureLink(t, model.VLESS, bad)[0]; link != "" {
+		t.Fatal("server data in split link")
+	}
+	if (&SubJsonService{}).streamData(bad) != nil {
+		t.Fatal("server data in split JSON")
+	}
+}

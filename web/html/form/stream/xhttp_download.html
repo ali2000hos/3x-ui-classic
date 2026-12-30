@@ -5,6 +5,8 @@
       @change="(on) => $set(xh, 'downloadSettings', on ? xhttpDownloadForm({}) : undefined)"></a-switch>
   </a-form-item>
   <template v-if="xh.downloadSettings">
+    <a-alert v-if="xhttpDownloadError(xh)" type="error" show-icon :message="xhttpDownloadError(xh)"></a-alert>
+    <a-alert v-else type="info" show-icon message="Both paths must reach the same XHTTP listener. Use Xray or VLESS on a compatible Mihomo client."></a-alert>
     <a-form-item label='{{ i18n "pages.inbounds.address" }}' :validate-status="xh.downloadSettings.address ? '' : 'error'">
       <a-input v-model.trim="xh.downloadSettings.address"></a-input>
     </a-form-item>
