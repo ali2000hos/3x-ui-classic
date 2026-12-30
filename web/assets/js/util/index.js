@@ -502,8 +502,13 @@ class Wireguard {
         return String.fromCharCode.apply(null, base64);
     }
 
+    // Xray also takes hex, URL-safe and unpadded keys; anything else gives no bytes
     static keyFromBase64(encoded) {
-        const binaryStr = atob(encoded);
+        if (/^[0-9a-f]{64}$/i.test(encoded)) return Uint8Array.from(encoded.match(/../g), b => parseInt(b, 16));
+        let binaryStr = '';
+        try {
+            binaryStr = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+        } catch {}
         const bytes = new Uint8Array(binaryStr.length);
         for (let i = 0; i < binaryStr.length; i++) {
             bytes[i] = binaryStr.charCodeAt(i);
@@ -513,9 +518,8 @@ class Wireguard {
 
     static generateKeypair(secretKey = '') {
         var privateKey = secretKey.length > 0 ? this.keyFromBase64(secretKey) : this.generatePrivateKey();
-        var publicKey = this.generatePublicKey(privateKey);
         return {
-            publicKey: this.keyToBase64(publicKey),
+            publicKey: privateKey.length === 32 ? this.keyToBase64(this.generatePublicKey(privateKey)) : '',
             privateKey: secretKey.length > 0 ? secretKey : this.keyToBase64(privateKey)
         };
     }

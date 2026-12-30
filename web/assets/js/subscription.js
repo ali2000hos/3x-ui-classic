@@ -32,21 +32,10 @@
     data.lastOnlineMs *= 1000;
   }
 
-  function renderLink(item) {
-    return (
-      Vue.h('a-list-item', {}, [
-        Vue.h('a-space', { props: { size: 'small' } }, [
-          Vue.h('a-button', { props: { size: 'small' }, on: { click: () => copy(item) } }, [Vue.h('a-icon', { props: { type: 'copy' } })]),
-          Vue.h('span', { class: 'break-all' }, item)
-        ])
-      ])
-    );
-  }
-
   function copy(text) {
     ClipboardManager.copyText(text).then(ok => {
       const messageType = ok ? 'success' : 'error';
-      Vue.prototype.$message[messageType](ok ? 'Copied' : 'Copy failed');
+      Vue.prototype.$message[messageType](ok ? el.getAttribute('data-copied') : 'Copy failed');
     });
   }
 
@@ -54,39 +43,28 @@
     window.location.href = url;
   }
 
-  function drawQR(value) {
+  // Empty when the text does not fit in a QR code.
+  function qrImage(value) {
     try {
-      new QRious({ element: document.getElementById('qrcode'), value, size: 220 });
+      return new QRious({ value, size: 480 }).toDataURL();
     } catch (e) {
-      console.warn(e);
+      return '';
     }
   }
 
-  // Try to extract a human label (email/ps) from different link types
-  function linkName(link, idx) {
+  const schemes = { vless: 'VLESS', vmess: 'VMess', trojan: 'Trojan', ss: 'Shadowsocks', hysteria2: 'Hysteria2', hy2: 'Hysteria2',
+    hysteria: 'Hysteria', tuic: 'TUIC', wireguard: 'WireGuard', wg: 'WireGuard', vpn: 'AmneziaWG', tt: 'TrustTunnel',
+    tg: 'Telegram', mieru: 'Mieru', mierus: 'Mieru', anytls: 'AnyTLS', masque: 'MASQUE', 'naive+https': 'NaiveProxy', socks: 'SOCKS', socks5: 'SOCKS' };
+
+  // The protocol and the name an app would show for a link.
+  function describeLink(link, idx) {
+    const scheme = link.split(':', 1)[0].toLowerCase();
+    const protocol = schemes[scheme] || scheme;
+    let name = '';
     try {
-      if (link.startsWith('vmess://')) {
-        const json = JSON.parse(atob(link.replace('vmess://', '')));
-        if (json.ps) return json.ps;
-        if (json.add && json.id) return json.add; // fallback host
-      } else if (link.startsWith('vless://') || link.startsWith('trojan://')) {
-        const hashIdx = link.indexOf('#');
-        if (hashIdx !== -1) return decodeURIComponent(link.substring(hashIdx + 1));
-        const qIdx = link.indexOf('?');
-        if (qIdx !== -1) {
-          const qs = new URL('http://x/?' + link.substring(qIdx + 1, hashIdx !== -1 ? hashIdx : undefined)).searchParams;
-          if (qs.get('remark')) return qs.get('remark');
-          if (qs.get('email')) return qs.get('email');
-        }
-        const at = link.indexOf('@');
-        const protSep = link.indexOf('://');
-        if (at !== -1 && protSep !== -1) return link.substring(protSep + 3, at);
-      } else if (link.startsWith('ss://')) {
-        const hashIdx = link.indexOf('#');
-        if (hashIdx !== -1) return decodeURIComponent(link.substring(hashIdx + 1));
-      }
-    } catch (e) { /* ignore and fallback */ }
-    return 'Link ' + (idx + 1);
+      name = scheme === 'vmess' ? JSON.parse(Base64.decode(link.slice(8))).ps : decodeURIComponent(link.split('#')[1] || '');
+    } catch (e) { /* a name is optional */ }
+    return { link, protocol, name: name || `${protocol} ${idx + 1}` };
   }
 
   const app = new Vue({
@@ -101,28 +79,24 @@
       dohProfiles: JSON.parse(el.getAttribute('data-doh-profiles') || '[]') || [],
       exportFormat: 'zip',
       lang: '',
+      platform: 'android',
+      subFormat: 'links',
+      qrOpen: false,
+      search: '',
+      protocol: '',
+      page: 1,
+      pageSize: 8,
+      picked: null,
       nowMs: Date.now(),
       viewportWidth: (typeof window !== 'undefined' ? window.innerWidth : 1024),
     },
-    async mounted() {
+    created() {
       this.lang = LanguageManager.getLanguage();
+      // an iPad calls itself a Mac
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) this.platform = 'ios';
+    },
+    mounted() {
       this._clock = setInterval(() => { this.nowMs = Date.now(); }, 30000);
-      const tpl = document.getElementById('subscription-data');
-      const sj = tpl ? tpl.getAttribute('data-subjson-url') : '';
-      const sc = tpl ? tpl.getAttribute('data-subclash-url') : '';
-      if (sj) this.app.subJsonUrl = sj;
-      if (sc) this.app.subClashUrl = sc;
-      drawQR(this.app.subUrl);
-      try {
-        const elJson = document.getElementById('qrcode-subjson');
-        if (elJson && this.app.subJsonUrl) {
-          new QRious({ element: elJson, value: this.app.subJsonUrl, size: 220 });
-        }
-        const elClash = document.getElementById('qrcode-subclash');
-        if (elClash && this.app.subClashUrl) {
-          new QRious({ element: elClash, value: this.app.subClashUrl, size: 220 });
-        }
-      } catch (e) { /* ignore */ }
       this._onResize = () => { this.viewportWidth = window.innerWidth; };
       window.addEventListener('resize', this._onResize);
     },
@@ -131,6 +105,30 @@
       if (this._onResize) window.removeEventListener('resize', this._onResize);
     },
     computed: {
+      rtl() { return /^(fa|ar)/.test(this.lang); },
+      configs() { return this.links.map(describeLink); },
+      protocols() { return [...new Set(this.configs.map(c => c.protocol))].sort(); },
+      shown() {
+        const query = this.search.trim().toLowerCase();
+        return this.configs.filter(c => (!this.protocol || c.protocol === this.protocol) && `${c.name} ${c.protocol}`.toLowerCase().includes(query));
+      },
+      subFormats() {
+        const formats = { links: this.app.subUrl };
+        if (this.app.subJsonUrl) formats.JSON = this.app.subJsonUrl;
+        if (this.app.subClashUrl) formats['Clash / Mihomo'] = this.app.subClashUrl;
+        return formats;
+      },
+      // An app without a url takes the copied link.
+      apps() {
+        const url = this.app.subUrl;
+        const v2box = { name: 'V2Box', url: `v2box://install-sub?url=${encodeURIComponent(url)}&name=${encodeURIComponent(this.app.sId)}` };
+        const shared = [{ name: 'Happ', url: `happ://add/${url}` }, { name: 'Incy', url: `incy://add/${url}` },
+          { name: 'V2RayTun' }, { name: 'NPV Tunnel' }];
+        return {
+          android: [{ name: 'v2rayNG', url: `v2rayng://install-config?url=${encodeURIComponent(url)}` }, v2box, ...shared, { name: 'sing-box' }],
+          ios: [{ name: 'Shadowrocket', url: this.shadowrocketUrl }, { name: 'Streisand', url: `streisand://import/${encodeURIComponent(url)}` }, v2box, ...shared],
+        };
+      },
       exportUrl() {
         const url = new URL(this.app.subUrl, window.location.href);
         url.searchParams.set('export', this.exportFormat);
@@ -156,38 +154,20 @@
         const remark = encodeURIComponent(this.app.sId || 'Subscription');
         return `shadowrocket://add/sub/${base64Url}?remark=${remark}`;
       },
-      v2boxUrl() {
-        return `v2box://install-sub?url=${encodeURIComponent(this.app.subUrl)}&name=${encodeURIComponent(this.app.sId)}`;
-      },
-      streisandUrl() {
-        return `streisand://import/${encodeURIComponent(this.app.subUrl)}`;
-      },
-      v2raytunUrl() {
-        return this.app.subUrl;
-      },
-      npvtunUrl() {
-        return this.app.subUrl;
-      },
-      happUrl() {
-        return `happ://add/${this.app.subUrl}`;
-      }
     },
     methods: {
-      renderLink,
       copy,
       open,
       downloadLinks() {
-        const url = URL.createObjectURL(new Blob([this.links.join('\n') + '\n'], { type: 'text/plain' }));
+        const url = URL.createObjectURL(new Blob([this.shown.map(c => c.link).join('\n') + '\n'], { type: 'text/plain' }));
         const a = document.createElement('a');
         a.href = url;
         a.download = (this.app.sId || 'subscription').replace(/[^\w.-]+/g, '_') + '.txt';
         a.click();
         URL.revokeObjectURL(url);
       },
-      linkName,
-      i18nLabel(key) {
-        return '{{ i18n "' + key + '" }}';
-      },
+      qrImage,
+      say(en, fa) { return this.lang.startsWith('fa') ? fa : en; },
     },
   });
 })();

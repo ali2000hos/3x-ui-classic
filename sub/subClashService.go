@@ -293,6 +293,9 @@ func (s *SubClashService) profileProxies(inbound *model.Inbound, client model.Cl
 				return nil
 			}
 			if p == nil || !p.native {
+				if protocol == "tuic" && node["alpn"] == nil {
+					node["alpn"] = []string{} // Mihomo would offer h3, which a server without ALPN refuses
+				}
 				if protocol == "snell" || protocol == "naive" || protocol == "shadowtls" || node["obfs"] == "gecko" || node["ech-opts"] != nil && protocol != "hysteria2" && protocol != "hysteria" {
 					p.omit(protocol, idx, "requires native sing-box client for this protocol or TLS mode")
 					return nil
@@ -307,7 +310,7 @@ func (s *SubClashService) profileProxies(inbound *model.Inbound, client model.Cl
 		inbound = projected
 	}
 	protocol := string(inbound.Protocol)
-	if explicit && inbound.Protocol == model.TUIC || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard {
+	if inbound.Protocol == model.TUIC || inbound.Protocol == model.AmneziaWG || inbound.Protocol == model.WireGuard {
 		idx := counts.next(protocol)
 		if p != nil && p.ECH == "require" {
 			p.omit(protocol, idx, "no ECH configuration for this protocol")
@@ -380,7 +383,8 @@ func (s *SubClashService) profileProxies(inbound *model.Inbound, client model.Cl
 
 		proxy := s.buildProxy(&workingInbound, client, workingStream, remark)
 		if len(proxy) > 0 {
-			if explicit && proxy["tls"] == true && proxy["reality-opts"] == nil {
+			// Mihomo picks the HTTP version of XHTTP from the ALPN: without h3 it tries TCP.
+			if (explicit || proxy["network"] == "xhttp") && proxy["tls"] == true && proxy["reality-opts"] == nil {
 				tls, _ := workingStream["tlsSettings"].(map[string]any)
 				if _, _, names := endpointTLS(tls); len(names) > 0 {
 					proxy["alpn"] = names
@@ -460,18 +464,19 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		"udp":    true,
 	}
 
-	if inbound.Protocol == model.Shadowsocks && isRealityStream(stream) {
-		return nil // mihomo has no REALITY for Shadowsocks
+	network, _ := stream["network"].(string)
+	if inbound.Protocol == model.Shadowsocks && !plainShadowsocks(inbound.Settings, stream) || !clashTCPMasks(stream) {
+		return nil
 	}
 
-	network, _ := stream["network"].(string)
 	switch inbound.Protocol {
 	case model.VMESS:
 		proxy["type"] = "vmess"
 		proxy["uuid"] = client.ID
 		proxy["alterId"] = 0
 		cipher := client.Security
-		if cipher == "" {
+		switch cipher {
+		case "", "none", "zero": // Mihomo cannot reach an Xray server with these; the client picks the cipher
 			cipher = "auto"
 		}
 		proxy["cipher"] = cipher
@@ -498,6 +503,10 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 		method, _ := inboundSettings["method"].(string)
 		if method == "" {
 			return nil
+		}
+		switch method { // Xray's short names, which Mihomo and sing-box do not know
+		case "chacha20-poly1305", "xchacha20-poly1305":
+			method = strings.Replace(method, "chacha20-", "chacha20-ietf-", 1)
 		}
 		proxy["cipher"] = method
 		if strings.HasPrefix(method, "2022") {
@@ -528,6 +537,29 @@ func (s *SubClashService) buildProxy(inbound *model.Inbound, client model.Client
 	}
 
 	return proxy
+}
+
+// plainShadowsocks reports what Mihomo and sing-box can dial: Shadowsocks over raw TCP,
+// without the TLS, REALITY and stream transports Xray adds, and not UDP alone.
+func plainShadowsocks(settings string, stream map[string]any) bool {
+	var s struct{ Network string }
+	_ = json.Unmarshal([]byte(settings), &s)
+	network, _ := stream["network"].(string)
+	security, _ := stream["security"].(string)
+	return s.Network != "udp" && (network == "" || network == "tcp") && (security == "" || security == "none")
+}
+
+// clashTCPMasks reports whether a client without Final Mask can reach the inbound:
+// fragment only changes what the sender does, the other masks change the wire format.
+func clashTCPMasks(stream map[string]any) bool {
+	finalmask, _ := stream["finalmask"].(map[string]any)
+	masks, _ := finalmask["tcp"].([]any)
+	for _, m := range masks {
+		if mask, _ := m.(map[string]any); mask["type"] != "fragment" {
+			return false
+		}
+	}
+	return true
 }
 
 // buildHysteriaProxy produces a mihomo-compatible Clash entry for a
@@ -838,6 +870,9 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 		}
 		if serverName, ok := realitySettings["serverName"].(string); ok && serverName != "" {
 			proxy["servername"] = serverName
+			if proxy["type"] == "trojan" {
+				proxy["sni"] = serverName
+			}
 		}
 		realityOpts := map[string]any{}
 		if publicKey, ok := realitySettings["publicKey"].(string); ok && publicKey != "" {

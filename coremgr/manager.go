@@ -193,7 +193,8 @@ func (m *Manager) validate(i Instance) error {
 	}
 	requested := instancePorts(i)
 	for _, other := range m.instances {
-		if other.Name == i.Name {
+		// Mieru has one port per instance; TCP and UDP can share its number.
+		if other.Name == i.Name || i.Kind == MieruServer && other.Kind == MieruServer && i.Options["protocol"] != other.Options["protocol"] {
 			continue
 		}
 		for _, port := range instancePorts(other) {

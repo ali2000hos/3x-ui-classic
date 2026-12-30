@@ -13,7 +13,7 @@
     --dark-color-table-hover:#203343;
 }
 body { --panel-focus:#006e62; }
-body.dark { --panel-focus:#5ce2c4; color-scheme:dark; }
+body.dark { --panel-focus:#5ce2c4; color-scheme:dark; background-color:var(--dark-color-background); }
 body :focus-visible { outline:3px solid var(--panel-focus)!important; outline-offset:2px; }
 .skip-content { position:fixed; top:8px; left:12px; z-index:2000; transform:translateY(-180%); padding:10px 18px; border-radius:8px; background:#fff; color:#005a50; }
 .skip-content:focus { transform:none; }
@@ -37,6 +37,8 @@ body :focus-visible { outline:3px solid var(--panel-focus)!important; outline-of
 .directory-filters { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .directory-filters > .ant-input-affix-wrapper { width:min(250px,100%); }
 .directory-filters > .ant-select { min-width:145px; }
+.person-name { max-width:130px; padding-inline:6px; font-weight:600; vertical-align:middle; }
+.person-name > span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media(max-width:768px) {
     .inbounds-page :is(.inbound-cards,.client-cards) .ant-table-body table { table-layout:auto; border-spacing:0 10px; width:100%; }
     .inbounds-page :is(.inbound-cards,.client-cards) tr.ant-table-row { background:white; box-shadow:0 1px 5px #0f39511c; border-radius:12px; }

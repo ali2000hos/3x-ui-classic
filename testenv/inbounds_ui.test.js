@@ -65,6 +65,37 @@ assert.equal(groups.size,1);
 assert.deepEqual(Array.from(groups.get(2)),['test']);
 assert.equal(context.inboundDestination('#user=client%40test'),'users');
 
+// one row per person
+{
+  const box = (id, ...clients) => ({ id, enable: true, remark: 'In' + id, protocol: 'vless', toInbound: () => ({ clients }),
+    clientStats: clients.map((c, n) => ({ id: id * 10 + n, email: c.email, enable: true, up: 1, down: 1, total: c.totalGB || 0, expiryTime: c.expiryTime || 0 })) });
+  const user = (email, subId, more) => ({ email, subId, enable: true, ...more });
+  const all = [box(1, user('ali', 's1', { totalGB: 10 }), user('sara', 's3', { expiryTime: 5000 }), user('x1')),
+    box(2, user('ali_2', 's1', { totalGB: 10 }), user('sara_2', 's3', { totalGB: 9 })), box(3, user('tv', 's2'))];
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const tree = (filters, accounts = []) => context.directoryTree(all, { text: '', ...filters }, ['ali_2'], 1000, accounts);
+  const names = rows => plain(rows.map(r => r.email));
+  assert.deepEqual(names(tree({})), ['ali', 'sara', 'x1', 'tv']);
+  const [ali, sara, x1] = tree({});
+  assert.deepEqual([ali.children.length, ali.used, ali.total, ali.active, plain(ali.subs)], [2, 4, 20, true, ['s1']]);
+  assert.deepEqual([sara.total, sara.expiry, sara.mixedExpiry], [0, 5000, true]);
+  assert.equal(x1.children, undefined);
+  // an account joins a second subscription, also for clients that are not its members
+  const account = { ID: 7, Name: 'Ali R', Quota: 100, Used: 30, Clients: [{ InboundID: 2, Email: 'ali_2' }, { InboundID: 3, Email: 'tv' }] };
+  const joined = tree({}, [account])[0];
+  assert.deepEqual([joined.email, joined.children.length, joined.used, joined.total, plain(joined.subs)], ['Ali R', 3, 30, 100, ['s1', 's2']]);
+  // a filter hides clients, the totals stay those of the person; a name keeps all clients
+  assert.deepEqual([names(tree({ id: 2 })[0].children), tree({ id: 2 })[0].used], [['ali_2'], 4]);
+  assert.deepEqual(names(tree({ text: 'ali r' }, [account])[0].children), ['ali', 'ali_2', 'tv']);
+  assert.deepEqual(names(tree({ text: 'sara_2' })[0].children), ['sara_2']);
+  const rows = tree({ id: 2 }), pick = (before, keys) => plain(context.pickPeople(rows, before, keys));
+  assert.deepEqual(pick([], ['sub:s1']), ['2:ali_2']);
+  assert.deepEqual(pick(['sub:s1', '2:ali_2'], ['2:ali_2']), []);
+  assert.deepEqual(pick(['sub:s1', '2:ali_2'], ['sub:s1', '2:ali_2', '2:sara_2']), ['2:ali_2', '2:sara_2']);
+  assert.equal(context.commonName(['c0', 'c1']), '');
+  assert.equal(context.commonName(['user1', 'user2']), 'user');
+}
+
 // methods of the page itself, read from its template
 const page = fs.readFileSync(`${__dirname}/../web/html/inbounds.html`, 'utf8');
 const method = (name, globals) => {

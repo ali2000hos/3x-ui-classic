@@ -196,6 +196,9 @@ func singNode(m map[string]any) map[string]any {
 			}
 		case "vmess":
 			n["security"] = m["cipher"]
+			if m["cipher"] == "auto" && m["tls"] == true {
+				n["security"] = "aes-128-gcm" // sing-box turns auto into zero over TLS, which Xray refuses
+			}
 		case "tuic":
 			n["password"] = m["password"]
 			n["udp_relay_mode"] = m["udp-relay-mode"]

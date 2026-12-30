@@ -53,6 +53,26 @@ func TestPanelOverview(t *testing.T) {
 	if e := s.setString("xrayTemplateConfig", `{"outbounds":[{"tag":"https://example.test?private"},{"tag":"direct","settings":{"password":"private"}}]}`); e != nil {
 		t.Fatal(e)
 	}
+	// one person: two inbounds under one subscription, a second subscription joined by an account
+	for _, v := range []any{
+		&model.Inbound{Id: 3, UserId: 4, Enable: true, Tag: "c", Port: 12347, Settings: `{"clients":[{"email":"ali","subId":"s1"},{"email":"sara","subId":"s3"},{"email":"nosub"}]}`},
+		&model.Inbound{Id: 4, UserId: 4, Enable: true, Tag: "d", Port: 12348, Settings: `{"clients":[{"email":"ali_4","subId":"s1"},{"email":"ali-tv","subId":"s2"},{"email":"sara_4","subId":"s3","limitIp":"x"}]}`},
+		&xray.ClientTraffic{Id: 31, InboundId: 3, Email: "ali", ExpiryTime: 1},
+		&xray.ClientTraffic{Id: 32, InboundId: 3, Email: "sara", ExpiryTime: 1},
+		&xray.ClientTraffic{Id: 33, InboundId: 3, Email: "nosub"},
+		&xray.ClientTraffic{Id: 41, InboundId: 4, Email: "ali_4", ExpiryTime: 1},
+		&xray.ClientTraffic{Id: 42, InboundId: 4, Email: "ali-tv"},
+		&xray.ClientTraffic{Id: 43, InboundId: 4, Email: "sara_4", Total: 100, Up: 65},
+		&model.AccountMember{TrafficID: 41, AccountID: 7, InboundID: 4},
+		&model.AccountMember{TrafficID: 42, AccountID: 7, InboundID: 4},
+	} {
+		if e := db.Create(v).Error; e != nil {
+			t.Fatal(e)
+		}
+	}
+	if o, e := PanelOverview(4); e != nil || o.Clients != 3 || o.Expired != 2 || o.NearLimit != 0 {
+		t.Fatal(o, e)
+	}
 	result := PanelNavigation(2)
 	b, _ := json.Marshal(result)
 	if len(result["outbounds"]) != 1 || result["outbounds"][0].Index != 1 || strings.Contains(string(b), "private") {

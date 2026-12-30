@@ -65,11 +65,74 @@ function clientDirectory(inbounds, filters, online, now) {
             const active = enabled && connected.has(email);
             if (filters.state === 'active' && !enabled || filters.state === 'disabled' && enabled ||
                 filters.state === 'depleted' && !spent || filters.online && !active) continue;
-            rows.push({ key: inbound.id + ':' + email, inbound, client, email, used, total, expiry,
+            rows.push({ key: inbound.id + ':' + email, id: stat?.id, inbound, client, email, used, total, expiry,
                 source: inbound.remark || inbound.tag, enabled, active, spent });
         }
     }
     return rows;
+}
+
+// The common start of the names, unless that says less than two letters.
+function commonName(names) {
+    let start = names[0];
+    for (const name of names) while (!name.startsWith(start)) start = start.slice(0, -1);
+    if (!names.includes(start)) start = start.replace(/[-_.\s\d]+$/, '');
+    return start.length > 1 || names.length === 1 ? start : '';
+}
+
+// One entry per person: the clients of a shared account, else those with the same subscription ID.
+// A shared account may join several subscriptions. PanelOverview counts by the same rule.
+function clientPeople(rows, accounts) {
+    const linked = new Map(), joined = new Map(), people = new Map();
+    for (const account of accounts) for (const c of account.Clients || []) linked.set(c.InboundID + ':' + c.Email, account);
+    for (const { key, client } of rows) {
+        if (client.subId && linked.has(key) && !joined.has(client.subId)) joined.set(client.subId, linked.get(key));
+    }
+    for (const row of rows) {
+        const { subId } = row.client;
+        const account = linked.get(row.key) || joined.get(subId);
+        const key = account ? 'account:' + account.ID : subId ? 'sub:' + subId : row.key;
+        if (!people.has(key)) people.set(key, { key, account, rows: [] });
+        people.get(key).rows.push(row);
+    }
+    return [...people.values()].map(({ key, account, rows }) => {
+        const subs = [...new Set(rows.map(r => r.client.subId).filter(Boolean))];
+        const sum = pick => rows.reduce((n, r) => n + pick(r), 0);
+        // as on the subscription page: one unlimited client makes the whole unlimited
+        const person = { key, account, rows, subs, email: account?.Name || commonName(rows.map(r => r.email)) || subs[0] || rows[0].email,
+            used: sum(r => r.used), total: rows.every(r => r.total > 0) ? sum(r => r.total) : 0,
+            expiry: rows.reduce((first, r) => expiryRank(r.expiry, 0) < expiryRank(first, 0) ? r.expiry : first, 0),
+            mixedExpiry: rows.some(r => r.expiry !== rows[0].expiry),
+            enabled: rows.some(r => r.enabled), active: rows.some(r => r.active), spent: rows.every(r => r.spent) };
+        if (account?.Quota) Object.assign(person, { used: account.Used, total: account.Quota });
+        if (account?.Expiry) Object.assign(person, { expiry: account.Expiry, mixedExpiry: false });
+        return person;
+    });
+}
+
+// The rows of the users table. A person with one client is that client's row, any other opens to its clients.
+// A search that matches the name of a person keeps all their clients that pass the other filters.
+function directoryTree(inbounds, filters, online, now, accounts) {
+    const keys = f => new Set(clientDirectory(inbounds, f, online, now).map(r => r.key));
+    const query = filters.text.trim().toLowerCase();
+    const found = keys(filters), allowed = query ? keys({ ...filters, text: '' }) : found;
+    return clientPeople(clientDirectory(inbounds, { text: '' }, online, now), accounts).flatMap(person => {
+        const named = [person.email, ...person.subs].some(name => name.toLowerCase().includes(query));
+        const children = person.rows.filter(r => (named ? allowed : found).has(r.key));
+        if (!children.length) return [];
+        if (person.rows.length === 1) return [{ ...person.rows[0], account: person.account, subs: person.subs }];
+        return [{ ...person, source: String(person.rows.length), children: children.map(r => ({ ...r, subs: person.subs.length > 1 && r.client.subId ? [r.client.subId] : [] })) }];
+    });
+}
+
+// Ticking a person ticks the clients shown under them.
+function pickPeople(tree, before, keys) {
+    const now = new Set(keys);
+    for (const { key, children } of tree) {
+        if (!children || now.has(key) === before.includes(key)) continue;
+        for (const c of children) now.has(key) ? now.add(c.key) : now.delete(c.key);
+    }
+    return tree.flatMap(r => r.children || [r]).map(r => r.key).filter(key => now.has(key));
 }
 
 function sizedColumns(columns, widths) {

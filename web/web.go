@@ -558,6 +558,8 @@ func (s *Server) Start() (err error) {
 			}
 			var c *tls.Config
 			c, unregisterTLS = service.RegisterTLS("Panel", certFile, keyFile, domain, cert)
+			// one connection for all assets instead of a handshake for each
+			c.NextProtos = []string{"h2", "http/1.1"}
 			listener = network.NewAutoHttpsListener(listener)
 			listener = tls.NewListener(listener, c)
 			logger.Info("Web server running HTTPS on", listener.Addr())

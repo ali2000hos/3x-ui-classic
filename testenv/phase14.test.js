@@ -104,7 +104,7 @@ async function run() {
 
     let page;
     vm.runInNewContext(source('subscription.js'), {
-        Vue:function(opts){page=opts;}, themeSwitcher:{},URL,window:{innerWidth:360,location:{href:'https://example.org/'}},
+        Vue:function(opts){page=opts;}, themeSwitcher:{},URL,Base64:{decode:t=>Buffer.from(t,'base64').toString()},window:{innerWidth:360,location:{href:'https://example.org/'}},
         document:{getElementById:()=>({getAttribute:()=>''})}
     });
     const data=page.data;
@@ -115,6 +115,10 @@ async function run() {
     data.exportProfile='A&B';
     assert.equal(data.exportUrl,'https://example.org/sub/a?export=sing-box&profile=A%26B');
     assert.equal(data.isMobile,true);
+    data.links=['vmess://'+Buffer.from('{"ps":"سرور"}').toString('base64'),'hysteria2://x@y:1?a=1#%D8%A2','tuic://a@b','vless://a@b#%zz'];
+    assert.deepEqual(Array.from(data.configs,c=>c.name),['سرور','آ','TUIC 3','VLESS 4']);
+    data.search='hysteria';
+    assert.deepEqual(Array.from(data.shown,c=>c.name),['آ']);
     assert.equal(data.usedPercent,100);
     assert.equal(data.isActive,false);
     data.app.totalByte=0;
@@ -154,8 +158,8 @@ async function run() {
     const subscriber = new Vue({...compile(summary),computed:page.computed,methods:page.methods,
         data:()=>({lang:'fa-IR',links:[],app:{enabled:true,totalByte:50,uploadByte:25,downloadByte:25},nowMs:100})});
     assert.match(textOf(subscriber._render()),/subscription.spent/);
-    const directions = node => [node.data?.attrs?.dir,...(node.children||[]).flatMap(directions)].filter(Boolean);
-    assert.ok(directions(subscriber._render()).includes('rtl'));
+    assert.match(html('settings/panel/subscription/subpage'),/<a-layout id="app"[^\n]* :dir="rtl \? 'rtl' : 'ltr'"/);
+    assert.equal(subscriber.rtl,true);
     subscriber.app.totalByte=0;
     assert.match(textOf(subscriber._render()),/subscription.active/);
     assert.equal(data.isActive,false);

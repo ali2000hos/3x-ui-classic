@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"net"
 	"net/http"
@@ -139,7 +141,42 @@ func html(c *gin.Context, name string, title string, data gin.H) {
 	data["asset_ver"] = c.GetString("asset_ver")
 	data["request_uri"] = c.Request.RequestURI
 	data["base_path"] = c.GetString("base_path")
-	locale.HTML(c, name, getContext(data))
+	reusable(c, func() { locale.HTML(c, name, getContext(data)) })
+}
+
+// pageBuffer holds a rendered page back until its hash is known.
+type pageBuffer struct {
+	gin.ResponseWriter
+	body bytes.Buffer
+}
+
+func (p *pageBuffer) Write(b []byte) (int, error)       { return p.body.Write(b) }
+func (p *pageBuffer) WriteString(s string) (int, error) { return p.body.WriteString(s) }
+
+// reusable answers 304 when the browser already has the same page, which saves up to
+// 100 KB per click on a slow link. Pages with a CSRF token are no-store and stay so.
+func reusable(c *gin.Context, render func()) {
+	if c.GetString("csrf_token") != "" {
+		render()
+		return
+	}
+	page := &pageBuffer{ResponseWriter: c.Writer}
+	c.Writer = page
+	render()
+	c.Writer = page.ResponseWriter
+	if c.Writer.Status() != http.StatusOK {
+		c.Writer.Write(page.body.Bytes())
+		return
+	}
+	tag := fmt.Sprintf(`W/"%x"`, sha256.Sum256(page.body.Bytes()))
+	c.Header("ETag", tag)
+	c.Header("Cache-Control", "private, no-cache")
+	if c.GetHeader("If-None-Match") == tag {
+		c.Status(http.StatusNotModified)
+		c.Writer.WriteHeaderNow()
+		return
+	}
+	c.Writer.Write(page.body.Bytes())
 }
 
 // getContext adds version and other context data to the provided gin.H.

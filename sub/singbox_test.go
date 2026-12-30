@@ -169,3 +169,12 @@ func TestSingBoxProtocols(t *testing.T) {
 		t.Fatal("AWG must not downgrade to WG")
 	}
 }
+
+func TestSingBoxVMessCipher(t *testing.T) {
+	for tls, want := range map[bool]string{true: "aes-128-gcm", false: "auto"} {
+		n := singNode(map[string]any{"type": "vmess", "server": "e.example", "port": 443, "uuid": testUUID, "cipher": "auto", "network": "tcp", "tls": tls})
+		if n["security"] != want {
+			t.Error(tls, n)
+		}
+	}
+}

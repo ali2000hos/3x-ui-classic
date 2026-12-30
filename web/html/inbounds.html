@@ -133,7 +133,7 @@
             </p>
           </div>
           <p v-if="activity.Unavailable && activity.Unavailable.length">[[healthText('No recent sample for inbounds','ورودی‌های بدون نمونهٔ تازه')]] · [[activity.Unavailable.join(', ')]]</p>
-          <a-button href="#users" icon="team" @click="directoryFilter={text:'',online:true}">{{ i18n "online" }} · [[onlineClients.length]]</a-button>
+          <a-button href="#users" icon="team" @click="directoryFilter={text:'',online:true}">{{ i18n "online" }} · [[countPeople(onlineClients)]]</a-button>
           <a-input v-model="sessionSearch" :placeholder="healthText('Filter by user or protocol','جستجوی کاربر یا پروتکل')" allow-clear></a-input>
           <a-radio-group v-model="pastSessions" style="margin:12px 0">
             <a-radio-button :value="false">[[healthText('Active','فعال')]] ([[sessionCount]]) · [[activity.Rows.filter(r=>r.Flow).length]] [[healthText('flows','جریان')]]</a-radio-button>
@@ -247,12 +247,14 @@
           </a-list>
         </a-card>
         <a-modal v-model="clientPicker" :footer="null" :class="themeSwitcher.currentTheme" title='{{ i18n "nav.selectInbound" }}'>
-          <a-list :data-source="clientDestinations" :pagination="{pageSize:10}">
-            <a-list-item slot="renderItem" slot-scope="ib">
-              <a-button type="link" @click="runClientAction(ib.id)">#[[ib.id]] · [[ib.remark || ib.tag]] · [[ib.protocol]] · [[ib.port]]</a-button>
-            </a-list-item>
-          </a-list>
-          <a-button v-if="!clientDestinations.length" icon="plus" @click="clientPicker=false;openAddInbound()">{{ i18n "nav.addInbound" }}</a-button>
+          <template v-if="clientDestinations.length">
+            <p v-if="severalInbounds">[[healthText('One user can have several inbounds. They share one subscription.','یک کاربر می‌تواند چند ورودی داشته باشد. همه زیر یک اشتراک می‌آیند.')]]</p>
+            <a-select v-model="clientPicked" :mode="severalInbounds ? 'multiple' : 'default'" show-search option-filter-prop="title" style="width:100%" :dropdown-class-name="themeSwitcher.currentTheme" placeholder='{{ i18n "nav.selectInbound" }}' aria-label='{{ i18n "nav.selectInbound" }}'>
+              <a-select-option v-for="ib in clientDestinations" :key="ib.id" :value="ib.id" :title="inboundTitle(ib)">[[ inboundTitle(ib) ]]</a-select-option>
+            </a-select>
+            <a-button type="primary" block style="margin-top:16px" :disabled="![].concat(clientPicked||[]).length" @click="runClientAction([].concat(clientPicked))">[[healthText('Continue','ادامه')]]</a-button>
+          </template>
+          <a-button v-else icon="plus" @click="clientPicker=false;openAddInbound()">{{ i18n "nav.addInbound" }}</a-button>
         </a-modal>
         <a-modal :visible="healthOpen" @cancel="healthOpen=false" :footer="null" :class="themeSwitcher.currentTheme" :title="healthTitle">
           <p>[[healthText('Local checks only. A listening port or HTTP response does not verify a client tunnel.','این بررسی محلی است. باز بودن پورت یا پاسخ HTTP اتصال کامل کاربر را تأیید نمی‌کند.')]]</p>
@@ -266,6 +268,8 @@
         <transition name="list" appear>
           <a-security-alert v-if="showAlert && loadingStates.fetched" class="mb-10" :items="['{{ i18n "secAlertSsl" }}']"></a-security-alert>
         </transition>
+        <a-alert v-if="unreadable.length" type="warning" show-icon class="mb-10"
+          :message="healthText('These inbounds could not be read','این اینباندها خوانده نشدند')+': '+unreadable.join(', ')"></a-alert>
         <transition name="list" appear>
           <a-row v-if="!loadingStates.fetched">
             <div :style="{ minHeight: 'calc(100vh - 120px)' }">
@@ -321,7 +325,7 @@
                               visibility-height="200"></a-back-top>
                             <a-tag color="green" class="stat-filter" role="button" tabindex="0"
                               aria-label='{{ i18n "clients" }}' @click="showBucket('')" @keydown.enter="showBucket('')">[[
-                              total.clients ]]</a-tag>
+                              people.length ]]</a-tag>
                             <a-popover title='{{ i18n "disabled" }}' :overlay-class-name="themeSwitcher.currentTheme">
                               <template slot="content">
                                 <div v-for="clientEmail in total.deactive"><span>[[
@@ -330,7 +334,7 @@
                               <a-tag v-if="total.deactive.length" class="stat-filter" role="button" tabindex="0"
                                 aria-label='{{ i18n "disabled" }}' @click="showBucket('deactive')"
                                 @keydown.enter="showBucket('deactive')">[[
-                                total.deactive.length ]]</a-tag>
+                                countPeople(total.deactive) ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depleted" }}' :overlay-class-name="themeSwitcher.currentTheme">
                               <template slot="content">
@@ -340,7 +344,7 @@
                               <a-tag color="red" v-if="total.depleted.length" class="stat-filter" role="button" tabindex="0"
                                 aria-label='{{ i18n "depleted" }}' @click="showBucket('depleted')"
                                 @keydown.enter="showBucket('depleted')">[[
-                                total.depleted.length ]]</a-tag>
+                                countPeople(total.depleted) ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "depletingSoon" }}'
                               :overlay-class-name="themeSwitcher.currentTheme">
@@ -351,7 +355,7 @@
                               <a-tag color="orange" v-if="total.expiring.length" class="stat-filter" role="button" tabindex="0"
                                 aria-label='{{ i18n "depletingSoon" }}' @click="showBucket('expiring')"
                                 @keydown.enter="showBucket('expiring')">[[
-                                total.expiring.length ]]</a-tag>
+                                countPeople(total.expiring) ]]</a-tag>
                             </a-popover>
                             <a-popover title='{{ i18n "online" }}' :overlay-class-name="themeSwitcher.currentTheme">
                               <template slot="content">
@@ -361,7 +365,7 @@
                               <a-tag color="blue" v-if="onlineClients.length" class="stat-filter" role="button" tabindex="0"
                                 aria-label='{{ i18n "online" }}' @click="showBucket('online')"
                                 @keydown.enter="showBucket('online')">[[
-                                onlineClients.length ]]</a-tag>
+                                countPeople(onlineClients) ]]</a-tag>
                             </a-popover>
                           </div>
                         </a-space>
@@ -485,37 +489,51 @@
                         <a-select-option value="depleted">{{ i18n "depleted" }}</a-select-option>
                       </a-select>
                       <a-checkbox v-model="directoryFilter.online">{{ i18n "online" }}</a-checkbox>
-                      <a-tag aria-live="polite">{{ i18n "clients" }} · [[ directoryRows.length ]]</a-tag>
+                      <a-tag aria-live="polite">{{ i18n "clients" }} · [[ directoryPeople.length ]]</a-tag>
                     </div>
                     <div v-if="directorySelected.length" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-block:8px">
                       <strong>{{ i18n "pages.client.selected" }} · [[directorySelected.length]]</strong>
                       <a-button size="small" @click="directoryKeys=[]">{{ i18n "pages.client.clearAll" }}</a-button>
                       <a-button size="small" @click="changeDirectoryUsers('enable')">{{ i18n "pages.client.enable" }}</a-button>
                       <a-button size="small" @click="changeDirectoryUsers('disable')">{{ i18n "pages.client.disable" }}</a-button>
+                      <a-button v-if="directorySelected.length>1" size="small" icon="link" @click="linkSelected">[[healthText('Same person','یک کاربر هستند')]]</a-button>
                       <label>{{ i18n "pages.client.addDays" }} <a-input-number v-model="adjust.days" :precision="0"></a-input-number></label>
                       <label>{{ i18n "pages.client.addTraffic" }} <a-input-number v-model="adjust.gb"></a-input-number></label>
                       <a-button size="small" :disabled="!adjust.days && !adjust.gb" @click="changeDirectoryUsers('adjust')">{{ i18n "pages.client.adjust" }}</a-button>
                     </div>
-                    <a-table :columns="directoryColumns" :data-source="directoryRows" :row-selection="{selectedRowKeys:directorySelected,onChange:keys=>directoryKeys=keys}" :scroll="{x:900}" size="small"
-                      :pagination="{ pageSize: pageSize || 50, size: 'small' }" @change="(p,f,s) => setSort('directorySort',s)">
+                    <a-table :columns="directoryColumns" :data-source="directoryPeople" :row-selection="{selectedRowKeys:directoryPicked,onChange:keys=>directoryKeys=pickPeople(directoryPeople,directoryPicked,keys)}" :scroll="{x:980}" size="small"
+                      :expanded-row-keys.sync="directoryOpen" :pagination="{ pageSize: pageSize || 50, size: 'small' }" @change="(p,f,s) => setSort('directorySort',s)">
                       <template slot="email" slot-scope="text,row">
-                        <a-button type="link" @click="openEditClient(row.inbound.id,row.client)">[[ row.email ]]</a-button>
+                        <a-button v-if="row.children" class="person-name" type="link" :title="row.email" :aria-expanded="String(directoryOpen.includes(row.key))" @click="directoryOpen=directoryOpen.includes(row.key)?directoryOpen.filter(k=>k!==row.key):[...directoryOpen,row.key]">[[ row.email ]]</a-button>
+                        <a-button v-else type="link" @click="openEditClient(row.inbound.id,row.client)">[[ row.email ]]</a-button>
                       </template>
-                      <template slot="source" slot-scope="text,row">[[ row.source ]] · [[ row.inbound.protocol ]]</template>
+                      <template slot="source" slot-scope="text,row">
+                        <bdi v-if="row.children">[[ healthText(row.source+' inbounds',row.source+' ورودی') ]]</bdi>
+                        <template v-else>[[ row.source ]] · [[ row.inbound.protocol ]]</template>
+                      </template>
+                      <template slot="subs" slot-scope="text,row">
+                        <a-button v-for="(sub,n) in row.subs.slice(0,5)" :key="sub" icon="copy" size="small" :title="sub" :aria-label="'{{ i18n "subscription.copyLink" }} · '+sub"
+                          @click="copyText(subSettings.enable ? subSettings.subURI+sub : sub)">[[ row.subs.length>1 ? n+1 : '' ]]</a-button>
+                        <span v-if="row.subs.length>5">+[[ row.subs.length-5 ]]</span>
+                      </template>
                       <template slot="state" slot-scope="text,row">
-                        <a-switch size="small" :checked="row.client.enable" @change="switchEnableClient(row.inbound.id,row.client,$event)"></a-switch>
+                        <a-switch v-if="row.children" size="small" :checked="row.children.some(r=>r.client.enable)" aria-label='{{ i18n "enable" }}' @change="changeDirectoryUsers($event?'enable':'disable',row.children.map(r=>r.key))"></a-switch>
+                        <a-switch v-else size="small" :checked="row.client.enable" @change="switchEnableClient(row.inbound.id,row.client,$event)"></a-switch>
                         <a-tag :color="row.active ? 'green' : undefined">[[ row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}' ]]</a-tag>
                       </template>
                       <template slot="used" slot-scope="text,row">
                         <a-tag :color="ColorUtils.usageColor(row.used, usageMargin(row.total), row.total)">[[ SizeFormatter.sizeFormat(row.used) ]] / [[row.total ? SizeFormatter.sizeFormat(row.total) : '∞']]</a-tag>
                       </template>
                       <template slot="actions" slot-scope="text,row">
-                        <a-button size="small" icon="info-circle" aria-label='{{ i18n "info" }}' @click="showInfo(row.inbound.id,row.client)"></a-button>
-                        <a-button v-if="row.inbound.hasLink()" icon="qrcode" size="small" aria-label='{{ i18n "qrCode" }}' @click="showQrcode(row.inbound.id,row.client)"></a-button>
-                        <a-button icon="mobile" size="small" aria-label='{{ i18n "pages.clientExtras.devices" }}' @click="sessionDevices(row.email)"></a-button>
-                        <a-button icon="history" size="small" aria-label='{{ i18n "pages.clientExtras.history" }}' @click="openHistory(row.email)"></a-button>
+                        <template v-if="!row.children">
+                          <a-button size="small" icon="info-circle" aria-label='{{ i18n "info" }}' @click="showInfo(row.inbound.id,row.client)"></a-button>
+                          <a-button v-if="row.inbound.hasLink()" icon="qrcode" size="small" aria-label='{{ i18n "qrCode" }}' @click="showQrcode(row.inbound.id,row.client)"></a-button>
+                          <a-button icon="mobile" size="small" aria-label='{{ i18n "pages.clientExtras.devices" }}' @click="sessionDevices(row.email)"></a-button>
+                          <a-button icon="history" size="small" aria-label='{{ i18n "pages.clientExtras.history" }}' @click="openHistory(row.email)"></a-button>
+                        </template>
+                        <a-button v-if="row.subs.length" icon="plus" size="small" :title="healthText('Add to more inbounds','افزودن به ورودی‌های دیگر')" :aria-label="healthText('Add to more inbounds','افزودن به ورودی‌های دیگر')" @click="chooseClientAction('copy',row)"></a-button>
                       </template>
-                      <template slot="expiry" slot-scope="text,row">[[ row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞' ]]</template>
+                      <template slot="expiry" slot-scope="text,row">[[ row.mixedExpiry ? '≥ ' : '' ]][[ row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞' ]]</template>
                     </a-table>
                   </template>
                   <div v-if="!directory" :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
@@ -1516,12 +1534,13 @@
         spinning: false
       },
       loadFailed: false,
+      unreadable: [],
       inbounds: [],
       dbInbounds: [],
       searchKey: '',
       selectedInboundIds: [],
       directory: false,
-      inboundView:'',diagnosticFilter:'',clientPicker:false,clientAction:'add',directoryKeys:[],
+      inboundView:'',diagnosticFilter:'',clientPicker:false,clientAction:'add',clientPicked:[],copyFrom:null,directoryKeys:[],directoryOpen:[],
       directoryFilter: { text:'', state:undefined, id:undefined, online:false },
       directorySort: JSON.parse(localStorage.getItem('directorySort')) || {},
       columnWidths: JSON.parse(localStorage.getItem('clientColumnWidths')) || {},
@@ -1620,16 +1639,35 @@
           onOk: () => this.bulkClients(record, 'delete'),
         });
       },
-      async changeDirectoryUsers(action){
-        const groups=directoryGroups(this.directoryRows,this.directorySelected);
+      // several people picked in the users table are one: join their clients in a shared account
+      linkSelected(){
+        const picked=new Set(this.directorySelected);
+        const people=this.directoryPeople.filter(p=>(p.children||[p]).some(r=>picked.has(r.key)));
+        const known=people.find(p=>p.account)?.account;
+        const rows=this.directoryRows.filter(r=>picked.has(r.key)&&r.id);
+        this.accountEdit(known||null);
+        const d=this.accountDraft;
+        d.Name=d.Name||people[0].email;
+        d.Members=[...new Set([...d.Members,...rows.map(r=>r.id)])];
+        d.Protocols=[...new Set([...d.Protocols,...rows.map(r=>r.inbound.protocol)])];
+        this.directoryKeys=[];
+        this.accountsOpen=true;
+      },
+      async changeDirectoryUsers(action,keys=this.directorySelected){
+        const groups=directoryGroups(this.directoryRows,keys);
         const extra=action==='adjust'?this.clientAdjustment():{};
         if(!groups.size||this.loadingStates.spinning)return;
         this.loading();
+        const done={changed:0,skipped:0};
         try{
           for(const [id,emails] of groups){
-            if(!await this.postBulk(id,action,extra,emails))break;
+            const result=await this.postBulk(id,action,extra,emails);
+            if(!result)break;
+            done.changed+=result.changed;
+            done.skipped+=result.skipped;
           }
         }finally{
+          this.showBulk(done);
           this.directoryKeys=[];
           this.adjust={days:0,gb:0};
           this.loading(false);
@@ -1638,18 +1676,19 @@
       },
       async postBulk(id,action,extra,emails){
         const msg=await HttpUtil.post(`/panel/api/inbounds/${id}/bulkClients`,{emails,action,...extra});
-        if(!msg.success)return false;
-        const result=msg.obj||{};
-        const skipped=(result.skipped||[]).length;
-        this.$message.success(`#${id} · {{ i18n "pages.client.bulkChanged" }}: ${result.changed||0}`+
+        return msg.success ? {changed:msg.obj?.changed||0,skipped:(msg.obj?.skipped||[]).length} : null;
+      },
+      showBulk({changed,skipped}){
+        this.$message.success(`{{ i18n "pages.client.bulkChanged" }}: ${changed}`+
           (skipped?`, {{ i18n "pages.client.bulkSkipped" }}: ${skipped}`:''));
-        return true;
       },
       async bulkClients(record, action, extra = {}, emails = this.selectedIn(record)) {
         if (emails.length === 0) return;
         this.loading();
         try {
-          if(!await this.postBulk(record.id,action,extra,emails))return;
+          const result=await this.postBulk(record.id,action,extra,emails);
+          if(!result)return;
+          this.showBulk(result);
           this.$set(this.selectedClients, record.id, []);
           await this.getDBInbounds();
         } finally {
@@ -1769,15 +1808,12 @@
       },
       async getDBInbounds() {
         this.refreshing = true;
-        const msg = await HttpUtil.get('/panel/api/inbounds/list');
+        const [msg] = await Promise.all([HttpUtil.get('/panel/api/inbounds/list'), this.getLastOnlineMap(), this.getOnlineUsers()]);
         this.loadFailed = !msg.success;
         if (!msg.success) {
           this.refreshing = false;
           return;
         }
-
-        await this.getLastOnlineMap();
-        await this.getOnlineUsers();
 
         this.setInbounds(msg.obj);
         setTimeout(() => {
@@ -1828,9 +1864,17 @@
         for (const key of Object.keys(this.clientCount)) {
           this.$delete(this.clientCount, key);
         }
+        this.unreadable = [];
         for (const inbound of dbInbounds) {
           const dbInbound = new DBInbound(inbound);
-          to_inbound = dbInbound.toInbound()
+          // one damaged row must not take the whole page down
+          try {
+            to_inbound = dbInbound.toInbound()
+          } catch (e) {
+            console.error(e);
+            this.unreadable.push(`#${inbound.id} ${inbound.remark}`);
+            continue;
+          }
           this.inbounds.push(to_inbound);
           this.dbInbounds.push(dbInbound);
           if ([Protocols.VMESS, Protocols.VLESS, Protocols.TROJAN, Protocols.SHADOWSOCKS, Protocols.HYSTERIA, Protocols.WIREGUARD, Protocols.TUIC, Protocols.MASQUE, Protocols.AMNEZIAWG, Protocols.TRUSTTUNNEL, Protocols.MIERU, Protocols.SINGBOX, Protocols.MTPROTO].includes(dbInbound
@@ -1977,17 +2021,49 @@
         clientExtrasModal.open(email);
         clientExtrasModal.tab='history';
       },
-      chooseClientAction(action) {
+      chooseClientAction(action,person=null) {
         this.clientAction=action;
-        const id=this.directoryFilter.id;
-        if(id && this.clientDestinations.some(ib=>ib.id===id)) return this.runClientAction(id);
+        this.copyFrom=person;
+        const id=this.clientDestinations.find(ib=>ib.id===this.directoryFilter.id)?.id;
+        if(id && !this.severalInbounds) return this.runClientAction([id]);
+        this.clientPicked=!this.severalInbounds?undefined:id?[id]:[];
         this.clientPicker=true;
       },
-      runClientAction(id) {
-        if(!this.clientDestinations.some(ib=>ib.id===id))return;
+      inboundTitle(ib){return `#${ib.id} · ${ib.remark||ib.tag} · ${ib.protocol} · ${ib.port}`;},
+      countPeople(emails){return new Set(emails.map(e=>this.personOf.get(e)||e)).size;},
+      copyText(text){
+        ClipboardManager.copyText(text).then(()=>this.$message.success('{{ i18n "copied" }}'));
+      },
+      runClientAction(ids) {
+        ids=ids.filter(id=>this.clientDestinations.some(ib=>ib.id===id));
+        if(!ids.length)return;
         this.clientPicker=false;
-        const actions={add:this.openAddClient,bulk:this.openAddBulkClient,import:this.importClients,export:this.exportClients};
-        actions[this.clientAction](id);
+        if(this.clientAction==='copy'){
+          const row=this.copyFrom.children ? this.copyFrom.children.find(r=>r.client.subId) : this.copyFrom;
+          return this.copyClient(row.inbound.id,row.client,ids);
+        }
+        const actions={add:id=>this.openAddClient(id,ids.slice(1)),bulk:this.openAddBulkClient,import:this.importClients,export:this.exportClients};
+        actions[this.clientAction](ids[0]);
+      },
+      // The same person on more inbounds: the server gives each copy its own keys and keeps the subscription ID.
+      async copyClient(sourceInboundId,{email,flow},targets) {
+        this.loading();
+        const failed=[];
+        let added=0;
+        try {
+          for(const id of targets){
+            const target=this.dbInbounds.find(ib=>ib.id===id)?.toInbound();
+            const msg=await HttpUtil.post(`/panel/api/inbounds/${id}/copyClients`,
+              {sourceInboundId,clientEmails:[email],...(flow&&target?.canEnableTlsFlow?.()?{flow}:{})});
+            added+=msg.obj?.added?.length||0;
+            failed.push(...(msg.success?msg.obj?.errors||[]:[`#${id}`]));
+          }
+        } finally {
+          this.loading(false);
+          await this.getDBInbounds();
+        }
+        if(added)this.$message.success(`${email} · {{ i18n "menu.inbounds" }}: +${added}`);
+        if(failed.length)this.$message.error(`{{ i18n "pages.client.copyResultErrors" }}: ${failed.join('; ')}`);
       },
       openInboundView(){
         if(!this.loadingStates.fetched)return;
@@ -1996,7 +2072,7 @@
         this.directory=view==='users'||view==='add-client';
         this.accountsOpen=view==='accounts';
         if(!this.accountsOpen)this.accountToken='';
-        if(this.accountsOpen)this.accountLoad();
+        this.accountLoad(); // it says which clients are one person
         this.sessionsOpen=view==='sessions';
         this.quotaOpen=view==='quotas'||view==='traffic';
         this.clientPicker=false;
@@ -2312,14 +2388,14 @@
 
         await this.submit(`/panel/api/inbounds/update/${dbInbound.id}`, formData, inModal);
       },
-      openAddClient(dbInboundId) {
+      openAddClient(dbInboundId, others = []) {
         dbInbound = this.dbInbounds.find(row => row.id === dbInboundId);
         clientModal.show({
           title: '{{ i18n "pages.client.add"}}',
           okText: '{{ i18n "pages.client.submitAdd"}}',
           dbInbound: dbInbound,
           confirm: async (clients, dbInboundId) => {
-            await this.addClient(clients, dbInboundId, clientModal);
+            if(await this.addClient(clients, dbInboundId, clientModal) && others.length) await this.copyClient(dbInboundId, clients, others);
           },
           isEdit: false
         });
@@ -2394,7 +2470,7 @@
           if(msg.success) await this.getDBInbounds();
           return;
         }
-        await this.submit(`/panel/api/inbounds/addClient`, data, modal);
+        return this.submit(`/panel/api/inbounds/addClient`, data, modal);
       },
       async updateClient(client, dbInboundId, clientId) {
         const data = {
@@ -2631,6 +2707,7 @@
         if (msg.success) {
           await this.getDBInbounds();
         }
+        return msg.success;
       },
       getInboundClients(dbInbound) {
         if (!dbInbound) return null;
@@ -2976,7 +3053,11 @@
     watch: {
       searchKey: Utils.debounce(function() {
         this.refreshRows();
-      }, 500)
+      }, 500),
+      // show which clients a search found
+      'directoryFilter.text'(text) {
+        this.directoryOpen = text ? this.directoryPeople.filter(p => p.children).map(p => p.key) : [];
+      },
     },
     beforeDestroy(){window.removeEventListener('hashchange',this.openInboundView);},
     mounted() {
@@ -3126,18 +3207,29 @@
         return this.shownInbounds.filter(row=>selected.has(row.id));
       },
       diagnosticRows(){return this.dbInbounds.filter(i=>[i.id,i.port,i.protocol,i.remark,i.tag].join(' ').toLowerCase().includes(this.diagnosticFilter.trim().toLowerCase()));},
-      clientDestinations(){return clientTargets(this.dbInbounds,this.clientAction);},
+      severalInbounds(){return this.clientAction==='add'||this.clientAction==='copy';},
+      clientDestinations(){
+        const has=new Set((this.copyFrom?.children||(this.copyFrom?[this.copyFrom]:[])).map(r=>r.inbound.id));
+        return clientTargets(this.dbInbounds,this.clientAction==='copy'?'add':this.clientAction).filter(ib=>!has.has(ib.id));
+      },
+      people(){return clientPeople(clientDirectory(this.dbInbounds,{text:''},this.onlineClients,Date.now()),this.accounts);},
+      personOf(){return new Map(this.people.flatMap(p=>p.rows.map(r=>[r.email,p.key])));},
+      directoryPeople(){return directoryTree(this.dbInbounds,this.directoryFilter,this.onlineClients,Date.now(),this.accounts);},
+      directoryPicked(){
+        const picked=new Set(this.directorySelected);
+        return [...picked,...this.directoryPeople.filter(p=>p.children?.every(r=>picked.has(r.key))).map(p=>p.key)];
+      },
       directorySelected(){
         const selected=new Set(this.directoryKeys);
         return this.directoryRows.filter(r=>selected.has(r.key)).map(r=>r.key);
       },
       directoryRows() {
-        return clientDirectory(this.dbInbounds, this.directoryFilter, this.onlineClients, Date.now());
+        return this.directoryPeople.flatMap(p => p.children || [p]);
       },
       directoryColumns() {
         const headings = {email:'{{ i18n "pages.inbounds.client" }}', source:'{{ i18n "menu.inbounds" }}',
-          state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}',actions:'{{ i18n "pages.inbounds.generalActions" }}'};
-        const columns = Object.keys(headings).map(key => ({ key, title: headings[key], scopedSlots: { customRender: key } }));
+          subs:'{{ i18n "pages.settings.subSettings" }}', state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}',actions:'{{ i18n "pages.inbounds.generalActions" }}'};
+        const columns = Object.keys(headings).map(key => ({ key, title: headings[key], width: {email:185,source:115,subs:115,state:120,used:130,expiry:110,actions:160}[key], scopedSlots: { customRender: key } }));
         return sortableColumns(columns, {
           email:r=>r.email, source:r=>r.source, state:r=>Number(r.enabled)+Number(r.active),
           used:r=>r.used, expiry:r=>expiryRank(r.expiry,Date.now()),
@@ -3163,8 +3255,7 @@
         let down = 0,
           up = 0,
           allTime = 0;
-        let clients = 0,
-          deactive = [],
+        let deactive = [],
           depleted = [],
           expiring = [];
         this.dbInbounds.forEach(dbInbound => {
@@ -3172,7 +3263,6 @@
           up += dbInbound.up;
           allTime += (dbInbound.allTime || (dbInbound.up + dbInbound.down));
           if (this.clientCount[dbInbound.id]) {
-            clients += this.clientCount[dbInbound.id].clients;
             deactive = deactive.concat(this.clientCount[dbInbound.id].deactive);
             depleted = depleted.concat(this.clientCount[dbInbound.id].depleted);
             expiring = expiring.concat(this.clientCount[dbInbound.id].expiring);
@@ -3182,7 +3272,6 @@
           down: down,
           up: up,
           allTime: allTime,
-          clients: clients,
           deactive: deactive,
           depleted: depleted,
           expiring: expiring,

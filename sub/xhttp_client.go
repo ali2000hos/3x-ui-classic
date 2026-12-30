@@ -46,7 +46,8 @@ func clashDownloadSettings(down map[string]any) map[string]any {
 			key, _ = settings["password"].(string)
 		}
 		shortID, _ := settings["shortId"].(string)
-		out["reality-opts"] = map[string]any{"public-key": key, "short-id": shortID}
+		// Xray 26.9.8+ rejects REALITY handshakes without an ML-KEM key share.
+		out["reality-opts"] = map[string]any{"public-key": key, "short-id": shortID, "support-x25519mlkem768": true}
 	}
 	xhttp, _ := down["xhttpSettings"].(map[string]any)
 	for _, key := range []string{"path", "host"} {

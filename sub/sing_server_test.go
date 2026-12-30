@@ -29,6 +29,9 @@ func TestSingServerSubscription(t *testing.T) {
 			if w.Code != 200 || strings.Contains(body, "private-server-key") || strings.Contains(body, "secret-outbound") {
 				t.Fatal(kind, format, w.Code)
 			}
+			if format == "mihomo" && kind == "tuic" && !strings.Contains(body, "alpn: []") {
+				t.Error("Mihomo offers h3 to a TUIC server without ALPN")
+			}
 			if format == "xray" && (kind == "anytls" || kind == "tuic" || kind == "hysteria2") {
 				continue
 			}

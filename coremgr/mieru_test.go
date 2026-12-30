@@ -40,6 +40,20 @@ func TestMieru(t *testing.T) {
 	}
 }
 
+func TestMieruSharesPortAcrossTransports(t *testing.T) {
+	server := func(id int, protocol string) Instance {
+		return Instance{Kind: MieruServer, Name: MieruName(id), Version: drivers[MieruServer].Releases[0].Version, Port: 23456, Options: map[string]string{
+			"protocol": protocol, "address": "vpn.example.org", "users": `[{"username":"a","password":"` + strings.Repeat("a", 14) + `"}]`}}
+	}
+	m := &Manager{instances: map[string]Instance{MieruName(1): server(1, "TCP")}}
+	if err := m.validate(server(2, "UDP")); err != nil {
+		t.Error("TCP and UDP on one port number:", err)
+	}
+	if m.validate(server(2, "TCP")) == nil {
+		t.Error("two TCP servers on one port")
+	}
+}
+
 // Runs without the official archives.
 func TestPublicRelay(t *testing.T) {
 	for ip, want := range map[string]bool{"1.1.1.1": true, "2606:4700::1111": true, "64:ff9b::101:101": true, "127.0.0.1": false, "::1": false, "::ffff:127.0.0.1": false, "::7f00:1": false,

@@ -23,6 +23,9 @@ func TestInboundHealthLocalOnly(t *testing.T) {
 			t.Fatal(network)
 		}
 	}
+	if _, err := transportCheck(&model.Inbound{Port: 443, Protocol: model.VMESS, StreamSettings: `{"network":"tcp","security":"reality"}`}); err == nil {
+		t.Fatal("VMess with REALITY")
+	}
 	in := &model.Inbound{Port: 443, StreamSettings: `{"network":"grpc","security":"tls","tlsSettings":{"alpn":["h2"]}}`}
 	if _, err := transportCheck(in); err != nil {
 		t.Fatal(err)

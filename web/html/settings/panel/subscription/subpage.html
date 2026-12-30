@@ -6,347 +6,214 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/util/index.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/qrcode/qrious2.min.js?{{ .asset_ver }}"></script>
 <style>
-    .subscription-page.compact .subscription-card>.ant-card-body {padding:10px}
-    .subscription-page.compact .service-summary {padding:8px;margin-bottom:8px;border-radius:6px}
-    .subscription-page.compact .summary-row {margin-bottom:4px}
+    .subscription-page .subscription-card {max-width:760px;margin-inline:auto}
+    .subscription-page .page-brand {display:block;overflow:hidden;text-overflow:ellipsis}
+    .subscription-page .ant-btn>.anticon+span {margin-inline:8px 0}
+    .subscription-page h2 {font-size:16px;margin:0;color:inherit}
+
+    .service-summary {border:1px solid #16887966;border-radius:14px;padding:16px;background:#16887909}
+    .summary-row {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+    .summary-row+.summary-row {margin-top:10px}
+    .sub-block {margin-top:24px}
+    .sub-row {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .sub-row>.grow {flex:1 1 140px;min-width:0}
+    .sub-connect {display:flex;gap:24px;align-items:flex-start}
+    .sub-connect>div:first-child {flex:1;min-width:0}
+    .app-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:12px}
+    .app-grid .ant-btn, .sub-main {height:44px}
+    .app-grid .ant-btn {padding-inline:8px;overflow:hidden;text-overflow:ellipsis}
+    .sub-qr {display:block;width:200px;max-width:100%;padding:12px;background:#fff;border-radius:12px}
+    .config-list {list-style:none;padding:0;margin:12px 0}
+    .config-list li {display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 0;border-bottom:1px solid #8195a338}
+    .config-list .ant-btn {flex:none;width:44px;height:44px}
+    .config-name {flex:1;min-width:0;line-height:1.4}
+    .config-name div {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .config-name small {opacity:.75}
+    .subscription-page details {border-top:1px solid #8195a338;padding:4px 0}
+    .subscription-page summary {cursor:pointer;padding:10px 0;font-weight:600}
+    .subscription-page .config-list+.ant-pagination {text-align:center}
+    .subscription-page :is(.ant-pagination,.ant-pagination-simple-pager) {color:inherit}
+    .subscription-page.dark .ant-pagination-simple-pager input {background:transparent;color:inherit;border-color:#8195a3}
+    .subscription-page[dir=rtl] .ant-pagination .anticon {transform:scaleX(-1)}
+    .subscription-page[dir=rtl] .ant-input-affix-wrapper .ant-input {padding:4px 11px 4px 30px}
+    .subscription-page[dir=rtl] .ant-input-suffix, .subscription-page[dir=rtl] .ant-select-arrow {right:auto;left:12px}
+    .subscription-page[dir=rtl] .ant-select-selection-selected-value {float:right}
+    .link-text {display:block;max-height:120px;overflow:auto;margin:12px 0;overflow-wrap:anywhere;font-size:12px;text-align:left}
+
+    .subscription-page.compact .subscription-card>.ant-card-body {padding:12px}
+    .subscription-page.compact .service-summary {padding:10px;border-radius:6px}
+    .subscription-page.compact .sub-block {margin-top:14px}
     .subscription-page.ocean .subscription-card {border-top:4px solid #168879;border-radius:16px}
     .subscription-page.ocean .service-summary {background:linear-gradient(115deg,#16887922,#1677ff14)}
-    .subscription-page .page-brand {display:block;max-width:min(38vw,320px);overflow:hidden;text-overflow:ellipsis}
-
-    .service-summary {border:1px solid #16887966;border-radius:14px;padding:16px;margin-bottom:16px;background:#16887909}
-    .summary-row {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px}
-    .service-summary .ant-progress {margin-bottom:12px}
     @media(max-width:576px){
-        .subscription-page .subscription-card>.ant-card-body {padding:12px}
-        .subscription-page tr-qr-box.qr-box,.subscription-page canvas {max-width:100%;height:auto}
-        .subscription-card .ant-card-head-title .ant-tag {max-width:100px;overflow:hidden;text-overflow:ellipsis}
-        .subscription-page .ant-descriptions-item-content {overflow-wrap:anywhere}
-    }
-    .subscription-page tr-qr-box.qr-box {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        width: 220px;
-    }
-
-    .subscription-page tr-qr-box.qr-box .qr-tag {
-        width: 100%;
-        justify-content: center;
-    }
-
-    .subscription-page tr-qr-box.qr-box .qr-bg,
-    .subscription-page tr-qr-box.qr-box .qr-bg-sub {
-        margin-inline: auto;
-    }
-
-    .subscription-page .subscription-link-box {
-        cursor: pointer;
-        border-radius: 12px;
-        padding: 25px 20px 15px 20px;
-        margin-top: -12px;
-        word-break: break-all;
-        font-size: 13px;
-        line-height: 1.5;
-        text-align: left;
-        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-        transition: all 0.3s;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-
-    .dark.subscription-page .subscription-link-box {
-        background: rgba(0, 0, 0, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #fff;
-    }
-
-    .dark.subscription-page .subscription-link-box:hover {
-        background: rgba(0, 0, 0, 0.3);
-        border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .light.subscription-page .subscription-link-box {
-        background: rgba(0, 0, 0, 0.03);
-        border: 1px solid rgba(0, 0, 0, 0.08);
-        color: rgba(0, 0, 0, 0.85);
-    }
-
-    .light.subscription-page .subscription-link-box:hover {
-        background: rgba(0, 0, 0, 0.05);
-        border-color: rgba(0, 0, 0, 0.14);
+        .subscription-page .subscription-card>.ant-card-body {padding:14px}
+        .sub-connect {display:block}
+        .sub-connect .sub-qr {margin:12px auto 0}
     }
 </style>
 {{ template "page/head_end" .}}
 
 {{ template "page/body_start" .}}
-<a-layout id="app" v-cloak class="{{ if eq .pageStyle "compact" }}compact{{ else if eq .pageStyle "ocean" }}ocean{{ end }}" :class="themeSwitcher.currentTheme + ' subscription-page'">
+<a-layout id="app" v-cloak class="{{ if eq .pageStyle "compact" }}compact{{ else if eq .pageStyle "ocean" }}ocean{{ end }}" :class="themeSwitcher.currentTheme + ' subscription-page'" :dir="rtl ? 'rtl' : 'ltr'">
     <a-layout-content class="p-2">
-        <a-row type="flex" justify="center" class="mt-2">
-            <a-col :xs="24" :sm="22" :md="18" :lg="14" :xl="12">
-                <a-card hoverable class="subscription-card">
-                    <template #title>
-                        <a-space>
-                            <span v-if="app.pageBrand" class="page-brand" dir="auto" v-text="app.pageBrand"></span>
-                            <span v-else>{{ i18n "subscription.title" }}</span>
-                            <a-tag>{{ .sId }}</a-tag>
+        <a-card class="subscription-card mt-2">
+            <template #title>
+                <span v-if="app.pageBrand" class="page-brand" dir="auto" v-text="app.pageBrand"></span>
+                <span v-else>{{ i18n "subscription.title" }}</span>
+            </template>
+            <template #extra>
+                <a-popover :overlay-class-name="themeSwitcher.currentTheme" title='{{ i18n "menu.settings" }}'
+                    placement="bottomRight" trigger="click">
+                    <template #content>
+                        <a-space direction="vertical" :size="10" :dir="rtl ? 'rtl' : 'ltr'">
+                            <a-theme-switch-login></a-theme-switch-login>
+                            <span>{{ i18n "pages.settings.language"
+                                }}</span>
+                            <a-select ref="selectLang" class="w-100" v-model="lang"
+                                @change="LanguageManager.setLanguage(lang)"
+                                :dropdown-class-name="themeSwitcher.currentTheme">
+                                <a-select-option :value="l.value" :label="l.name"
+                                    v-for="l in LanguageManager.supportedLanguages" :key="l.value">
+                                    <span role="img" :aria-label="l.name" v-text="l.icon"></span>
+                                    &nbsp;&nbsp;<span v-text="l.name"></span>
+                                </a-select-option>
+                            </a-select>
                         </a-space>
                     </template>
-                    <template #extra>
-                        <a-popover :overlay-class-name="themeSwitcher.currentTheme" title='{{ i18n "menu.settings" }}'
-                            placement="bottomRight" trigger="click">
-                            <template #content>
-                                <a-space direction="vertical" :size="10">
-                                    <a-theme-switch-login></a-theme-switch-login>
-                                    <span>{{ i18n "pages.settings.language"
-                                        }}</span>
-                                    <a-select ref="selectLang" class="w-100" v-model="lang"
-                                        @change="LanguageManager.setLanguage(lang)"
-                                        :dropdown-class-name="themeSwitcher.currentTheme">
-                                        <a-select-option :value="l.value" :label="l.name"
-                                            v-for="l in LanguageManager.supportedLanguages" :key="l.value">
-                                            <span role="img" :aria-label="l.name" v-text="l.icon"></span>
-                                            &nbsp;&nbsp;<span v-text="l.name"></span>
-                                        </a-select-option>
-                                    </a-select>
-                                </a-space>
-                            </template>
-                            <a-button aria-label='{{ i18n "pages.settings.language" }}' shape="circle" icon="setting"></a-button>
-                        </a-popover>
-                    </template>
+                    <a-button aria-label='{{ i18n "pages.settings.language" }}' shape="circle" icon="setting"></a-button>
+                </a-popover>
+            </template>
 
-                    <a-alert v-if="app.announce" :message="app.announce" type="info" show-icon style="margin-bottom:16px; white-space:pre-line"></a-alert>
+            <a-alert v-if="app.announce" :message="app.announce" type="info" show-icon style="margin-bottom:16px; white-space:pre-line"></a-alert>
 
-                    <section class="service-summary" aria-live="polite">
-                        <div class="summary-row" :dir="/^(fa|ar)/.test(lang)?'rtl':'ltr'">
-                            <a-tag :color="isActive ? 'green' : 'red'">
-                                <span v-if="expired">{{ i18n "subscription.expiredLabel" }}</span>
-                                <span v-else-if="exhausted">{{ i18n "subscription.spent" }}</span>
-                                <span v-else-if="!app.enabled">{{ i18n "subscription.inactive" }}</span>
-                                <span v-else>{{ i18n "subscription.active" }}</span>
-                            </a-tag>
-                            <span>{{ i18n "subscription.expiry" }} · <bdi>[[app.expireMs>0 ? IntlUtil.formatDate(app.expireMs) : '∞']]</bdi></span>
-                        </div>
-                        <div class="summary-row" :dir="/^(fa|ar)/.test(lang)?'rtl':'ltr'">
-                            <strong>{{ i18n "usage" }} · <bdi dir="ltr">[[app.used]] / [[app.total]]</bdi></strong>
-                            <span v-if="!isUnlimited">{{ i18n "remained" }} · <bdi dir="ltr">[[app.remained]]</bdi></span>
-                        </div>
-                        <a-progress v-if="!isUnlimited" :percent="usedPercent" :stroke-color="usedPercent>=80?'#df7629':'#168879'"></a-progress>
-                        <details v-if="links.length && app.enabled" style="margin:12px 0">
-                            <summary style="cursor:pointer">[[lang.startsWith('fa') ? 'خروجی و پروفایل پیکربندی' : 'Client profiles & downloads']]</summary>
-                            <div style="display:grid;gap:8px;margin:10px 0">
-                                <a-select v-if="exportProfiles.length" v-model="exportProfile" @change="if (!dohProfiles.includes($event) && exportFormat==='doh-health') exportFormat='report'" aria-label="Profile">
-                                    <a-select-option value="">[[lang.startsWith('fa') ? 'پیش‌فرض' : 'Default']]</a-select-option>
-                                    <a-select-option v-for="name in exportProfiles" :key="name" :value="name">[[name]]</a-select-option>
-                                </a-select>
-                                <a-select v-model="exportFormat" aria-label="Format">
-                                    <a-select-option value="zip">ZIP · [[lang.startsWith('fa') ? 'خروجی‌های سازگار' : 'Compatible files']]</a-select-option>
-                                    <a-select-option value="report">[[lang.startsWith('fa') ? 'گزارش سازگاری' : 'Compatibility report']] · TXT</a-select-option>
-                                    <a-select-option v-if="dohProfiles.includes(exportProfile)" value="doh-health">[[lang.startsWith('fa') ? 'آزمون DoH خصوصی' : 'Private DoH check']]</a-select-option>
-                                    <a-select-option value="links">Links · TXT</a-select-option>
-                                    <a-select-option v-if="app.subJsonUrl" value="sing-box">sing-box 1.14 · JSON</a-select-option>
-                                    <a-select-option v-if="app.subJsonUrl" value="xray">Xray · JSON</a-select-option>
-                                    <a-select-option v-if="app.subClashUrl" value="mihomo">Mihomo · YAML</a-select-option>
-                                    <a-select-option value="wireguard">WireGuard / AmneziaWG · ZIP</a-select-option>
-                                </a-select>
-                                <small>[[lang.startsWith('fa') ? 'فایل‌ها اطلاعات ورود شما را دارند. آن‌ها را خصوصی نگه دارید. لینک ساده تنظیمات مسیریابی را منتقل نمی‌کند.' : 'Keep these files private. They contain credentials. Plain links omit routing policies.']]</small>
-                                <a-button icon="copy" @click="copy(exportUrl)">{{ i18n "subscription.copyLink" }}</a-button>
-                                <a-button v-if="exportFormat==='doh-health'" icon="check-circle" :href="exportUrl" target="_blank" rel="noopener noreferrer">[[lang.startsWith('fa') ? 'بررسی سلامت' : 'Check health']]</a-button>
-                                <a-button v-else icon="download" :href="exportUrl" download rel="noreferrer">[[lang.startsWith('fa') ? 'دریافت فایل' : 'Download']]</a-button>
-                            </div>
-                        </details>
-                        {{ range .trustProfiles }}
-                        <a-button icon="download" block href="{{ $.subUrl }}?trust={{ . }}">TrustTunnel #{{ . }} · TOML</a-button>
-                        {{ end }}
-                        <a-button type="primary" icon="copy" block @click="copy(app.subUrl)">{{ i18n "subscription.copyLink" }}</a-button>
-                        <details style="margin-top:12px">
-                            <summary style="cursor:pointer">{{ i18n "subscription.helpTitle" }}</summary>
-                            <p style="margin:8px 0">{{ i18n "subscription.helpSteps" }}</p>
-                            <input type="text" readonly dir="ltr" :value="app.subUrl" style="width:100%;padding:6px;color:inherit;background:transparent" @focus="$event.target.select()" aria-label='{{ i18n "subscription.copyLink" }}'>
-                        </details>
-                    </section>
+            <section class="service-summary" aria-live="polite">
+                <div class="summary-row">
+                    <a-tag :color="isActive ? 'green' : 'red'">
+                        <span v-if="expired">{{ i18n "subscription.expiredLabel" }}</span>
+                        <span v-else-if="exhausted">{{ i18n "subscription.spent" }}</span>
+                        <span v-else-if="!app.enabled">{{ i18n "subscription.inactive" }}</span>
+                        <span v-else>{{ i18n "subscription.active" }}</span>
+                    </a-tag>
+                    <span>{{ i18n "subscription.expiry" }} · <bdi>[[app.expireMs>0 ? IntlUtil.formatDate(app.expireMs) : '∞']]</bdi></span>
+                </div>
+                <div class="summary-row">
+                    <strong>{{ i18n "usage" }} · <bdi dir="ltr">[[app.used]] / [[app.total]]</bdi></strong>
+                    <span v-if="!isUnlimited">{{ i18n "remained" }} · <bdi dir="ltr">[[app.remained]]</bdi></span>
+                </div>
+                <a-progress v-if="!isUnlimited" :percent="usedPercent" status="normal" :stroke-color="usedPercent>=80?'#df7629':'#168879'"></a-progress>
+            </section>
 
-                    <a-form layout="vertical">
-                        <a-form-item>
-                            <a-space direction="vertical" align="center">
-                                <a-row type="flex" :gutter="[8,8]" justify="center" style="width:100%">
-                                    <a-col :xs="24" :sm="app.subJsonUrl || app.subClashUrl ? 12 : 24"
-                                        style="text-align:center;">
-                                        <tr-qr-box class="qr-box">
-                                            <a-tag color="purple" class="qr-tag">
-                                                <span>{{ i18n
-                                                    "pages.settings.subSettings"}}</span>
-                                            </a-tag>
-                                            <tr-qr-bg class="qr-bg-sub">
-                                                <tr-qr-bg-inner class="qr-bg-sub-inner">
-                                                    <canvas id="qrcode" class="qr-cv" title='{{ i18n "copy" }}'
-                                                        @click="copy(app.subUrl)"></canvas>
-                                                </tr-qr-bg-inner>
-                                            </tr-qr-bg>
-                                        </tr-qr-box>
-                                    </a-col>
-                                    <a-col v-if="app.subJsonUrl" :xs="24" :sm="12" style="text-align:center;">
-                                        <tr-qr-box class="qr-box">
-                                            <a-tag color="purple" class="qr-tag">
-                                                <span>{{ i18n
-                                                    "pages.settings.subSettings"}}
-                                                    Json</span>
-                                            </a-tag>
-                                            <tr-qr-bg class="qr-bg-sub">
-                                                <tr-qr-bg-inner class="qr-bg-sub-inner">
-                                                    <canvas id="qrcode-subjson" class="qr-cv" title='{{ i18n "copy" }}'
-                                                        @click="copy(app.subJsonUrl)"></canvas>
-                                                </tr-qr-bg-inner>
-                                            </tr-qr-bg>
-                                        </tr-qr-box>
-                                    </a-col>
-                                    <a-col v-if="app.subClashUrl" :xs="24" :sm="12" style="text-align:center;">
-                                        <tr-qr-box class="qr-box">
-                                            <a-tag color="purple" class="qr-tag">
-                                                <span>Clash / Mihomo</span>
-                                            </a-tag>
-                                            <tr-qr-bg class="qr-bg-sub">
-                                                <tr-qr-bg-inner class="qr-bg-sub-inner">
-                                                    <canvas id="qrcode-subclash" class="qr-cv" title='{{ i18n "copy" }}'
-                                                        @click="copy(app.subClashUrl)"></canvas>
-                                                </tr-qr-bg-inner>
-                                            </tr-qr-bg>
-                                        </tr-qr-box>
-                                    </a-col>
-                                </a-row>
-                            </a-space>
-                        </a-form-item>
-
-                        <a-form-item>
-                            <a-descriptions bordered :column="1" size="small">
-                                <a-descriptions-item label='{{ i18n "subscription.subId" }}'>[[
-                                    app.sId
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.status" }}'>
-                                    <template v-if="!isActive">
-                                        <a-tag color="red">{{ i18n "subscription.inactive" }}</a-tag>
-                                    </template>
-                                    <template v-else-if="isUnlimited">
-                                        <a-tag color="purple">{{ i18n
-                                            "subscription.unlimited" }}</a-tag>
-                                    </template>
-                                    <template v-else>
-                                        <a-tag :color="isActive ? 'green' : 'red'">[[
-                                            isActive ? '{{ i18n
-                                            "subscription.active" }}' : '{{ i18n
-                                            "subscription.inactive" }}'
-                                            ]]</a-tag>
-                                    </template>
-                                </a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.downloaded" }}'>[[
-                                    app.download
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.uploaded" }}'>[[
-                                    app.upload
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "usage" }}'>[[ app.used
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.totalQuota" }}'>[[
-                                    app.total
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item v-if="app.totalByte > 0" label='{{ i18n "remained" }}'>[[
-                                    app.remained ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "lastOnline" }}'>
-                                    <a-tag v-if="app.isOnline" color="green">{{ i18n "online" }}</a-tag>
-                                    <template v-if="app.lastOnlineMs > 0">
-                                        [[ IntlUtil.formatDate(app.lastOnlineMs) ]]
-                                    </template>
-                                    <template v-else>
-                                        <span>-</span>
-                                    </template>
-                                </a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.expiry" }}'>
-                                    <template v-if="app.expireMs === 0">
-                                        {{ i18n "subscription.noExpiry" }}
-                                    </template>
-                                    <template v-else>
-                                        [[ IntlUtil.formatDate(app.expireMs) ]]
-                                    </template>
-                                </a-descriptions-item>
-                            </a-descriptions>
-                        </a-form-item>
-                    </a-form>
-
-                    <br />
-                    <a-space v-if="links.length > 1" style="display:flex; justify-content:center; margin-bottom:20px">
-                        <a-button icon="copy" @click="copy(links.join('\n'))">{{ i18n "copy" }} ([[ links.length ]])</a-button>
-                        <a-button icon="download" @click="downloadLinks">{{ i18n "download" }}</a-button>
-                    </a-space>
-                    <div v-for="(link, idx) in links" :key="link"
-                        style="position: relative; margin-bottom: 20px; text-align: center;">
-                        <div class="qr-box" style="display: inline-block; width: 100%; max-width: 100%;">
-                            <a-tag color="purple"
-                                style="margin-bottom: -10px; position: relative; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                                <span>[[ linkName(link, idx) ]]</span>
-                            </a-tag>
-                            <div @click="copy(link)" class="subscription-link-box">
-                                [[ link ]]
-                            </div>
-                        </div>
+            <div class="sub-block sub-connect">
+                <div>
+                    <h2>[[say('Add to your app', 'افزودن به برنامه')]]</h2>
+                    <div class="sub-row">
+                        <a-button class="grow sub-main" type="primary" icon="copy" @click="copy(subFormats[subFormat])">{{ i18n "subscription.copyLink" }}</a-button>
+                        <a-button v-if="isMobile" class="sub-main" icon="qrcode" :aria-expanded="String(qrOpen)" @click="qrOpen=!qrOpen">{{ i18n "qrCode" }}</a-button>
                     </div>
-                    <br />
+                    <div v-if="Object.keys(subFormats).length>1" class="sub-row">
+                        <span class="grow">[[say('Link and QR format', 'نوع لینک و QR')]]</span>
+                        <a-radio-group v-model="subFormat" button-style="solid" size="small" dir="ltr">
+                            <a-radio-button v-for="(url, name) in subFormats" :key="name" :value="name">[[ name==='links' ? say('Standard', 'معمولی') : name ]]</a-radio-button>
+                        </a-radio-group>
+                    </div>
+                    <img v-if="isMobile && qrOpen" class="sub-qr" :src="qrImage(subFormats[subFormat])" alt='{{ i18n "qrCode" }}'>
+                    <div class="sub-row">
+                        <span class="grow">[[say('Open in an app', 'باز کردن در برنامه')]]</span>
+                        <a-radio-group v-model="platform" button-style="solid" size="small" dir="ltr">
+                            <a-radio-button value="android"><a-icon type="android"></a-icon> Android</a-radio-button>
+                            <a-radio-button value="ios"><a-icon type="apple"></a-icon> iOS</a-radio-button>
+                        </a-radio-group>
+                    </div>
+                    <div class="app-grid">
+                        <a-button v-for="a in apps[platform]" :key="a.name" :icon="a.url ? 'export' : 'copy'" @click="a.url ? open(a.url) : copy(app.subUrl)">[[ a.name ]]</a-button>
+                    </div>
+                    <small style="display:block;margin-top:8px"><a-icon type="copy"></a-icon> [[say('These apps have no direct import. The link is copied: paste it in the app.', 'این برنامه‌ها افزودن مستقیم ندارند. لینک کپی می‌شود و باید آن را در برنامه بچسبانید.')]]</small>
+                </div>
+                <img v-if="!isMobile" class="sub-qr" :src="qrImage(subFormats[subFormat])" alt='{{ i18n "qrCode" }}'>
+            </div>
 
-                    <a-form layout="vertical">
-                        <a-form-item>
-                            <a-row type="flex" justify="center" :gutter="[8,8]" style="width:100%">
-                                <a-col :xs="24" :sm="12" style="text-align:center;">
-                                    <!-- Android dropdown -->
-                                    <a-dropdown :trigger="['click']">
-                                        <a-button icon="android" :block="isMobile"
-                                            :style="{ marginTop: isMobile ? '6px' : 0 }" size="large" type="primary">
-                                            Android <a-icon type="down" />
-                                        </a-button>
-                                        <a-menu slot="overlay" :class="themeSwitcher.currentTheme">
-                                            <a-menu-item key="android-v2box"
-                                                @click="open('v2box://install-sub?url=' + encodeURIComponent(app.subUrl) + '&name=' + encodeURIComponent(app.sId))">V2Box</a-menu-item>
-                                            <a-menu-item key="android-v2rayng"
-                                                @click="open('v2rayng://install-config?url=' + encodeURIComponent(app.subUrl))">V2RayNG</a-menu-item>
-                                            <a-menu-item key="android-singbox"
-                                                @click="copy(app.subUrl)">Sing-box</a-menu-item>
-                                            <a-menu-item key="android-v2raytun"
-                                                @click="copy(app.subUrl)">V2RayTun</a-menu-item>
-                                            <a-menu-item key="android-npvtunnel" @click="copy(app.subUrl)">NPV
-                                                Tunnel</a-menu-item>
-                                            <a-menu-item key="android-incy"
-                                                @click="open('incy://add/' + app.subUrl)">Incy</a-menu-item>
-                                            <a-menu-item key="android-happ"
-                                                @click="open('happ://add/' + app.subUrl)">Happ</a-menu-item>
-                                        </a-menu>
-                                    </a-dropdown>
-                                </a-col>
-                                <a-col :xs="24" :sm="12" style="text-align:center;">
-                                    <!-- iOS dropdown -->
-                                    <a-dropdown :trigger="['click']">
-                                        <a-button icon="apple" :block="isMobile"
-                                            :style="{ marginTop: isMobile ? '6px' : 0 }" size="large" type="primary">
-                                            iOS <a-icon type="down" />
-                                        </a-button>
-                                        <a-menu slot="overlay" :class="themeSwitcher.currentTheme">
-                                            <a-menu-item key="ios-shadowrocket"
-                                                @click="open(shadowrocketUrl)">Shadowrocket</a-menu-item>
-                                            <a-menu-item key="ios-v2box" @click="open(v2boxUrl)">V2Box</a-menu-item>
-                                            <a-menu-item key="ios-streisand"
-                                                @click="open(streisandUrl)">Streisand</a-menu-item>
-                                            <a-menu-item key="ios-v2raytun"
-                                                @click="copy(v2raytunUrl)">V2RayTun</a-menu-item>
-                                            <a-menu-item key="ios-npvtunnel" @click="copy(npvtunUrl)">NPV
-                                                Tunnel
-                                            </a-menu-item>
-                                            <a-menu-item key="ios-incy"
-                                                @click="open('incy://add/' + app.subUrl)">Incy</a-menu-item>
-                                            <a-menu-item key="ios-happ" @click="open(happUrl)">Happ</a-menu-item>
-                                        </a-menu>
-                                    </a-dropdown>
-                                </a-col>
-                            </a-row>
-                        </a-form-item>
-                    </a-form>
-                </a-card>
-            </a-col>
-        </a-row>
+            <div v-if="links.length" class="sub-block">
+                <h2>{{ i18n "subscription.individualLinks" }} ([[ links.length ]])</h2>
+                <div v-if="links.length > pageSize" class="sub-row">
+                    <a-input class="grow" v-model="search" allow-clear placeholder='{{ i18n "search" }}' aria-label='{{ i18n "search" }}' @change="page=1"></a-input>
+                    <a-select v-if="protocols.length > 1" class="grow" v-model="protocol" :dropdown-class-name="themeSwitcher.currentTheme" aria-label='{{ i18n "filter" }}' @change="page=1">
+                        <a-select-option value="">[[say('All protocols', 'همهٔ پروتکل‌ها')]]</a-select-option>
+                        <a-select-option v-for="p in protocols" :key="p" :value="p">[[ p ]] ([[ configs.filter(c => c.protocol === p).length ]])</a-select-option>
+                    </a-select>
+                </div>
+                <ul class="config-list">
+                    <li v-for="c in shown.slice((page-1)*pageSize, page*pageSize)" :key="c.link">
+                        <div class="config-name"><div :title="c.name"><bdi>[[ c.name ]]</bdi></div><small>[[ c.protocol ]]</small></div>
+                        <a-button icon="qrcode" :aria-label="'{{ i18n "qrCode" }} · ' + c.name" @click="picked=c"></a-button>
+                        <a-button icon="copy" :aria-label="'{{ i18n "copy" }} · ' + c.name" @click="copy(c.link)"></a-button>
+                    </li>
+                    <li v-if="!shown.length">{{ i18n "noData" }}</li>
+                </ul>
+                <a-pagination v-if="shown.length > pageSize" simple v-model="page" :page-size="pageSize" :total="shown.length"></a-pagination>
+                <div v-if="shown.length > 1" class="sub-row">
+                    <a-button class="grow" icon="copy" @click="copy(shown.map(c => c.link).join('\n'))">{{ i18n "copy" }} ([[ shown.length ]])</a-button>
+                    <a-button class="grow" icon="download" @click="downloadLinks">{{ i18n "download" }} ([[ shown.length ]])</a-button>
+                </div>
+            </div>
+
+            <div class="sub-block">
+                {{ if .trustProfiles }}<details{{ if not .result }} open{{ end }}>
+                    <summary>TrustTunnel · TOML</summary>
+                    <div class="app-grid">
+                        {{ range .trustProfiles }}<a-button icon="download" href="{{ $.subUrl }}?trust={{ . }}">TrustTunnel #{{ . }}</a-button>
+                        {{ end }}
+                    </div>
+                </details>{{ end }}
+                <details v-if="links.length && app.enabled">
+                        <summary>[[lang.startsWith('fa') ? 'خروجی و پروفایل پیکربندی' : 'Client profiles & downloads']]</summary>
+                        <div style="display:grid;gap:8px;margin:10px 0">
+                            <a-select v-if="exportProfiles.length" v-model="exportProfile" @change="if (!dohProfiles.includes($event) && exportFormat==='doh-health') exportFormat='report'" aria-label="Profile">
+                                <a-select-option value="">[[lang.startsWith('fa') ? 'پیش‌فرض' : 'Default']]</a-select-option>
+                                <a-select-option v-for="name in exportProfiles" :key="name" :value="name">[[name]]</a-select-option>
+                            </a-select>
+                            <a-select v-model="exportFormat" aria-label="Format">
+                                <a-select-option value="zip">ZIP · [[lang.startsWith('fa') ? 'خروجی‌های سازگار' : 'Compatible files']]</a-select-option>
+                                <a-select-option value="report">[[lang.startsWith('fa') ? 'گزارش سازگاری' : 'Compatibility report']] · TXT</a-select-option>
+                                <a-select-option v-if="dohProfiles.includes(exportProfile)" value="doh-health">[[lang.startsWith('fa') ? 'آزمون DoH خصوصی' : 'Private DoH check']]</a-select-option>
+                                <a-select-option value="links">Links · TXT</a-select-option>
+                                <a-select-option v-if="app.subJsonUrl" value="sing-box">sing-box 1.14 · JSON</a-select-option>
+                                <a-select-option v-if="app.subJsonUrl" value="xray">Xray · JSON</a-select-option>
+                                <a-select-option v-if="app.subClashUrl" value="mihomo">Mihomo · YAML</a-select-option>
+                                <a-select-option value="wireguard">WireGuard / AmneziaWG · ZIP</a-select-option>
+                            </a-select>
+                            <small>[[lang.startsWith('fa') ? 'فایل‌ها اطلاعات ورود شما را دارند. آن‌ها را خصوصی نگه دارید. لینک ساده تنظیمات مسیریابی را منتقل نمی‌کند.' : 'Keep these files private. They contain credentials. Plain links omit routing policies.']]</small>
+                            <a-button icon="copy" @click="copy(exportUrl)">{{ i18n "subscription.copyLink" }}</a-button>
+                            <a-button v-if="exportFormat==='doh-health'" icon="check-circle" :href="exportUrl" target="_blank" rel="noopener noreferrer">[[lang.startsWith('fa') ? 'بررسی سلامت' : 'Check health']]</a-button>
+                            <a-button v-else icon="download" :href="exportUrl" download rel="noreferrer">[[lang.startsWith('fa') ? 'دریافت فایل' : 'Download']]</a-button>
+                        </div>
+                        </details>
+                <details>
+                    <summary>{{ i18n "subscription.title" }}</summary>
+                    <a-descriptions bordered :column="1" size="small">
+                        <a-descriptions-item label='{{ i18n "subscription.subId" }}'><bdi style="overflow-wrap:anywhere">[[ app.sId ]]</bdi></a-descriptions-item>
+                        <a-descriptions-item label='{{ i18n "subscription.downloaded" }}'><bdi dir="ltr">[[ app.download ]]</bdi></a-descriptions-item>
+                        <a-descriptions-item label='{{ i18n "subscription.uploaded" }}'><bdi dir="ltr">[[ app.upload ]]</bdi></a-descriptions-item>
+                        <a-descriptions-item label='{{ i18n "lastOnline" }}'>
+                            <a-tag v-if="app.isOnline" color="green">{{ i18n "online" }}</a-tag>
+                            <bdi>[[ app.lastOnlineMs > 0 ? IntlUtil.formatDate(app.lastOnlineMs) : '-' ]]</bdi>
+                        </a-descriptions-item>
+                    </a-descriptions>
+                </details>
+                <details>
+                    <summary>{{ i18n "subscription.helpTitle" }}</summary>
+                    <p style="margin:8px 0">{{ i18n "subscription.helpSteps" }}</p>
+                    <input type="text" readonly dir="ltr" :value="app.subUrl" style="width:100%;padding:6px;color:inherit;background:transparent" @focus="$event.target.select()" aria-label='{{ i18n "subscription.copyLink" }}'>
+                </details>
+            </div>
+        </a-card>
+        <a-modal :visible="!!picked" :title="picked && picked.name" :footer="null" :width="360" :class="themeSwitcher.currentTheme" @cancel="picked=null">
+            <template v-if="picked">
+                <img v-if="qrImage(picked.link)" class="sub-qr" style="width:100%" :src="qrImage(picked.link)" alt='{{ i18n "qrCode" }}'>
+                <p v-else>[[say('This link is too long for a QR code.', 'این لینک برای کد QR بیش از حد بلند است.')]]</p>
+                <code class="link-text" dir="ltr">[[ picked.link ]]</code>
+                <a-button type="primary" icon="copy" block @click="copy(picked.link)">{{ i18n "copy" }}</a-button>
+            </template>
+        </a-modal>
     </a-layout-content>
 </a-layout>
 
@@ -356,7 +223,7 @@
     data-used="{{ .used }}" data-total="{{ .total }}" data-remained="{{ .remained }}" data-expire="{{ .expire }}"
     data-lastonline="{{ .lastOnline }}" data-downloadbyte="{{ .downloadByte }}" data-uploadbyte="{{ .uploadByte }}"
     data-totalbyte="{{ .totalByte }}" data-datepicker="{{ .datepicker }}" data-enabled="{{ .enabled }}"
-    data-brand="{{ if or (eq .pageStyle "compact") (eq .pageStyle "ocean") }}{{ .pageBrand }}{{ end }}" data-announce="{{ .announce }}" data-isonline="{{ .isOnline }}"></template>
+    data-brand="{{ if or (eq .pageStyle "compact") (eq .pageStyle "ocean") }}{{ .pageBrand }}{{ end }}" data-announce="{{ .announce }}" data-isonline="{{ .isOnline }}" data-copied='{{ i18n "copied" }}'></template>
 <textarea id="subscription-links" style="display:none">{{ range .result }}{{ . }}
 {{ end }}</textarea>
 

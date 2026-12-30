@@ -44,16 +44,8 @@
 {{define "component/aThemeSwitch"}}
 <script data-cfasync="false">
   function createThemeSwitcher() {
-    const darkModePreference = localStorage.getItem('dark-mode');
-    // until the switch is used, follow the operating system
-    const isDarkTheme = darkModePreference === null
-      ? !window.matchMedia('(prefers-color-scheme: light)').matches : darkModePreference === 'true';
-    const isUltra = localStorage.getItem('isUltraDarkThemeEnabled') === 'true';
-    if (isUltra) {
-      document.documentElement.setAttribute('data-theme', 'ultra-dark');
-    }
-    const theme = isDarkTheme ? 'dark' : 'light';
-    document.querySelector('body').setAttribute('class', theme);
+    const isDarkTheme = startsDark;
+    const isUltra = document.documentElement.getAttribute('data-theme') === 'ultra-dark';
     return {
       animationsOff() {
         document.documentElement.setAttribute('data-theme-animations', 'off');
@@ -84,6 +76,7 @@
         this.isDarkTheme = !this.isDarkTheme;
         localStorage.setItem('dark-mode', this.isDarkTheme);
         document.querySelector('body').setAttribute('class', this.isDarkTheme ? 'dark' : 'light');
+        document.documentElement.style.colorScheme = this.currentTheme;
         document.getElementById('message').className = themeSwitcher.currentTheme;
       },
       // one button for the three themes: light, dark, ultra dark

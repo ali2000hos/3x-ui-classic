@@ -1,8 +1,10 @@
 package service
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -63,6 +65,67 @@ func (o *Overview) countInstances(s coremgr.Snapshot) {
 	}
 }
 
+type overviewClient struct {
+	ID, InboundID, AccountID int
+	Email                    string
+	Enable, Active           bool
+	ExpiryTime, Total, Used  int64
+	person                   string `gorm:"-"`
+}
+
+// overviewClients reads the client counters without credentials and says which belong to one
+// person: a shared account, else one subscription ID. The users page groups by the same rule.
+func overviewClients(owner int) ([]overviewClient, error) {
+	db := database.GetDB()
+	var clients []overviewClient
+	if e := db.Raw(`SELECT t.id,t.inbound_id,COALESCE(m.account_id,0) account_id,t.email,t.enable,i.enable active,t.expiry_time,t.total,t.up+t.down used
+ FROM client_traffics t JOIN inbounds i ON i.id=t.inbound_id LEFT JOIN account_members m ON m.traffic_id=t.id WHERE i.user_id=? ORDER BY t.inbound_id,t.id`, owner).Scan(&clients).Error; e != nil {
+		return nil, e
+	}
+	var inbounds []struct {
+		ID       int
+		Settings string
+	}
+	if e := db.Model(&model.Inbound{}).Select("id,settings").Where("user_id=?", owner).Scan(&inbounds).Error; e != nil {
+		return nil, e
+	}
+	type client struct {
+		inbound int
+		email   string
+	}
+	subs := map[client]string{}
+	for _, in := range inbounds {
+		var settings struct{ Clients []*accountUser }
+		// like GetClients: one field of a wrong type must not hide the other clients
+		_ = json.Unmarshal([]byte(in.Settings), &settings)
+		for _, c := range settings.Clients {
+			if c != nil {
+				subs[client{in.ID, c.Email}] = c.SubID
+			}
+		}
+	}
+	joined := map[string]int{}
+	for _, c := range clients {
+		if sub := subs[client{c.InboundID, c.Email}]; sub != "" && c.AccountID != 0 && joined[sub] == 0 {
+			joined[sub] = c.AccountID
+		}
+	}
+	for i := range clients {
+		c := &clients[i]
+		sub := subs[client{c.InboundID, c.Email}]
+		account := cmp.Or(c.AccountID, joined[sub])
+		switch {
+		case account != 0:
+			c.person = "account:" + strconv.Itoa(account)
+		case sub != "":
+			c.person = "sub:" + sub
+		default:
+			c.person = strconv.Itoa(c.ID)
+		}
+	}
+	return clients, nil
+}
+
 func PanelOverview(owner int) (Overview, error) {
 	var o Overview
 	db := database.GetDB()
@@ -87,35 +150,30 @@ func PanelOverview(owner int) (Overview, error) {
 	for _, name := range (&InboundService{}).GetOnlineClients() {
 		connected[name] = true
 	}
-	// Match inbound client counters without transferring credentials or client lists.
-	rows, e := db.Raw(`SELECT t.email,t.enable,t.expiry_time,t.total,t.up+t.down,i.enable
- FROM client_traffics t JOIN inbounds i ON i.id=t.inbound_id WHERE i.user_id=?`, owner).Rows()
+	clients, e := overviewClients(owner)
 	if e != nil {
 		return o, e
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var email string
-		var enabled, active bool
-		var expiry, total, used int64
-		if e = rows.Scan(&email, &enabled, &expiry, &total, &used, &active); e != nil {
-			return o, e
-		}
-		o.Clients++
-		if !active {
+	people, online, expired, near := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, c := range clients {
+		people[c.person] = true
+		if !c.Active {
 			continue
 		}
-		if enabled && connected[email] {
-			o.Online++
+		if c.Enable && connected[c.Email] {
+			online[c.person] = true
 		}
-		if expiry > 0 && expiry <= now.UnixMilli() || total > 0 && used >= total {
-			o.Expired++
-		} else if expiry > 0 && expiry-now.UnixMilli() < int64(days)*86400000 || total > 0 && total-used < int64(gib)<<30 {
-			o.NearLimit++
+		if c.ExpiryTime > 0 && c.ExpiryTime <= now.UnixMilli() || c.Total > 0 && c.Used >= c.Total {
+			expired[c.person] = true
+		} else if c.ExpiryTime > 0 && c.ExpiryTime-now.UnixMilli() < int64(days)*86400000 || c.Total > 0 && c.Total-c.Used < int64(gib)<<30 {
+			near[c.person] = true
 		}
 	}
-	if e = rows.Err(); e != nil {
-		return o, e
+	o.Clients, o.Online, o.Expired = len(people), len(online), len(expired)
+	for person := range near {
+		if !expired[person] {
+			o.NearLimit++
+		}
 	}
 	if stats, err := net.IOCounters(true); err == nil {
 		for _, nic := range stats {
