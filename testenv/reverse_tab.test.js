@@ -73,7 +73,8 @@ const method = name => {
     return html.slice(at, html.indexOf('\n      },', at)).replace(/{{ i18n "[\w.]*\.(\w+)" }}/g, '$1') + '\n}';
 };
 const computed = name => new RegExp(`      ${name}: {\\s+get: function ?\\(\\) {([\\s\\S]*?)\\n?\\s*},?\\n      }`).exec(html)[1];
-const methods = ['reverseTagError', 'saveBridge', 'savePortal', 'deleteReverse', 'getReverseInbounds', 'getXraySetting', 'applyPortalChanges', 'updateXraySetting'];
+const ExitList = new Function(fs.readFileSync(`${__dirname}/../web/assets/js/model/exits.js`, 'utf8') + ';return ExitList;')();
+const methods = ['reverseTagError', 'saveBridge', 'savePortal', 'deleteReverse', 'lostGroupLines', 'getReverseInbounds', 'getXraySetting', 'applyPortalChanges', 'updateXraySetting'];
 const open = () => {
     let stored = { revision: 'r1', xraySetting: template(), inboundTags: ['in', 'other'], clientReverseTags: ['p'] };
     const modal = { close() { this.closed = true; }, outboundJson: () => page.link };
@@ -93,14 +94,14 @@ const open = () => {
             return { success: true };
         },
     };
-    const page = new Function('HttpUtil', 'ReverseTunnel', 'reverseModal', 'themeSwitcher', 'BalancerLoopback', 'var result, xs; return {' + methods.map(method).join(',') + ',' +
+    const page = new Function('HttpUtil', 'ReverseTunnel', 'reverseModal', 'themeSwitcher', 'BalancerLoopback', 'ExitList', 'var result, xs; return {' + methods.map(method).join(',') + ',' +
         ['portalInbounds', 'reverseData', 'clientReverseTags'].map(n => `get ${n}() {${computed(n)}}`).join(',') +
-        ', get templateSettings() { return JSON.parse(this.xraySetting); }, set templateSettings(v) { this.xraySetting = JSON.stringify(v, null, 2); } }')(http, T, modal, {}, { sync() {} });
+        ', get templateSettings() { return JSON.parse(this.xraySetting); }, set templateSettings(v) { this.xraySetting = JSON.stringify(v, null, 2); } }')(http, T, modal, {}, { sync() {} }, ExitList);
     page.errors = [];
     page.$message = { error: m => page.errors.push(m), info() {}, warning() {} };
     page.$confirm = o => { page.confirm = o; };
     page.loading = () => {};
-    return Object.defineProperties(page, Object.getOwnPropertyDescriptors({ portalChanges: [], storedReverseTags: [], reverseInbounds: [], loadingStates: {}, saveBtnDisable: true,
+    return Object.defineProperties(page, Object.getOwnPropertyDescriptors({ portalChanges: [], exitInfo: { exits: [], users: {} }, storedReverseTags: [], reverseInbounds: [], loadingStates: {}, saveBtnDisable: true,
         get saved() { return stored.xraySetting; } }));
 };
 const load = async page => { await page.getXraySetting(); await page.getReverseInbounds(); server.log = []; };

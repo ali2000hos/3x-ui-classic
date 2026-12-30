@@ -83,7 +83,7 @@ func TestTUICRelayConfiguration(t *testing.T) {
 	if err := checkTUIC(strings.Replace(in.Settings, "one-secret", "", 1)); err == nil {
 		t.Fatal("empty password accepted")
 	}
-	cfg, err := generatedInbound(in)
+	cfg, err := generatedInbound(in, true)
 	if err != nil {
 		t.Fatal(err)
 	}

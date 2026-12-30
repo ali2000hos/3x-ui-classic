@@ -1,10 +1,10 @@
 {{define "settings/xray/balancers"}}
-<template v-if="balancersData.length > 0">
+<template v-if="shownBalancers.length > 0">
     <a-space direction="vertical" size="middle">
         <a-button type="primary" icon="plus" @click="addBalancer()">
             <span>{{ i18n "pages.xray.balancer.addBalancer"}}</span>
         </a-button>
-        <a-table :columns="balancerColumns" bordered :row-key="r => r.key" :data-source="balancersData"
+        <a-table :columns="balancerColumns" bordered :row-key="r => r.key" :data-source="shownBalancers"
             :scroll="isMobile ? {} : { x: 200 }" :pagination="false" :indent-size="0"
             :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}` }'>
             <template slot="action" slot-scope="text, balancer, index">
@@ -13,11 +13,15 @@
                     <a-icon @click="e => e.preventDefault()" type="more"
                         :style="{ fontSize: '16px', textDecoration: 'bold' }"></a-icon>
                     <a-menu slot="overlay" :theme="themeSwitcher.currentTheme">
-                        <a-menu-item @click="editBalancer(index)">
+                        <a-menu-item @click="editBalancer(balancer.key)">
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
                         </a-menu-item>
-                        <a-menu-item @click="deleteBalancer(index)">
+                        <a-menu-item v-if="!isDefaultExit({ ...balancer, exitKind: 'sub' })" @click="makeDefault(balancer.tag, 'balancer')">
+                            <a-icon type="vertical-align-top"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.makeDefault" }}</span>
+                        </a-menu-item>
+                        <a-menu-item @click="deleteBalancer(balancer.key)">
                             <span :style="{ color: '#FF4D4F' }">
                                 <a-icon type="delete"></a-icon>
                                 <span>{{ i18n "delete"}}</span>
@@ -25,6 +29,12 @@
                         </a-menu-item>
                     </a-menu>
                 </a-dropdown>
+            </template>
+            <template slot="tag" slot-scope="text, balancer">
+                <bdi>[[ balancer.tag ]]</bdi>
+                <span class="outbound-pill tone-violet" v-if="isDefaultExit({ ...balancer, exitKind: 'sub' })">
+                    <a-icon type="star" theme="filled"></a-icon> {{ i18n "pages.xray.exits.default" }}
+                </span>
             </template>
             <template slot="strategy" slot-scope="text, balancer, index">
                 <a-tag :style="{ margin: '0' }" v-if="balancer.strategy=='random'" color="purple">Random</a-tag>

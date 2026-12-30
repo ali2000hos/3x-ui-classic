@@ -388,6 +388,8 @@ func (s *Server) startTask() {
 		service.ReconcileTrust()
 		service.ReconcileSing()
 	}()
+	go s.xrayService.WatchExits(s.ctx)
+	s.cron.AddJob("@every 1m", cron.NewChain(cron.SkipIfStillRunning(cron.DiscardLogger)).Then(cron.FuncJob(s.xrayService.RefreshExits)))
 	// Check whether xray is running every second
 	s.cron.AddJob("@every 1s", job.NewCheckXrayRunningJob())
 

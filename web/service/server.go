@@ -26,6 +26,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/util/sys"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
@@ -503,6 +504,7 @@ func (s *ServerService) RestartXrayService() error {
 		logger.Error("start xray failed:", err)
 		return err
 	}
+	go s.xrayService.RefreshExits() // the address of an exit may be new to the core
 	return nil
 }
 
@@ -789,7 +791,7 @@ func (s *ServerService) GetXrayLogs(
 			} else if strings.HasSuffix(part, "]") {
 				entry.Outbound = part[:len(part)-1]
 			} else if part == "email:" {
-				entry.Email = parts[i+1]
+				entry.Email, _ = destination.Split(parts[i+1])
 			}
 		}
 

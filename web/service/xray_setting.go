@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/config"
@@ -105,12 +106,25 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if err != nil {
 		return common.NewError("xray template config invalid:", err)
 	}
+	if strings.Contains(XrayTemplateConfig, `"`+exitPrefix) {
+		return common.NewError("names that start with", exitPrefix, "belong to the panel")
+	}
 	if err := checkObservatories(xrayConfig); err != nil {
+		return err
+	}
+	if err := checkServerGeo(xrayConfig.RouterConfig); err != nil {
 		return err
 	}
 	if routing, found, err := localLua(xrayConfig.RouterConfig, true); err != nil {
 		return err
 	} else if found {
+		inbounds, err := (&InboundService{}).GetAllInbounds()
+		if err != nil {
+			return err
+		}
+		if !(&XrayService{}).exitUse(inbounds).empty() {
+			return errExitScript
+		}
 		if err := xray.TestConfig(xray.GetBinaryPath(), fmt.Appendf(nil, `{"routing":%s}`, routing)); err != nil {
 			return err
 		}

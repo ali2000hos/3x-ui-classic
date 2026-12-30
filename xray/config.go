@@ -24,6 +24,7 @@ type Config struct {
 	BurstObservatory json_util.RawMessage `json:"burstObservatory"`
 	Metrics          json_util.RawMessage `json:"metrics"`
 	Geodata          json_util.RawMessage `json:"geodata,omitempty"` // the core's own scheduled geo file update
+	Exits            []byte               `json:"-"`                 // the panel's own list of exits this was made from
 }
 
 // Equals compares two Config instances for deep equality.

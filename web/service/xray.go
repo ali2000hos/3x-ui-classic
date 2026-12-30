@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgnet"
+	"maps"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -47,6 +49,11 @@ func currentCore() *xray.Process {
 	return p
 }
 func publishCore(next *xray.Process) {
+	if next != nil {
+		noteRules(next.GetConfig())
+	} else {
+		noteRules(nil)
+	}
 	processMu.Lock()
 	p = next
 	processMu.Unlock()
@@ -325,22 +332,23 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 
 	dropDisabledRules(xrayConfig)
 	dropLegacyReverse(xrayConfig)
+	var source exitSource
+	if err := json.Unmarshal([]byte(templateConfig), &source); err != nil {
+		return nil, err
+	}
+	if xrayConfig.Exits, err = json.Marshal(source.Exits); err != nil {
+		return nil, err
+	}
 	xrayConfig.LogConfig = confineLogPaths(xrayConfig.LogConfig)
 
 	inbounds, err := s.inboundService.GetAllInbounds()
 	if err != nil {
 		return nil, err
 	}
-	var portals []string
+	// every portal, also of a disabled client or inbound: a balancer must not leak past it
+	use := s.exitUse(inbounds)
+	destinations := !usesRoutingScript(xrayConfig.RouterConfig)
 	for _, inbound := range inbounds {
-		// every portal, also of a disabled client or inbound: a balancer must not leak past it
-		if clients, err := s.inboundService.GetClients(inbound); err == nil {
-			for _, client := range clients {
-				if client.Reverse != nil && client.Reverse.Tag != "" {
-					portals = append(portals, client.Reverse.Tag)
-				}
-			}
-		}
 		if inbound.Enable && hasRelay(inbound) {
 			if _, err := relayPort(inbound); err != nil {
 				logger.Warning("inbound ", inbound.Tag, " skipped: ", err)
@@ -369,13 +377,13 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 		if !inbound.Enable || inbound.OutsideXray() {
 			continue
 		}
-		inboundConfig, err := generatedInbound(*inbound)
+		inboundConfig, err := generatedInbound(*inbound, destinations)
 		if err != nil {
 			return nil, err
 		}
 		xrayConfig.InboundConfigs = append(xrayConfig.InboundConfigs, *inboundConfig)
 	}
-	closeDeadBalancers(xrayConfig, portals)
+	closeDeadBalancers(xrayConfig, use.portals)
 	dropRepeatedRuleTags(xrayConfig)
 	allowPrivateDNS(xrayConfig)
 	xrayConfig.Geodata = dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath())
@@ -395,13 +403,32 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 	if err := injectXrayVPN(xrayConfig, inbounds, inboundVPNPort); err != nil {
 		return nil, err
 	}
+	// last, and in the same order as syncExits, or an equal config would look changed
+	subs := source.subs()
+	var states map[string]model.ExitState
+	if len(subs) > 0 {
+		if states, err = exitStates(subs); err != nil {
+			return nil, err
+		}
+		if err := addSubExits(xrayConfig, subs, states); err != nil {
+			return nil, err
+		}
+	}
+	if destinations {
+		if err := injectExits(xrayConfig, use, source.exits(use.portals)); err != nil {
+			return nil, err
+		}
+	}
+	if err := addExitProbe(xrayConfig, subs, states, exitPortFree); err != nil {
+		return nil, err
+	}
 	xrayConfig.MoveAPIToSocket()
 	return xrayConfig, nil
 }
 
 // generatedInbound is the inbound as the core gets it: only the clients in service,
 // without what the panel keeps for itself.
-func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
+func generatedInbound(inbound model.Inbound, destinations bool) (*xray.InboundConfig, error) {
 	// get settings clients
 	settings := map[string]any{}
 	json.Unmarshal([]byte(inbound.Settings), &settings)
@@ -436,6 +463,7 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 			}
 
 			// clear client config for additional parameters
+			ticks := c["exits"]
 			for key := range c {
 				if inbound.Protocol == model.WireGuard {
 					break // these clients become peers below
@@ -448,6 +476,13 @@ func generatedInbound(inbound model.Inbound) (*xray.InboundConfig, error) {
 				}
 			}
 			final_clients = append(final_clients, any(c))
+			if ticks != nil && destinations {
+				user := maps.Clone(c)
+				user["exits"] = ticks
+				for _, variant := range destination.Variants(string(inbound.Protocol), user) {
+					final_clients = append(final_clients, any(variant))
+				}
+			}
 		}
 
 		if inbound.Protocol == "shadowsocks" {
@@ -588,7 +623,7 @@ func (s *XrayService) restartLocked(isForce bool) error {
 			}
 			refused.Store("") // the change that was refused has been taken back
 			logger.Debug("It does not need to restart Xray")
-			return nil
+			return s.applyExitList(xrayConfig.Exits)
 		}
 		if err := preflightListeners(p.GetConfig(), xrayConfig); err != nil {
 			refused.Store(err.Error())
@@ -650,7 +685,7 @@ func (s *XrayService) ApplyLive() error {
 		return fmt.Errorf("restart Xray to apply: %w", err)
 	}
 	if change.Empty() {
-		return nil
+		return s.applyExitList(wanted.Exits)
 	}
 	// Live removal precedes replacement of routing rules. A missing target
 	// can make Xray fall back to its default outbound during that window.
@@ -658,6 +693,9 @@ func (s *XrayService) ApplyLive() error {
 		if strings.HasPrefix(tag, "~panel-vpn-") {
 			return errors.New("restart Xray to replace inbound VPN routes")
 		}
+	}
+	if tag := reusedTag(running, wanted); tag != "" && destination.Ready() {
+		return fmt.Errorf("restart Xray to apply: %q is the name of another exit now", tag)
 	}
 	if err := xray.Validate(wanted); err != nil {
 		return err
@@ -667,11 +705,18 @@ func (s *XrayService) ApplyLive() error {
 		return err
 	}
 	defer api.Close()
+	held, err := holds(running, wanted, change)
+	if err != nil {
+		return fmt.Errorf("restart Xray to apply: %w", err)
+	}
 	send, err := api.PrepareLive(change)
 	if err != nil {
 		return err // nothing was touched
 	}
-	if err = send(); err != nil {
+	if err = holdExits(&api, held); err == nil {
+		err = send()
+	}
+	if err != nil {
 		logger.Warning("applying through the Xray API failed, restarting:", err)
 		s.saveTrafficBeforeStop()
 		p.Stop()
@@ -681,12 +726,31 @@ func (s *XrayService) ApplyLive() error {
 	panelOpenVPN.Apply(plan)
 	applied := *wanted
 	applied.InboundConfigs = running.InboundConfigs // untouched, so still to be applied
-	if err := p.Applied(&applied); err != nil || isNeedXrayRestart.Load() {
+	hadRules := destination.Ready()
+	noteRules(&applied)
+	if err := p.Applied(&applied); err != nil {
 		return err
 	}
+	if err := s.syncExits(); err != nil { // a new exit also needs the inbound that measures it
+		logger.Warning("exits need a restart of Xray:", err)
+		s.SetToNeedRestart()
+	}
+	if !hadRules && destination.Ready() { // users that waited for the first rules
+		inbounds, err := s.inboundService.GetAllInbounds()
+		if err == nil {
+			err = s.addDestinationUsers(inbounds)
+		}
+		if err != nil {
+			logger.Warning("destinations need a restart of Xray:", err)
+			s.SetToNeedRestart()
+		}
+	}
+	if isNeedXrayRestart.Load() {
+		return nil
+	}
 	// the file, unlike the snapshot, also shows the inbounds changed through the API
-	file := applied // applied itself is now the snapshot
-	file.InboundConfigs = mergeLiveInbounds(running.InboundConfigs, wanted.InboundConfigs)
+	file := *p.GetConfig()
+	file.InboundConfigs = mergeLiveInbounds(file.InboundConfigs, wanted.InboundConfigs)
 	return p.WriteSnapshot(&file)
 }
 

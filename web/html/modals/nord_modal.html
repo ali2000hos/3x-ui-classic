@@ -263,14 +263,12 @@
         removeOutbounds() {
             const tags = app.templateSettings.outbounds.map(o => o.tag).filter(t => t && t.startsWith('nord-'));
             if (!tags.length) return;
-            const plan = OutboundCleanup.plan(app.templateSettings, tags, app.clientReverseTags);
+            const plan = ExitList.plan(app.templateSettings, tags, app.clientReverseTags);
             if (plan.error) {
                 app.$message.warning('{{ i18n "pages.xray.outbound.nordKept" }}', 8);
                 return;
             }
-            if (plan.template.routing) BalancerLoopback.sync(plan.template);
-            app.templateSettings = plan.template;
-            app.outboundTestStates = {};
+            app.confirmDelete(plan, tags, false, () => { app.outboundTestStates = {}; });
         }
     };
 

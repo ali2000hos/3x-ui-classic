@@ -53,6 +53,7 @@ func withWireguardPeers(settings map[string]any, clients []any) {
 func withWireguardAccount(user map[string]any, client model.Client) map[string]any {
 	user["publicKey"], user["preSharedKey"] = client.PublicKey, client.PreSharedKey
 	user["allowedIPs"], user["keepAlive"] = client.AllowedIPs, client.KeepAlive
+	user["exits"] = client.Exits
 	return user
 }
 

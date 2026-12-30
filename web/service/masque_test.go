@@ -13,7 +13,7 @@ func TestMasqueInbound(t *testing.T) {
 	if err := checkInboundSettings(model.MASQUE, "", in.Settings); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := generatedInbound(in)
+	cfg, err := generatedInbound(in, true)
 	if err != nil {
 		t.Fatal(err)
 	}

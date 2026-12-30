@@ -167,6 +167,7 @@ func (s *SubJsonService) jsonForInbounds(subId, host string, inbounds []*model.I
 	var configArray []json_util.RawMessage
 	var members []balancerMember
 	counts := exportCounts{}
+	var exits exitNames
 
 	if profile != nil && profile.Warp != "" {
 		config, err := s.warpJSON(inbounds, profile)
@@ -211,11 +212,17 @@ func (s *SubJsonService) jsonForInbounds(subId, host string, inbounds []*model.I
 						break
 					}
 				}
-				copyIn := *inbound
-				newConfigs := local.profileConfig(&copyIn, client, host, profile, counts)
-				configArray = append(configArray, newConfigs...)
-				for _, config := range newConfigs {
-					members = append(members, balancerMember{inbound.Remark, config})
+				entries := destinations(inbound, client, &exits)
+				if profile != nil && profile.Chain != "" && profile.Chain == inbound.Remark {
+					entries = entries[:min(1, len(entries))] // a chain has one first hop
+				}
+				for _, entry := range entries {
+					copyIn := *entry.inbound
+					newConfigs := local.profileConfig(&copyIn, entry.client, host, profile, counts)
+					configArray = append(configArray, newConfigs...)
+					for _, config := range newConfigs {
+						members = append(members, balancerMember{inbound.Remark, config})
+					}
 				}
 			}
 		}

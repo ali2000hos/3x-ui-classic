@@ -255,6 +255,12 @@ type ClientReverse struct {
 	Tag string `json:"tag"`
 }
 
+// GeoRule sends traffic to some places through one exit.
+type GeoRule struct {
+	Match []string `json:"match"` // geoip:, geosite:, domain names, addresses and networks
+	Exit  string   `json:"exit"`  // id of an exit, or "block"
+}
+
 // Client represents a client configuration for Xray inbounds with traffic limits and settings.
 type Client struct {
 	ID           string         `json:"id,omitempty"`       // Unique client identifier
@@ -282,6 +288,10 @@ type Client struct {
 	TrafficResetDay int    `json:"trafficResetDay,omitempty"` // day of month of a monthly reset
 	CreatedAt       int64  `json:"created_at,omitempty"`      // Creation timestamp
 	UpdatedAt       int64  `json:"updated_at,omitempty"`      // Last update timestamp
+	// ids of the exits the client may choose between, see util/destination
+	Exits []string `json:"exits,omitempty"`
+	// where this client's traffic to some places goes, first match wins, before everything else
+	Geo []GeoRule `json:"geo,omitempty"`
 
 	// WireGuard clients
 	PrivateKey       string   `json:"privateKey,omitempty"`

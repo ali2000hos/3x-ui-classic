@@ -48,3 +48,29 @@ bash testenv/install_test.sh /pkg/x-ui-linux-arm64.tar.gz
 ```
 
 برای بررسی محتویات بسته بدون نصب در Linux، از ریشهٔ مخزن `sh testenv/package_test.sh` را اجرا کنید. این بررسی از فایل‌های نمونه استفاده می‌کند.
+
+## تست خروجی و مقصد
+
+پوشهٔ برنامه باید `x-ui` ساخته‌شده برای Linux و پوشهٔ `bin` با هستهٔ `xray-linux-arm64` و فایل‌های geo را داشته باشد. تصویر به `python3`، `openssl` و `iproute2` نیاز دارد. هر آزمون کانتینر موقت خودش را دارد و به پنل دیگری وصل نمی‌شود.
+
+```bash
+for t in exits_test exits_sub_test exits_group_test exits_load_test; do docker run --rm --memory 512m --cap-add NET_ADMIN -v "$APP":/app:ro -v "$PWD/testenv":/t:ro "$IMAGE" python3 -u /t/$t.py /app; done
+```
+
+آزمون تغییرهای ذخیره‌شده ولی اعمال‌نشده و جابه‌جایی قانون‌ها زیر ترافیک، در دو بخش مستقل:
+
+```bash
+for part in rules subs; do docker run --rm --memory 512m --cap-add NET_ADMIN -v "$APP":/app:ro -v "$PWD/testenv":/t:ro "$IMAGE" python3 -u /t/exits_pending_test.py /app $part; done
+```
+
+آزمون دو سرور با ۱۰ پروتکل، تونل Reverse و VPN:
+
+```bash
+sh testenv/exits_two_test.sh "$APP" "$IMAGE"
+```
+
+آزمون ارتقا و برگشت، با `x-ui` نسخهٔ قدیمی در پوشهٔ `$OLD`:
+
+```bash
+docker run --rm --cap-add NET_ADMIN -v "$APP":/app:ro -v "$OLD":/old:ro -v "$PWD/testenv":/t:ro "$IMAGE" python3 -u /t/exits_upgrade_test.py /app /old/x-ui
+```

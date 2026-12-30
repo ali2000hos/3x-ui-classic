@@ -116,6 +116,7 @@
                 value="clientsBulkModal.expiryTime" v-model="clientsBulkModal.expiryTime">
             </a-persian-datepicker>
         </a-form-item>
+        <a-client-exits :client="clientsBulkModal" :inbound="inbound"></a-client-exits>
         <a-form-item v-if="clientsBulkModal.expiryTime != 0">
             <template slot="label">
                 <a-tooltip>
@@ -155,6 +156,8 @@
         flow: "",
         delayedStart: false,
         reset: 0,
+        exits: [],
+        geo: [],
         async ok() {
             if (clientsBulkModal.confirmLoading) return;
             let start,end;
@@ -190,6 +193,8 @@
                     newClient.flow = clientsBulkModal.flow;
                 }
                 newClient.reset = clientsBulkModal.reset;
+                if (clientsBulkModal.exits.length) newClient.exits = [...clientsBulkModal.exits];
+                newClient.geo = geoList(clientsBulkModal.geo);
                 if (!newClient.email || /[\s\/\\]/.test(newClient.email) || names.has(newClient.email.toLowerCase())) {
                     clientsBulkModal.loading(false);
                     return clientsBulkModalApp.$message.error('#'+(i-start+1)+' · email');
@@ -231,6 +236,9 @@
             this.inbound = Inbound.fromJson(dbInbound.toInbound().toJson());
             this.delayedStart = false;
             this.reset = 0;
+            this.exits = [];
+            this.geo = [];
+            clientExits.load();
         },
         newClient(protocol) {
             switch (protocol) {

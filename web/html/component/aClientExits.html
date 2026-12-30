@@ -1,0 +1,96 @@
+{{define "component/aClientExits"}}
+<script data-cfasync="false">
+  // shared by every client form; the modals call load() each time they open
+  const clientExits = {
+    list: null,
+    error: false,
+    search: '',
+    async load() {
+      this.list = null;
+      this.error = false;
+      this.search = '';
+      const msg = await HttpUtil.get('/panel/api/inbounds/exits');
+      if (msg.success) this.list = msg.obj || [];
+      else this.error = true;
+    },
+  };
+
+  Vue.component('a-client-exits', {
+    delimiters: ['[[', ']]'],
+    // client: anything with an "exits" and a "geo" array
+    props: ['client', 'inbound'],
+    data() {
+      return {
+        store: clientExits,
+        open: null, // the routes panel: null until touched, then what the admin left it at
+        text: {
+          label: '{{ i18n "pages.client.destinations" }}',
+          help: '{{ i18n "pages.client.destinationsHelp" }}',
+          unsupported: '{{ i18n "pages.client.destinationsUnsupported" }}',
+          removed: '{{ i18n "pages.client.destinationRemoved" }}',
+          error: '{{ i18n "pages.client.destinationsError" }}',
+          retry: '{{ i18n "pages.client.destinationsRetry" }}',
+          search: '{{ i18n "search" }}',
+          blockNote: '{{ i18n "pages.client.geoBlockNote" }}',
+          routes: '{{ i18n "pages.client.geoTitle" }}',
+        },
+      };
+    },
+    computed: {
+      supported() {
+        return hasExits(this.inbound);
+      },
+      openPanels() {
+        return this.open ?? (this.client.geo.length ? ['geo'] : []);
+      },
+      rows() {
+        return exitRows(this.store.list || [], this.client.exits, this.store.search);
+      },
+    },
+    watch: {
+      client() { this.open = null; },
+    },
+    methods: {
+      setGeo(rows) {
+        this.client.geo = rows;
+        this.open = ['geo'];
+      },
+    },
+    template: `
+      <div>
+        <a-form-item v-if="!supported" :wrapper-col="{ md: {span:14, offset:8} }">
+          <div class="ant-form-extra" dir="auto">[[ text.unsupported ]]</div>
+        </a-form-item>
+        <template v-else>
+        <a-form-item :label="text.label">
+          <div v-if="store.error" role="alert">
+            <span dir="auto">[[ text.error ]]</span>
+            <a-button size="small" icon="reload" @click="store.load()">[[ text.retry ]]</a-button>
+          </div>
+          <a-spin v-else-if="!store.list" size="small"></a-spin>
+          <template v-else>
+            <a-input v-if="store.list.length > 8" v-model="store.search" :placeholder="text.search" :aria-label="text.search"></a-input>
+            <a-checkbox-group class="client-exits" v-model="client.exits" role="group" :aria-label="text.label">
+              <a-checkbox v-for="row in rows" v-show="row.shown" :key="row.id" :value="row.id">
+                <bdi>[[ row.name ]]</bdi>
+                <small v-if="row.tag" class="ant-form-extra"><bdi>[[ row.tag ]]</bdi></small>
+                <small v-if="row.removed" class="ant-form-extra">([[ text.removed ]])</small>
+              </a-checkbox>
+            </a-checkbox-group>
+          </template>
+          <div class="ant-form-extra" dir="auto">[[ text.help ]]</div>
+          <div class="ant-form-extra" dir="auto">[[ text.blockNote ]]</div>
+        </a-form-item>
+        <a-form-item v-if="!store.error" :wrapper-col="{ span: 24 }">
+          <a-collapse :active-key="openPanels" @change="keys => open = [].concat(keys)">
+            <a-collapse-panel key="geo" :header="text.routes">
+              <a-spin v-if="!store.list" size="small"></a-spin>
+              <a-geo-rules v-else :value="client.geo" :exits="store.list" @input="setGeo"></a-geo-rules>
+            </a-collapse-panel>
+          </a-collapse>
+        </a-form-item>
+        </template>
+      </div>`,
+  });
+</script>
+{{end}}

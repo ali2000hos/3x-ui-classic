@@ -9,6 +9,7 @@
 | Try Classic on my computer | [آزمایش محلی با Docker](../OPERATIONS.md#docker) | English + فارسی |
 | Install or upgrade a Linux host | [ساخت و نصب](../OPERATIONS.md#linux) · [ارتقا](../OPERATIONS.md#upgrade) · [جزئیات نصب و Fail2ban](INSTALL.md) | English + فارسی |
 | Find a feature or troubleshoot | [نقشهٔ پنل](../OPERATIONS.md#panel-map) · [عیب‌یابی](../OPERATIONS.md#troubleshooting) | فارسی |
+| Send users out through other servers | [خروجی و مقصد](EXITS.md) | فارسی |
 | Manage domains, certificates, HTTP/3, User-Agent rules or backups | [دامنه و خدمات محلی](LOCAL_SERVICES.md) | فارسی |
 | Choose a core or change a version | [مدیریت هسته‌ها](CORE_MANAGER.md) · [Aether](AETHER.md) · [Paqet](PAQET.md) · [Tor](LOCAL_SERVICES.md#tor) | فارسی |
 | Review scope and test coverage | [آزمون‌های فاز ۱۲](PHASE12.md) · [رودمپ](ROADMAP.md) · [فهرست قابلیت‌ها](BACKLOG.md) · [گزارش بازبینی](PHASE9.md) | فارسی |

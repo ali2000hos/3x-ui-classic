@@ -79,6 +79,7 @@ func (s SubService) linksFor(subId, host string, inbounds []*model.Inbound) ([]s
 		s.datepicker = "gregorian"
 	}
 	counts := exportCounts{}
+	var exits exitNames
 	for _, inbound := range inbounds {
 		clients, err := subscriptionClients(inbound)
 		if err != nil {
@@ -100,13 +101,15 @@ func (s SubService) linksFor(subId, host string, inbounds []*model.Inbound) ([]s
 				if client.Enable {
 					hasEnabledClient = true
 				}
-				ordinal := counts.next(string(inbound.Protocol))
-				link := s.safeLink(inbound, client.Email)
-				if link == "" {
-					s.linkReport.omit(string(inbound.Protocol), ordinal, "no share link for protocol or invalid settings")
-				}
-				if link != "" {
-					result = append(result, link)
+				for _, entry := range destinations(inbound, client, &exits) {
+					ordinal := counts.next(string(inbound.Protocol))
+					link := s.safeLink(entry.inbound, client.Email)
+					if link == "" {
+						s.linkReport.omit(string(inbound.Protocol), ordinal, "no share link for protocol or invalid settings")
+					}
+					if link != "" {
+						result = append(result, link)
+					}
 				}
 				ct := s.getClientTraffics(inbound.ClientStats, client.Email)
 				clientTraffics = append(clientTraffics, ct)
@@ -1149,6 +1152,10 @@ func cloneStringMap(source map[string]string) map[string]string {
 }
 
 func (s *SubService) genRemark(inbound *model.Inbound, email string, extra string) string {
+	return withExitName(inbound, s.clientRemark(inbound, email, extra))
+}
+
+func (s *SubService) clientRemark(inbound *model.Inbound, email string, extra string) string {
 	if s.remarkTemplate != "" {
 		return s.templateRemark(inbound, email, extra)
 	}

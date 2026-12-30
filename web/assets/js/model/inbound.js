@@ -2048,6 +2048,29 @@ Inbound.Settings = class extends XrayCommonClass {
     }
 };
 
+// the protocols whose clients can be given destinations (util/destination on the server)
+const EXIT_PROTOCOLS = [Protocols.VLESS, Protocols.VMESS, Protocols.TROJAN, Protocols.HYSTERIA];
+// Shadowsocks only since its 2022 edition, where every client has a key of its own
+const hasExits = inbound => EXIT_PROTOCOLS.includes(inbound.protocol) ||
+    inbound.protocol === Protocols.SHADOWSOCKS && inbound.isSS2022 && inbound.isSSMultiUser;
+
+// Checkbox rows for the destinations block. Rows outside the search are only hidden, and
+// gone ids get a row too: a-checkbox-group drops every value that has no mounted checkbox.
+function exitRows(list, ticked, search) {
+    const query = search.trim().toLowerCase();
+    const known = new Set(list.map(e => e.id));
+    return [
+        ...list.map(e => ({ id: e.id, name: e.name, tag: e.tag === e.name ? '' : e.tag,
+            shown: `${e.name}\n${e.tag}`.toLowerCase().includes(query) })),
+        ...ticked.filter(id => !known.has(id)).map(id => ({ id, name: id, tag: '', shown: true, removed: true })),
+    ];
+}
+
+// a client's own "some places through one exit" rows, as a deep copy
+function geoList(list) {
+    return (list || []).map(r => ({ match: [...(r.match || [])], exit: r.exit || '' }));
+}
+
 /** Shared user-quota fields and UI helpers for multi-user protocol clients. */
 Inbound.ClientBase = class extends XrayCommonClass {
     constructor(
@@ -2082,6 +2105,8 @@ Inbound.ClientBase = class extends XrayCommonClass {
         this.reset = reset;
         this.created_at = created_at;
         this.updated_at = updated_at;
+        this.exits = [...(extra.exits || [])];
+        this.geo = geoList(extra.geo);
     }
 
     static commonArgsFromJson(json = {}) {
@@ -2119,6 +2144,9 @@ Inbound.ClientBase = class extends XrayCommonClass {
             ...(this.resetWeekday && { resetWeekday: this.resetWeekday }),
             ...(this.trafficReset && { trafficReset: this.trafficReset }),
             ...(this.trafficResetDay && { trafficResetDay: this.trafficResetDay }),
+            ...(this.exits.length && { exits: [...this.exits] }),
+            // a row nobody filled in is dropped, a half filled one is refused by the server
+            ...(this.geo.some(r => r.match.length || r.exit) && { geo: geoList(this.geo).filter(r => r.match.length || r.exit) }),
             created_at: this.created_at,
             updated_at: this.updated_at,
         };

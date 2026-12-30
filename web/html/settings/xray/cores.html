@@ -107,11 +107,22 @@
                 <a-tag v-if="!coreSmart.Proxy">[[ct('Off','خاموش')]]</a-tag>
                 <a-tag v-else color="blue">[[coreData.Connection.Config.Auto ? ct('Automatic','خودکار') : ct('Manual','دستی')]]</a-tag>
                 <a-button size="small" :type="corePaused('connection')?'primary':'default'" @click="corePause('connection')">[[corePaused('connection')?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
-                <a-button class="cores-end" icon="setting" @click="coreConfigure">[[ct('Configure','تنظیمات')]]</a-button>
+                <a-button v-if="!coreSmartGroup() && (coreSmart.Proxy || coreData.Connection.Config.Candidates.length)" class="cores-end" icon="setting" @click="coreConfigure">[[ct('Configure','تنظیمات')]]</a-button>
             </div>
             <a-alert v-if="coreData.Connection.Error" type="error" :message="coreData.Connection.Error" show-icon></a-alert>
             <template v-if="!coreSmart.Proxy">
-                <p>[[ct('Use one local SOCKS5 port for multiple outputs. Monitoring and automatic switching are optional.','از یک پورت محلی SOCKS5 برای چند خروجی استفاده کنید. پایش و تغییر خودکار اختیاری‌اند.')]]</p>
+                <template v-if="coreSmartGroup()">
+                    <p>[[ct('Smart connection is now a group in the list of exits.','اتصال هوشمند حالا یک گروه در فهرست خروجی‌هاست.')]]</p>
+                    <div class="cores-row">
+                        <a-button type="primary" @click="changePage('tpl-outbound')">[[ct('Open the exits','دیدن خروجی‌ها')]]</a-button>
+                        <a-button v-if="coreData.Connection.Config.Candidates.length" @click="coreMoveSmart(true)">[[ct('Go back to the local listener','برگشت به درگاه محلی')]]</a-button>
+                    </div>
+                </template>
+                <template v-else-if="!coreData.Connection.Config.Candidates.length">
+                    <p>[[ct('Put several exits into a group. The panel uses the most stable and fastest one, for TCP and UDP.','چند خروجی را در یک گروه بگذارید. پنل پایدارترین و سریع‌ترین را برای TCP و UDP به کار می‌گیرد.')]]</p>
+                    <a-button type="primary" icon="plus" @click="showSubExit(null, true)">[[ct('Make a group','ساخت گروه')]]</a-button>
+                </template>
+                <p v-else>[[ct('Use one local SOCKS5 port for multiple outputs. Monitoring and automatic switching are optional.','از یک پورت محلی SOCKS5 برای چند خروجی استفاده کنید. پایش و تغییر خودکار اختیاری‌اند.')]]</p>
                 <div v-if="['remove','linked'].includes(coreLink(coreSmart))" class="cores-row">
                     <code dir="ltr">smart-connection · 127.0.0.1:[[coreSmart.Port]]</code>
                     <a-button :disabled="coreLink(coreSmart)!=='remove'" @click="coreToggleLink(coreSmart)">[[coreLinkLabel(coreSmart)]]</a-button>
@@ -119,15 +130,23 @@
                 </div>
             </template>
             <template v-else>
+                <div v-if="coreSmartGroup()" class="cores-row">
+                    <a-button type="primary" @click="coreSend('connection',{...coreData.Connection.Config,Enabled:false},true)">[[ct('Switch the local listener off','خاموش کردن درگاه محلی')]]</a-button>
+                    <span dir="auto">[[ct('Smart connection is now a group in the list of exits.','اتصال هوشمند حالا یک گروه در فهرست خروجی‌هاست.')]]</span>
+                </div>
+                <div v-else class="cores-row">
+                    <a-button type="primary" @click="coreMoveSmart(false)">[[ct('Move to a group of exits','تبدیل به گروه خروجی')]]</a-button>
+                    <span dir="auto">[[ct('The group also carries UDP, tests speed and can have other exits in it.','گروه UDP را هم رد می‌کند، سرعت را می‌سنجد و خروجی‌های دیگر هم در آن جا می‌گیرند.')]]</span>
+                </div>
                 <div class="cores-row cores-metrics">
                     <code dir="ltr">smart-connection · 127.0.0.1:[[coreSmart.Port]] · TCP</code>
                     <span>[[ct('Active','فعال')]] <bdi>[[coreData.Connection.Active || '—']]</bdi></span>
                     <span v-if="coreData.Connection.Config.Auto">[[ct('Preferred','اولویت اول')]] <bdi>[[coreData.Connection.Config.Preferred]]</bdi></span>
                     <span v-if="coreData.Connection.LastSwitch">[[ct('Last switch','آخرین تغییر')]] [[IntlUtil.formatDate(coreData.Connection.LastSwitch*1000)]]</span>
                 </div>
-                <div class="cores-row">
+                <div v-if="!coreSmartGroup()" class="cores-row">
                     <a-button :disabled="!['add','remove'].includes(coreLink(coreSmart))" @click="coreToggleLink(coreSmart)">[[coreLinkLabel(coreSmart)]]</a-button>
-                    <span>[[ct('Route TCP only. Save and apply the Xray template separately.','فقط TCP را مسیریابی کنید. قالب Xray را جداگانه ذخیره و اعمال کنید.')]]</span>
+                    <span dir="auto">[[ct('Route TCP only. Save and apply the Xray template separately.','فقط TCP را مسیریابی کنید. قالب Xray را جداگانه ذخیره و اعمال کنید.')]]</span>
                 </div>
                 <template v-if="coreData.Connection.Config.Monitor">
                     <p>[[ct('Monitoring interval','فاصلهٔ پایش')]] <bdi>[[coreData.Connection.Config.Interval]] s</bdi> · [[ct('Last 24 checks, newest on the right','۲۴ بررسی اخیر، جدیدترین در سمت راست')]]</p>

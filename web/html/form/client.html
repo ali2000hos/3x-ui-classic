@@ -245,6 +245,7 @@
       value="client._expiryTime" v-model="client._expiryTime"></a-persian-datepicker>
     <a-tag color="red" v-if="isEdit && isExpiry">{{ i18n "subscription.expiredLabel" }}</a-tag>
   </a-form-item>
+  <a-client-exits :client="client" :inbound="inbound"></a-client-exits>
   <a-form-item v-if="client.expiryTime != 0">
     <template slot="label">
       <a-tooltip>

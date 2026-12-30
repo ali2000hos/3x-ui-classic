@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
+
 	statsService "github.com/xtls/xray-core/app/stats/command"
 )
 
@@ -24,15 +26,16 @@ func (x *XrayAPI) GetOnlineIPs() (map[string]map[string]int64, error) {
 	}
 	users := make(map[string]map[string]int64, len(resp.GetUsers()))
 	for _, user := range resp.GetUsers() {
+		email, _ := destination.Split(user.GetEmail())
 		for _, entry := range user.GetIps() {
 			ip := onlineIP(entry.GetIp())
-			if ip == "" || user.GetEmail() == "" {
+			if ip == "" || email == "" {
 				continue
 			}
-			if users[user.GetEmail()] == nil {
-				users[user.GetEmail()] = map[string]int64{}
+			if users[email] == nil {
+				users[email] = map[string]int64{}
 			}
-			users[user.GetEmail()][ip] = entry.GetLastSeen()
+			users[email][ip] = max(users[email][ip], entry.GetLastSeen())
 		}
 	}
 	return users, nil

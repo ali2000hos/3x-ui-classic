@@ -73,6 +73,7 @@
             this.confirm = confirm;
             this.vpn=new VPNChoice(this.dbInbound.vpnProfile);
             inboundModalVueInstance.coreRefresh();
+            clientExits.load();
             inboundModalVueInstance.delayedStart = !!(this.inbound.clients?.[0]?.expiryTime < 0);
             this.visible = true;
             this.isEdit = isEdit;

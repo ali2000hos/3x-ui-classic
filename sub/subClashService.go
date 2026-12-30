@@ -43,6 +43,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 
 	var clientTraffics []xray.ClientTraffic
 	var proxies []map[string]any
+	var exits exitNames
 
 	for _, inbound := range inbounds {
 		clients, err := subscriptionClients(inbound)
@@ -63,7 +64,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		for _, client := range clients {
 			if client.SubID == subId && client.Reverse == nil { // a tunnel client is not for users
 				clientTraffics = append(clientTraffics, s.SubService.getClientTraffics(inbound.ClientStats, client.Email))
-				proxies = append(proxies, s.getProxies(inbound, client, host, false)...)
+				for _, entry := range destinations(inbound, client, &exits) {
+					proxies = append(proxies, s.getProxies(entry.inbound, entry.client, host, false)...)
+				}
 			}
 		}
 	}
@@ -104,6 +107,7 @@ func (s *SubClashService) exportProxies(subID, host string, p *subProfile) ([]ma
 	var stats []xray.ClientTraffic
 	var proxies []map[string]any
 	hop := -1
+	var exits exitNames
 	for _, in := range inbounds {
 		clients, err := subscriptionClients(in)
 		if err != nil {
@@ -117,8 +121,16 @@ func (s *SubClashService) exportProxies(subID, host string, p *subProfile) ([]ma
 			if p != nil && p.Warp != "" {
 				continue
 			}
-			rows := s.profileProxies(in, c, host, true, p, counts)
-			if p != nil && p.Chain != "" && in.Remark == p.Chain {
+			isHop := p != nil && p.Chain != "" && in.Remark == p.Chain
+			entries := destinations(in, c, &exits)
+			if isHop {
+				entries = entries[:min(1, len(entries))] // a chain has one first hop
+			}
+			var rows []map[string]any
+			for _, entry := range entries {
+				rows = append(rows, s.profileProxies(entry.inbound, entry.client, host, true, p, counts)...)
+			}
+			if isHop {
 				if hop != -1 || len(rows) != 1 {
 					return nil, "", errors.New("chain requires one supported first hop")
 				}

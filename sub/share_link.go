@@ -4,11 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/web/controller"
+	"github.com/mhsanaei/3x-ui/v2/web/service"
 )
 
 // The panel cannot import this package (it would be a cycle), so the link
@@ -17,6 +19,7 @@ func init() {
 	controller.ClientShareLink = clientShareLink
 	controller.ClientShareLinks = clientShareLinks
 	controller.SubShareLinks = subShareLinks
+	service.FetchShareLinks = func(address string) ([]string, error) { return fetchExternal(address, externalUserAgent) }
 }
 
 func panelShareService() *SubService {
@@ -31,7 +34,23 @@ func clientShareLink(inbound *model.Inbound, email string, host string) string {
 	s := panelShareService()
 	s.address = host
 	s.throughFallback(inbound)
-	return s.safeLink(inbound, email)
+	return strings.Join(s.clientLinks(inbound, email, new(exitNames)), "\n")
+}
+
+// clientLinks returns the links of one client, with destinations one for each of them.
+func (s *SubService) clientLinks(inbound *model.Inbound, email string, exits *exitNames) (links []string) {
+	entries := []destinationEntry{{inbound: inbound}}
+	if clients, err := subscriptionClients(inbound); err == nil {
+		if i := slices.IndexFunc(clients, func(c model.Client) bool { return c.Email == email }); i >= 0 {
+			entries = destinations(inbound, clients[i], exits)
+		}
+	}
+	for _, entry := range entries {
+		if link := s.safeLink(entry.inbound, email); link != "" {
+			links = append(links, strings.Split(link, "\n")...)
+		}
+	}
+	return links
 }
 
 // throughFallback gives an inbound behind a fallback the address and TLS of its master.
@@ -66,8 +85,9 @@ func clientShareLinks(inbound *model.Inbound, email string, host string) []contr
 	s.throughFallback(inbound)
 
 	var links []controller.ShareLink
+	var exits exitNames
 	for _, email := range emails {
-		for _, link := range strings.Split(s.safeLink(inbound, email), "\n") {
+		for _, link := range s.clientLinks(inbound, email, &exits) {
 			if link != "" {
 				links = append(links, controller.ShareLink{Email: email, Remark: linkRemark(link), Link: link})
 			}

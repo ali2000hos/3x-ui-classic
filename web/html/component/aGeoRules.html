@@ -1,0 +1,261 @@
+{{define "component/aGeoRules"}}
+<style>
+  .geo-rules ol { list-style: none; margin: 0; padding: 0; }
+  .geo-rules > ol > li, .geo-custom > li { border: 1px solid rgba(128, 128, 128, .35); border-radius: 8px; padding: 8px; margin-block: 8px; }
+  .geo-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .geo-line > .ant-select { flex: 1 1 180px; min-width: 0; }
+  .geo-rules .ant-select { width: 100%; }
+  .geo-buttons { display: flex; gap: 4px; }
+  .geo-rules small { display: block; opacity: .75; }
+  .geo-error { color: #e04141; line-height: 1.6; overflow-wrap: anywhere; }
+  .geo-custom { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+</style>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/georules.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false">
+  // rows: [{ match: [], exit: '<id>' | 'block' | '' }], first match wins
+  Vue.component('a-geo-rules', {
+    delimiters: ['[[', ']]'],
+    model: { prop: 'value', event: 'input' },
+    props: { value: { type: Array, required: true }, exits: { type: Array, required: true } },
+    data() {
+      return {
+        themeSwitcher,
+        text: {
+          first: '{{ i18n "pages.xray.geo.firstWins" }}',
+          places: '{{ i18n "pages.xray.geo.places" }}',
+          placesHint: '{{ i18n "pages.xray.geo.placesHint" }}',
+          exit: '{{ i18n "pages.xray.geo.exit" }}',
+          chooseExit: '{{ i18n "pages.xray.geo.chooseExit" }}',
+          direct: '{{ i18n "pages.xray.geo.direct" }}',
+          blocked: '{{ i18n "pages.xray.geo.blocked" }}',
+          removed: '{{ i18n "pages.client.destinationRemoved" }}',
+          incompleteRow: '{{ i18n "pages.xray.geo.incompleteRow" }}',
+          add: '{{ i18n "pages.xray.geo.add" }}',
+          up: '{{ i18n "pages.xray.dns.moveUp" }}',
+          down: '{{ i18n "pages.xray.dns.moveDown" }}',
+          remove: '{{ i18n "delete" }}',
+        },
+        errors: {
+          empty: '{{ i18n "pages.xray.geo.errorEmpty" }}',
+          space: '{{ i18n "pages.xray.geo.errorSpace" }}',
+          url: '{{ i18n "pages.xray.geo.errorUrl" }}',
+          incomplete: '{{ i18n "pages.xray.geo.errorIncomplete" }}',
+          ext: '{{ i18n "pages.xray.geo.errorExt" }}',
+          extIp: '{{ i18n "pages.xray.geo.errorExtIp" }}',
+          prefix: '{{ i18n "pages.xray.geo.errorPrefix" }}',
+          address: '{{ i18n "pages.xray.geo.errorAddress" }}',
+          ascii: '{{ i18n "pages.xray.geo.errorAscii" }}',
+          name: '{{ i18n "pages.xray.geo.errorName" }}',
+        },
+        presets: [
+          { value: 'geoip:ir', label: '{{ i18n "pages.xray.geo.iran" }}' },
+          { value: 'geosite:category-ir', label: '{{ i18n "pages.xray.geo.iranDomains" }}' },
+          { value: 'geosite:category-ads-all', label: '{{ i18n "pages.xray.geo.ads" }}' },
+          { value: 'geosite:netflix', label: 'Netflix' },
+          { value: 'geosite:openai', label: 'OpenAI' },
+          { value: 'geosite:google', label: 'Google' },
+          { value: 'geoip:private', label: '{{ i18n "pages.xray.geo.private" }}' },
+        ],
+      };
+    },
+    computed: {
+      options() {
+        const direct = this.exits.find(e => e.protocol === 'freedom' && e.tag === 'direct')
+          || this.exits.find(e => e.protocol === 'freedom');
+        return [
+          ...(direct ? [{ id: direct.id, name: this.text.direct }] : []),
+          ...this.exits.filter(e => e !== direct),
+          { id: 'block', name: this.text.blocked },
+        ];
+      },
+    },
+    methods: {
+      problems(row) {
+        const list = row.match.map(place => ({ place, error: GeoRules.placeError(place) }))
+          .filter(p => p.error).map(p => ({ place: p.place, text: this.errors[p.error] }));
+        if (!row.exit || !row.match.length) list.push({ place: '', text: this.text.incompleteRow });
+        return list;
+      },
+      known(id) {
+        return this.options.some(o => o.id === id);
+      },
+      set(index, change) {
+        this.$emit('input', this.value.map((row, i) => i === index ? { ...row, ...change } : row));
+      },
+      move(index, step) {
+        const rows = [...this.value];
+        rows.splice(index + step, 0, ...rows.splice(index, 1));
+        this.$emit('input', rows);
+      },
+      remove(index) {
+        this.$emit('input', this.value.filter((row, i) => i !== index));
+      },
+      add() {
+        this.$emit('input', [...this.value, { match: [], exit: '' }]);
+      },
+    },
+    template: `
+      <div class="geo-rules">
+        <div class="ant-form-extra" dir="auto">[[ text.first ]]</div>
+        <ol>
+          <li v-for="(row, i) in value" :key="i">
+            <small>[[ i + 1 ]]. [[ text.places ]]</small>
+            <a-select mode="tags" :value="row.match" :token-separators="[',', ' ', '،']" :placeholder="text.placesHint"
+              :aria-label="text.places" :dropdown-class-name="themeSwitcher.currentTheme" option-label-prop="label"
+              @change="v => set(i, { match: v.map(s => s.trim()).filter(s => s) })">
+              <a-select-option v-for="p in presets" :key="p.value" :value="p.value" :label="p.label">
+                [[ p.label ]] <small><bdi dir="ltr">[[ p.value ]]</bdi></small>
+              </a-select-option>
+            </a-select>
+            <small>[[ text.exit ]]</small>
+            <div class="geo-line">
+              <a-select :value="row.exit || undefined" :placeholder="text.chooseExit" :aria-label="text.exit"
+                :dropdown-class-name="themeSwitcher.currentTheme" @change="v => set(i, { exit: v })">
+                <a-select-option v-for="o in options" :key="o.id" :value="o.id"><bdi>[[ o.name ]]</bdi></a-select-option>
+                <a-select-option v-if="row.exit && !known(row.exit)" :key="row.exit" :value="row.exit">
+                  <bdi>[[ row.exit ]]</bdi> ([[ text.removed ]])
+                </a-select-option>
+              </a-select>
+              <span class="geo-buttons">
+                <a-button icon="arrow-up" :aria-label="text.up" :title="text.up" :disabled="i === 0" @click="move(i, -1)"></a-button>
+                <a-button icon="arrow-down" :aria-label="text.down" :title="text.down" :disabled="i === value.length - 1" @click="move(i, 1)"></a-button>
+                <a-button icon="delete" :aria-label="text.remove" :title="text.remove" @click="remove(i)"></a-button>
+              </span>
+            </div>
+            <div v-for="p in problems(row)" class="geo-error" role="alert" dir="auto">
+              <bdi v-if="p.place" dir="ltr">[[ p.place ]]</bdi> [[ p.text ]]
+            </div>
+          </li>
+        </ol>
+        <a-button icon="plus" :disabled="value.length >= 50" @click="add">[[ text.add ]]</a-button>
+      </div>`,
+  });
+
+  // the list for the whole server, kept in the template as ordinary routing rules
+  Vue.component('a-geo-server', {
+    delimiters: ['[[', ']]'],
+    // template: the Xray template, revision: changes when it was saved and loaded again
+    props: ['template', 'revision'],
+    data() {
+      return {
+        themeSwitcher,
+        rows: [],
+        custom: [],
+        written: '',
+        exits: null,
+        failed: false,
+        text: {
+          title: '{{ i18n "pages.xray.geo.serverTitle" }}',
+          help: '{{ i18n "pages.xray.geo.serverHelp" }}',
+          custom: '{{ i18n "pages.xray.geo.custom" }}',
+          customHelp: '{{ i18n "pages.xray.geo.customHelp" }}',
+          strategy: '{{ i18n "pages.xray.geo.strategy" }}',
+          strategyDNS: '{{ i18n "pages.xray.geo.strategyDNS" }}',
+          useStrategy: '{{ i18n "pages.xray.geo.useStrategy" }}',
+          error: '{{ i18n "pages.client.destinationsError" }}',
+          retry: '{{ i18n "pages.client.destinationsRetry" }}',
+        },
+      };
+    },
+    computed: {
+      strategy() {
+        return this.template?.routing?.domainStrategy || 'AsIs';
+      },
+      needsStrategy() {
+        // with IPIfNonMatch no address is looked up once any rule matches, and the rule of a
+        // destination always does
+        return this.strategy !== 'IPOnDemand' && GeoRules.usesAddresses(this.rows);
+      },
+      // a filtered resolver answers blocked names with a private address, which the default
+      // rules block for every exit
+      needsDNS() {
+        const own = server => (server.address || server) !== 'localhost'; // that one is the resolver of the server
+        return !this.template?.dns?.servers?.some(own) && GeoRules.usesAddresses(this.rows);
+      },
+    },
+    watch: {
+      template() { this.sync(); },
+      revision() { this.load(); },
+    },
+    mounted() { this.load(); },
+    methods: {
+      async load() {
+        this.failed = false;
+        const msg = await HttpUtil.get('/panel/xray/exits');
+        if (!msg.success) {
+          this.failed = true;
+          return;
+        }
+        this.exits = msg.obj?.exits || [];
+        this.sync();
+      },
+      read(template) {
+        return GeoRules.read(template?.routing?.rules, this.exits, template?.outbounds);
+      },
+      // rows that are not complete yet live only here, so they survive while the rules stay the same
+      sync() {
+        if (!this.exits || !this.template) return;
+        const { rows, custom } = this.read(this.template);
+        this.custom = custom;
+        const key = JSON.stringify(rows);
+        if (key !== this.written) {
+          this.rows = rows;
+          this.written = key;
+          this.$emit('draft', false);
+        }
+      },
+      // A row that cannot work must not take away the rule it had: nothing is written, or
+      // saved, until every row is complete.
+      edit(rows) {
+        this.rows = rows;
+        const draft = rows.some(row => !GeoRules.untouched(row) && !GeoRules.complete(row, this.exits));
+        this.$emit('draft', draft);
+        if (draft) return;
+        const next = GeoRules.write(JSON.parse(JSON.stringify(this.template)), rows, this.exits);
+        const key = JSON.stringify(this.read(next).rows);
+        if (key === this.written) return;
+        this.written = key;
+        this.$emit('change', next);
+      },
+      useStrategy() {
+        const next = JSON.parse(JSON.stringify(this.template));
+        next.routing.domainStrategy = 'IPOnDemand';
+        this.$emit('change', next);
+      },
+      summary(rule) {
+        const places = [].concat(rule.domain || [], rule.ip || []);
+        return `${places.slice(0, 3).join(', ')}${places.length > 3 ? ', …' : ''} → ${rule.outboundTag || rule.balancerTag || ''}`;
+      },
+    },
+    template: `
+      <a-collapse>
+        <a-collapse-panel key="geo" :header="text.title">
+          <p dir="auto">[[ text.help ]]</p>
+          <div v-if="failed" role="alert">
+            <span dir="auto">[[ text.error ]]</span>
+            <a-button size="small" icon="reload" @click="load">[[ text.retry ]]</a-button>
+          </div>
+          <a-spin v-else-if="!exits || !template" size="small"></a-spin>
+          <template v-else>
+            <a-alert v-if="needsStrategy || needsDNS" type="warning" :style="{ marginBottom: '8px' }">
+              <template slot="message">
+                <div v-if="needsStrategy" dir="auto">[[ text.strategy.replace('{strategy}', strategy) ]]</div>
+                <div dir="auto">[[ text.strategyDNS ]]</div>
+                <a-button v-if="!needsDNS" size="small" @click="useStrategy"><bdi>[[ text.useStrategy ]]</bdi></a-button>
+              </template>
+            </a-alert>
+            <a-geo-rules :value="rows" :exits="exits" @input="edit"></a-geo-rules>
+            <template v-if="custom.length">
+              <p :style="{ marginTop: '12px' }" dir="auto">[[ text.customHelp ]]</p>
+              <ul class="geo-custom">
+                <li v-for="rule in custom">
+                  <a-tag>[[ text.custom ]]</a-tag> <bdi dir="ltr">[[ rule.ruleTag ]]: [[ summary(rule) ]]</bdi>
+                </li>
+              </ul>
+            </template>
+          </template>
+        </a-collapse-panel>
+      </a-collapse>`,
+  });
+</script>
+{{end}}

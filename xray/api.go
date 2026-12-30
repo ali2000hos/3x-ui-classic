@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/xtls/xray-core/proxy/wireguard"
+	"maps"
 	"math"
 	"net/netip"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 
 	"github.com/xtls/xray-core/app/proxyman/command"
@@ -158,8 +160,26 @@ func reverseTag(value any) string {
 	return parsed.Tag
 }
 
-// AddUser adds a user to an inbound in the Xray core using the specified protocol and user data.
-func (x *XrayAPI) AddUser(Protocol string, inboundTag string, user map[string]any) error {
+// AddUser adds a client to an inbound of the running core, with a destination user for
+// every exit in its "exits".
+func (x *XrayAPI) AddUser(protocol, inboundTag string, user map[string]any) error {
+	if err := x.addUser(protocol, inboundTag, user); err != nil {
+		return err
+	}
+	if reverseTag(user["reverse"]) != "" || !destination.Ready() {
+		return nil
+	}
+	plain := maps.Clone(user)
+	delete(plain, "reverse") // may hold a typed nil
+	for _, variant := range destination.Variants(protocol, plain) {
+		if err := x.addUser(protocol, inboundTag, variant); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (x *XrayAPI) addUser(Protocol string, inboundTag string, user map[string]any) error {
 	if x.HandlerServiceClient == nil {
 		return errNotConnected
 	}
@@ -356,8 +376,19 @@ func wireguardAccount(user map[string]any) (*serial.TypedMessage, error) {
 	return serial.ToTypedMessage(peer), nil
 }
 
-// RemoveUser removes a user from an inbound in the Xray core by email.
+// RemoveUser removes a client from an inbound of the running core. Its destination users go
+// first and for every exit the core may know, so none outlives the client.
 func (x *XrayAPI) RemoveUser(inboundTag, email string) error {
+	for _, id := range destination.Seen() {
+		user := destination.Email(email, id)
+		if err := x.removeUser(inboundTag, user); err != nil && !strings.Contains(strings.ToLower(err.Error()), "not found") {
+			return err
+		}
+	}
+	return x.removeUser(inboundTag, email)
+}
+
+func (x *XrayAPI) removeUser(inboundTag, email string) error {
 	if x.HandlerServiceClient == nil {
 		return errNotConnected
 	}
@@ -449,7 +480,7 @@ func processTraffic(matches []string, value int64, trafficMap map[string]*Traffi
 
 // processClientTraffic updates clientTrafficMap with upload/download values for a client email.
 func processClientTraffic(matches []string, value int64, clientTrafficMap map[string]*ClientTraffic) {
-	email := matches[1]
+	email, _ := destination.Split(matches[1]) // all ways out of a client count as one
 	isDown := matches[2] == "downlink"
 
 	traffic, ok := clientTrafficMap[email]
@@ -459,9 +490,9 @@ func processClientTraffic(matches []string, value int64, clientTrafficMap map[st
 	}
 
 	if isDown {
-		traffic.Down = value
+		traffic.Down += value
 	} else {
-		traffic.Up = value
+		traffic.Up += value
 	}
 }
 

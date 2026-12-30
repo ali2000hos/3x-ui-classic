@@ -46,7 +46,7 @@ func initModels() error {
 		&model.ClientUsagePeriod{},
 		&model.ProtocolHour{},
 		&model.InboundDay{},
-		&model.AccountPolicy{}, &model.AccountMember{}, &model.AccountEvent{},
+		&model.AccountPolicy{}, &model.AccountMember{}, &model.AccountEvent{}, &model.ExitState{},
 		&model.ClientChange{},
 	}
 	for _, model := range models {

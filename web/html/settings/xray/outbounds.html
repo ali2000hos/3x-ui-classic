@@ -3,13 +3,49 @@
     <a-row :gutter="[12, 12]" align="middle" justify="space-between">
         <a-col :xs="24" :sm="14" :lg="14">
             <div class="xray-actions">
-                <a-button type="primary" icon="plus" @click="addOutbound">
-                    <span v-if="!isMobile">{{ i18n
-                        "pages.xray.outbound.addOutbound" }}</span>
-                </a-button>
-                <a-button type="primary" icon="cloud" @click="showWarp()">WARP</a-button>
-                <a-button type="primary" icon="api" @click="showNord()">NordVPN</a-button>
-                <a-button type="primary" icon="safety" @click="showPia()">PIA</a-button>
+                <a-dropdown :trigger="['click']">
+                    <a-button type="primary" icon="plus" aria-haspopup="menu">
+                        {{ i18n "pages.xray.exits.add" }}
+                    </a-button>
+                    <a-menu slot="overlay" :theme="themeSwitcher.currentTheme" class="exit-add-menu exit-lines">
+                        <a-menu-item @click="showSubExit(null)">
+                            <a-icon type="cloud-download"></a-icon>
+                            <span><b>{{ i18n "pages.xray.exits.sub" }}</b><small>{{ i18n "pages.xray.exits.subDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="showSubExit(null, true)">
+                            <a-icon type="cluster"></a-icon>
+                            <span><b>{{ i18n "pages.xray.exits.group" }}</b><small>{{ i18n "pages.xray.exits.groupDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="addLink()">
+                            <a-icon type="link"></a-icon>
+                            <span><b>{{ i18n "pages.xray.exits.link" }}</b><small>{{ i18n "pages.xray.exits.linkDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="addReverseExit()">
+                            <a-icon type="import"></a-icon>
+                            <span><b>{{ i18n "pages.xray.outbound.reverse" }}</b><small>{{ i18n "pages.xray.exits.reverseDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="showWarp()">
+                            <a-icon type="cloud"></a-icon>
+                            <span><b>WARP</b><small>{{ i18n "pages.xray.exits.warpDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="showNord()">
+                            <a-icon type="api"></a-icon>
+                            <span><b>NordVPN</b><small>{{ i18n "pages.xray.exits.nordDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="showPia()">
+                            <a-icon type="safety"></a-icon>
+                            <span><b>PIA</b><small>{{ i18n "pages.xray.exits.piaDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="changePage('tpl-cores')">
+                            <a-icon type="control"></a-icon>
+                            <span><b>{{ i18n "pages.xray.exits.core" }}</b><small>{{ i18n "pages.xray.exits.coreDesc" }}</small></span>
+                        </a-menu-item>
+                        <a-menu-item @click="addOutbound()">
+                            <a-icon type="edit"></a-icon>
+                            <span><b>{{ i18n "pages.xray.exits.manual" }}</b><small>{{ i18n "pages.xray.exits.manualDesc" }}</small></span>
+                        </a-menu-item>
+                    </a-menu>
+                </a-dropdown>
                 <a-button v-if="selectedOutbounds.length" type="danger" icon="delete" @click="deleteSelectedOutbounds()">
                     [[ selectedOutbounds.length ]]
                 </a-button>
@@ -59,10 +95,22 @@
             </span>
         </div>
     </div>
+    <div v-if="exitInfo.subs.length" class="exit-meter">
+        <span dir="auto">[[ `{{ i18n "pages.xray.exits.meter" }}`.replace('{used}', exitInfo.testUsedMB).replace('{limit}', exitInfo.testLimitMB) ]]</span>
+        <a-popover trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
+            <template slot="content">
+                <div dir="auto">{{ i18n "pages.xray.exits.limit" }}</div>
+                <a-input-number v-model="exitLimit" :min="0" :precision="0" aria-label='{{ i18n "pages.xray.exits.limit" }}'></a-input-number>
+                <a-button size="small" type="primary" @click="saveExitLimit">{{ i18n "save" }}</a-button>
+            </template>
+            <a-button size="small" icon="edit" aria-label='{{ i18n "pages.xray.exits.limit" }}' @click="exitLimit = exitInfo.testLimitMB"></a-button>
+        </a-popover>
+    </div>
     <a-table :columns="outboundColumns" :row-key="r => r.key"
-        :data-source="outboundData"
-        :row-selection="{ selectedRowKeys: selectedOutbounds, onChange: keys => selectedOutbounds = keys }"
-        :scroll="isMobile ? { x: 720 } : {}"
+        :data-source="exitRows"
+        :expanded-row-keys="expandedExits" :expand-icon-as-cell="false" :expand-icon-column-index="-1"
+        :row-selection="{ selectedRowKeys: selectedOutbounds, onChange: keys => selectedOutbounds = keys, getCheckboxProps: r => ({ props: { disabled: !!r.exitKind } }) }"
+        :scroll="isMobile ? { x: 1050 } : {}"
         :pagination="false"
         :indent-size="0"
         class="outbounds-table"
@@ -70,16 +118,47 @@
         <template slot="action" slot-scope="text, outbound, index">
             <div class="outbound-action-cell">
                 <span class="outbound-index">[[ index+1 ]]</span>
-                <a-dropdown :trigger="['click']">
-                    <a-button shape="circle" size="small" class="outbound-action-btn"
+                <a-dropdown :trigger="['click']" v-if="outbound.exitKind">
+                    <a-button shape="circle" size="small" class="outbound-action-btn" aria-label='{{ i18n "pages.xray.outbound.settings" }}'
                         @click="e => e.preventDefault()">
                         <a-icon type="more"></a-icon>
                     </a-button>
                     <a-menu slot="overlay" :theme="themeSwitcher.currentTheme">
-                        <a-menu-item v-if="index>0"
+                        <a-menu-item v-if="!isDefaultExit(outbound, index)"
+                            @click="makeDefault(outbound.tag, outbound.exitKind === 'sub' ? 'balancer' : 'portal')">
+                            <a-icon type="vertical-align-top"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.makeDefault" }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-if="outbound.exitKind === 'portal'" @click="changePage('tpl-reverse')">
+                            <a-icon type="import"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.openReverse" }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-if="outbound.exitKind === 'sub'" @click="showSubExit(outbound)">
+                            <a-icon type="edit"></a-icon>
+                            <span>{{ i18n "edit" }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-if="outbound.exitKind === 'sub' && !outbound.source.tags" :disabled="!outbound.info" @click="refreshSubExit(outbound)">
+                            <a-icon type="sync"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.refresh" }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-if="outbound.exitKind === 'sub'" @click="deleteSubExit(outbound)">
+                            <span :style="{ color: '#FF4D4F' }">
+                                <a-icon type="delete"></a-icon>
+                                <span>{{ i18n "delete"}}</span>
+                            </span>
+                        </a-menu-item>
+                    </a-menu>
+                </a-dropdown>
+                <a-dropdown :trigger="['click']" v-else>
+                    <a-button shape="circle" size="small" class="outbound-action-btn" aria-label='{{ i18n "pages.xray.outbound.settings" }}'
+                        @click="e => e.preventDefault()">
+                        <a-icon type="more"></a-icon>
+                    </a-button>
+                    <a-menu slot="overlay" :theme="themeSwitcher.currentTheme">
+                        <a-menu-item v-if="!isDefaultExit(outbound, index)"
                             @click="setFirstOutbound(index)">
                             <a-icon type="vertical-align-top"></a-icon>
-                            <span>{{ i18n "pages.xray.rules.first"}}</span>
+                            <span>{{ i18n "pages.xray.exits.makeDefault" }}</span>
                         </a-menu-item>
                         <a-menu-item @click="editOutbound(index)">
                             <a-icon type="edit"></a-icon>
@@ -99,12 +178,31 @@
                 </a-dropdown>
             </div>
         </template>
-        <template slot="identity" slot-scope="text, outbound">
-            <div class="outbound-identity-cell">
+        <template slot="identity" slot-scope="text, outbound, index">
+            <div class="outbound-identity-cell" v-if="outbound.exitKind">
+                <span class="outbound-tag"><bdi>[[ outbound.name || outbound.tag ]]</bdi></span>
+                <div class="outbound-protocol-cell">
+                    <span class="outbound-pill tone-emerald" v-if="outbound.exitKind === 'sub' && outbound.source.tags">{{ i18n "pages.xray.exits.group" }}</span>
+                    <span class="outbound-pill tone-emerald" v-else-if="outbound.exitKind === 'sub'">{{ i18n "pages.xray.exits.sub" }}</span>
+                    <span class="outbound-pill tone-emerald" v-else>{{ i18n "pages.xray.outbound.reverse" }}</span>
+                    <span class="outbound-pill tone-slate" v-if="outbound.name && outbound.name !== outbound.tag"><bdi>[[ outbound.tag ]]</bdi></span>
+                    <span class="outbound-pill tone-violet" v-if="isDefaultExit(outbound, index)">
+                        <a-icon type="star" theme="filled"></a-icon> {{ i18n "pages.xray.exits.default" }}
+                    </span>
+                </div>
+                <a-button v-if="outbound.exitKind === 'sub'" size="small" :icon="expandedExits.includes(outbound.key) ? 'up' : 'down'"
+                    :aria-expanded="String(expandedExits.includes(outbound.key))" @click="toggleExit(outbound.key)">
+                    {{ i18n "pages.xray.exits.show" }}
+                </a-button>
+            </div>
+            <div class="outbound-identity-cell" v-else>
                 <a-tooltip :title="outbound.tag" :overlay-class-name="themeSwitcher.currentTheme">
                     <span class="outbound-tag">[[ outbound.tag ]]</span>
                 </a-tooltip>
                 <div class="outbound-protocol-cell">
+                    <span class="outbound-pill tone-violet" v-if="isDefaultExit(outbound, index)">
+                        <a-icon type="star" theme="filled"></a-icon> {{ i18n "pages.xray.exits.default" }}
+                    </span>
                     <span class="outbound-pill"
                         :class="outboundProtocolTone(outbound.protocol)">
                         [[ outbound.protocol ]]
@@ -125,7 +223,28 @@
             </div>
         </template>
         <template slot="address" slot-scope="text, outbound">
-            <div class="outbound-address-list">
+            <div v-if="outbound.exitKind === 'sub'" class="exit-state">
+                <span v-if="!outbound.info && !exitSaved(outbound)" dir="auto">{{ i18n "pages.xray.exits.unsaved" }}</span>
+                <span v-else-if="!outbound.info" dir="auto">{{ i18n "pages.xray.exits.noList" }}</span>
+                <template v-else>
+                    <span v-if="outbound.info.error" class="exit-error" dir="auto">
+                        <a-icon type="warning"></a-icon> [[ exitError(outbound.info.error) ]]
+                    </span>
+                    <span v-if="activeMember(outbound)" dir="auto">
+                        {{ i18n "pages.xray.exits.inUse" }}: <bdi>[[ activeMember(outbound).name || activeMember(outbound).address ]]</bdi>
+                    </span>
+                    <span v-else-if="!outbound.info.error" dir="auto">{{ i18n "pages.xray.exits.noList" }}</span>
+                    <small dir="auto">
+                        [[ `{{ i18n "pages.xray.exits.count" }}`.replace('{n}', outbound.info.members.length) ]]
+                        <template v-if="outbound.info.fetched"> · {{ i18n "pages.xray.exits.updated" }} [[ exitAge(outbound.info.fetched) ]]</template>
+                        <template v-if="outbound.info.skipped"> · [[ `{{ i18n "pages.xray.exits.skipped" }}`.replace('{n}', outbound.info.skipped) ]]</template>
+                    </small>
+                </template>
+            </div>
+            <div v-else-if="outbound.exitKind === 'portal'">
+                <a-button type="link" size="small" @click="changePage('tpl-reverse')">{{ i18n "pages.xray.exits.openReverse" }}</a-button>
+            </div>
+            <div class="outbound-address-list" v-else>
                 <a-tooltip
                     v-for="addr in outboundAddresses(outbound)"
                     :key="addr"
@@ -138,7 +257,8 @@
             </div>
         </template>
         <template slot="traffic" slot-scope="text, outbound">
-            <div class="outbound-traffic-cell">
+            <span class="outbound-result-idle" v-if="outbound.exitKind">—</span>
+            <div class="outbound-traffic-cell" v-else>
                 <span class="outbound-traffic-up" :title='`{{ i18n "pages.index.upload" }}`'>
                     <a-icon type="arrow-up"></a-icon>
                     [[ SizeFormatter.sizeFormat(findOutboundUp(outbound)) ]]
@@ -151,7 +271,10 @@
             </div>
         </template>
         <template slot="test" slot-scope="text, outbound, index">
-            <a-tooltip>
+            <a-button v-if="outbound.exitKind === 'sub' && !outbound.source.tags" shape="circle" icon="sync" class="outbound-test-btn"
+                aria-label='{{ i18n "pages.xray.exits.refresh" }}' title='{{ i18n "pages.xray.exits.refresh" }}'
+                :loading="exitBusy === outbound.id" :disabled="!outbound.info" @click="refreshSubExit(outbound)"></a-button>
+            <a-tooltip v-else-if="!outbound.exitKind">
                 <template slot="title">{{ i18n "pages.xray.outbound.test" }}</template>
                 <a-button
                     type="primary"
@@ -165,7 +288,19 @@
             </a-tooltip>
         </template>
         <template slot="testResult" slot-scope="text, outbound, index">
-            <div class="outbound-result-cell" :style="{ flexDirection: 'column' }" v-if="outboundTestResult(index)">
+            <template v-if="outbound.exitKind">
+                <div v-if="outbound.exitKind === 'sub' && activeMember(outbound) && activeMember(outbound).measured" class="exit-state">
+                    <span v-if="activeMember(outbound).alive">
+                        <a-icon type="check-circle" theme="filled"></a-icon> <bdi>[[ activeMember(outbound).ms ]] ms</bdi>
+                    </span>
+                    <span v-else class="exit-error">
+                        <a-icon type="close-circle" theme="filled"></a-icon> {{ i18n "pages.xray.outbound.testFailed" }}
+                    </span>
+                    <bdi v-if="activeMember(outbound).mbps">[[ activeMember(outbound).mbps ]] Mbps</bdi>
+                </div>
+                <span class="outbound-result-idle" v-else>—</span>
+            </template>
+            <div class="outbound-result-cell" :style="{ flexDirection: 'column' }" v-else-if="outboundTestResult(index)">
                 <span v-if="outboundTestResult(index).success"
                     class="outbound-result-pill outbound-result-ok">
                     <a-icon type="check-circle" theme="filled"></a-icon>
@@ -203,6 +338,46 @@
                 <a-icon type="loading"></a-icon>
             </span>
             <span class="outbound-result-idle" v-else>—</span>
+        </template>
+        <template slot="expandedRowRender" slot-scope="row">
+            <div class="exit-members" v-if="row.exitKind === 'sub'">
+                <span v-if="!row.info && !exitSaved(row)" dir="auto">{{ i18n "pages.xray.exits.unsaved" }}</span>
+                <span v-else-if="!row.info" dir="auto">{{ i18n "pages.xray.exits.noList" }}</span>
+                <template v-else>
+                    <div class="exit-members-head">
+                        <a-input v-if="row.info.members.length >= 8" :value="exitSearch[row.id]" allow-clear dir="auto"
+                            placeholder='{{ i18n "search" }}' aria-label='{{ i18n "search" }}'
+                            @change="e => $set(exitSearch, row.id, e.target.value)"></a-input>
+                        <a-button v-if="!row.source.tags" size="small" icon="sync" :loading="exitBusy === row.id" @click="refreshSubExit(row)">{{ i18n "pages.xray.exits.refresh" }}</a-button>
+                        <template v-if="row.info.pinned">
+                            <a-button size="small" :disabled="exitBusy === row.id" @click="chooseExitMember(row, '')">{{ i18n "pages.xray.exits.auto" }}</a-button>
+                            <span dir="auto">{{ i18n "pages.xray.exits.pinned" }}</span>
+                        </template>
+                    </div>
+                    <span v-if="!row.info.members.length" dir="auto">{{ i18n "pages.xray.exits.noList" }}</span>
+                    <ul>
+                        <li v-for="m in exitMembers(row)" :key="m.key">
+                            <div class="exit-member-name">
+                                <bdi>[[ m.name || m.address ]]</bdi>
+                                <small><bdi dir="ltr">[[ [m.protocol, m.network, m.security].filter(Boolean).join(' · ') ]]</bdi></small>
+                            </div>
+                            <span dir="auto">
+                                <template v-if="!m.measured">{{ i18n "pages.xray.exits.unmeasured" }}</template>
+                                <template v-else-if="m.alive"><a-icon type="check-circle"></a-icon> {{ i18n "pages.xray.exits.working" }}</template>
+                                <span v-else class="exit-error"><a-icon type="close-circle"></a-icon> {{ i18n "pages.xray.exits.dead" }}</span>
+                            </span>
+                            <span v-if="m.measured" dir="auto">
+                                <template v-if="m.alive">{{ i18n "pages.xray.exits.delay" }} <bdi>[[ m.ms ]] ms</bdi> · </template>
+                                {{ i18n "pages.xray.exits.loss" }} <bdi>[[ m.loss ]]%</bdi>
+                                <template v-if="m.mbps"> · {{ i18n "pages.xray.exits.speed" }} <bdi>[[ m.mbps ]] Mbps</bdi></template>
+                            </span>
+                            <span v-if="m.active" class="outbound-pill tone-emerald"><a-icon type="check"></a-icon> {{ i18n "pages.xray.exits.inUse" }}</span>
+                            <a-button v-if="!(m.active && row.info.pinned)" size="small" :disabled="exitBusy === row.id"
+                                @click="chooseExitMember(row, m.key)">{{ i18n "pages.xray.exits.use" }}</a-button>
+                        </li>
+                    </ul>
+                </template>
+            </div>
         </template>
     </a-table>
 </a-space>

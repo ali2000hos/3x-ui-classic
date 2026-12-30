@@ -1338,6 +1338,59 @@ const CoreManagerMixin = {
                 linked:this.ct('In use by Xray','در حال استفاده'),
             }[this.coreLink(i)];
         },
+        coreSmartGroup() {
+            return ExitList.subs(this.corePending).some(e => e.tag === ExitList.smartTag && e.source.tags);
+        },
+        // to a group of exits, or back to the listener. The way that carries traffic now is
+        // only switched off after the other one works.
+        async coreMoveSmart(back) {
+            const config = this.coreData.Connection.Config, tag = ExitList.smartTag;
+            if (!this.nothingUnsaved()) return this.$message.warning(this.ct('Save or discard your other Xray changes first.','اول تغییرات دیگر Xray را ذخیره کنید یا کنار بگذارید.'),8);
+            // the id clients hold comes from the server: without it the move would cut them off
+            if (!await this.loadExits()) return;
+            const id = ExitList.idOf(this.templateSettings, this.exitInfo.exits, tag) || ExitList.newId();
+            const plan = back ? ExitList.groupToSmart(this.templateSettings, config.Port)
+                : ExitList.smartToGroup(this.templateSettings, config, this.coreData.Instances, id, this.ct('Smart connection','اتصال هوشمند'));
+            if (plan.error) return this.$message.error(plan.error === 'core'
+                ? `${plan.core}: ` + this.ct('its outbound cannot be made. Check this core and its port.','خروجی این هسته ساخته نمی‌شود. خود هسته و پورتش را بررسی کنید.')
+                : this.ct('Another outbound or balancer depends on smart-connection. Change that first.','یک خروجی یا بالانسر دیگر به smart-connection وابسته است. اول آن را تغییر دهید.'),8);
+            this.$confirm({
+                title: back ? this.ct('Go back to the local listener?','به درگاه محلی برگردد؟') : this.ct('Move to a group of exits?','به گروه خروجی تبدیل شود؟'),
+                content: h => h('div', { class: 'exit-lines', style: { whiteSpace: 'pre-line' } }, back ? this.ct('The rules and users that have this exit keep it. UDP stops working through it.','قانون‌ها و کاربرانی که این خروجی را دارند آن را نگه می‌دارند. UDP دیگر از آن رد نمی‌شود.')
+                    + '\n' + this.ct('Only the cores of the smart connection are used again, other members of the group are dropped.','فقط هسته‌های اتصال هوشمند دوباره به کار می‌روند و عضوهای دیگر گروه کنار گذاشته می‌شوند.')
+                    : this.ct('The rules and users that have this exit keep it, and UDP works if the cores carry it. Other programs that use','قانون‌ها و کاربرانی که این خروجی را دارند آن را نگه می‌دارند و UDP هم اگر هسته‌ها پشتیبانی کنند کار می‌کند. برنامه‌های دیگری که از')
+                    + ` \u2068127.0.0.1:${config.Port}\u2069 ` + this.ct('directly stop working. You can go back later.','مستقیم استفاده می‌کنند از کار می‌افتند. بعداً می‌توانید برگردید.')
+                    + (this.exitInfo.testLimitMB ? '\n' + this.ct('The panel also tests speed through the cores, up to this many MB a day:','پنل سرعت را هم از راه هسته‌ها می‌سنجد، روزانه حداکثر این تعداد مگابایت:') + ` \u2068${this.exitInfo.testLimitMB}\u2069` : '')
+                    + (plan.first ? '\n' + this.ct('The group stays the server default. First in the list of outbounds is now:','گروه پیش‌فرض سرور می‌ماند. اولین خروجی فهرست از این پس:') + ` \u2068${plan.first}\u2069` : '')),
+                class: this.themeSwitcher.currentTheme,
+                okText: this.ct('Continue','ادامه'), cancelText: this.ct('Cancel','انصراف'),
+                // in a block: the dialog would wait for a message that is returned
+                onOk: async () => {
+                    if (back && !config.Enabled && !await this.coreSend('connection',{...config,Enabled:true},true)) return;
+                    const before = this.xraySetting;
+                    this.templateSettings = plan.template;
+                    if (!await this.updateXraySetting()) { this.xraySetting = before; return; }
+                    // the choice first, so that it also holds when only a restart can apply the group.
+                    // An empty one takes back what an earlier move fixed.
+                    if (!back) {
+                        const loaded = await this.loadExits();
+                        const pin = config.Auto ? { key: '' } : loaded && this.exitInfo.subs.find(s => s.id === id)?.members.find(m => m.name === 'core-' + config.Preferred);
+                        if (!pin || !(await HttpUtil.post('/panel/xray/exits/choose', { id, key: pin.key })).success) {
+                            this.$message.warning(this.ct('The group is saved but not applied: its choice of core could not be stored. The local listener stays on. Choose the core or automatic in the list of exits, then apply.','گروه ذخیره شد ولی اعمال نشد، چون انتخاب هسته‌اش ثبت نشد. درگاه محلی روشن می‌ماند. در فهرست خروجی‌ها هسته یا حالت خودکار را انتخاب و بعد اعمال کنید.'),12);
+                            return;
+                        }
+                    }
+                    if (!await this.applyLive()) {
+                        this.$message.warning(back
+                        ? this.ct('Saved. Restart Xray to use the local listener again.','ذخیره شد. برای استفادهٔ دوباره از درگاه محلی، Xray را ری‌استارت کنید.')
+                        : this.ct('Saved. Restart Xray to use the group, then switch the local listener off on this page.','ذخیره شد. برای استفاده از گروه، Xray را ری‌استارت کنید و بعد درگاه محلی را در همین صفحه خاموش کنید.'),12);
+                        return;
+                    }
+                    await this.loadExits();
+                    if (!back) await this.coreSend('connection',{...config,Enabled:false},true);
+                },
+            });
+        },
         coreToggleLink(i) {
             const t = JSON.parse(this.xraySetting);
             if (!CoreOutbound.change(t,i)) return;

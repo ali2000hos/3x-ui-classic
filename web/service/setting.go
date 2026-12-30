@@ -139,6 +139,8 @@ var defaultValueMap = map[string]string{
 	"warpRotateDays":              "0",
 	"warpRotatedAt":               "0",
 	"warpScanDevice":              "",
+	"exitTestDailyMB":             "500",
+	"exitTestUsed":                "",
 	"nord":                        "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
@@ -368,6 +370,18 @@ func (s *SettingService) GetXrayConfigTemplate() (string, error) {
 		return strings.Replace(xrayTemplateConfig, privateDialRule, "", 1), nil
 	}
 	return s.getString("xrayTemplateConfig")
+}
+
+// GetExitTestDailyMB is how much speed tests of exits may download in a day.
+func (s *SettingService) GetExitTestDailyMB() (int, error) {
+	return s.getInt("exitTestDailyMB")
+}
+
+func (s *SettingService) SetExitTestDailyMB(mb int) error {
+	if mb < 0 || mb > 1<<20 {
+		return common.NewError("daily test traffic out of range:", mb)
+	}
+	return s.setInt("exitTestDailyMB", mb)
 }
 
 func (s *SettingService) GetXrayOutboundTestUrl() (string, error) {

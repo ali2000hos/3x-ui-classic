@@ -46,7 +46,7 @@ func TestWireguardClients(t *testing.T) {
 	}
 	peers := func() []map[string]any {
 		stored, _ := load()
-		generated, err := generatedInbound(stored)
+		generated, err := generatedInbound(stored, true)
 		if err != nil {
 			t.Fatal(err)
 		}

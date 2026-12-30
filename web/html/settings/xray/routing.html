@@ -1,5 +1,6 @@
 {{define "settings/xray/routing"}}
 <a-space direction="vertical" size="middle" class="routing-modern">
+    <a-geo-server :template="templateSettings" :revision="xrayRevision" @draft="d => geoDraft = d" @change="t => templateSettings = t"></a-geo-server>
     <a-collapse>
     <a-collapse-panel key="4" header='{{ i18n "pages.xray.basicRouting"}}'>
         <a-row :xs="24" :sm="24" :lg="12">

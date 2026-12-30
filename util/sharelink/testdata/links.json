@@ -1,0 +1,2331 @@
+[
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&security=none&encryption=none#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp",
+  "name": "out-vless-443",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=tcp&security=reality&pbk=C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I&fp=chrome&sni=www.example.com&sid=a1b2c3d4&spx=%2Fabc&pqv=ry6DHBenRzIQIAOpXVCrJYACN7SLYTaLUQZQtrnqQ7qwvRr0UirVq-OQCV_SWNQkBMxPM1MJpccHmuFzZAIDFRwNrb2sApYs8bwMKiWXm-alziZBNpUme9g_smdCSZHqyN6X1o05Vn4vkks9z82L6EdlUiMGl3F2WIOz33Vhkm5IZcuY1O2WRX_36dKRpUhRNQRp4MPVMEX5WRfmhJhyK4lf3e4NitTnsMS-MzK3Wu9bh9uNer5FA1055ov1mocNaAYbLzhufkG3gnc-xrcUaREX_yIJR8Y5GWvf6-z_IEbrEc42GOq7TqD9IwMHjPfGrw84MQoVQM6b4NaM_GuGzms7_1T6I602tgMRowJ7vMrWPuBDxFWTev36LML9edlB6abimb1VlWM3ePAMjkI2xxrleCsPrSZwd3_cWcr0UXLr0V-eQ5AcXdv7pivLK-Qti-ONWcWSXNdKF3lEONomLJuOdB4Z-vE2cDIcej0rvDLoL5XSBmPp69iFOysuTpC3WhIvVwI0HzQo099HD38MrMxiR05zcr-EopYqji_R29kzjZWIBZ-b000lZGPl4DwE__GYCvRQkU0VrsLpBwNqhuQDeA_M6OwtXhNg0AXXNLK1S92NaOm_4xHeAZNjtDIW82-IcwcAB1bez-3ZZ30-RLTEBeoov9Yt2aVEtHkp9CQXBeRLAs1dQs_3FBrEBU98I6tCwzVyiSTeJtL1p8wdQxhu1_aNrsV-rC3ntCYhmkwK8oFB68A_2NqnsZkydgS95gZpqx6o65z7iWJkk1fYaOEJsZpbXaFlugd2phqM2OayUtK83BL4zhbN7ShB9mZdXRHQ0ibH_hiUAtLcejKFogYwT13evEy_BGooEewPx8yVQnhb4DD6aUz54Jqe6rgpsUw9xWv0NiW4yCrOX8ffFP9YIluvRXebYkRuHlaHCB0hUvA4FHGU0MIcYArX7x5HozYFC8kri_qGRKtUUXH89gWIvoXCf0serdoTiwcBv-UzqzCZ4soDexUxhVA13138I1GV2pcjFB2b0yfiyV2BM4q9x83fuzpSZ5_ro_MJiw48P_w2CeKPCl82m92_0AdYKBX6tz4OI70rtPxP0ipWUWswucOQ9ggf0dEk197W1lZuYQBlDGZ1n56nRcSiJGS_Xc8WWUwCI2nbLfA79cOS4Z2LGDsKoqJB2crfLMnwcqk2AZmYAtBczqiB3eMvDbyIpt4UzTwAiQCSzumb6ugUl8DzYX5aHLmWKgX15wINs4gxb6-Z3lFx0F2hZBZ5-Yu-Sl_-0zzbozfWQtc89yzixyADBM2ssStqP9l5rkhFBZz4zDKneTJxRZXTj-lnk7hdfWjzd_0BclYxAHozO2lMdeqI5nK8BOXr1r82UmmmiNGKgG-qhIEURkd1gv4ioN0vBHaBRVon9v5SbbBPXOWC8Tq_71TYvRVNdFcbsfQCIVOlY_pOj_xMm3olK-GmUxxI2VYOru5lrPh_LC99Cm_vxNf0ZIUCeWyAxUe_SbajIf3kuehI6Q1hdvjUlLOW95aAkEGNpkwKmkpvlJtYiAdsULiiafEg0Jc0_u2TftqXj25ihqLfPnno0Q3O8i17olqX-kDW4Lp7hGkuH-xudahUOsvPmho6v3Zxl5NNm_evbKBHlgiCThWf-6c9UKacUKouyCF1EYScTj3rKs51euq8dbMIbQrxfbcYbww2JkBeSZu79DvfrbkJr852pS5dyWervjtAJ3vP2iWO8AKwHHXM7zmK7cLn-sqifCFEDIcTxqxW7deTuR37mUC-0c3JU7ZHHPsvnH4zMGhkBSiQozfMs6qCnMPYBlJAEXziU8LSCgzLCn9cIRcNVPEvKXuiPbQi4VmfVx4XViJYR-niScflcnyk_dnbD3O0Z6yhRdQyOKkAEWyOUJ45sGh24XMDGQonaxCOh2dW5TwpQGnnDpGVrtwl6xiD1nzWBnJR4oXyo_fBKRdFOzGprtyi3VHz-tKDobuCcBT_bs3J2_9rnQggAihid0Xa0em_ZBcAUsaq4HfkBc0Ki0NTZwnx5_drDOInNaJuVlTwrN4dX4AERsz-Gu6RyR3Q3v97sSGJ17TrWxI5uFBNUwFt89AYpoDa8uAkNPB5_ipWGWspWYF1AyOEN2qo5OG5PxHUalB0Xmeaj5QLjmWp8X9TvNIE5Gi_iGT8KYCDuEOdmZ267LvqguujYOt_1UFGixhbIpsxfkOYARaCReFr7PGWm4pMl2SRrPVNLDEcbh-o9HoBMhqU5tf5A_49Q1UqT_z5c2yC4PYHjVGcEiI0mgZpQLFTC3gJVsl5kZcX0IwSGKNEuPz2oE2CGK-cAxMlqRnW5p4jtQImyG5m9gbDvbykEg1sHB1o0IO1fTgKqihO5A1XUFG8f_W8n9UFyVvck5VvFK2aq-veSqv5KFeSxo2hLx3vTkosEiu3mgPkQeejhQHWSRpqq3cQmxDwVW4Rp0Q_zMLaQCWnFelcCNygEEjvmlTptrZmaAPcXjqO7rbs1JpW82QTdPoQrAdJf0LxDGiSguGaOi63xhFNQLHPs36XrdCYM3sxNDV2Z9uU8GhBia6ahcCo-H2ww2DfuFg3ZshcKb-NslkXku4&flow=xtls-rprx-vision#Reality%20%D8%AA%D9%87%D8%B1%D8%A7%D9%86",
+  "name": "Reality تهران",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "xtls-rprx-vision",
+    "encryption": "none",
+    "testseed": [
+     900,
+     500,
+     900,
+     256
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "reality",
+    "realitySettings": {
+     "publicKey": "C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I",
+     "fingerprint": "chrome",
+     "serverName": "www.example.com",
+     "shortId": "a1b2c3d4",
+     "spiderX": "/abc",
+     "mldsa65Verify": "ry6DHBenRzIQIAOpXVCrJYACN7SLYTaLUQZQtrnqQ7qwvRr0UirVq-OQCV_SWNQkBMxPM1MJpccHmuFzZAIDFRwNrb2sApYs8bwMKiWXm-alziZBNpUme9g_smdCSZHqyN6X1o05Vn4vkks9z82L6EdlUiMGl3F2WIOz33Vhkm5IZcuY1O2WRX_36dKRpUhRNQRp4MPVMEX5WRfmhJhyK4lf3e4NitTnsMS-MzK3Wu9bh9uNer5FA1055ov1mocNaAYbLzhufkG3gnc-xrcUaREX_yIJR8Y5GWvf6-z_IEbrEc42GOq7TqD9IwMHjPfGrw84MQoVQM6b4NaM_GuGzms7_1T6I602tgMRowJ7vMrWPuBDxFWTev36LML9edlB6abimb1VlWM3ePAMjkI2xxrleCsPrSZwd3_cWcr0UXLr0V-eQ5AcXdv7pivLK-Qti-ONWcWSXNdKF3lEONomLJuOdB4Z-vE2cDIcej0rvDLoL5XSBmPp69iFOysuTpC3WhIvVwI0HzQo099HD38MrMxiR05zcr-EopYqji_R29kzjZWIBZ-b000lZGPl4DwE__GYCvRQkU0VrsLpBwNqhuQDeA_M6OwtXhNg0AXXNLK1S92NaOm_4xHeAZNjtDIW82-IcwcAB1bez-3ZZ30-RLTEBeoov9Yt2aVEtHkp9CQXBeRLAs1dQs_3FBrEBU98I6tCwzVyiSTeJtL1p8wdQxhu1_aNrsV-rC3ntCYhmkwK8oFB68A_2NqnsZkydgS95gZpqx6o65z7iWJkk1fYaOEJsZpbXaFlugd2phqM2OayUtK83BL4zhbN7ShB9mZdXRHQ0ibH_hiUAtLcejKFogYwT13evEy_BGooEewPx8yVQnhb4DD6aUz54Jqe6rgpsUw9xWv0NiW4yCrOX8ffFP9YIluvRXebYkRuHlaHCB0hUvA4FHGU0MIcYArX7x5HozYFC8kri_qGRKtUUXH89gWIvoXCf0serdoTiwcBv-UzqzCZ4soDexUxhVA13138I1GV2pcjFB2b0yfiyV2BM4q9x83fuzpSZ5_ro_MJiw48P_w2CeKPCl82m92_0AdYKBX6tz4OI70rtPxP0ipWUWswucOQ9ggf0dEk197W1lZuYQBlDGZ1n56nRcSiJGS_Xc8WWUwCI2nbLfA79cOS4Z2LGDsKoqJB2crfLMnwcqk2AZmYAtBczqiB3eMvDbyIpt4UzTwAiQCSzumb6ugUl8DzYX5aHLmWKgX15wINs4gxb6-Z3lFx0F2hZBZ5-Yu-Sl_-0zzbozfWQtc89yzixyADBM2ssStqP9l5rkhFBZz4zDKneTJxRZXTj-lnk7hdfWjzd_0BclYxAHozO2lMdeqI5nK8BOXr1r82UmmmiNGKgG-qhIEURkd1gv4ioN0vBHaBRVon9v5SbbBPXOWC8Tq_71TYvRVNdFcbsfQCIVOlY_pOj_xMm3olK-GmUxxI2VYOru5lrPh_LC99Cm_vxNf0ZIUCeWyAxUe_SbajIf3kuehI6Q1hdvjUlLOW95aAkEGNpkwKmkpvlJtYiAdsULiiafEg0Jc0_u2TftqXj25ihqLfPnno0Q3O8i17olqX-kDW4Lp7hGkuH-xudahUOsvPmho6v3Zxl5NNm_evbKBHlgiCThWf-6c9UKacUKouyCF1EYScTj3rKs51euq8dbMIbQrxfbcYbww2JkBeSZu79DvfrbkJr852pS5dyWervjtAJ3vP2iWO8AKwHHXM7zmK7cLn-sqifCFEDIcTxqxW7deTuR37mUC-0c3JU7ZHHPsvnH4zMGhkBSiQozfMs6qCnMPYBlJAEXziU8LSCgzLCn9cIRcNVPEvKXuiPbQi4VmfVx4XViJYR-niScflcnyk_dnbD3O0Z6yhRdQyOKkAEWyOUJ45sGh24XMDGQonaxCOh2dW5TwpQGnnDpGVrtwl6xiD1nzWBnJR4oXyo_fBKRdFOzGprtyi3VHz-tKDobuCcBT_bs3J2_9rnQggAihid0Xa0em_ZBcAUsaq4HfkBc0Ki0NTZwnx5_drDOInNaJuVlTwrN4dX4AERsz-Gu6RyR3Q3v97sSGJ17TrWxI5uFBNUwFt89AYpoDa8uAkNPB5_ipWGWspWYF1AyOEN2qo5OG5PxHUalB0Xmeaj5QLjmWp8X9TvNIE5Gi_iGT8KYCDuEOdmZ267LvqguujYOt_1UFGixhbIpsxfkOYARaCReFr7PGWm4pMl2SRrPVNLDEcbh-o9HoBMhqU5tf5A_49Q1UqT_z5c2yC4PYHjVGcEiI0mgZpQLFTC3gJVsl5kZcX0IwSGKNEuPz2oE2CGK-cAxMlqRnW5p4jtQImyG5m9gbDvbykEg1sHB1o0IO1fTgKqihO5A1XUFG8f_W8n9UFyVvck5VvFK2aq-veSqv5KFeSxo2hLx3vTkosEiu3mgPkQeejhQHWSRpqq3cQmxDwVW4Rp0Q_zMLaQCWnFelcCNygEEjvmlTptrZmaAPcXjqO7rbs1JpW82QTdPoQrAdJf0LxDGiSguGaOi63xhFNQLHPs36XrdCYM3sxNDV2Z9uU8GhBia6ahcCo-H2ww2DfuFg3ZshcKb-NslkXku4"
+    },
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=tcp&security=tls&sni=v.example.com&alpn=h2%2Chttp%2F1.1&fp=firefox&pcs=9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555&vcn=cert.example.com&ech=cloudflare-ech.com%2Bhttps%3A%2F%2Fdns.example.com%2Fdns-query#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "v.example.com",
+     "alpn": [
+      "h2",
+      "http/1.1"
+     ],
+     "fingerprint": "firefox",
+     "echConfigList": "cloudflare-ech.com+https://dns.example.com/dns-query",
+     "verifyPeerCertByName": "cert.example.com",
+     "pinnedPeerCertSha256": "9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555"
+    },
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=tcp&encryption=mlkem768x25519plus.native.0rtt.HWNzRFr1AULTuGUmhli8BaTD2H1wmJVjECALiv7DuhI&flow=xtls-rprx-vision#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "xtls-rprx-vision",
+    "encryption": "mlkem768x25519plus.native.0rtt.HWNzRFr1AULTuGUmhli8BaTD2H1wmJVjECALiv7DuhI",
+    "testseed": [
+     900,
+     500,
+     900,
+     256
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&headerType=http&host=a.example.com%2Cb.example.com&path=%2Fone%2C%2Ftwo#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "http",
+      "request": {
+       "headers": {
+        "Host": [
+         "a.example.com",
+         "b.example.com"
+        ]
+       },
+       "path": [
+        "/one",
+        "/two"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&headerType=http#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "http",
+      "request": {
+       "headers": {
+        "Host": []
+       },
+       "path": [
+        "/"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=ws&path=%2Fws%3Fed%3D2048&host=cdn.example.com&security=tls&sni=cdn.example.com#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "ws",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "cdn.example.com",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "wsSettings": {
+     "path": "/ws?ed=2048",
+     "host": "cdn.example.com",
+     "heartbeatPeriod": 0
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=ws#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "ws",
+    "security": "none",
+    "wsSettings": {
+     "path": "/",
+     "host": "",
+     "heartbeatPeriod": 0
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=grpc&serviceName=svc&authority=g.example.com&mode=multi&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "grpc",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "grpcSettings": {
+     "serviceName": "svc",
+     "authority": "g.example.com",
+     "multiMode": true
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=grpc&mode=gun#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "grpc",
+    "security": "none",
+    "grpcSettings": {
+     "serviceName": "",
+     "authority": "",
+     "multiMode": false
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=httpupgrade&path=%2Fup&host=h.example.com#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "httpupgrade",
+    "security": "none",
+    "httpupgradeSettings": {
+     "path": "/up",
+     "host": "h.example.com"
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=kcp&headerType=wechat-video&seed=old-seed&mtu=1200&tti=30&fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22mkcp-legacy%22%2C%22settings%22%3A%7B%22header%22%3A%22wechat%22%2C%22value%22%3A%22%22%7D%7D%5D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "kcp",
+    "security": "none",
+    "kcpSettings": {
+     "mtu": 1200,
+     "tti": 30,
+     "uplinkCapacity": 5,
+     "downlinkCapacity": 20,
+     "cwndMultiplier": 1,
+     "maxSendingWindow": 1350
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "mkcp-legacy",
+       "settings": {
+        "header": "wechat",
+        "value": ""
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=kcp&mtu=-1&tti=abc#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "kcp",
+    "security": "none",
+    "kcpSettings": {
+     "mtu": 1350,
+     "tti": 20,
+     "uplinkCapacity": 5,
+     "downlinkCapacity": 20,
+     "cwndMultiplier": 1,
+     "maxSendingWindow": 1350
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=xhttp&path=%2Fx&host=x.example.com&mode=auto&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/x",
+     "host": "x.example.com",
+     "mode": "auto",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=xhttp&x_padding_bytes=100-500#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     },
+     "xPaddingBytes": "100-500"
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=xhttp&path=%2Fx&mode=packet-up&x_padding_bytes=1-2&extra=%7B%22xPaddingBytes%22%3A%22100-1000%22%2C%22xPaddingObfsMode%22%3Atrue%2C%22xPaddingKey%22%3A%22pad%22%2C%22xPaddingHeader%22%3A%22X-Pad%22%2C%22xPaddingPlacement%22%3A%22header%22%2C%22xPaddingMethod%22%3A%22tokenish%22%2C%22sessionIDPlacement%22%3A%22header%22%2C%22sessionIDKey%22%3A%22X-Session%22%2C%22sessionPlacement%22%3A%22header%22%2C%22sessionKey%22%3A%22X-Session%22%2C%22seqPlacement%22%3A%22query%22%2C%22seqKey%22%3A%22seq%22%2C%22sessionIDTable%22%3A%22Base62%22%2C%22sessionIDLength%22%3A%228-16%22%2C%22scMaxEachPostBytes%22%3A%22500000%22%2C%22uplinkHTTPMethod%22%3A%22PUT%22%2C%22headers%22%3A%7B%22User-Agent%22%3A%22example%22%7D%2C%22mode%22%3A%22packet-up%22%2C%22xmux%22%3A%7B%22maxConcurrency%22%3A%228-16%22%2C%22hMaxRequestTimes%22%3A%22100-200%22%2C%22warmConnections%22%3A2%7D%2C%22downloadSettings%22%3A%7B%22address%22%3A%22down.example.com%22%2C%22port%22%3A8443%2C%22security%22%3A%22tls%22%2C%22tlsSettings%22%3A%7B%22serverName%22%3A%22down.example.com%22%2C%22alpn%22%3A%5B%22h2%22%5D%7D%2C%22xhttpSettings%22%3A%7B%22path%22%3A%22%2Fdown%22%7D%7D%7D&security=tls&sni=x.example.com#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "x.example.com",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/x",
+     "host": "",
+     "mode": "packet-up",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "8-16",
+      "hMaxRequestTimes": "100-200",
+      "warmConnections": 2
+     },
+     "sessionIDTable": "Base62",
+     "sessionIDLength": "8-16",
+     "downloadSettings": {
+      "address": "down.example.com",
+      "port": 8443,
+      "security": "tls",
+      "tlsSettings": {
+       "serverName": "down.example.com",
+       "alpn": [
+        "h2"
+       ]
+      },
+      "xhttpSettings": {
+       "path": "/down",
+       "xPaddingBytes": "100-1000",
+       "xPaddingObfsMode": true,
+       "xPaddingKey": "pad",
+       "xPaddingHeader": "X-Pad",
+       "xPaddingPlacement": "header",
+       "xPaddingMethod": "tokenish",
+       "sessionIDPlacement": "header",
+       "sessionIDKey": "X-Session",
+       "seqPlacement": "query",
+       "seqKey": "seq",
+       "sessionIDTable": "Base62",
+       "sessionIDLength": "8-16"
+      },
+      "network": "xhttp"
+     },
+     "xPaddingBytes": "100-1000",
+     "xPaddingObfsMode": true,
+     "xPaddingKey": "pad",
+     "xPaddingHeader": "X-Pad",
+     "xPaddingPlacement": "header",
+     "xPaddingMethod": "tokenish",
+     "sessionPlacement": "header",
+     "sessionKey": "X-Session",
+     "seqPlacement": "query",
+     "seqKey": "seq",
+     "scMaxEachPostBytes": "500000",
+     "uplinkHTTPMethod": "PUT",
+     "headers": {
+      "User-Agent": "example"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=xhttp&extra=%7B%22downloadSettings%22%3A%7B%22address%22%3A%22192.0.2.7%22%2C%22port%22%3A443%2C%22security%22%3A%22reality%22%2C%22realitySettings%22%3A%7B%22serverName%22%3A%22www.example.com%22%2C%22password%22%3A%22C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I%22%2C%22shortId%22%3A%22a1b2%22%7D%7D%7D&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     },
+     "downloadSettings": {
+      "address": "192.0.2.7",
+      "port": 443,
+      "security": "reality",
+      "realitySettings": {
+       "serverName": "www.example.com",
+       "fingerprint": "chrome",
+       "publicKey": "C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I",
+       "shortId": "a1b2"
+      },
+      "xhttpSettings": {
+       "path": "/"
+      },
+      "network": "xhttp"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=xhttp&mode=stream-one&extra=%7B%22downloadSettings%22%3A%7B%22address%22%3A%22down.example.com%22%2C%22port%22%3A8443%2C%22security%22%3A%22tls%22%2C%22tlsSettings%22%3A%7B%22serverName%22%3A%22down.example.com%22%2C%22alpn%22%3A%5B%22h2%22%5D%7D%2C%22xhttpSettings%22%3A%7B%22path%22%3A%22%2Fdown%22%7D%7D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "stream-one",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=xhttp&extra=%7B%22downloadSettings%22%3A%7B%22port%22%3A1%7D%2C%22sessionIDTable%22%3A%22ab%22%2C%22sessionIDLength%22%3A%222%22%2C%22xmux%22%3A%22no%22%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=xhttp&extra=%7Bbroken&x_padding_bytes=10-20#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     },
+     "xPaddingBytes": "10-20"
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22fragment%22%2C%22settings%22%3A%7B%22packets%22%3A%22tlshello%22%2C%22length%22%3A%2210-20%22%2C%22delay%22%3A%221-2%22%7D%7D%5D%7D&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    },
+    "finalmask": {
+     "tcp": [
+      {
+       "type": "fragment",
+       "settings": {
+        "packets": "tlshello",
+        "length": "10-20",
+        "delay": "1-2",
+        "maxSplit": ""
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22fragment%22%7D%2C%7B%22settings%22%3A%7B%22length%22%3A%220%22%7D%7D%5D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    },
+    "finalmask": {
+     "tcp": [
+      {
+       "type": "fragment",
+       "settings": {
+        "packets": "tlshello",
+        "length": "100-200",
+        "delay": "",
+        "maxSplit": ""
+       }
+      },
+      {
+       "type": "fragment",
+       "settings": {
+        "packets": "tlshello",
+        "length": "100-200",
+        "delay": "",
+        "maxSplit": ""
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22sudoku%22%2C%22settings%22%3A%7B%22password%22%3A%22sudoku-pass%22%2C%22ascii%22%3A%22prefer_ascii%22%2C%22paddingMin%22%3A0%7D%7D%5D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    },
+    "finalmask": {
+     "tcp": [
+      {
+       "type": "sudoku",
+       "settings": {
+        "password": "sudoku-pass",
+        "ascii": "prefer_ascii",
+        "customTable": "",
+        "customTables": [],
+        "paddingMin": 0,
+        "paddingMax": 0
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22header-custom%22%2C%22settings%22%3A%7B%22clients%22%3A%5B%5B%7B%22type%22%3A%22str%22%2C%22packet%22%3A%22GET%20%2F%20HTTP%2F1.1%5Cr%5Cn%5Cr%5Cn%22%2C%22rand%22%3A0%7D%5D%5D%2C%22servers%22%3A%5B%5D%7D%7D%5D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    },
+    "finalmask": {
+     "tcp": [
+      {
+       "type": "header-custom",
+       "settings": {
+        "clients": [
+         [
+          {
+           "type": "str",
+           "packet": "GET / HTTP/1.1\r\n\r\n"
+          }
+         ]
+        ],
+        "servers": []
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7Bbroken#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=kcp&fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22noise%22%2C%22settings%22%3A%7B%22reset%22%3A30%2C%22noise%22%3A%5B%7B%22type%22%3A%22array%22%2C%22rand%22%3A%2210-20%22%2C%22randRange%22%3A%220-255%22%2C%22delay%22%3A%225%22%7D%2C%7B%22type%22%3A%22str%22%2C%22packet%22%3A%22ping%22%2C%22delay%22%3A%225%22%7D%5D%7D%7D%5D%7D#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "10.0.0.5",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "kcp",
+    "security": "none",
+    "kcpSettings": {
+     "mtu": 1350,
+     "tti": 20,
+     "uplinkCapacity": 5,
+     "downlinkCapacity": 20,
+     "cwndMultiplier": 1,
+     "maxSendingWindow": 1350
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "noise",
+       "settings": {
+        "reset": 30,
+        "noise": [
+         {
+          "type": "array",
+          "rand": "10-20",
+          "randRange": "0-255",
+          "delay": "5"
+         },
+         {
+          "type": "str",
+          "packet": "ping",
+          "delay": "5"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=xhttp&fm=%7B%22quicParams%22%3A%7B%22congestion%22%3A%22brutal%22%2C%22brutalUp%22%3A%2250%20mbps%22%2C%22brutalDown%22%3A%22100%20mbps%22%2C%22maxIdleTimeout%22%3A45%2C%22initStreamReceiveWindow%22%3A0%2C%22udpHop%22%3A%7B%22ports%22%3A%2220000-30000%22%2C%22interval%22%3A%225-10%22%7D%7D%7D&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     }
+    },
+    "finalmask": {
+     "quicParams": {
+      "congestion": "brutal",
+      "brutalUp": "50 mbps",
+      "brutalDown": "100 mbps",
+      "udpHop": {
+       "ports": "20000-30000",
+       "interval": "5-10"
+      },
+      "maxStreamReceiveWindow": 8388608,
+      "initConnectionReceiveWindow": 20971520,
+      "maxConnectionReceiveWindow": 20971520,
+      "maxIdleTimeout": 45,
+      "keepAlivePeriod": 5,
+      "maxIncomingStreams": 1024
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@v.example.com:443?type=xhttp&fm=%7B%22quicParams%22%3A%7B%22debug%22%3Afalse%2C%22brutalUp%22%3A%221%20mbps%22%7D%7D&security=tls#node",
+  "name": "node",
+  "outbound": {
+   "protocol": "vless",
+   "settings": {
+    "address": "v.example.com",
+    "port": 443,
+    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+    "flow": "",
+    "encryption": "none"
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/",
+     "host": "",
+     "mode": "",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConcurrency": "16-32",
+      "maxConnections": 0,
+      "cMaxReuseTimes": 0,
+      "hMaxRequestTimes": "600-900",
+      "hMaxReusableSecs": "1800-3000",
+      "hKeepAlivePeriod": 0
+     }
+    },
+    "finalmask": {
+     "quicParams": {
+      "congestion": "bbr",
+      "initStreamReceiveWindow": 8388608,
+      "maxStreamReceiveWindow": 8388608,
+      "initConnectionReceiveWindow": 20971520,
+      "maxConnectionReceiveWindow": 20971520,
+      "keepAlivePeriod": 5,
+      "maxIncomingStreams": 1024
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "trojan://s3cret%40pass@t.example.com:443?type=tcp&security=tls&sni=t.example.com#trojan",
+  "name": "trojan",
+  "outbound": {
+   "protocol": "trojan",
+   "settings": {
+    "servers": [
+     {
+      "address": "t.example.com",
+      "port": 443,
+      "password": "s3cret@pass"
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "t.example.com",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "trojan://s3cret%40pass@t.example.com:443?security=reality&type=grpc&serviceName=s&pbk=C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I&fp=chrome&sni=www.example.com&sid=&spx=%2F",
+  "name": "out-trojan-443",
+  "outbound": {
+   "protocol": "trojan",
+   "settings": {
+    "servers": [
+     {
+      "address": "t.example.com",
+      "port": 443,
+      "password": "s3cret@pass"
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "grpc",
+    "security": "reality",
+    "realitySettings": {
+     "publicKey": "C8p3WzPzS0gw8tNVFClkvU7WrlziNCqiC7a8g3TBa2I",
+     "fingerprint": "chrome",
+     "serverName": "www.example.com",
+     "shortId": "",
+     "spiderX": "/",
+     "mldsa65Verify": ""
+    },
+    "grpcSettings": {
+     "serviceName": "s",
+     "authority": "",
+     "multiMode": false
+    }
+   }
+  }
+ },
+ {
+  "link": "trojan://pw@[2001:db8::1]:443?type=ws&security=tls#v6",
+  "name": "v6",
+  "outbound": {
+   "protocol": "trojan",
+   "settings": {
+    "servers": [
+     {
+      "address": "[2001:db8::1]",
+      "port": 443,
+      "password": "pw"
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "ws",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "wsSettings": {
+     "path": "/",
+     "host": "",
+     "heartbeatPeriod": 0
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://YWVzLTI1Ni1nY206cGFzczp3aXRoOmNvbG9ucw@s.example.com:8388#ss",
+  "name": "ss",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": "pass:with:colons",
+      "method": "aes-256-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpwYXNzd29yZA@192.0.2.1:8388",
+  "name": "out-shadowsocks-8388",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "192.0.2.1",
+      "port": 8388,
+      "password": "password",
+      "method": "chacha20-ietf-poly1305",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://MjAyMi1ibGFrZTMtYWVzLTI1Ni1nY206RXlBQ2ZncGZNb0FCQ3d0aHhycGorWDRJZE5MbDZPblcxSkRhek9ERTRyST06VHZ5MVJjNjMwelo5STArS3NKZlBCK0lDOW56dm5xd3d4R3JHS0YvOFdMQT0@s.example.com:8388?type=tcp#2022",
+  "name": "2022",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": "EyACfgpfMoABCwthxrpj+X4IdNLl6OnW1JDazODE4rI=:Tvy1Rc630zZ9I0+KsJfPB+IC9nzvnqwwxGrGKF/8WLA=",
+      "method": "2022-blake3-aes-256-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://MjAyMi1ibGFrZTMtYWVzLTEyOC1nY206K0VqYzFRVUtXOHluODdmUk9lZG9RQT09@s.example.com:8388?type=ws&path=%2Fs&security=tls&sni=s.example.com#ss-ws",
+  "name": "ss-ws",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": "+Ejc1QUKW8yn87fROedoQA==",
+      "method": "2022-blake3-aes-128-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "ws",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "s.example.com",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "wsSettings": {
+     "path": "/s",
+     "host": "",
+     "heartbeatPeriod": 0
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://2022-blake3-aes-256-gcm:EyACfgpfMoABCwthxrpj%2BX4IdNLl6OnW1JDazODE4rI%3D:Tvy1Rc630zZ9I0%2BKsJfPB%2BIC9nzvnqwwxGrGKF%2F8WLA%3D@s.example.com:8388#sip022",
+  "jsLink": "ss://MjAyMi1ibGFrZTMtYWVzLTI1Ni1nY206RXlBQ2ZncGZNb0FCQ3d0aHhycGorWDRJZE5MbDZPblcxSkRhek9ERTRyST06VHZ5MVJjNjMwelo5STArS3NKZlBCK0lDOW56dm5xd3d4R3JHS0YvOFdMQT0@s.example.com:8388#sip022",
+  "name": "sip022",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": "EyACfgpfMoABCwthxrpj+X4IdNLl6OnW1JDazODE4rI=:Tvy1Rc630zZ9I0+KsJfPB+IC9nzvnqwwxGrGKF/8WLA=",
+      "method": "2022-blake3-aes-256-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://YWVzLTEyOC1nY206Pj4-Pz8_@s.example.com:8388#urlsafe",
+  "jsLink": "ss://YWVzLTEyOC1nY206Pj4+Pz8/@s.example.com:8388#urlsafe",
+  "name": "urlsafe",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": ">>>???",
+      "method": "aes-128-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "ss://YWVzLTI1Ni1nY206cEBzc0BzLmV4YW1wbGUuY29tOjgzODg=#legacy",
+  "jsLink": "ss://YWVzLTI1Ni1nY206cEBzcw@s.example.com:8388#legacy",
+  "name": "legacy",
+  "outbound": {
+   "protocol": "shadowsocks",
+   "settings": {
+    "servers": [
+     {
+      "address": "s.example.com",
+      "port": 8388,
+      "password": "p@ss",
+      "method": "aes-256-gcm",
+      "uot": true
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJ2IjogIjIiLAogICJwcyI6ICJ2bWVzcyB0Y3AiLAogICJhZGQiOiAibS5leGFtcGxlLmNvbSIsCiAgInBvcnQiOiA0NDMsCiAgImlkIjogIjNmMWIyYzg0LTlhNTctNGUwZC1iNmMxLTVkMmE3ZTlmMGExMyIsCiAgInNjeSI6ICJhdXRvIiwKICAibmV0IjogInRjcCIsCiAgInR5cGUiOiAibm9uZSIsCiAgInRscyI6ICJub25lIgp9",
+  "name": "vmess tcp",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
+        "security": "auto"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJhZGQiOiAibS5leGFtcGxlLmNvbSIsCiAgInBvcnQiOiAiNDQzIiwKICAiaWQiOiAiM2YxYjJjODQtOWE1Ny00ZTBkLWI2YzEtNWQyYTdlOWYwYTEzIiwKICAibmV0IjogInRjcCIsCiAgInR5cGUiOiAiaHR0cCIsCiAgImhvc3QiOiAiaC5leGFtcGxlLmNvbSIsCiAgInBhdGgiOiAiL2EiCn0=",
+  "name": "",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "http",
+      "request": {
+       "headers": {
+        "Host": [
+         "h.example.com"
+        ]
+       },
+       "path": [
+        "/a"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJwcyI6ICJ3cyIsCiAgImFkZCI6ICJtLmV4YW1wbGUuY29tIiwKICAicG9ydCI6IDQ0MywKICAiaWQiOiAiM2YxYjJjODQtOWE1Ny00ZTBkLWI2YzEtNWQyYTdlOWYwYTEzIiwKICAibmV0IjogIndzIiwKICAicGF0aCI6ICIvd3MiLAogICJob3N0IjogImNkbi5leGFtcGxlLmNvbSIsCiAgInRscyI6ICJ0bHMiLAogICJzbmkiOiAiY2RuLmV4YW1wbGUuY29tIiwKICAiYWxwbiI6ICJoMixodHRwLzEuMSIsCiAgImZwIjogImNocm9tZSIsCiAgInZjbiI6ICJjZXJ0LmV4YW1wbGUuY29tIiwKICAicGNzIjogIjllMDc1MzE3YWRiYjk2YWY1NDNkNDIzNTY1NGRjNzQ2MGQ4YmU2MjllZmNjMDE3N2YzZWRlODQ3ZTdjNzk1NTUiCn0=",
+  "name": "ws",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "ws",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "cdn.example.com",
+     "alpn": [
+      "h2",
+      "http/1.1"
+     ],
+     "fingerprint": "chrome",
+     "echConfigList": "",
+     "verifyPeerCertByName": "cert.example.com",
+     "pinnedPeerCertSha256": "9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555"
+    },
+    "wsSettings": {
+     "path": "/ws",
+     "host": "cdn.example.com",
+     "heartbeatPeriod": 0
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJwcyI6ICJncnBjIiwKICAiYWRkIjogIm0uZXhhbXBsZS5jb20iLAogICJwb3J0IjogNDQzLAogICJpZCI6ICIzZjFiMmM4NC05YTU3LTRlMGQtYjZjMS01ZDJhN2U5ZjBhMTMiLAogICJuZXQiOiAiZ3JwYyIsCiAgInBhdGgiOiAic3ZjIiwKICAiYXV0aG9yaXR5IjogImcuZXhhbXBsZS5jb20iLAogICJ0eXBlIjogIm11bHRpIgp9",
+  "name": "grpc",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "grpc",
+    "security": "none",
+    "grpcSettings": {
+     "serviceName": "svc",
+     "authority": "g.example.com",
+     "multiMode": true
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJwcyI6ICJ1cCIsCiAgImFkZCI6ICIxOTIuMC4yLjMiLAogICJwb3J0IjogODAsCiAgImlkIjogIjNmMWIyYzg0LTlhNTctNGUwZC1iNmMxLTVkMmE3ZTlmMGExMyIsCiAgIm5ldCI6ICJodHRwdXBncmFkZSIsCiAgInRscyI6ICIiCn0=",
+  "name": "up",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "192.0.2.3",
+      "port": 80,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "httpupgrade",
+    "security": "",
+    "httpupgradeSettings": {
+     "path": "/",
+     "host": ""
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJwcyI6ICJrY3AiLAogICJhZGQiOiAibS5leGFtcGxlLmNvbSIsCiAgInBvcnQiOiA0NDMsCiAgImlkIjogIjNmMWIyYzg0LTlhNTctNGUwZC1iNmMxLTVkMmE3ZTlmMGExMyIsCiAgIm5ldCI6ICJrY3AiLAogICJ0eXBlIjogImR0bHMiLAogICJwYXRoIjogInNlZWQiLAogICJtdHUiOiAxMzAwLAogICJ0dGkiOiAiNDAiLAogICJmbSI6ICJ7XCJ1ZHBcIjpbe1widHlwZVwiOlwibWtjcC1sZWdhY3lcIixcInNldHRpbmdzXCI6e1wiaGVhZGVyXCI6XCJ3ZWNoYXRcIixcInZhbHVlXCI6XCJcIn19XX0iCn0=",
+  "name": "kcp",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "kcp",
+    "security": "none",
+    "kcpSettings": {
+     "mtu": 1300,
+     "tti": 40,
+     "uplinkCapacity": 5,
+     "downlinkCapacity": 20,
+     "cwndMultiplier": 1,
+     "maxSendingWindow": 1350
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "mkcp-legacy",
+       "settings": {
+        "header": "wechat",
+        "value": ""
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJwcyI6ICJ4aHR0cCIsCiAgImFkZCI6ICJtLmV4YW1wbGUuY29tIiwKICAicG9ydCI6IDQ0MywKICAiaWQiOiAiM2YxYjJjODQtOWE1Ny00ZTBkLWI2YzEtNWQyYTdlOWYwYTEzIiwKICAibmV0IjogInhodHRwIiwKICAidHlwZSI6ICJwYWNrZXQtdXAiLAogICJtb2RlIjogInBhY2tldC11cCIsCiAgInBhdGgiOiAiL3giLAogICJob3N0IjogInguZXhhbXBsZS5jb20iLAogICJ0bHMiOiAidGxzIiwKICAic25pIjogInguZXhhbXBsZS5jb20iLAogICJ4X3BhZGRpbmdfYnl0ZXMiOiAiMTAwLTIwMCIsCiAgInNjTWF4RWFjaFBvc3RCeXRlcyI6IDUwMDAwMCwKICAieFBhZGRpbmdPYmZzTW9kZSI6IHRydWUsCiAgInNlc3Npb25LZXkiOiAiayIsCiAgInNlc3Npb25JREtleSI6ICJrMiIsCiAgImRvd25sb2FkU2V0dGluZ3MiOiB7CiAgICAiYWRkcmVzcyI6ICJkb3duLmV4YW1wbGUuY29tIiwKICAgICJwb3J0IjogODQ0MywKICAgICJzZWN1cml0eSI6ICJ0bHMiLAogICAgInRsc1NldHRpbmdzIjogewogICAgICAic2VydmVyTmFtZSI6ICJkb3duLmV4YW1wbGUuY29tIiwKICAgICAgImFscG4iOiBbCiAgICAgICAgImgyIgogICAgICBdCiAgICB9LAogICAgInhodHRwU2V0dGluZ3MiOiB7CiAgICAgICJwYXRoIjogIi9kb3duIgogICAgfQogIH0sCiAgInhtdXgiOiB7CiAgICAibWF4Q29ubmVjdGlvbnMiOiA0CiAgfQp9",
+  "name": "xhttp",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "xhttp",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "x.example.com",
+     "alpn": [],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "xhttpSettings": {
+     "path": "/x",
+     "host": "x.example.com",
+     "mode": "packet-up",
+     "noGRPCHeader": false,
+     "xmux": {
+      "maxConnections": 4
+     },
+     "downloadSettings": {
+      "address": "down.example.com",
+      "port": 8443,
+      "security": "tls",
+      "tlsSettings": {
+       "serverName": "down.example.com",
+       "alpn": [
+        "h2"
+       ]
+      },
+      "xhttpSettings": {
+       "path": "/down",
+       "host": "x.example.com",
+       "xPaddingBytes": "100-200",
+       "xPaddingObfsMode": true,
+       "sessionIDKey": "k2"
+      },
+      "network": "xhttp"
+     },
+     "xPaddingBytes": "100-200",
+     "scMaxEachPostBytes": 500000,
+     "xPaddingObfsMode": true,
+     "sessionKey": "k2"
+    }
+   }
+  }
+ },
+ {
+  "link": "vmess://ewogICJhZGQiOiAibS5leGFtcGxlLmNvbSIsCiAgInBvcnQiOiA0NDMsCiAgImlkIjogIjNmMWIyYzg0LTlhNTctNGUwZC1iNmMxLTVkMmE3ZTlmMGExMyIKfQ==",
+  "name": "",
+  "outbound": {
+   "protocol": "vmess",
+   "settings": {
+    "vnext": [
+     {
+      "address": "m.example.com",
+      "port": 443,
+      "users": [
+       {
+        "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13"
+       }
+      ]
+     }
+    ]
+   },
+   "streamSettings": {
+    "network": "tcp",
+    "security": "none",
+    "tcpSettings": {
+     "header": {
+      "type": "none"
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://auth-pass@hy.example.com:443?security=tls&sni=hy.example.com#hy2",
+  "name": "hy2",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "hy.example.com",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "auth-pass",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://user:p%40ss@hy.example.com:443",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "user:p@ss",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?alpn=h3%2Ch2&fp=chrome&pinSHA256=9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555&vcn=c.example.com&ech=cloudflare-ech.com%2Bhttps%3A%2F%2Fdns.example.com%2Fdns-query&mport=20000-30000&insecure=1#opts",
+  "name": "opts",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3",
+      "h2"
+     ],
+     "fingerprint": "chrome",
+     "echConfigList": "cloudflare-ech.com+https://dns.example.com/dns-query",
+     "verifyPeerCertByName": "c.example.com",
+     "pinnedPeerCertSha256": "9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555"
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?obfs=salamander&obfs-password=mask-pass&fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22salamander%22%2C%22settings%22%3A%7B%22password%22%3A%22mask-pass%22%2C%22packetSize%22%3A%22%22%7D%7D%5D%7D#fm",
+  "name": "fm",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "salamander",
+       "settings": {
+        "password": "mask-pass"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?obfs=salamander&obfs-password=mask-pass&pcs=9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": "9e075317adbb96af543d4235654dc7460d8be629efcc0177f3ede847e7c79555"
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "salamander",
+       "settings": {
+        "password": "mask-pass"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22salamander%22%2C%22settings%22%3A%7B%22password%22%3A%22mask-pass%22%2C%22packetSize%22%3A%22512-1200%22%7D%7D%5D%7D&obfs=gecko&obfs-password=mask-pass&minPacketSize=512&maxPacketSize=1200",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "salamander",
+       "settings": {
+        "password": "mask-pass",
+        "packetSize": "512-1200"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria://pw@hy.example.com:443?congestion=bbr&up=10&down=50&udphopPort=20000-30000&udphopInterval=10&initStreamReceiveWindow=100000&maxStreamReceiveWindow=100000&initConnectionReceiveWindow=200000&maxConnectionReceiveWindow=200000&maxIdleTimeout=60&keepAlivePeriod=10&disablePathMTUDiscovery=true",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "bbr",
+     "up": "10",
+     "down": "50",
+     "initStreamReceiveWindow": 100000,
+     "maxStreamReceiveWindow": 100000,
+     "initConnectionReceiveWindow": 200000,
+     "maxConnectionReceiveWindow": 200000,
+     "maxIdleTimeout": 60,
+     "keepAlivePeriod": 10,
+     "disablePathMTUDiscovery": true,
+     "udphop": {
+      "port": "20000-30000",
+      "intervalMin": 10,
+      "intervalMax": 10
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?udphopPort=20000-30000&udphopIntervalMin=5&udphopIntervalMax=x",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false,
+     "udphop": {
+      "port": "20000-30000",
+      "intervalMin": 5,
+      "intervalMax": null
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "hy2://pw@hy.example.com:443?sni=a.example.com",
+  "jsLink": "hysteria2://pw@hy.example.com:443?sni=a.example.com",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "a.example.com",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443/?sni=a.example.com#slash",
+  "jsLink": "hysteria2://pw@hy.example.com:443?sni=a.example.com#slash",
+  "name": "slash",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "a.example.com",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    }
+   }
+  }
+ },
+ {
+  "link": "hysteria2://pw@hy.example.com:443?obfs=gecko&obfs-password=mask-pass&minPacketSize=512&maxPacketSize=1200",
+  "jsLink": "hysteria2://pw@hy.example.com:443?fm=%7B%22udp%22%3A%5B%7B%22type%22%3A%22salamander%22%2C%22settings%22%3A%7B%22password%22%3A%22mask-pass%22%2C%22packetSize%22%3A%22512-1200%22%7D%7D%5D%7D",
+  "name": "out-hysteria-443",
+  "outbound": {
+   "protocol": "hysteria",
+   "settings": {
+    "address": "hy.example.com",
+    "port": 443,
+    "version": 2
+   },
+   "streamSettings": {
+    "network": "hysteria",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "hysteriaSettings": {
+     "version": 2,
+     "auth": "pw",
+     "congestion": "",
+     "up": "0",
+     "down": "0",
+     "initStreamReceiveWindow": 8388608,
+     "maxStreamReceiveWindow": 8388608,
+     "initConnectionReceiveWindow": 20971520,
+     "maxConnectionReceiveWindow": 20971520,
+     "maxIdleTimeout": 30,
+     "keepAlivePeriod": 2,
+     "disablePathMTUDiscovery": false
+    },
+    "finalmask": {
+     "udp": [
+      {
+       "type": "salamander",
+       "settings": {
+        "password": "mask-pass",
+        "packetSize": "512-1200"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "link": "socks://user:p%40ss@p.example.com:1080#socks",
+  "name": "socks",
+  "outbound": {
+   "protocol": "socks",
+   "settings": {
+    "servers": [
+     {
+      "address": "p.example.com",
+      "port": 1080,
+      "users": [
+       {
+        "user": "user",
+        "pass": "p@ss"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "link": "socks5://YTpi@[2001:db8::2]:1080",
+  "name": "out-socks-1080",
+  "outbound": {
+   "protocol": "socks",
+   "settings": {
+    "servers": [
+     {
+      "address": "2001:db8::2",
+      "port": 1080,
+      "users": [
+       {
+        "user": "a",
+        "pass": "b"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "link": "socks://alice@p.example.com:1080/",
+  "name": "out-socks-1080",
+  "outbound": {
+   "protocol": "socks",
+   "settings": {
+    "servers": [
+     {
+      "address": "p.example.com",
+      "port": 1080,
+      "users": [
+       {
+        "user": "alice",
+        "pass": ""
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "link": "http://p.example.com:8080",
+  "name": "out-http-8080",
+  "outbound": {
+   "protocol": "http",
+   "settings": {
+    "servers": [
+     {
+      "address": "p.example.com",
+      "port": 8080,
+      "users": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "link": "http://dTpw@192.0.2.9:3128#http%20proxy",
+  "name": "http proxy",
+  "outbound": {
+   "protocol": "http",
+   "settings": {
+    "servers": [
+     {
+      "address": "192.0.2.9",
+      "port": 3128,
+      "users": [
+       {
+        "user": "u",
+        "pass": "p"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "link": "masque://m.example.com:443?type=masque&security=tls&alpn=h2&sni=m.example.com&path=%2Fm&headers=%7B%22Authorization%22%3A%22Basic%20ZXhhbXBsZQ%3D%3D%22%7D#masque",
+  "name": "masque",
+  "outbound": {
+   "protocol": "masque",
+   "settings": {
+    "address": "m.example.com",
+    "port": 443,
+    "remoteDNS": []
+   },
+   "streamSettings": {
+    "network": "masque",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "m.example.com",
+     "alpn": [
+      "h2"
+     ],
+     "fingerprint": "",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "masqueSettings": {
+     "path": "/m",
+     "host": "",
+     "headers": {
+      "Authorization": "Basic ZXhhbXBsZQ=="
+     }
+    }
+   }
+  }
+ },
+ {
+  "link": "masque://MHcCAQEEIIW9yI%2F0oTG%2BaomMXe30H5Ha%2Bwhs1xFeXxlES3SFE1xQoAoGCCqGSM49AwEHoUQDQgAE8s%2Bx%2FSx8ayZUoVYEE89Wp3U4JuFYp9WDfV4JXr69JKR2op7zuEAkW%2FtXWxm0NY7xpjfoD%2Bk8B7fj3kf7MxOyoQ%3D%3D@192.0.2.4?publickey=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8s%2Bx%2FSx8ayZUoVYEE89Wp3U4JuFYp9WDfV4JXr69JKR2op7zuEAkW%2FtXWxm0NY7xpjfoD%2Bk8B7fj3kf7MxOyoQ%3D%3D&address=172.16.0.9%2F32&dns=1.1.1.1,8.8.8.8&host=h.example.com&fp=chrome",
+  "name": "out-masque",
+  "outbound": {
+   "protocol": "masque",
+   "settings": {
+    "address": "192.0.2.4",
+    "port": 443,
+    "remoteDNS": [
+     "1.1.1.1",
+     "8.8.8.8"
+    ]
+   },
+   "streamSettings": {
+    "network": "masque",
+    "security": "tls",
+    "tlsSettings": {
+     "serverName": "",
+     "alpn": [
+      "h3"
+     ],
+     "fingerprint": "chrome",
+     "echConfigList": "",
+     "verifyPeerCertByName": "",
+     "pinnedPeerCertSha256": ""
+    },
+    "masqueSettings": {
+     "path": "",
+     "host": "h.example.com",
+     "warp": {
+      "privateKey": "MHcCAQEEIIW9yI/0oTG+aomMXe30H5Ha+whs1xFeXxlES3SFE1xQoAoGCCqGSM49AwEHoUQDQgAE8s+x/Sx8ayZUoVYEE89Wp3U4JuFYp9WDfV4JXr69JKR2op7zuEAkW/tXWxm0NY7xpjfoD+k8B7fj3kf7MxOyoQ==",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8s+x/Sx8ayZUoVYEE89Wp3U4JuFYp9WDfV4JXr69JKR2op7zuEAkW/tXWxm0NY7xpjfoD+k8B7fj3kf7MxOyoQ==",
+      "address": [
+       "172.16.0.9/32"
+      ]
+     }
+    }
+   }
+  }
+ }
+]

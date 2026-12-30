@@ -14,6 +14,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/util/xraycompat"
 
 	"github.com/xtls/xray-core/app/proxyman/command"
+	"github.com/xtls/xray-core/app/router"
 	routerService "github.com/xtls/xray-core/app/router/command"
 	"github.com/xtls/xray-core/common/serial"
 	"github.com/xtls/xray-core/infra/conf"
@@ -82,9 +83,6 @@ func PlanLiveChange(running, wanted *Config) (*LiveChange, error) {
 		return nil, err
 	}
 	if oldRouting != newRouting {
-		if usesReverse(running) || usesReverse(wanted) {
-			return nil, errors.New("routing changed on a config with a reverse tunnel")
-		}
 		if fixedRouting(running.RouterConfig) != fixedRouting(wanted.RouterConfig) {
 			return nil, errors.New("a routing option other than rules and balancers changed")
 		}
@@ -212,10 +210,53 @@ func hasKey(value any, key string) bool {
 	return false
 }
 
-func usesReverse(c *Config) bool {
-	data, err := json.Marshal(c)
-	var value any
-	return err != nil || json.Unmarshal(data, &value) != nil || hasKey(value, "reverse")
+func buildRouting(raw []byte) (*router.Config, error) {
+	// geoip:/geosite: rules are read from the folder the core uses
+	if os.Getenv("XRAY_LOCATION_ASSET") == "" {
+		os.Setenv("XRAY_LOCATION_ASSET", config.GetBinFolderPath())
+	}
+	var routing conf.RouterConfig
+	if err := json.Unmarshal(raw, &routing); err != nil {
+		return nil, err
+	}
+	return routing.Build()
+}
+
+// CheckRouting tells whether the core could load a routing section, Geo files included.
+func CheckRouting(raw []byte) error {
+	built, err := buildRouting(raw)
+	if err != nil {
+		return err
+	}
+	for _, rule := range built.Rule {
+		if _, err := rule.BuildCondition(); err != nil { // compiles the patterns
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckOutbound tells whether the core could load an outbound.
+func CheckOutbound(raw []byte) error {
+	var list []conf.OutboundDetourConfig
+	if err := json.Unmarshal(xraycompat.Outbounds([]byte("["+string(raw)+"]")), &list); err != nil {
+		return err
+	}
+	_, err := list[0].Build()
+	return err
+}
+
+// OverrideBalancer makes a balancer of the running core pick one outbound. The core
+// forgets it with the next rule change.
+func (x *XrayAPI) OverrideBalancer(balancer, target string) error {
+	if x.grpcClient == nil {
+		return errNotConnected
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err := routerService.NewRoutingServiceClient(x.grpcClient).OverrideBalancerTarget(ctx,
+		&routerService.OverrideBalancerTargetRequest{BalancerTag: balancer, Target: target})
+	return err
 }
 
 // PrepareLive builds everything the change needs and returns the call that sends it.
@@ -224,10 +265,6 @@ func usesReverse(c *Config) bool {
 func (x *XrayAPI) PrepareLive(change *LiveChange) (send func() error, err error) {
 	if x.HandlerServiceClient == nil {
 		return nil, errNotConnected
-	}
-	// geoip:/geosite: rules are read from the folder the core uses
-	if os.Getenv("XRAY_LOCATION_ASSET") == "" {
-		os.Setenv("XRAY_LOCATION_ASSET", config.GetBinFolderPath())
 	}
 	var outbounds []*command.AddOutboundRequest
 	for _, raw := range change.Add {
@@ -243,11 +280,7 @@ func (x *XrayAPI) PrepareLive(change *LiveChange) (send func() error, err error)
 	}
 	var rules *routerService.AddRuleRequest
 	if change.Routing != nil {
-		var routing conf.RouterConfig
-		if err := json.Unmarshal(change.Routing, &routing); err != nil {
-			return nil, err
-		}
-		built, err := routing.Build()
+		built, err := buildRouting(change.Routing)
 		if err != nil {
 			return nil, err
 		}

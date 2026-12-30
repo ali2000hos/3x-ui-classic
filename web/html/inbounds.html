@@ -1137,6 +1137,8 @@
 {{template "component/aSecurityAlert" .}}
 {{template "component/aCustomStatistic" .}}
 {{template "component/aPersianDatepicker" .}}
+{{template "component/aGeoRules" .}}
+{{template "component/aClientExits" .}}
 {{template "modals/inboundModal" .}}
 {{template "modals/promptModal" .}}
 {{template "modals/qrcodeModal" .}}
@@ -2424,6 +2426,8 @@
         ['security', 'flow', 'limitIp', 'totalGB', 'expiryTime', 'reset', 'comment', 'enable'].forEach(key => {
           if (source[key] !== undefined) client[key] = source[key];
         });
+        if (source.exits?.length) client.exits = [...source.exits];
+        client.geo = geoList(source.geo);
         clientModal.delayedStart = client.expiryTime < 0;
       },
       openAddBulkClient(dbInboundId) {

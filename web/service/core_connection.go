@@ -64,6 +64,12 @@ func configureConnection(next *coremgr.ConnectionConfig) error {
 		if err = checkConnectionOutbound(tpl, *next); err != nil {
 			return err
 		}
+		// saved is not enough: the core may still run with the outbound
+		if core := currentCore(); current.Enabled && core != nil && core.IsRunning() && core.GetConfig() != nil {
+			if checkConnectionOutbound(fmt.Sprintf(`{"outbounds":%s}`, core.GetConfig().OutboundConfigs), *next) != nil {
+				return errors.New("Xray still uses smart-connection: apply the saved changes or restart Xray first")
+			}
+		}
 	}
 	return r.connection.Configure(*next)
 }
@@ -82,14 +88,22 @@ func checkConnectionOutbound(tpl string, cfg coremgr.ConnectionConfig) error {
 		if o.Tag != "smart-connection" {
 			continue
 		}
-		var settings struct {
-			Servers []struct {
-				Address string
-				Port    int
-			}
+		// The panel writes the address flat, older templates have it in servers.
+		type peer struct {
+			Address string
+			Port    int
 		}
-		if !cfg.Enabled || o.Protocol != "socks" || json.Unmarshal(o.Settings, &settings) != nil || len(settings.Servers) != 1 ||
-			settings.Servers[0].Address != "127.0.0.1" || settings.Servers[0].Port != cfg.Port {
+		var settings struct {
+			peer
+			Servers []peer
+		}
+		err := json.Unmarshal(o.Settings, &settings)
+		if settings.Servers == nil {
+			settings.Servers = []peer{settings.peer}
+		} else if settings.peer != (peer{}) {
+			settings.Servers = nil
+		}
+		if err != nil || !cfg.Enabled || o.Protocol != "socks" || len(settings.Servers) != 1 || settings.Servers[0] != (peer{"127.0.0.1", cfg.Port}) {
 			return errors.New("remove the smart-connection outbound from Xray and save before changing the listener")
 		}
 	}

@@ -22,6 +22,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/internal/amneziawgkern"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/mtproto"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -197,7 +198,7 @@ func (j *CheckClientIpJob) processLogFile() bool {
 		if len(emailMatches) < 2 {
 			continue
 		}
-		email := emailMatches[1]
+		email, _ := destination.Split(emailMatches[1])
 
 		// Extract timestamp from log line
 		var timestamp int64
@@ -644,6 +645,25 @@ func (j *CheckClientIpJob) disconnectClientTemporarily(inbound *model.Inbound, c
 
 	// Wait a moment for disconnection to take effect
 	time.Sleep(100 * time.Millisecond)
+
+	// the client may have been disabled, removed or given new credentials meanwhile
+	var current model.Inbound
+	if err := database.GetDB().Preload("ClientStats").First(&current, inbound.Id).Error; err != nil || !current.Enable ||
+		slices.ContainsFunc(current.ClientStats, func(c xray.ClientTraffic) bool { return c.Email == clientEmail && !c.Enable }) {
+		return
+	}
+	latest, err := (&service.InboundService{}).GetClients(&current)
+	i := slices.IndexFunc(latest, func(c model.Client) bool { return c.Email == clientEmail })
+	if err != nil || i < 0 || !latest[i].Enable {
+		return
+	}
+	cipher := clientConfig["cipher"]
+	raw, _ := json.Marshal(latest[i])
+	clientConfig = map[string]any{}
+	json.Unmarshal(raw, &clientConfig)
+	if cipher != nil {
+		clientConfig["cipher"] = cipher
+	}
 
 	// Re-add user to allow new connections
 	err = xrayAPI.AddUser(protocol, inbound.Tag, clientConfig)

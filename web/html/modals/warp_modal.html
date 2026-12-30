@@ -300,8 +300,7 @@
             },
             delOutbound() {
                 if (this.warpOutboundIndex != -1) {
-                    app.templateSettings.outbounds.splice(this.warpOutboundIndex, 1);
-                    app.outboundSettings = JSON.stringify(app.templateSettings.outbounds);
+                    app.deleteOutboundTags(['warp'], false);
                 }
                 warpModal.close();
             }

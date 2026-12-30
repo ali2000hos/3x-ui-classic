@@ -2,7 +2,9 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
+	"net/http"
 	"slices"
 	"strconv"
 
@@ -42,6 +44,8 @@ func (a *XraySettingController) initRouter(g *gin.RouterGroup) {
 
 	g.POST("/", a.getXraySetting)
 	g.POST("/warp/:action", a.warp)
+	g.GET("/exits", a.exits)
+	g.POST("/exits/:action", a.changeExit)
 	g.POST("/nord/:action", a.nord)
 	g.POST("/pia/:action", a.pia)
 	g.POST("/update", a.updateSetting)
@@ -58,6 +62,7 @@ func (a *XraySettingController) applyLive(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.xray.applyLive"), err)
 		return
 	}
+	go a.XrayService.RefreshExits() // the address of an exit may be new to the core
 	jsonMsg(c, I18nWeb(c, "pages.xray.applyLiveDone"), nil)
 }
 
@@ -199,6 +204,39 @@ func (a *XraySettingController) getDefaultXrayConfig(c *gin.Context) {
 // getXrayResult retrieves the current Xray service result.
 func (a *XraySettingController) getXrayResult(c *gin.Context) {
 	jsonObj(c, a.XrayService.GetXrayResult(), nil)
+}
+
+// exits lists the exits that are fed by a subscription, with what was measured.
+func (a *XraySettingController) exits(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	subs, err := a.XrayService.ExitSubs()
+	exits, listErr := a.XrayService.Exits()
+	users, usersErr := a.XrayService.ExitUsers()
+	used, limit := a.XrayService.ExitTestMeter()
+	jsonObj(c, gin.H{"subs": subs, "exits": exits, "users": users, "testUsedMB": used, "testLimitMB": limit}, errors.Join(err, listErr, usersErr))
+}
+
+func (a *XraySettingController) changeExit(c *gin.Context) {
+	var err error
+	switch c.Param("action") {
+	case "refresh":
+		err = a.XrayService.RefreshExit(c.PostForm("id"))
+	case "check":
+		usable, skipped, err := a.XrayService.CheckExitLink(c.PostForm("url"))
+		jsonObj(c, gin.H{"usable": usable, "skipped": skipped}, err)
+		return
+	case "choose": // without a key the panel chooses again
+		err = a.XrayService.ChooseExit(c.PostForm("id"), c.PostForm("key"))
+	case "limit":
+		var mb int
+		if mb, err = strconv.Atoi(c.PostForm("mb")); err == nil {
+			err = a.SettingService.SetExitTestDailyMB(mb)
+		}
+	default:
+		c.Status(http.StatusNotFound)
+		return
+	}
+	jsonObj(c, nil, err)
 }
 
 // warp handles Warp-related operations based on the action parameter.

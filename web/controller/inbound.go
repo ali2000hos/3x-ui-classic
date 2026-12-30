@@ -123,6 +123,10 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	})
 	g.POST("/health/:id", a.health)
 	g.GET("/options", a.getInboundOptions)
+	g.GET("/exits", func(c *gin.Context) {
+		exits, err := a.xrayService.Exits()
+		jsonObj(c, exits, err)
+	})
 	g.GET("/get/:id", a.getInbound)
 	g.GET("/getClientTraffics/:email", a.getClientTraffics)
 	g.GET("/getClientTrafficsById/:id", a.getClientTrafficsById)
@@ -143,7 +147,10 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	// the routes below change inbounds, some of them through the core's API
 	g.Use(func(c *gin.Context) {
 		c.Next()
-		go a.xrayService.RecordLiveInbounds() // the answer must not wait for a restart in progress
+		go func() { // the answer must not wait for a restart in progress
+			a.xrayService.SyncExits()
+			a.xrayService.RecordLiveInbounds()
+		}()
 	})
 
 	g.POST("/add", a.addInbound)

@@ -22,6 +22,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/logger"
 	"github.com/mhsanaei/3x-ui/v2/util/common"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 
 	"google.golang.org/grpc/status"
@@ -305,6 +306,11 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	}
 	if err := checkOpenProxy(&model.Inbound{}, inbound); err != nil {
 		return inbound, false, err
+	}
+	if clients, err := s.GetClients(inbound); err == nil {
+		if err := s.checkDestinations(clients, nil); err != nil {
+			return inbound, false, err
+		}
 	}
 	if err := checkInboundSettings(inbound.Protocol, "", inbound.Settings); err != nil {
 		return inbound, false, err
@@ -594,7 +600,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	}
 
 	// Sync xray runtime: drop the live inbound, add it back if we're enabling.
-	// "User not found"-style errors from DelInbound mean the inbound was
+	// "not found" and the core's ErrNoClue from DelInbound mean the inbound was
 	// already absent from the live config — that's fine. Any other error
 	// means the live config and DB diverged, so we ask the caller to
 	// schedule a restart.
@@ -603,7 +609,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	defer s.xrayApi.Close()
 
 	if err := s.xrayApi.DelInbound(inbound.Tag); err != nil &&
-		!strings.Contains(err.Error(), "not found") {
+		!strings.Contains(err.Error(), "not found") && !strings.Contains(err.Error(), "not enough information") {
 		logger.Debug("SetInboundEnable: DelInbound via api failed:", err)
 		needRestart = true
 	}
@@ -829,6 +835,12 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	}
 	if err := checkOpenProxy(oldInbound, inbound); err != nil {
 		return inbound, false, err
+	}
+	if clients, err := s.GetClients(inbound); err == nil {
+		known, _ := s.GetClients(oldInbound)
+		if err := s.checkDestinations(clients, known); err != nil {
+			return inbound, false, err
+		}
 	}
 	if err := checkInboundSettings(inbound.Protocol, oldInbound.Settings, inbound.Settings); err != nil {
 		return inbound, false, err
@@ -1064,6 +1076,11 @@ func (s *InboundService) buildRuntimeInboundForAPI(tx *gorm.DB, inbound *model.I
 		}
 
 		finalClients = append(finalClients, c)
+		if destination.Ready() {
+			for _, variant := range destination.Variants(string(inbound.Protocol), c) {
+				finalClients = append(finalClients, variant)
+			}
+		}
 	}
 
 	if inbound.Protocol == model.Shadowsocks {
@@ -1187,6 +1204,9 @@ func (s *InboundService) addClientsLocked(data *model.Inbound, usage map[string]
 	}
 	if len(clients) == 0 {
 		return false, common.NewError("no client in the request")
+	}
+	if err := s.checkDestinations(clients, nil); err != nil {
+		return false, err
 	}
 
 	var settings map[string]any
@@ -1745,6 +1765,9 @@ func (s *InboundService) UpdateInboundClient(data *model.Inbound, clientId strin
 	}
 	if len(clients) == 0 {
 		return false, common.NewError("no client in the request")
+	}
+	if err := s.checkDestinations(clients, nil); err != nil {
+		return false, err
 	}
 
 	var settings map[string]any

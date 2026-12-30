@@ -69,14 +69,16 @@ func TestConnectionLifecycleAndXrayGuard(t *testing.T) {
 	if err != nil || !st.Connection.Config.Enabled || st.Connection.Config.Port != cfg.Port || st.Connection.Config.Preferred != "sample" || st.Connection.Error != "" {
 		t.Fatal("failed to restore listener", st.Connection, err)
 	}
-	linked := fmt.Sprintf(`{"outbounds":[{"protocol":"socks","tag":"smart-connection","settings":{"servers":[{"address":"127.0.0.1","port":%d}]}}]}`, cfg.Port)
-	if err := checkConnectionOutbound(linked, cfg); err != nil {
-		t.Fatal(err)
-	}
 	stale := cfg
 	stale.Port++
-	if err := checkConnectionOutbound(linked, stale); err == nil {
-		t.Fatal("stale draft accepted")
+	for _, settings := range []string{`{"address":"127.0.0.1","port":%d}`, `{"servers":[{"address":"127.0.0.1","port":%d}]}`} {
+		linked := fmt.Sprintf(`{"outbounds":[{"protocol":"socks","tag":"smart-connection","settings":`+settings+`}]}`, cfg.Port)
+		if err := checkConnectionOutbound(linked, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkConnectionOutbound(linked, stale); err == nil {
+			t.Fatal("stale draft accepted")
+		}
 	}
 	var s SettingService
 	if err = s.setString("xrayTemplateConfig", `{"xraySetting":{"outbounds":[{"tag":"smart-connection"}]}}`); err != nil {

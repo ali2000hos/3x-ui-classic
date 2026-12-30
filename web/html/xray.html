@@ -163,6 +163,7 @@
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/outbound_probe.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/reverse.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/cleanup.js?{{ .asset_ver }}"></script>
+<script data-cfasync="false" src="{{ .base_path }}assets/js/model/exits.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/model/balancer_loopback.js?{{ .asset_ver }}"></script>
 <script data-cfasync="false" src="{{ .base_path }}assets/js/util/code_editor.js?{{ .asset_ver }}"></script>
 {{template "component/aSidebar" .}}
@@ -170,8 +171,10 @@
 {{template "component/aSecurityAlert" .}}
 {{template "component/aTableSortable" .}}
 {{template "component/aSettingListItem" .}}
+{{template "component/aGeoRules" .}}
 {{template "modals/ruleModal" .}}
 {{template "modals/outModal" .}}
+{{template "modals/exitModal" .}}
 {{template "modals/reverseModal" .}}
 {{template "modals/textModal" .}}
 {{template "modals/balancerModal" .}}
@@ -213,7 +216,7 @@
   ];
 
   const outboundColumns = [
-    { title: '#', align: 'center', width: 70, scopedSlots: { customRender: 'action' } },
+    { title: '#', align: 'center', width: 100, scopedSlots: { customRender: 'action' } },
     // Combined "Tag / Protocol" — saves a column. Tag stays on top, protocol +
     // network + security pills sit underneath it. Width chosen so the three
     // longest tonal pills (e.g. vless + httpupgrade + reality) fit on a
@@ -242,9 +245,9 @@
     },
     {
       title: '{{ i18n "pages.xray.balancer.tag"}}',
-      dataIndex: 'tag',
       align: 'center',
-      width: 50
+      width: 50,
+      scopedSlots: { customRender: 'tag' }
     },
     {
       title: '{{ i18n "pages.xray.balancer.balancerStrategy"}}',
@@ -351,6 +354,12 @@
       portalChanges: [],
       outboundsTraffic: [],
       selectedOutbounds: [], // table keys, which are positions
+      exitInfo: { exits: [], users: {}, subs: [], testUsedMB: 0, testLimitMB: 0 },
+      expandedExits: [],
+      exitSearch: {},
+      exitLimit: 0,
+      geoDraft: false, // the server's Geo list has a row that is not complete
+      exitBusy: '', // the id of the subscription that is being refreshed or changed
       saveBtnDisable: true,
       refreshing: false,
       restartResult: '',
@@ -692,6 +701,152 @@
         const inbound = this.reverseInbounds.find(i => i.tag === tag);
         return inbound?.remark ? `${tag} (${inbound.remark})` : tag;
       },
+      async loadExits() {
+        const msg = await HttpUtil.get('/panel/xray/exits');
+        if (!msg.success) return false;
+        const obj = msg.obj;
+        this.exitInfo = { ...obj, exits: obj.exits || [], users: obj.users || {}, subs: obj.subs || [] };
+        return true;
+      },
+      // names the panel already uses elsewhere; a new tag must not repeat one
+      takenTags() {
+        const template = this.templateSettings;
+        return ['api', template.dns?.tag, ...(template.inbounds || []).map(i => i.tag), ...this.inboundTags,
+          ...this.clientReverseTags, ...this.reverseData.map(r => r.tag)];
+      },
+      addLink() {
+        this.addOutbound();
+        this.$nextTick(() => outModal.toggleJson(true));
+      },
+      addReverseExit() {
+        this.changePage('tpl-reverse');
+        this.addReverse();
+      },
+      async showSubExit(row, group = !!row?.source.tags) {
+        if (group && !this.coreData.Connection) await this.coreRefresh();
+        exitModal.show({
+          title: row ? '{{ i18n "edit" }}' : group ? '{{ i18n "pages.xray.exits.group" }}' : '{{ i18n "pages.xray.exits.sub" }}',
+          choices: group && [...new Set([...ExitList.groupable(this.templateSettings.outbounds).map(o => o.tag),
+            ...this.reverseData.filter(r => r.type === 'portal').map(r => r.tag), ...this.coreCandidates.map(i => 'core-' + i.Name), ...(row?.source.tags || [])])],
+          form: {
+            name: row?.name || '',
+            url: row?.source.url || '',
+            hours: row?.source.hours || 12,
+            tags: [...(row?.source.tags || [])],
+            isDefault: !!row && ExitList.isDefault(this.templateSettings, row.tag, 'balancer'),
+          },
+          confirm: form => this.saveSubExit(form, row),
+        });
+      },
+      // not saveBtnDisable: that one is only looked at every 800 ms
+      nothingUnsaved() {
+        return this.oldXraySetting === this.xraySetting && this.oldOutboundTestUrl === this.outboundTestUrl &&
+          this.portalChanges.length === 0;
+      },
+      async saveSubExit(form, row) {
+        const clean = this.nothingUnsaved();
+        const template = JSON.parse(this.xraySetting);
+        const id = row?.id || ExitList.newId();
+        const tag = row ? row.tag : ExitList.newTag(template, form.name, this.takenTags(), id);
+        if (!tag) return this.$message.error('{{ i18n "pages.xray.exits.noTag" }}', 8);
+        const group = exitModal.choices;
+        // a core of the Core Manager gets its outbound when it is first needed
+        this.coreCandidates.filter(i => group && form.tags.includes('core-' + i.Name) && CoreOutbound.inspect(template, i) === 'add')
+          .forEach(i => CoreOutbound.change(template, i));
+        ExitList.putSub(template, { ...form, id, tag, source: group ? { tags: form.tags } : { url: form.url, hours: form.hours } });
+        this.templateSettings = template;
+        exitModal.close();
+        if (!clean) return this.$message.info('{{ i18n "pages.xray.exits.saveFinishes" }}', 8);
+        if (!await this.updateXraySetting()) return;
+        if (!group) await this.refreshSubExit({ id });
+        await this.applyLive();
+        if (group) await this.loadExits();
+      },
+      async refreshSubExit(row) {
+        this.exitBusy = row.id;
+        await HttpUtil.post('/panel/xray/exits/refresh', { id: row.id });
+        await this.loadExits();
+        this.exitBusy = '';
+      },
+      async chooseExitMember(row, key) {
+        this.exitBusy = row.id;
+        await HttpUtil.post('/panel/xray/exits/choose', { id: row.id, key });
+        await this.loadExits();
+        this.exitBusy = '';
+      },
+      async saveExitLimit() {
+        await HttpUtil.post('/panel/xray/exits/limit', { mb: this.exitLimit || 0 });
+        await this.loadExits();
+      },
+      deleteSubExit(row) {
+        const plan = ExitList.removeSub(this.templateSettings, row.tag);
+        if (plan.error) return this.$message.error('{{ i18n "pages.xray.balancer.deleteTunnel" }}', 8);
+        this.confirmDelete(plan, [row.name || row.tag], true, () => {});
+      },
+      makeDefault(tag, kind) {
+        const template = JSON.parse(this.xraySetting);
+        ExitList.setDefault(template, tag, kind);
+        this.templateSettings = template;
+      },
+      isDefaultExit(row, index) {
+        const template = this.templateSettings;
+        if (row.exitKind) return ExitList.isDefault(template, row.tag, row.exitKind === 'sub' ? 'balancer' : 'portal');
+        // an outbound may lack a tag, so without the rule it is the position that counts
+        return ExitList.defaultRule(template) ? ExitList.isDefault(template, row.tag, 'outbound') : index === 0;
+      },
+      // by clients or by a group; rules are looked at elsewhere
+      exitInUse(tag) {
+        return !!this.exitInfo.users[ExitList.idOf(this.templateSettings, this.exitInfo.exits, tag)] ||
+          ExitList.subs(this.templateSettings).some(e => e.source.tags?.includes(tag));
+      },
+      toggleExit(key) {
+        this.expandedExits = this.expandedExits.includes(key)
+          ? this.expandedExits.filter(k => k !== key) : [...this.expandedExits, key];
+      },
+      exitMembers(row) {
+        const search = (this.exitSearch[row.id] || '').trim().toLowerCase();
+        const outbounds = this.templateSettings.outbounds;
+        return ExitList.sortMembers(row.info?.members || [])
+          .map(m => row.source.tags ? { ...m, protocol: outbounds.find(o => o.tag === m.name)?.protocol || 'reverse' } : m)
+          .filter(m => !search || `${m.name} ${m.address} ${m.protocol}`.toLowerCase().includes(search));
+      },
+      // before the first answer, or after a failed one, a saved subscription has no data either
+      exitSaved(row) {
+        return !!this.oldXraySetting && ExitList.subs(JSON.parse(this.oldXraySetting)).some(e => e.id === row.id);
+      },
+      activeMember(row) {
+        return row.info?.members.find(m => m.active);
+      },
+      exitError(error) {
+        return {
+          'the subscription could not be downloaded': '{{ i18n "pages.xray.exits.errDownload" }}',
+          'the subscription has no configuration that can be used here': '{{ i18n "pages.xray.exits.errEmpty" }}',
+        }[error] || error;
+      },
+      exitAge(seconds) {
+        const minutes = Math.round((seconds - Date.now() / 1000) / 60);
+        const format = new Intl.RelativeTimeFormat(LanguageManager.getLanguage(), { numeric: 'auto' });
+        if (minutes > -60) return format.format(Math.min(minutes, 0), 'minute');
+        return minutes > -1440 ? format.format(Math.round(minutes / 60), 'hour') : format.format(Math.round(minutes / 1440), 'day');
+      },
+      // names, tags and emails keep their own direction inside a sentence
+      isolate: text => '\u2068' + text + '\u2069',
+      lostExitLines(before, after) {
+        return ExitList.lost(before, after, this.exitInfo.exits, this.exitInfo.users).flatMap(e => [
+          ...(e.isDefault ? ['{{ i18n "pages.xray.exits.lostDefault" }}'.replace('{name}', () => this.isolate(e.name))] : []),
+          ...(e.count ? [this.exitUsersLine(e.name, e)] : []),
+        ]);
+      },
+      lostGroupLines(plan) {
+        return (plan.groups || []).map(g => g.lost.length
+          ? '{{ i18n "pages.xray.exits.lostMember" }}'.replace('{name}', () => this.isolate(g.name)).replace('{members}', () => g.lost.map(this.isolate).join(', '))
+          : '{{ i18n "pages.xray.exits.lostGroup" }}'.replace('{name}', () => this.isolate(g.name)));
+      },
+      exitUsersLine(name, users) {
+        const clients = users.clients.map(this.isolate).join(', ') + (users.count > users.clients.length ? ', …' : '');
+        return '{{ i18n "pages.xray.exits.lostUsers" }}'.replace('{name}', () => this.isolate(name))
+          .replace('{n}', users.count).replace('{clients}', () => clients);
+      },
       addReverse() {
         this.showReverseModal('{{ i18n "pages.xray.outbound.addReverse" }}', null);
       },
@@ -787,11 +942,22 @@
         if (msg.success) txtModal.show('{{ i18n "pages.xray.outbound.reverseLink" }}', msg.obj);
       },
       deleteReverse(row) {
+        let content = row.type == 'portal'
+          ? '{{ i18n "pages.xray.outbound.reverseDeleteClients" }} ' + row.clients.map(c => c.email).join(', ')
+          : '{{ i18n "pages.xray.outbound.reverseKeepsOutbound" }} ' + (row.connection || row.address);
+        if (row.type == 'portal') {
+          const template = this.templateSettings;
+          const users = this.exitInfo.users[ExitList.idOf(template, this.exitInfo.exits, row.tag)];
+          if (ExitList.isDefault(template, row.tag, 'portal')) content += '\n' + '{{ i18n "pages.xray.exits.lostDefault" }}'.replace('{name}', () => this.isolate(row.tag));
+          if (users) content += '\n' + this.exitUsersLine(row.tag, users);
+        }
+        const template = JSON.parse(this.xraySetting);
+        const plan = ExitList.leaveGroups({ template, rules: [] }, row.type == 'portal' ? [row.tag] : []);
+        if (plan.error) return this.$message.error('{{ i18n "pages.xray.balancer.deleteTunnel" }}', 8);
+        content = [content, ...this.lostGroupLines(plan)].join('\n');
         this.$confirm({
           title: '{{ i18n "delete" }} ' + row.tag,
-          content: row.type == 'portal'
-            ? '{{ i18n "pages.xray.outbound.reverseDeleteClients" }} ' + row.clients.map(c => c.email).join(', ')
-            : '{{ i18n "pages.xray.outbound.reverseKeepsOutbound" }} ' + (row.connection || row.address),
+          content: content.includes('\n') ? h => h('div', { class: 'exit-lines' }, content.split('\n').map(line => h('div', line))) : content,
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete" }}',
           cancelText: '{{ i18n "cancel" }}',
@@ -809,8 +975,9 @@
               }
               this.portalChanges = changes;
             }
-            const template = JSON.parse(this.xraySetting);
+            const template = plan.template;
             ReverseTunnel.removeRule(template, row.type, row.tag);
+            if (row.type == 'portal' && ExitList.isDefault(template, row.tag, 'portal')) ExitList.clearDefault(template);
             // the outbound may be older than the tunnel or in use elsewhere, so it stays
             if (row.type == 'bridge') delete template.outbounds.find(o => o.settings?.reverse?.tag == row.tag).settings.reverse;
             this.templateSettings = template;
@@ -852,6 +1019,10 @@
         return true;
       },
       async updateXraySetting() {
+        if (this.geoDraft) {
+          this.$message.error('{{ i18n "pages.xray.geo.serverTitle" }}: {{ i18n "pages.xray.geo.incompleteRow" }}', 8);
+          return false;
+        }
         // the Routing table and the editor can remove or move what a balancer fallback needs
         let template = null;
         try {
@@ -859,10 +1030,12 @@
         } catch (e) { /* the server reports it */ }
         if (template?.routing && template.outbounds) {
           const before = JSON.stringify(template);
+          ExitList.normalize(template);
           const error = BalancerLoopback.sync(template);
           if (error) {
-            return this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+            this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
               : '{{ i18n "pages.xray.balancer.fallbackTaken" }}', 8);
+            return false;
           }
           if (JSON.stringify(template) !== before) this.templateSettings = template;
         }
@@ -879,11 +1052,13 @@
           if (!applied) this.$message.error('{{ i18n "pages.xray.outbound.reverseRetry" }}', 10);
         }
         this.loading(false);
+        return msg.success;
       },
       async applyLive() {
         this.loading(true);
-        await HttpUtil.post("/panel/xray/applyLive");
+        const msg = await HttpUtil.post("/panel/xray/applyLive");
         this.loading(false);
+        return msg.success;
       },
       restartXray() {
         this.$confirm({
@@ -926,7 +1101,7 @@
         const newTemplateSettings = this.templateSettings;
         const haveRules = newTemplateSettings.routing.rules.some((r) => r?.outboundTag === tag);
         const outboundIndex = newTemplateSettings.outbounds.findIndex((o) => o.tag === tag);
-        if (!haveRules && outboundIndex > 0) {
+        if (!haveRules && outboundIndex > 0 && !this.exitInUse(tag)) {
           newTemplateSettings.outbounds.splice(outboundIndex, 1);
         }
         if (haveRules && outboundIndex < 0) {
@@ -955,6 +1130,7 @@
             (routingRule) => {
               if (
                 routingRule.enabled !== false &&
+                !String(routingRule.ruleTag || '').startsWith('~geo') &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -992,6 +1168,7 @@
             (routingRule) => {
               if (
                 routingRule.enabled !== false &&
+                !String(routingRule.ruleTag || '').startsWith('~geo') &&
                 routingRule.hasOwnProperty(property) &&
                 routingRule.hasOwnProperty("outboundTag") &&
                 routingRule.outboundTag === outboundTag
@@ -1133,7 +1310,8 @@
             outModal.close();
           },
           isEdit: false,
-          tags: this.templateSettings.outbounds.map(obj => obj.tag)
+          tags: [...this.templateSettings.outbounds.map(obj => obj.tag), ...ExitList.stubTags(this.templateSettings),
+            ...this.reverseData.filter(r => r.type == 'portal').map(r => r.tag)]
         });
       },
       editOutbound(index) {
@@ -1149,12 +1327,15 @@
             if (previous && outbound.tag && previous !== outbound.tag) {
               (template.routing?.rules || []).filter(r => r.outboundTag === previous).forEach(r => r.outboundTag = outbound.tag);
               (template.routing?.balancers || []).filter(b => b.fallbackTag === previous).forEach(b => b.fallbackTag = outbound.tag);
+              ExitList.keepId(template, this.exitInfo.exits, this.exitInfo.users, previous, outbound.tag);
+              ExitList.renameMember(template, previous, outbound.tag);
             }
             this.templateSettings = template;
             outModal.close();
           },
           isEdit: true,
-          tags: this.outboundData.filter((o) => o.key != index).map(obj => obj.tag)
+          tags: [...this.outboundData.filter((o) => o.key != index).map(obj => obj.tag),
+            ...ExitList.stubTags(this.templateSettings), ...this.reverseData.filter(r => r.type == 'portal').map(r => r.tag)]
         });
       },
       deleteOutbound(index) {
@@ -1170,17 +1351,18 @@
         this.deleteOutboundTags([tag], false);
       },
       setFirstOutbound(index) {
-        outbounds = this.templateSettings.outbounds;
-        outbounds.splice(0, 0, outbounds.splice(index, 1)[0]);
+        const template = this.templateSettings;
+        ExitList.clearDefault(template);
+        template.outbounds.unshift(...template.outbounds.splice(index, 1));
         this.outboundTestStates = {}; // results are keyed by position
-        this.outboundSettings = JSON.stringify(outbounds);
+        this.templateSettings = template;
       },
       deleteSelectedOutbounds() {
         const tags = this.selectedOutbounds.map(i => this.templateSettings.outbounds[i]?.tag).filter(t => t);
         this.deleteOutboundTags(tags, true);
       },
       deleteOutboundTags(tags, always) {
-        const plan = OutboundCleanup.plan(this.templateSettings, tags, this.clientReverseTags);
+        const plan = ExitList.plan(this.templateSettings, tags, this.clientReverseTags);
         if (plan.error) {
           return this.$message.error({
             tunnel: '{{ i18n "pages.xray.outbound.deleteTunnel" }}',
@@ -1200,15 +1382,19 @@
           done();
         };
         const lines = [names.join(', ')];
-        plan.rules.forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
+        plan.rules.filter(r => r.label !== ExitList.defaultTagName).forEach(r => lines.push('{{ i18n "pages.xray.Routings" }} ' + r.label + ': ' +
           (r.keeps ? '→ ' + r.keeps : '{{ i18n "delete" }}')));
         plan.balancers.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "delete" }}'));
         plan.fallbacks.forEach(b => lines.push('{{ i18n "pages.xray.Balancers" }} ' + b + ': {{ i18n "pages.xray.balancer.fallbackRemoved" }}'));
-        if (plan.newDefault) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + plan.newDefault);
+        lines.push(...this.lostGroupLines(plan));
+        const before = this.templateSettings;
+        lines.push(...this.lostExitLines(before, plan.template));
+        const newDefault = ExitList.defaultTag(plan.template);
+        if (newDefault !== ExitList.defaultTag(before)) lines.push('{{ i18n "pages.xray.outbound.newDefault" }} ' + newDefault);
         if (!always && lines.length === 1) return apply();
         this.$confirm({
           title: '{{ i18n "delete" }}',
-          content: h => h('div', { style: { whiteSpace: 'pre-line' } }, lines.join('\n')),
+          content: h => h('div', { class: 'exit-lines' }, lines.map(line => h('div', line))),
           class: themeSwitcher.currentTheme,
           okText: '{{ i18n "delete" }}',
           cancelText: '{{ i18n "cancel" }}',
@@ -1321,6 +1507,7 @@
             }
 
             newTemplateSettings.routing.balancers[index] = tmpBalancer;
+            ExitList.keepId(newTemplateSettings, this.exitInfo.exits, this.exitInfo.users, oldTag, balancer.tag);
             // change edited tag if used in rule section
             if (oldTag != balancer.tag) {
               newTemplateSettings.routing.rules.forEach((rule) => {
@@ -1367,8 +1554,8 @@
       },
       updateObservatorySelectors() {
         newTemplateSettings = this.templateSettings;
-        const leastPings = this.balancersData.filter((b) => b.strategy == 'leastPing');
-        const leastLoads = this.balancersData.filter((b) =>
+        const leastPings = this.shownBalancers.filter((b) => b.strategy == 'leastPing');
+        const leastLoads = this.shownBalancers.filter((b) =>
           b.strategy === 'leastLoad' ||
           b.strategy === 'roundRobin' ||
           b.strategy === 'random'
@@ -1636,6 +1823,11 @@
       await this.getXrayResult();
       await this.getOutboundsTraffic();
 
+      setInterval(() => {
+        if (this.xrayPane === 'tpl-outbound' && document.visibilityState === 'visible' &&
+          ExitList.subs(this.templateSettings).length) this.loadExits();
+      }, 10000);
+
       if (window.wsClient) {
         window.wsClient.connect();
         window.wsClient.on('outbounds', (payload) => {
@@ -1661,6 +1853,10 @@
       }
     },
     watch: {
+      // the other tabs delete and rename exits too, and must know who has them
+      xrayPane(pane) {
+        if (['tpl-outbound', 'tpl-balancer', 'tpl-reverse', 'tpl-routing'].includes(pane)) this.loadExits();
+      },
       xraySetting() {
         this.stopProbes();
         this.selectedOutbounds = [];
@@ -1717,6 +1913,19 @@
           }
           return data;
         },
+      },
+      // the table only: everything that works on outbounds keeps using outboundData
+      exitRows() {
+        const subs = ExitList.subs(this.templateSettings).map(e => ({
+          ...e, key: 'sub:' + e.id, exitKind: 'sub', info: this.exitInfo.subs.find(s => s.id === e.id) || null,
+        }));
+        const portals = this.reverseData.filter(r => r.type === 'portal').map(r => ({ ...r, exitKind: 'portal' }));
+        return [...this.outboundData, ...subs, ...portals];
+      },
+      // without the stubs of subscriptions; the key stays the index in the template
+      shownBalancers() {
+        const stubs = ExitList.stubTags(this.templateSettings);
+        return this.balancersData.filter(b => !stubs.has(b.tag));
       },
       portalInbounds: {
         get: function () { return ReverseTunnel.withChanges(this.reverseInbounds, this.portalChanges); },

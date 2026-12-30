@@ -67,6 +67,8 @@ const Vue = require('../web/assets/vue/vue.min.js');
 global.document = {createElement:()=>({get textContent(){return this.innerHTML;}})};
 global.LanguageManager = {getLanguage:()=> 'en'};
 global.IntlUtil = {formatDate:String};
+global.CoreOutbound = core;
+global.ExitList = eval(['cleanup.js','exits.js'].map(f=>require('fs').readFileSync(`${__dirname}/../web/assets/js/model/${f}`,'utf8')).join('')+';ExitList');
 const template = require('fs').readFileSync(__dirname+'/../web/html/settings/xray/cores.html','utf8')
     .replace(/\{\{.*?\}\}/g,'').trim();
 const render = Vue.compile(template,{delimiters:['[[',']]']});
@@ -910,7 +912,48 @@ async function save() {
     assert.equal(view.coreBusy,false);
     console.log('Smart proxy, monitoring, bilingual Vue rendering, API payloads and Paqet forwarding passed');
 }
-save().catch(e=>{ console.error(e); process.exitCode = 1; });
+// The listener is only switched off after the group is saved and in use; on the way back it is on first.
+async function moveSmart() {
+    const tag = 'smart-connection', id = '44444444';
+    const run = async (back, fail, more) => {
+        const log = [], config = {Enabled:!back,Port:10808,Candidates:['a','b'],Preferred:'b',Auto:!!more?.auto};
+        let asked, template = {outbounds:[{tag:'direct'},{tag,protocol:'socks',settings:{address:'127.0.0.1',port:10808}}],routing:{rules:[]}};
+        if (back) template = ExitList.smartToGroup(template,config,cores,id,'S').template;
+        global.HttpUtil = {post:async (url,body)=>{assert.equal(url,'/panel/xray/exits/choose');assert.equal(body.id,id);log.push('pin '+body.key);return {success:fail!=='pin'};}};
+        const page = {
+            ct:en=>en, nothingUnsaved:()=>!more?.unsaved, xraySetting:'old', themeSwitcher:{currentTheme:'dark'},
+            get templateSettings(){return template;}, set templateSettings(t){template=t;this.xraySetting='new';},
+            coreData:{Instances:cores,Connection:{Config:config}}, exitInfo:{exits:[],subs:[]},
+            $message:{warning:()=>log.push('warning'),error:()=>log.push('error')}, $confirm:c=>{asked=c;},
+            coreSend:async (a,c)=>{log.push('listener '+c.Enabled);return fail!=='listener';},
+            updateXraySetting:async()=>{log.push('save');return fail!=='save';},
+            applyLive:async()=>{log.push('apply');return fail!=='apply';},
+            async loadExits(){
+                if (fail==='load' || fail==='reload' && log.length) return false;
+                this.exitInfo = {exits:[{id,tag}],subs:[{id,tag,members:[{name:'core-b',key:'kb'}]}]};
+                return true;
+            },
+        };
+        await CoreManagerMixin.methods.coreMoveSmart.call(page,back);
+        if (asked) await asked.onOk();
+        assert.equal(page.xraySetting, fail==='save' || !log.includes('save') ? 'old' : 'new');
+        if (page.xraySetting==='new') assert.equal(template.exits[0].id,id);
+        return log.join(', ');
+    };
+    const cores = [{Name:'a',Port:1111,Proxy:true},{Name:'b',Port:2222,Proxy:true}];
+    assert.equal(await run(false),'save, pin kb, apply, listener false');
+    assert.equal(await run(false,null,{auto:true}),'save, pin , apply, listener false');
+    assert.equal(await run(false,'load'),'');
+    assert.equal(await run(false,'save'),'save');
+    assert.equal(await run(false,'pin'),'save, pin kb, warning');
+    assert.equal(await run(false,'reload'),'save, warning');
+    assert.equal(await run(false,'apply'),'save, pin kb, apply, warning');
+    assert.equal(await run(true),'listener true, save, apply');
+    assert.equal(await run(true,'listener'),'listener true');
+    assert.equal(await run(true,'apply'),'listener true, save, apply, warning');
+    assert.equal(await run(false,null,{unsaved:true}),'warning');
+}
+save().then(moveSmart).catch(e=>{ console.error(e); process.exitCode = 1; });
 
 const gostFields = mode => CoreManagerMixin.computed.coreFields.call({
     coreFA:true,coreForm:{Kind:'gost',Options:{mode}},
