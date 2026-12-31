@@ -210,11 +210,16 @@ func hasKey(value any, key string) bool {
 	return false
 }
 
-func buildRouting(raw []byte) (*router.Config, error) {
-	// geoip:/geosite: rules are read from the folder the core uses
+// useGeoFolder: geoip:/geosite: rules, also those of an outbound, are read from the folder
+// the core uses.
+func useGeoFolder() {
 	if os.Getenv("XRAY_LOCATION_ASSET") == "" {
 		os.Setenv("XRAY_LOCATION_ASSET", config.GetBinFolderPath())
 	}
+}
+
+func buildRouting(raw []byte) (*router.Config, error) {
+	useGeoFolder()
 	var routing conf.RouterConfig
 	if err := json.Unmarshal(raw, &routing); err != nil {
 		return nil, err
@@ -236,13 +241,20 @@ func CheckRouting(raw []byte) error {
 	return nil
 }
 
-// CheckOutbound tells whether the core could load an outbound.
-func CheckOutbound(raw []byte) error {
+// CheckOutbound tells whether the core could load an outbound. The outbound may come from
+// another server: the core's own code can panic on it, which must not end the panel.
+func CheckOutbound(raw []byte) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("the core cannot read it: %v", r)
+		}
+	}()
+	useGeoFolder()
 	var list []conf.OutboundDetourConfig
 	if err := json.Unmarshal(xraycompat.Outbounds([]byte("["+string(raw)+"]")), &list); err != nil {
 		return err
 	}
-	_, err := list[0].Build()
+	_, err = list[0].Build()
 	return err
 }
 
@@ -266,6 +278,7 @@ func (x *XrayAPI) PrepareLive(change *LiveChange) (send func() error, err error)
 	if x.HandlerServiceClient == nil {
 		return nil, errNotConnected
 	}
+	useGeoFolder()
 	var outbounds []*command.AddOutboundRequest
 	for _, raw := range change.Add {
 		var list []conf.OutboundDetourConfig

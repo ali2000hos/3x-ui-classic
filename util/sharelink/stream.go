@@ -33,6 +33,9 @@ func tcpSettings(header, host, path string) (object, error) {
 	case "", "none":
 		return object{"header": object{"type": "none"}}, nil
 	case "http":
+		if len(host)+len(path) > 4096 { // the core panics when the request is over 8 KiB
+			return nil, errors.New("host and path are too long")
+		}
 		list := func(s string, def []string) []string {
 			if s == "" {
 				return def
@@ -279,21 +282,25 @@ func filled(in object) object {
 	return out
 }
 
-// xhttp is xHTTPStreamSettings.fromJson(in).toJson(): every setting is kept, the form's
-// defaults are added. "extra" replaces all but path, host and mode, as in the core.
-func xhttp(in object) (object, error) {
-	if extra, ok := in["extra"].(object); ok {
-		merged := filled(extra)
-		for _, key := range []string{"path", "host", "mode"} {
-			delete(merged, key)
-			if v, ok := in[key]; ok {
-				merged[key] = v
-			}
-		}
-		in = merged
+func withExtra(in object) object {
+	extra, ok := in["extra"].(object)
+	if !ok {
+		return in
 	}
-	out := filled(in)
-	delete(out, "extra")
+	merged := filled(extra)
+	for _, key := range []string{"path", "host", "mode"} {
+		delete(merged, key)
+		if v, ok := in[key]; ok {
+			merged[key] = v
+		}
+	}
+	return merged
+}
+
+// xhttp is xHTTPStreamSettings.fromJson(in).toJson(): every setting the core knows is kept,
+// the form's defaults are added. "extra" replaces all but path, host and mode, as in the core.
+func xhttp(in object) (object, error) {
+	out := filled(only(withExtra(in), xhttpKeys))
 	for from, to := range map[string]string{"sessionIDPlacement": "sessionPlacement", "sessionIDKey": "sessionKey"} {
 		if v, ok := out[from]; ok {
 			out[to] = v
@@ -396,7 +403,14 @@ func downloadSettings(ds, up, session object) (object, error) {
 	if ds[key] == nil {
 		key = "splithttpSettings"
 	}
-	x := sub(key, object{})
+	x := only(withExtra(sub(key, object{})), xhttpKeys)
+	delete(x, "downloadSettings")
+	own := sessionID(x["sessionIDTable"], x["sessionIDLength"])
+	delete(x, "sessionIDTable")
+	delete(x, "sessionIDLength")
+	for k, v := range own {
+		x[k] = v
+	}
 	for from, to := range map[string]string{"xPaddingBytes": "", "xPaddingObfsMode": "", "xPaddingKey": "", "xPaddingHeader": "",
 		"xPaddingPlacement": "", "xPaddingMethod": "", "sessionPlacement": "sessionIDPlacement", "sessionKey": "sessionIDKey",
 		"seqPlacement": "", "seqKey": ""} {
@@ -416,13 +430,7 @@ func downloadSettings(ds, up, session object) (object, error) {
 		}
 	}
 
-	out := object{}
-	for k, v := range ds {
-		out[k] = v
-	}
-	for _, k := range []string{"splithttpSettings", "tlsSettings", "realitySettings"} {
-		delete(out, k)
-	}
+	out := only(ds, downloadKeys)
 	out["port"], out["network"], out["security"], out["xhttpSettings"] = port, "xhttp", security, filled(x)
 	switch security {
 	case "tls":

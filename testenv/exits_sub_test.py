@@ -3,7 +3,7 @@
 
 Runs like exits_test.py, with NET_ADMIN: the "server abroad" needs a public address, since
 the panel refuses private ones, so one is put on the loopback interface."""
-import base64, http.server, json, os, re, subprocess, sys, threading, time, uuid
+import base64, http.server, json, os, re, subprocess, sys, threading, time, urllib.parse, uuid
 import exits_test as t
 
 ABROAD = "45.67.89.1"
@@ -33,6 +33,14 @@ def links(cred):
     return "\n".join([f"vless://{cred}@{ABROAD}:4431?type=tcp&security=none&encryption={CLIENT_KEY}#de%20vless", "ss://" + base64.urlsafe_b64encode(f"aes-256-gcm:{cred}".encode()).decode().rstrip("=") + f"@{ABROAD}:4432?type=tcp#de%20ss", "vmess://" + vm,
                       f"vless://{cred}@127.0.0.1:4431?type=tcp&security=none#inside", f"trojan://{cred}@{ABROAD}:4434?type=tcp&security=none#refused%20by%20the%20core", "unknown://x",
                       "ss://" + base64.urlsafe_b64encode(b"2022-blake3-aes-128-gcm:abc").decode().rstrip("=") + f"@{ABROAD}:4435#only%20refused%20at%20start"])
+def hostile(cred):
+    """links the core would load and then crash, hang or eat the memory with; the panel leaves them out or cleans them"""
+    def link(name, **q): return f"vless://{cred}@{ABROAD}:4431?" + urllib.parse.urlencode({"security": "none", "encryption": CLIENT_KEY, **{k: v if isinstance(v, str) else json.dumps(v) for k, v in q.items()}}) + "#" + name
+    down = lambda **x: {"downloadSettings": {"address": ABROAD, "port": 4431, **x}}
+    return [link("a", type="xhttp", extra={"xPaddingBytes": "1-2147483647"}), link("b", type="xhttp", extra=down(xhttpSettings={"sessionIDTable": "hex", "sessionIDLength": "1-2147483647"})),
+            link("c", type="xhttp", extra=down(method="grpc")), link("d", type="xhttp", extra=down(xhttpSettings={"scMaxEachPostBytes": -1})), link("e", security="reality", pbk=CLIENT_KEY[-43:], sni="a", fp="chrome", spx="/?p=1-9000000000"),
+            link("f", type="kcp", fm={"udp": [{"type": "udphop", "settings": {"mode": "intervalRemote", "remotePorts": 4294967295}}]}), link("g", type="kcp", fm={"udp": [{"type": "noise", "settings": {"Script": "while true do end"}}]}),
+            link("h", type="kcp", fm={"udp": [{"type": "noise", "settings": {"noise": [{"type": "array", "rand": "1-2147483647"}]}}]}), link("i", type="tcp", fm={"tcp": [{"type": "fragment", "settings": {"packets": "1-9", "lengths": [-5, 9]}}]})]
 def exit_info(): return t.call("/panel/xray/exits")["obj"]["subs"][0]
 def until(name, want, get, limit):
     begin = time.time()
@@ -60,6 +68,11 @@ def main():
     check("members, without private and unknown ones", [m["name"] for m in exit_info()["members"]], ["de vless", "de ss", "de vmess"]); check("the rest is counted", exit_info()["skipped"], 3)
     check("first member carries", germany.way() + base.way(7000) + base.way(), "11D")
     check("no restart", t.core(), pid)
+    good, begin = answer["body"], time.time(); answer["body"] = "\n".join(hostile(cred)) + "\n" + links(cred)
+    t.call("/panel/xray/exits/refresh", {"id": de}); check("hostile links do not hold up a refresh", time.time() - begin < 15, True)
+    for m in exit_info()["members"]: t.call("/panel/xray/exits/choose", {"id": de, "key": m["key"]}); germany.way() # dial them all
+    check("nor touch the core", (t.core(), base.way()), (pid, "D")); t.call("/panel/xray/exits/choose", {"id": de})
+    answer["body"] = good; t.call("/panel/xray/exits/refresh", {"id": de}); check("the usual list again", len(exit_info()["members"]), 3)
     until("all measured", [True] * 3, lambda: [m["alive"] for m in exit_info()["members"]], 40)
     check("the panel stores no member", ABROAD + ":4431" in t.call("/panel/xray/", {})["obj"], False)
 

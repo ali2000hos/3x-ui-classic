@@ -11,6 +11,7 @@ import (
 	"maps"
 	"math"
 	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -345,8 +346,15 @@ func memberAllowed(outbound map[string]any) bool {
 // second one for downloads, and addresses inside other settings such as a DNS server.
 func memberHosts(value any) (ips []net.IP, names []string) {
 	add := func(host string, name bool) {
-		if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil {
-			ips = append(ips, ip)
+		bare := strings.Trim(host, "[]")
+		if prefix, err := netip.ParsePrefix(bare); err == nil {
+			if addr := prefix.Masked().Addr(); prefixTooWide(prefix) {
+				ips = append(ips, net.IPv4zero)
+			} else {
+				ips = append(ips, addr.AsSlice())
+			}
+		} else if ip, err := netip.ParseAddr(bare); err == nil {
+			ips = append(ips, ip.AsSlice())
 		} else if name && host != "" {
 			names = append(names, host)
 		}
@@ -360,13 +368,17 @@ func memberHosts(value any) (ips []net.IP, names []string) {
 				if v = rest; strings.ContainsAny(v, "/?#") {
 					v = v[:strings.IndexAny(v, "/?#")]
 				}
+				v = v[strings.LastIndexByte(v, '@')+1:]
 			}
 			if host, port, err := net.SplitHostPort(v); err == nil && strings.Trim(port, "0123456789") == "" {
 				v = host
 			}
-			add(v, isURL || key == "address")
+			add(v, isURL || strings.EqualFold(key, "address"))
 		case map[string]any:
 			for key, item := range v {
+				if key == "warp" { // its address is the one inside the tunnel
+					continue
+				}
 				walk(key, item)
 			}
 		case []any:
@@ -377,6 +389,15 @@ func memberHosts(value any) (ips []net.IP, names []string) {
 	}
 	walk("", value)
 	return ips, names
+}
+
+// prefixTooWide: its first address does not tell whether private ones follow. The smallest
+// private range is a /16, or a /48 in IPv6, where two ranges also hold all of IPv4.
+func prefixTooWide(prefix netip.Prefix) bool {
+	if prefix.Addr().Is4() {
+		return prefix.Bits() < 16
+	}
+	return prefix.Bits() < 48 || prefix.Overlaps(netip.MustParsePrefix("::/32")) || prefix.Overlaps(netip.MustParsePrefix("64:ff9b::/32"))
 }
 
 // blockedMember is replaced in tests, which have no public servers.

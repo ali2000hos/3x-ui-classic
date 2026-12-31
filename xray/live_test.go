@@ -1,9 +1,13 @@
 package xray
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v2/config"
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 )
 
@@ -59,5 +63,30 @@ func TestSameOutsideLivePartsSeesRemovedSection(t *testing.T) {
 	running := &Config{Geodata: []byte(`{"cron":"0 4 * * *"}`)}
 	if err := sameOutsideLiveParts(running, &Config{}); err == nil {
 		t.Fatal("removing geodata needs a restart")
+	}
+}
+
+func TestGeoFilesAreFoundWithoutRouting(t *testing.T) {
+	t.Setenv("XRAY_LOCATION_ASSET", "")
+	if err := CheckOutbound([]byte(`{"protocol":"freedom"}`)); err != nil || os.Getenv("XRAY_LOCATION_ASSET") != config.GetBinFolderPath() {
+		t.Error("an outbound with geoip: needs the folder too:", err)
+	}
+}
+
+func TestCoreCannotTakeThePanelDown(t *testing.T) {
+	if err := CheckOutbound(nil); err == nil {
+		t.Error("a panic must become an error")
+	}
+	core := filepath.Join(t.TempDir(), "xray")
+	for script, refused := range map[string]bool{
+		"echo 'panic: runtime error: index out of range'; echo 'goroutine 1 [running]:'; exit 2": true,
+		"exit 2": false, "exit 0": false, "echo 'Failed to start: x'; exit 23": true,
+	} {
+		if err := os.WriteFile(core, []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := TestConfig(core, []byte("{}")); errors.Is(err, ErrRefused) != refused {
+			t.Error(script, err)
+		}
 	}
 }

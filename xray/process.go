@@ -442,7 +442,7 @@ func Validate(config *Config) error {
 	return TestConfig(binary, data)
 }
 
-// TestConfig returns ErrRefused when the core does not load data, and nil when it
+// TestConfig returns ErrRefused when the core does not load data or crashes on it, and nil when it
 // does or cannot be asked: a check that cannot run must not block anything.
 func TestConfig(binary string, data []byte) error {
 	if _, err := os.Stat(binary); err != nil {
@@ -469,6 +469,10 @@ func TestConfig(binary string, data []byte) error {
 	if errors.As(err, &exit) && exit.ExitCode() == 23 { // the core's "bad config"
 		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 		return fmt.Errorf("%w: %s", ErrRefused, lines[len(lines)-1])
+	}
+	if i := bytes.Index(out, []byte("panic: ")); err != nil && i >= 0 { // it would do the same at the real start
+		line, _, _ := strings.Cut(string(out[i:]), "\n")
+		return fmt.Errorf("%w: %s", ErrRefused, line)
 	}
 	if err != nil {
 		logger.Warning("could not check the config with xray:", err)

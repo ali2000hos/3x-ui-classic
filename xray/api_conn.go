@@ -145,6 +145,37 @@ func (c *Config) MoveAPIToSocket() {
 	}
 }
 
+// AddRoutingService lets rules and balancers change without a restart. A template that was
+// saved before the panel could do that does not have it. Only beside HandlerService, which
+// already gives the caller more, and only with a router: the core does not start without one.
+func (c *Config) AddRoutingService() {
+	var api map[string]any
+	if json.Unmarshal(c.API, &api) != nil || len(c.RouterConfig) == 0 || string(c.RouterConfig) == "null" {
+		return
+	}
+	services, _ := api["services"].([]any)
+	at := func(name string) int {
+		return slices.IndexFunc(services, func(s any) bool {
+			text, _ := s.(string)
+			return strings.EqualFold(text, name)
+		})
+	}
+	const name = "RoutingService"
+	if i := at(name); i >= 0 { // the core takes any case, twice the same stops it
+		if services[i] == name {
+			return
+		}
+		services[i] = name
+	} else if at("HandlerService") < 0 {
+		return
+	} else {
+		api["services"] = append(services, name)
+	}
+	if raw, err := json.Marshal(api); err == nil {
+		c.API = raw
+	}
+}
+
 var apiFolder struct {
 	sync.Mutex
 	warned        string

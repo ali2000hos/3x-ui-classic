@@ -3,8 +3,10 @@ package sharelink
 import (
 	"encoding/base64"
 	"encoding/json"
+	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,8 +146,6 @@ var broken = []string{
 	vm(`{"add":{},"port":[],"id":7}`), vm(`{"add":"h","port":1,"id":"x","tls":"reality"}`),
 	vm(`{"add":"h","port":1,"id":"x","net":"xhttp","downloadSettings":{"address":"a b"}}`),
 	vm(`{"add":"h","port":1,"id":"x","net":"xhttp","downloadSettings":{"address":"d","port":70000}}`),
-	vm(`{"add":"h","port":1,"id":"x","net":"xhttp","extra":{"downloadSettings":{"address":"d","sockopt":{"dialerProxy":"a"}}}}`),
-	vm(`{"add":"h","port":1,"id":"x","net":"xhttp","DownloadSettings":{"tlsSettings":{"MasterKeyLog":"/tmp/k"}}}`),
 	"trojan://pw@h.example:443?type=xhttp&extra=%7B%22downloadSettings%22%3A%7B%22address%22%3A%22d%22%2C%22security%22%3A%22tls%22%2C%22tlsSettings%22%3A%7B%22certificates%22%3A%5B%7B%7D%5D%7D%7D%7D",
 	"hysteria://h.example:443?auth=a", "hysteria2://pw@h.example:443,5000-6000", "hy2://pw@h.example:443?obfs=other&obfs-password=x",
 	"hy2://pw@h.example:443?obfs=salamander", "socks://h.example:1080/page", "http://example.com/page?x=1", "http://example.com",
@@ -161,8 +161,95 @@ var odd = []string{
 	"hy2://%@h.example:443?udphopPort=1&udphopInterval=x&maxIdleTimeout=&%=%#%",
 }
 
+func fm(mask string) string { return "vless://id@h.example:443?fm=" + url.QueryEscape(mask) }
+
+func extra(settings string) string {
+	return "vless://id@h.example:443?type=xhttp&extra=" + url.QueryEscape(settings)
+}
+
+// The core loads these and then crashes, hangs, eats the memory or reads local files.
+var hostile = []string{
+	extra(`{"xPaddingBytes":"1-2147483647"}`), extra(`{"xPaddingBytes":-1}`), extra(`{"scMaxEachPostBytes":"-5"}`), extra(`{"uplinkChunkSize":9e18}`),
+	extra(`{"downloadSettings":{"address":"d","xhttpSettings":{"scMaxEachPostBytes":"0-4294967295"}}}`),
+	extra(`{"downloadSettings":{"address":"d","finalmask":{"udp":[{"type":"realm"}]}}}`),
+	extra(`{"downloadSettings":{"address":"d","security":"tls","tlsSettings":{"MasterKeyLog":"/tmp/k"}}}`),
+	extra(`{"downloadSettings":{"address":"d","security":"tls","tlsSettings":{"serverName":"env:HOME"}}}`),
+	"vless://id@h.example:443?type=ws&host=env:HOME", "vless://id@h.example:443?type=tcp&headerType=http&path=/" + strings.Repeat("a", 5000),
+	"vless://id@h.example:443?security=reality&pbk=k&spx=" + url.QueryEscape("/%zz"),
+	"vless://id@h.example:443?security=reality&pbk=k&spx=" + url.QueryEscape("/?p=1-9000000000"),
+	"vless://id@h.example:443?type=kcp&mtu=2000000000", "hy2://pw@h.example:443?maxStreamReceiveWindow=9000000000000000000",
+	fm(`{"udp":[{"type":"noise","settings":{"Script":"x"}}]}`), fm(`{"udp":[{"type":"noise","settings":{"noise":[{"type":"array","rand":"1-2147483647"}]}}]}`),
+	fm(`{"tcp":[{"type":"fragment","settings":{"lengths":["5",-1]}}]}`),
+	fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalRemote","remotePorts":4294967295}}]}`),
+	fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalRemote","remotePorts":"1-65535,1-65535"}}]}`),
+	fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalRemote","REMOTEPORTS":"env:PORT"}}]}`),
+	fm(`{"udp":[{"type":"turn"}]}`), fm(`{"udp":[{"type":"salamander","Type":"realm"}]}`), fm(`{"udp":[{"type":"xdns"}]}`), fm(`{"tcp":[{"type":"filter"}]}`),
+	fm(`{"tcp":[` + strings.Repeat(`{"type":"fragment"},`, 3) + `{"type":"fragment"}]}`), fm(`{"tcp":[{"type":"sudoku"}]}`),
+	fm(`{"tcp":[{"type":"header-custom","settings":{"clients":[[` + strings.Repeat(`{"type":"array","rand":8000},`, 400) + `{}]]}}]}`),
+	fm(`{"tcp":[{"type":"header-custom","settings":{"clients":[[{"transform":{"op":"pad","args":[{"u64":4000000000000}]}}]]}}]}`),
+	fm(`{"udp":[{"type":"salamander","settings":{"password":"p"}},{"type":"mkcp-legacy","settings":{"value":"pw"}}]}`),
+	fm(`{"udp":[{"type":"header-wechat"},{"type":"mkcp-original"}]}`), fm(`{"udp":[{"type":"mkcp-legacy","settings":{"HEADER":"dns"}}]}`),
+	fm(`{"udp":[{"type":"noise"},{"type":"salamander","settings":{"password":"p","packetSize":"1-2048"}}]}`),
+	fm(`{"udp":[{"type":"noise","settings":{"noise":[{"type":"str","packet":"a","delay":2147483647}]}}]}`),
+	"vless://id@h.example:443?security=reality&pbk=k&fp=HelloChrome_100_PSK", "vless://id@h.example:80?type=xhttp&host=%C3%A9.xn---",
+	"vless://id@h.example:443?security=tls&ech=a.example%2Bh2c%3A%2F%2F1.1.1.1%2F",
+	"vless://id@h.example:443?encryption=mlkem768x25519plus.native.1rtt.100-111-1111.100-1-99999999999.key",
+	extra(`{"h2Params":{"MaxReceiveBufferPerStream":2147483647}}`), extra(`{"scMinPostsIntervalMs":"1-2147483647"}`), fm(`{"tcp":[{"type":"salamander"}]}`), fm(`{"quicParams":{"maxStreamReceiveWindow":9000000000000000000}}`),
+}
+
+// What the core would take from a name or a place the panel does not know is left out.
+func TestUnknownSettingsAreDropped(t *testing.T) {
+	for _, link := range []string{
+		extra(`{"downloadSettings":{"address":"d","method":"grpc","sockopt":{"dialerProxy":"a"},"xhttpSettings":{"sessionIDTable":"hex","sessionIDLength":"1-2147483647","extra":{"path":"/x"},"XPADDINGBYTES":-1,"downloadSettings":{"address":"127.0.0.1"}}}}`),
+		extra(`{"SessionIDLength":"1-2147483647","DOWNLOADSETTINGS":{"address":"127.0.0.1","sockopt":{}},"XPADDINGBYTES":-1}`),
+		vm(`{"add":"h","port":1,"id":"x","net":"xhttp","DownloadSettings":{"tlsSettings":{"MasterKeyLog":"/tmp/k"}},"XPaddingBytes":-1,"SESSIONIDLENGTH":"1-2147483647"}`),
+	} {
+		out, _, err := Outbound(link)
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		raw, _ := json.Marshal(out)
+		for _, bad := range []string{"grpc\"", "2147483647", "127.0.0.1", "XPADDINGBYTES", "XPaddingBytes", "/tmp/k", "sockopt", `"extra"`} {
+			if strings.Contains(string(raw), bad) {
+				t.Errorf("%s is left in %s", bad, raw)
+			}
+		}
+	}
+}
+
+// What the core reads there too must not get lost.
+func TestExtraOfDownload(t *testing.T) {
+	out, _, err := Outbound(extra(`{"downloadSettings":{"address":"d","xhttpSettings":{"path":"/down","extra":{"path":"/no","headers":{"X-Token":"abc"}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := json.Marshal(out); !strings.Contains(string(raw), `"X-Token":"abc"`) || !strings.Contains(string(raw), `"/down"`) || strings.Contains(string(raw), "/no") {
+		t.Error(string(raw))
+	}
+}
+
+func TestGoodMasks(t *testing.T) {
+	for _, link := range []string{fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalRemote","remotePorts":"5000-6000, 7000"}}]}`),
+		fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalRemote","remotePorts":443}}]}`), fm(`{"udp":[{"type":"xicmp","settings":{"ips":["1.2.3.4"]}}]}`),
+		fm(`{"udp":[{"type":"salamander","settings":{"password":"p","packetSize":"512-1200"}},{"type":"udphop","settings":{"mode":"intervalLocal","remotePorts":""}}]}`),
+		fm(`{"udp":[{"type":"udphop","settings":{"mode":"intervalLocal","remotePorts":"5000-6000,"}}]}`),
+		"vless://id@h.example:443?type=kcp&fm=" + url.QueryEscape(`{"udp":[{"type":"mkcp-aes128gcm","settings":{"password":"p"}},{"type":"header-wechat"}]}`),
+		"vless://id@h.example:443?type=kcp&fm=" + url.QueryEscape(`{"udp":[{"type":"mkcp-legacy","settings":{"value":"p"}},{"type":"mkcp-legacy","settings":{"header":"dns","value":"a.example"}}]}`),
+		"vless://id@h.example:443?security=reality&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&fp=chrome&sni=a.example&spx=" + url.QueryEscape("/?p=home&i=10000-20000"),
+	} {
+		out, _, err := Outbound(link)
+		if err == nil {
+			err = build(out)
+		}
+		if err != nil {
+			t.Error(link, err)
+		}
+	}
+}
+
 func TestBroken(t *testing.T) {
-	for _, link := range broken {
+	for _, link := range slices.Concat(broken, hostile) {
 		if out, _, err := Outbound(link); err == nil {
 			t.Errorf("accepted %.80q: %v", link, out)
 		}
@@ -170,7 +257,7 @@ func TestBroken(t *testing.T) {
 }
 
 func FuzzOutbound(f *testing.F) {
-	for _, link := range append(append(broken, odd...), func() (links []string) {
+	for _, link := range append(slices.Concat(broken, hostile, odd), func() (links []string) {
 		for _, c := range cases(f) {
 			links = append(links, c.Link)
 		}

@@ -800,44 +800,6 @@
   }
  },
  {
-  "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22sudoku%22%2C%22settings%22%3A%7B%22password%22%3A%22sudoku-pass%22%2C%22ascii%22%3A%22prefer_ascii%22%2C%22paddingMin%22%3A0%7D%7D%5D%7D#node",
-  "name": "node",
-  "outbound": {
-   "protocol": "vless",
-   "settings": {
-    "address": "10.0.0.5",
-    "port": 443,
-    "id": "3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13",
-    "flow": "",
-    "encryption": "none"
-   },
-   "streamSettings": {
-    "network": "tcp",
-    "security": "none",
-    "tcpSettings": {
-     "header": {
-      "type": "none"
-     }
-    },
-    "finalmask": {
-     "tcp": [
-      {
-       "type": "sudoku",
-       "settings": {
-        "password": "sudoku-pass",
-        "ascii": "prefer_ascii",
-        "customTable": "",
-        "customTables": [],
-        "paddingMin": 0,
-        "paddingMax": 0
-       }
-      }
-     ]
-    }
-   }
-  }
- },
- {
   "link": "vless://3f1b2c84-9a57-4e0d-b6c1-5d2a7e9f0a13@10.0.0.5:443?type=tcp&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22header-custom%22%2C%22settings%22%3A%7B%22clients%22%3A%5B%5B%7B%22type%22%3A%22str%22%2C%22packet%22%3A%22GET%20%2F%20HTTP%2F1.1%5Cr%5Cn%5Cr%5Cn%22%2C%22rand%22%3A0%7D%5D%5D%2C%22servers%22%3A%5B%5D%7D%7D%5D%7D#node",
   "name": "node",
   "outbound": {

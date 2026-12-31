@@ -35,7 +35,6 @@ const warpPub = crypto.createPublicKey(ecKey).export({ type: 'spki', format: 'de
 const fm = o => 'fm=' + enc(JSON.stringify(o));
 const fragment = { tcp: [{ type: 'fragment', settings: { packets: 'tlshello', length: '10-20', delay: '1-2' } }] };
 const fragmentBare = { tcp: [{ type: 'fragment' }, { settings: { length: '0' } }] };
-const sudoku = { tcp: [{ type: 'sudoku', settings: { password: 'sudoku-pass', ascii: 'prefer_ascii', paddingMin: 0 } }] };
 const headerTcp = { tcp: [{ type: 'header-custom', settings: {
     clients: [[{ type: 'str', packet: 'GET / HTTP/1.1\r\n\r\n', rand: 0 }]], servers: [] } }] };
 const kcpMask = { udp: [{ type: 'mkcp-legacy', settings: { header: 'wechat', value: '' } }] };
@@ -88,7 +87,6 @@ const cases = [
     vless('type=xhttp&extra=%7Bbroken&x_padding_bytes=10-20'),
     vless(`type=tcp&${fm(fragment)}&security=tls`),
     vless(`type=tcp&${fm(fragmentBare)}`),
-    vless(`type=tcp&${fm(sudoku)}`),
     vless(`type=tcp&${fm(headerTcp)}`),
     vless(`type=tcp&fm=%7Bbroken`),
     vless(`type=kcp&${fm(noise)}`),

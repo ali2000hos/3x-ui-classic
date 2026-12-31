@@ -370,7 +370,7 @@
 "geoTitle" = "Bu kullanıcının yönlendirmeleri"
 "geoBlockNote" = "Sunucunun engelleme kuralları bu bağlantılar için de geçerlidir."
 "destinations" = "Hedefler"
-"destinationsHelp" = "Her işaret, müşterinin bağlantısında bir kayıttır. Hepsi tek bir kotayı paylaşır. İşaret yoksa müşteri, önceki gibi sunucunun varsayılan yolundan çıkar."
+"destinationsHelp" = "Her işaret, müşterinin bağlantısında bir kayıttır. Bunlar olağan kaydın yerini alır. Doğrudan bu sunucudan çıkış için direct seçeneğini de işaretleyin. Hepsi tek bir kotayı paylaşır. İşaret yoksa müşteri, önceki gibi sunucunun varsayılan yolundan çıkar."
 "destinationsUnsupported" = "Bu müşteri sunucunun varsayılan yolundan çıkar. Hedefler için VLESS, VMess, Trojan veya Hysteria gelen bağlantısı gerekir."
 "destinationRemoved" = "kaldırıldı"
 "destinationsError" = "Hedefler yüklenemedi."

@@ -2,12 +2,14 @@ package service
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/database/model"
 	"github.com/mhsanaei/3x-ui/v2/util/destination"
+	"github.com/mhsanaei/3x-ui/v2/util/sharelink"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 )
 
@@ -53,12 +55,20 @@ func TestMemberIsCleaned(t *testing.T) {
 	}
 	for _, inside := range []string{`"settings":{"address":"LOCALHOST."}`, `"settings":{"address":"1.2.3.4"},"x":{"downloadSettings":{"address":"10.0.0.1"}}`,
 		`"settings":{"address":"1.2.3.4"},"x":{"echConfigList":"example.com+https://127.0.0.1:8443/dns-query"}`, `"settings":{"address":"1.2.3.4"},"x":{"resolvers":["udp://[::1]:53"]}`,
-		`"settings":{"address":"1.2.3.4"},"x":["192.168.1.1:53"]`} {
+		`"settings":{"address":"1.2.3.4"},"x":{"echConfigList":"example.com+udp://a@10.0.0.1:53"}`,
+		`"settings":{"address":"1.2.3.4"},"x":["192.168.1.1:53"]`, `"settings":{"address":"1.2.3.4"},"x":["10.1.2.3/24"]`, `"settings":{"address":"1.2.3.4"},"x":["8.0.0.0/5"]`,
+		`"settings":{"address":"1.2.3.4"},"x":["::/0"]`, `"settings":{"address":"1.2.3.4"},"x":["fe80::1%eth0"]`, `"settings":{"address":"1.2.3.4"},"x":["::ffff:10.0.0.0/104"]`} {
 		var member map[string]any
 		_ = json.Unmarshal([]byte(`{"protocol":"vless",`+inside+`}`), &member)
 		if memberAllowed(member) {
 			t.Error(inside)
 		}
+	}
+	if warp, _, err := sharelink.Outbound("masque://a2V5@1.2.3.4?publickey=a2V5"); err != nil || !memberAllowed(warp) {
+		t.Error("the address inside a WARP tunnel is no way into this network:", err)
+	}
+	if ips, _ := memberHosts(map[string]any{"remoteIPs": []any{"1.2.3.0/24", "2001:db8::/64"}}); slices.ContainsFunc(ips, blockedMember) {
+		t.Error("public ranges for port hopping:", ips)
 	}
 	if _, names := memberHosts(map[string]any{"address": "a.example", "password": "secret.example:1", "ech": "b.example+https://c.example/q?x", "sni": "d.example"}); len(names) != 2 {
 		t.Error("only names it connects to are looked up:", names)

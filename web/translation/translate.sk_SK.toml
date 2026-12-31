@@ -370,7 +370,7 @@
 "geoTitle" = "Trasy tohto používateľa"
 "geoBlockNote" = "Blokovacie pravidlá servera platia aj pre tieto odkazy."
 "destinations" = "Ciele"
-"destinationsHelp" = "Každé zaškrtnutie je jedna položka v odkaze klienta. Všetky zdieľajú jednu kvótu. Bez zaškrtnutia klient odchádza predvolenou cestou servera ako doteraz."
+"destinationsHelp" = "Každé zaškrtnutie je jedna položka v odkaze klienta. Nahrádzajú bežnú položku. Pre priamy odchod z tohto servera zaškrtnite aj direct. Všetky zdieľajú jednu kvótu. Bez zaškrtnutia klient odchádza predvolenou cestou servera ako doteraz."
 "destinationsUnsupported" = "Tento klient odchádza predvolenou cestou servera. Ciele vyžadujú prichádzajúce pripojenie VLESS, VMess, Trojan alebo Hysteria."
 "destinationRemoved" = "odstránené"
 "destinationsError" = "Ciele sa nepodarilo načítať."

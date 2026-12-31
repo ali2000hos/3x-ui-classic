@@ -423,6 +423,7 @@ func (s *XrayService) buildAWGConfig(awg *awgPlan) (*xray.Config, error) {
 		return nil, err
 	}
 	xrayConfig.MoveAPIToSocket()
+	xrayConfig.AddRoutingService()
 	return xrayConfig, nil
 }
 

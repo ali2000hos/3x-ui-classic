@@ -370,7 +370,7 @@
 "geoTitle" = "Rutas de este usuario"
 "geoBlockNote" = "Las reglas de bloqueo del servidor también se aplican a estos enlaces."
 "destinations" = "Destinos"
-"destinationsHelp" = "Cada casilla marcada es una entrada en el enlace del cliente. Todas comparten una misma cuota. Sin ninguna marca, el cliente sale por la ruta predeterminada del servidor, como antes."
+"destinationsHelp" = "Cada casilla marcada es una entrada en el enlace del cliente. Sustituyen a la entrada habitual. Marque también direct para salir directamente desde este servidor. Todas comparten una misma cuota. Sin ninguna marca, el cliente sale por la ruta predeterminada del servidor, como antes."
 "destinationsUnsupported" = "Este cliente sale por la ruta predeterminada del servidor. Los destinos requieren una entrada VLESS, VMess, Trojan o Hysteria."
 "destinationRemoved" = "eliminado"
 "destinationsError" = "No se pudieron cargar los destinos."

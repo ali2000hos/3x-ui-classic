@@ -370,7 +370,7 @@
 "geoTitle" = "Routes of this user"
 "geoBlockNote" = "The server's block rules also apply to these links."
 "destinations" = "Destinations"
-"destinationsHelp" = "Each tick is one entry in the client's link. All share one quota. Without a tick the client leaves through the server default, as before."
+"destinationsHelp" = "Each tick is one entry in the client's link. They replace the ordinary entry. Tick direct too for a way out straight from this server. All share one quota. Without a tick the client leaves through the server default, as before."
 "destinationsUnsupported" = "This client leaves through the server default. Destinations need a VLESS, VMess, Trojan or Hysteria inbound."
 "destinationRemoved" = "removed"
 "destinationsError" = "Could not load the destinations."

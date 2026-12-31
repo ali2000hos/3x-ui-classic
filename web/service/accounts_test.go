@@ -10,6 +10,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/database/model"
+	"github.com/mhsanaei/3x-ui/v2/util/destination"
 	"github.com/mhsanaei/3x-ui/v2/xray"
 	"github.com/xtls/xray-core/app/proxyman/command"
 	"google.golang.org/grpc"
@@ -152,7 +153,10 @@ func (h *accountHandler) AlterInbound(_ context.Context, req *command.AlterInbou
 	}
 	switch u := op.(type) {
 	case *command.RemoveUserOperation:
-		h.calls = append(h.calls, req.Tag+" remove "+u.Email)
+		// the ids of exits stay known for the whole process, also those of other tests
+		if _, exit := destination.Split(u.Email); exit == "" {
+			h.calls = append(h.calls, req.Tag+" remove "+u.Email)
+		}
 	case *command.AddUserOperation:
 		h.calls = append(h.calls, req.Tag+" add "+u.User.Email)
 	}

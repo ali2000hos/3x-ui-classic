@@ -76,8 +76,9 @@ func Outbound(link string) (map[string]any, string, error) {
 }
 
 // Keys the core would act on locally: write TLS keys to a file, read certificate files,
-// or dial through another outbound or interface. A remote server has no business there.
-var banned = []string{"masterKeyLog", "certificates", "sockopt", "echSockopt"}
+// run a script or a formula, or dial through another outbound or interface. A remote server
+// has no business there.
+var banned = []string{"masterKeyLog", "certificates", "sockopt", "echSockopt", "script", "transform"}
 
 // check walks the result. Finalmask packets may hold CR LF; nothing else may.
 func check(value any, mask bool) error {
@@ -85,6 +86,9 @@ func check(value any, mask bool) error {
 	case string:
 		if !mask && hasControl(v) {
 			return errors.New("control characters in a value")
+		}
+		if strings.HasPrefix(v, "env:") { // the core would put a variable of this server there
+			return errors.New("environment variables are not accepted from a link")
 		}
 	case []any:
 		for _, item := range v {
@@ -100,6 +104,9 @@ func check(value any, mask bool) error {
 			}
 			if hasControl(key) {
 				return errors.New("control characters in a name")
+			}
+			if err := checkSetting(strings.ToLower(key), item); err != nil {
+				return err
 			}
 			if err := check(item, mask || key == "finalmask"); err != nil {
 				return err

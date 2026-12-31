@@ -370,7 +370,7 @@
 "geoTitle" = "Định tuyến của người dùng này"
 "geoBlockNote" = "Quy tắc chặn của máy chủ cũng áp dụng cho các liên kết này."
 "destinations" = "Điểm đích"
-"destinationsHelp" = "Mỗi ô được chọn là một mục trong liên kết của người dùng. Tất cả dùng chung một hạn mức. Nếu không chọn, người dùng đi ra qua tuyến mặc định của máy chủ như trước."
+"destinationsHelp" = "Mỗi ô được chọn là một mục trong liên kết của người dùng. Chúng thay cho mục thông thường. Hãy chọn cả direct để đi ra trực tiếp từ máy chủ này. Tất cả dùng chung một hạn mức. Nếu không chọn, người dùng đi ra qua tuyến mặc định của máy chủ như trước."
 "destinationsUnsupported" = "Người dùng này đi ra qua tuyến mặc định của máy chủ. Điểm đích cần inbound VLESS, VMess, Trojan hoặc Hysteria."
 "destinationRemoved" = "đã bị xóa"
 "destinationsError" = "Không tải được các điểm đích."

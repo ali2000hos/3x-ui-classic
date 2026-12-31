@@ -370,7 +370,7 @@
 "geoTitle" = "Rute untuk pengguna ini"
 "geoBlockNote" = "Aturan blokir server juga berlaku untuk tautan ini."
 "destinations" = "Tujuan"
-"destinationsHelp" = "Setiap centang menjadi satu entri di tautan klien. Semuanya berbagi satu kuota. Tanpa centang, klien keluar lewat jalur bawaan server, seperti sebelumnya."
+"destinationsHelp" = "Setiap centang menjadi satu entri di tautan klien. Entri ini menggantikan entri biasa. Centang juga direct untuk keluar langsung dari server ini. Semuanya berbagi satu kuota. Tanpa centang, klien keluar lewat jalur bawaan server, seperti sebelumnya."
 "destinationsUnsupported" = "Klien ini keluar lewat jalur bawaan server. Tujuan memerlukan inbound VLESS, VMess, Trojan, atau Hysteria."
 "destinationRemoved" = "dihapus"
 "destinationsError" = "Tujuan gagal dimuat."

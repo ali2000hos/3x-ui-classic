@@ -370,7 +370,7 @@
 "geoTitle" = "Rotas deste usuário"
 "geoBlockNote" = "As regras de bloqueio do servidor também valem para estes links."
 "destinations" = "Destinos"
-"destinationsHelp" = "Cada marcação é uma entrada no link do cliente. Todas compartilham a mesma cota. Sem nenhuma marcação, o cliente sai pela rota padrão do servidor, como antes."
+"destinationsHelp" = "Cada marcação é uma entrada no link do cliente. Elas substituem a entrada comum. Marque também direct para sair diretamente deste servidor. Todas compartilham a mesma cota. Sem nenhuma marcação, o cliente sai pela rota padrão do servidor, como antes."
 "destinationsUnsupported" = "Este cliente sai pela rota padrão do servidor. Destinos exigem uma entrada VLESS, VMess, Trojan ou Hysteria."
 "destinationRemoved" = "removido"
 "destinationsError" = "Não foi possível carregar os destinos."

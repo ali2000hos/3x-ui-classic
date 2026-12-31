@@ -27,6 +27,7 @@ def main():
     t.inbound("vless", 2444, [{k: v for k, v in t.user("tunnel", str(uuid.uuid4()), reverse={"tag": "portal"}).items() if k != "exits"}])
     vless = t.inbound("vless", 2443, [{k: v for k, v in t.user(n, i).items() if k != "exits"} for n, i in (("ali", ali), ("bob", bob))])
     def before(x):
+        x["api"]["services"] = [s for s in x["api"]["services"] if s != "RoutingService"] # saved before rules could change live
         x["outbounds"] = [t.free("direct", 9003), t.free("nord", 9001), t.free("warp", 9002)] + [o for o in x["outbounds"] if o["tag"] != "direct"]
         x["routing"]["balancers"] = [{"tag": "lb", "selector": ["nord"], "strategy": {"type": "random"}}]
         x["routing"]["rules"] += [{"type": "field", "port": "7000", "balancerTag": "lb"}, {"type": "field", "port": "7001", "outboundTag": "warp"}, {"type": "field", "port": "6666", "outboundTag": "blocked"}]
@@ -40,8 +41,9 @@ def main():
         x["exits"] = [{"id": gid, "tag": "best", "name": "Best", "source": {"tags": ["nord", "warp"]}}]
         x["routing"]["balancers"].append({"tag": "best", "selector": ["blocked"]})
         x["routing"]["rules"].append({"type": "field", "port": "7002", "balancerTag": "best"})
-    t.template(use); t.call("/panel/xray/applyLive", {}); t.update(vless, ali, t.user("ali", ali, [gid], geo=[{"match": ["1.2.3.4"], "exit": gid}]))
+    pid = t.core(); t.template(use); t.call("/panel/xray/applyLive", {}); t.update(vless, ali, t.user("ali", ali, [gid], geo=[{"match": ["1.2.3.4"], "exit": gid}]))
     best = t.Link("vless", 2443, t.secret("vless", ali, gid)); check("the destination works, and the user's own place", lambda: best.way() + base.way(7002) + base.way(), "AAA")
+    check("no restart, also with a template of an old panel", t.core(), pid)
     plain = t.Link("vless", 2443, bob); check("nobody else is touched", plain.way() + plain.way(7000) + plain.way(7001), "DAB")
 
     run(old); check("back on the older panel: old links work", lambda: base.way() + plain.way() + plain.way(7000) + plain.way(7001), "DDAB")

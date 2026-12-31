@@ -370,7 +370,7 @@
 "geoTitle" = "此使用者的路由"
 "geoBlockNote" = "伺服器的封鎖規則也適用於這些連結。"
 "destinations" = "出口目標"
-"destinationsHelp" = "每勾選一項，客戶端連結中就多一個項目，全部共用同一流量配額。不勾選時，客戶端和以前一樣經伺服器預設出口連線。"
+"destinationsHelp" = "每勾選一項，客戶端連結中就多一個項目，全部共用同一流量配額。這些項目會取代一般項目。如需從本伺服器直接連出，請同時勾選 direct。不勾選時，客戶端和以前一樣經伺服器預設出口連線。"
 "destinationsUnsupported" = "此客戶端經伺服器預設出口連線。出口目標需要 VLESS、VMess、Trojan 或 Hysteria 入站。"
 "destinationRemoved" = "已移除"
 "destinationsError" = "無法載入出口目標。"

@@ -122,3 +122,33 @@ func TestAPIMovesToSocket(t *testing.T) {
 		t.Fatal("removed a file that is not a socket")
 	}
 }
+
+// A template from before live changes gets the service they need, once.
+func TestAddRoutingService(t *testing.T) {
+	for services, want := range map[string]string{
+		`["HandlerService","StatsService"]`:                  `["HandlerService","StatsService","RoutingService"]`,
+		`["HandlerService","routingservice"]`:                `["HandlerService","RoutingService"]`,
+		`["LoggerService","RoutingService"]`:                 `["LoggerService","RoutingService"]`,
+		`["StatsService"]`:                                   `["StatsService"]`,
+		`["handlerservice"]`:                                 `["handlerservice","RoutingService"]`,
+		`["HandlerService","RoutingService","StatsService"]`: `["HandlerService","RoutingService","StatsService"]`,
+	} {
+		c := &Config{API: []byte(`{"tag":"api","services":` + services + `}`), RouterConfig: []byte(`{"rules":[]}`)}
+		c.AddRoutingService()
+		c.AddRoutingService()
+		var api struct {
+			Tag      string
+			Services json.RawMessage
+		}
+		if err := json.Unmarshal(c.API, &api); err != nil || api.Tag != "api" || string(api.Services) != want {
+			t.Error(services, string(c.API), err)
+		}
+	}
+	for _, routing := range []string{"", "null"} { // the core does not start with the service and no router
+		c := &Config{API: []byte(`{"services":["HandlerService"]}`), RouterConfig: []byte(routing)}
+		if c.AddRoutingService(); string(c.API) != `{"services":["HandlerService"]}` {
+			t.Error(routing, string(c.API))
+		}
+	}
+	(&Config{}).AddRoutingService()
+}
