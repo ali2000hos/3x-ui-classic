@@ -100,7 +100,7 @@ check "database is back" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
 check "Core Manager state is back" grep -qx keep /etc/x-ui/cores/state-test
 check "core that does not start: update fails" bash -c "! bash '${installer}' --no-fail2ban '${work}/nocore/${name}'"
-check "old core is running" bash -c 'readlink /proc/[0-9]*/exe | grep -q "^/usr/local/x-ui/bin/xray-"'
+check "old core is running" bash -c 'for p in /proc/[0-9]*/exe; do readlink "$p"; done | grep -q "^/usr/local/x-ui/bin/xray-"'
 mkdir "${work}/shim"
 printf '#!/bin/sh\ncase "$*" in *cores/state-test*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v cp)" > "${work}/shim/cp"
 chmod +x "${work}/shim/cp"
@@ -113,8 +113,17 @@ check "a backup was kept" bash -c 'ls /etc/x-ui/backup/*/x-ui.db'
 check "no staging folder left" bash -c '! ls -d /usr/local/.x-ui-install.*'
 
 echo "== update"
+# a core of the Core Manager that goes away with the old panel
+mkdir -p /etc/x-ui/cores/releases/test
+cp /usr/local/x-ui/bin/xray-linux-* /etc/x-ui/cores/releases/test/core
+echo '{"outbounds":[{"protocol":"freedom"}]}' > "${work}/core.json"
+/etc/x-ui/cores/releases/test/core run -c "${work}/core.json" > /dev/null 2>&1 &
+core_pid=$!
+(old_pid=$(pid); while kill -0 "${old_pid}"; do sleep 0.2; done; kill "${core_pid}") 2> /dev/null &
 bash /usr/local/x-ui/update.sh --no-fail2ban "${good}" < /dev/null > "${work}/out" 2>&1
 check "updates" test $? -eq 0
+check "names the core that did not come back" grep -q ^/etc/x-ui/cores/releases/test/core "${work}/out"
+rm -r /etc/x-ui/cores/releases/test
 check "login kept" login "${user}" "${pass}"
 check "settings unchanged" test "$(state)" = "${before}"
 check "hand-added file kept" grep -qx keep /usr/local/x-ui/bin/mine/custom.dat

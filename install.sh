@@ -929,7 +929,9 @@ owns_socket() {
 
 # the cores the Core Manager runs beside Xray, one line per process
 extra_cores() {
-    readlink /proc/[0-9]*/exe 2> /dev/null | grep -F "${db_dir}/cores/releases/" | sort
+    # one by one: readlink of BusyBox takes a single file
+    local exe
+    for exe in /proc/[0-9]*/exe; do readlink "${exe}"; done 2> /dev/null | grep -F "${db_dir}/cores/releases/" | sort
 }
 
 # those that ran before the update and do not now
