@@ -542,7 +542,7 @@ func UpdateAccount(owner int, cmd AccountCommand) (string, error) {
 			}
 			return accountEvent(tx, p, cmd.Action)
 		case "save":
-			if len(cmd.Members) < 1 || len(cmd.Members) > 128 || len(cmd.Name) > 100 || strings.TrimSpace(cmd.Name) == "" || cmd.Quota < 0 || cmd.Expiry < 0 || cmd.DeviceLimit < 0 || cmd.DeviceLimit > 1000 || cmd.SessionLimit < 0 || cmd.SessionLimit > 65535 || len(cmd.Protocols) > 600 || cmd.Protocols == "" {
+			if len(cmd.Members) < 1 || len(cmd.Members) > 1000 || len(cmd.Name) > 100 || strings.TrimSpace(cmd.Name) == "" || cmd.Quota < 0 || cmd.Expiry < 0 || cmd.DeviceLimit < 0 || cmd.DeviceLimit > 1000 || cmd.SessionLimit < 0 || cmd.SessionLimit > 65535 || len(cmd.Protocols) > 600 || cmd.Protocols == "" {
 				return errors.New("check account, members, protocols and limits")
 			}
 			p.Name = cmd.Name

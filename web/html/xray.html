@@ -14,7 +14,7 @@
   <a-layout id="content-layout">
     <a-layout-content>
       <a-spin :spinning="loadingStates.spinning" :delay="500" tip='{{ i18n "loading"}}' size="large">
-        <a-button style="margin-bottom:10px" icon="tool" @click="toolsOpen=true">[[ toolsFa?'ابزار محلی لینک و کانفیگ':'Local config tools' ]]</a-button>
+        <a-button v-if="xrayPane==='tpl-basic'" style="margin-bottom:12px" icon="tool" @click="toolsOpen=true">[[ toolsFa?'ابزار محلی لینک و کانفیگ':'Local config tools' ]]</a-button>
         <a-modal :visible="toolsOpen" :width="720" :footer="null" :class="themeSwitcher.currentTheme"
           :title="toolsFa?'ابزار محلی لینک و کانفیگ':'Local config tools'" @cancel="toolsOpen=false;toolsInput=toolsOutput=toolsError=''">
           <p>[[ toolsFa?'فقط در مرورگر، بدون ذخیره. JSON فقط از نظر ساختار بررسی می‌شود. پیش از استفاده تنظیمات خروجی را بازبینی کنید.':'Browser only. JSON checks syntax only. Review the converted settings before use.' ]]</p>
@@ -77,13 +77,10 @@
               </a-card>
             </a-col>
             <a-col>
-              <div v-if="['tpl-outbound','tpl-routing','tpl-basic','tpl-dns','tpl-balancer','tpl-reverse'].includes(xrayPane)" class="cores-row xray-engines">
+              <div v-if="xrayPane==='tpl-reverse'" class="cores-row xray-engines" style="margin-bottom:12px">
                 <span>{{ i18n "nav.engine" }}</span>
                 <a-tag color="blue">Xray</a-tag>
-                <a href="{{ .base_path }}panel/inbounds#sing-box">sing-box</a>
-                <a v-if="xrayPane==='tpl-reverse'" href="#gost-reverse">GOST</a>
-                <a v-if="xrayPane==='tpl-outbound'" href="#vpn">{{ i18n "nav.vpnOutputs" }}</a>
-                <a v-if="xrayPane==='tpl-outbound'" href="#config-tools">{{ i18n "nav.configTools" }}</a>
+                <a href="#gost-reverse">GOST</a>
               </div>
               <a-tabs :active-key="xrayPane" :animated="false" @change="changePage" :tab-bar-style="['tpl-cores','tpl-local'].includes(xrayPane)?{display:'none'}:{}"
                 :class="themeSwitcher.currentTheme">
@@ -108,11 +105,11 @@
                   </template>
                   {{ template "settings/xray/outbounds" . }}
                 </a-tab-pane>
-                <a-tab-pane key="tpl-local">
+                <a-tab-pane v-if="xrayPane==='tpl-local'" key="tpl-local">
                   <template #tab><a-icon type="global"></a-icon><span>[[ct('Domains & backups','دامنه و بکاپ')]]</span></template>
                   {{ template "settings/xray/local" . }}
                 </a-tab-pane>
-                <a-tab-pane key="tpl-cores">
+                <a-tab-pane v-if="xrayPane==='tpl-cores'" key="tpl-cores">
                   <template #tab>
                     <a-icon type="control"></a-icon>
                     <span>[[ct('Core Manager','مدیریت هسته‌ها')]]</span>

@@ -262,11 +262,20 @@ func providerProxy(method, raw string) (map[string]any, error) {
 func (m *Manager) CheckProviderCreate(i Instance) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed || i.Kind != VPN || !valid.MatchString(i.Name) || singName(i.Name) || reservedServerName(i.Name) || matchesServer(Instance{Name: i.Name, Kind: MieruServer}) || len(m.instances) >= 64 || i.Port != 0 && (i.Port < 1024 || i.Port > 65535) {
-		return errors.New("invalid VPN instance name, port or capacity")
+	if m.closed || i.Kind != VPN {
+		return errors.New("invalid VPN instance")
+	}
+	if !valid.MatchString(i.Name) || singName(i.Name) || reservedServerName(i.Name) || matchesServer(Instance{Name: i.Name, Kind: MieruServer}) {
+		return errors.New("invalid instance name")
+	}
+	if i.Port != 0 && (i.Port < 1024 || i.Port > 65535) {
+		return errors.New("port must be 1024 to 65535, or 0 for automatic")
 	}
 	if _, found := m.instances[i.Name]; found {
 		return errors.New("name taken")
+	}
+	if len(m.profiles("")) >= maxProfiles {
+		return errProfiles
 	}
 	for _, other := range m.instances {
 		if i.Port != 0 && slices.Contains(instancePorts(other), i.Port) {

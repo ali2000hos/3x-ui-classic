@@ -23,7 +23,8 @@
         </component>
         <div v-if="item.children && open===item.id && (!collapsed||mobile)" class="nav-sub">
           <a v-for="child in item.children" :key="child.id" :href="child.url" :aria-current="active===child.id?'page':null"
-            @click="visible=false" v-text="child.title"></a>
+            @click="visible=false"><span v-text="child.title"></span>
+            <small v-if="child.id!==item.id && badge(child.id)>0" v-text="badge(child.id)"></small></a>
         </div>
       </div>
     </section>
@@ -238,13 +239,9 @@
           {id:'cores',path:'xray#cores'},
           {id:'instances',path:'xray#instances'},
           {id:'versions',path:'xray#versions'},
-          {id:'engines',path:'xray#engines'}
+          {id:'engines',path:'xray#engines'},
+          {id:'vpn',path:'xray#vpn'}
         ]
-      },
-      {
-        "id": "vpn",
-        "icon": "global",
-        "path": "xray#vpn"
       }
     ]
   },

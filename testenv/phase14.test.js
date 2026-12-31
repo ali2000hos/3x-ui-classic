@@ -146,12 +146,12 @@ async function run() {
     assert.doesNotMatch(html('modals/inbound_info_modal'), /v-html/);
     for(const form of ['client','inbound','protocol/mtproto']) assert.doesNotMatch(html('form/'+form), /="[^"\[{(]*[\u0600-\u06ff]/);
     const template = html('inbounds');
-    const section = template.slice(template.indexOf('<div v-if="loadingStates.fetched'),template.indexOf('<transition')).replace(/\{\{ i18n "([^"]+)" \}\}/g,'$1');
+    const section = template.slice(template.indexOf('<div v-if="loadingStates.fetched'),template.indexOf('<a-alert v-if="unreadable')).replace(/\{\{ i18n "([^"]+)" \}\}/g,'$1');
     const compile = content => Vue.compile('<div>'+content+'</div>',{delimiters:['[[',']]']});
     const textOf = node => [node.text,...(node.children||[]).map(textOf)].join(' ');
     const view = new Vue({...compile(section),mixins:[mixin],methods:{presetCreate(){},previewPresets(){},applyPresets(){}},data:()=>({
         presetOpen:true,presetBusy:false,presetProtocol:'vless',presetNetwork:'ws',presetPath:'/vpn',presetIds:[],presetRows:[],
-        themeSwitcher:{currentTheme:'light'},loadingStates:{fetched:true},inboundView:'',reportView:false,clientPicker:false,clientDestinations:[],
+        themeSwitcher:{currentTheme:'light'},loadingStates:{fetched:true},inboundView:'',reportView:false,directory:false,person:null,clientPicker:false,clientDestinations:[],
         SizeFormatter:{sizeFormat:n=>String(n)},dbInbounds:ui.dbInbounds
     })});
     assert.match(textOf(view._render()), /قالب‌های ورودی/);

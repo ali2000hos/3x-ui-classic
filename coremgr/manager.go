@@ -211,19 +211,30 @@ func (m *Manager) persist(i Instance, del bool) error {
 	if err := m.validateConnectionChange(i, del); err != nil {
 		return err
 	}
-	list := []Instance{}
-	for _, v := range m.instances {
-		if i.Name != v.Name && !accountServer(v.Kind) && v.Kind != SingBox {
-			list = append(list, v)
-		}
-	}
+	list := m.profiles(i.Name)
 	if !del {
 		list = append(list, i)
 	}
-	if len(list) > 64 {
-		return errors.New("up to 64 instances")
+	if len(list) > maxProfiles {
+		return errProfiles
 	}
 	return m.saveProfiles(list)
+}
+
+const maxProfiles = 64
+
+var errProfiles = errors.New("up to 64 instances")
+
+// The saved instances other than skip. The cores of inbounds are not among them:
+// they come from the database and do not use up the limit.
+func (m *Manager) profiles(skip string) []Instance {
+	list := []Instance{}
+	for _, v := range m.instances {
+		if skip != v.Name && !accountServer(v.Kind) && v.Kind != SingBox {
+			list = append(list, v)
+		}
+	}
+	return list
 }
 func (m *Manager) writeState(file string, value any) error {
 	b, e := json.Marshal(value)

@@ -26,7 +26,9 @@
                         <b dir="ltr" style="overflow-wrap:anywhere">[[d.Domain]]</b>
                         <span dir="ltr">[[d.Uses.join(' · ')]]</span>
                         <a-button size="small" @click="localInspect('domains','',d.Domain)">[[ct('Check DNS / IP','بررسی DNS یا IP')]]</a-button>
-                        <a-button v-for="id in d.InboundIDs" :key="'in-'+id" size="small" @click="localCheckInbound(d.Domain,id)">[[ct('Check inbound','بررسی ورودی')]] #[[id]]</a-button>
+                        <a-select v-if="d.InboundIDs.length" size="small" style="width:150px" :value="undefined" :placeholder="ct('Check inbound','بررسی ورودی')" :aria-label="ct('Check inbound','بررسی ورودی')" :dropdown-class-name="themeSwitcher.currentTheme" @change="localCheckInbound(d.Domain,$event)">
+                            <a-select-option v-for="id in d.InboundIDs" :key="id" :value="id">#[[id]]</a-select-option>
+                        </a-select>
                         <div style="width:100%" v-if="localHealth&&localHealth.domain===d.Domain">
                             <p v-for="(step,si) in localHealth.steps" :key="si" dir="ltr">#[[localHealth.id]] · [[step.Check]] · [[step.State]] · [[step.Detail]]</p>
                         </div>
@@ -61,7 +63,6 @@
                     <a-button type="primary" @click="localActivateTLS">[[localTLS.rollback?ct('Rollback TLS','بازگشت گواهی'):ct('Activate TLS','فعال‌سازی گواهی')]]</a-button>
                 </template>
             </article>
-            <a href="#webserver">{{ i18n "nav.webserver" }} · Nginx · TLS</a>
         </template>
         <template v-else-if="localSection==='server'">
             <a-alert v-if="!localView.Managed" type="info" show-icon :message="ct('Nginx preview only. To change Nginx, enable XUI_MANAGE_NGINX=true on the Linux host.','Nginx فقط در حالت پیش‌نمایش است. برای اعمال روی لینوکس XUI_MANAGE_NGINX=true را در محیط پنل فعال کنید.')"></a-alert>
@@ -137,7 +138,7 @@
                     <a-checkbox v-model="localBackup.IncludeCores">[[ct('Include core data and keys','داده‌ها و کلیدهای هسته‌ها')]]</a-checkbox>
                     <a-checkbox v-model="localBackup.Encrypted">[[ct('Encrypt with age','رمزگذاری با age')]]</a-checkbox>
                 </div>
-                <div v-if="localBackup.Encrypted">
+                <div v-if="localBackup.Encrypted" class="cores-stack">
                     <p>[[ct('Enter your age public key. Keep the private key offline for recovery.','کلید عمومی age را وارد کنید. کلید خصوصی بازیابی را آفلاین نگه دارید.')]]</p>
                     <a-input dir="ltr" v-model.trim="localBackup.Recipient" placeholder="age1…" aria-label="age public key"></a-input>
                 </div>

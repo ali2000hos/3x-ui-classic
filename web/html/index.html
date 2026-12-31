@@ -116,7 +116,6 @@
                   <a-button slot="extra" size="small" @click="loadQuality">{{ i18n "pages.inbounds.refresh" }}</a-button>
                   <div class="dashboard-actions">
                     <a-button size="small" @click="openHistory">{{ i18n "pages.index.history" }}</a-button>
-                    <a href="{{ .base_path }}panel/xray#smart">{{ i18n "nav.smart" }}</a>
                     <a href="{{ .base_path }}panel/xray#outbound-test">{{ i18n "nav.outboundTest" }}</a>
                     <a href="{{ .base_path }}panel/inbounds#diagnostics">{{ i18n "nav.diagnostics" }}</a>
                   </div>
@@ -478,7 +477,6 @@
     <div class="dashboard-actions">
       <a-button v-if="accessLogEnable" size="small" @click="openXrayLogs()">Xray</a-button>
       <a href="{{ .base_path }}panel/xray#instances">{{ i18n "nav.instances" }}</a>
-      <a href="{{ .base_path }}panel/xray#vpn">{{ i18n "nav.vpn" }}</a>
       <a href="{{ .base_path }}panel/xray#audit">{{ i18n "nav.audit" }}</a>
     </div>
     <a-form layout="inline">
@@ -556,7 +554,7 @@
     <div class="ant-input log-container" role="log" tabindex="0" aria-live="off" aria-label='{{ i18n "pages.index.logs" }}' v-html="xraylogModal.formattedLogs"></div>
   </a-modal>
   <a-modal id="backup-modal" v-model="backupModal.visible" title='{{ i18n "pages.index.backupTitle" }}' :closable="true"
-    footer="" :class="themeSwitcher.currentTheme">
+    footer="" class="stack" :class="themeSwitcher.currentTheme">
     <a href="{{ .base_path }}panel/xray#backups">{{ i18n "nav.backups" }} · 3X-UI</a>
     <a-list class="ant-backup-list w-100" bordered>
       <a-list-item class="ant-backup-list-item">

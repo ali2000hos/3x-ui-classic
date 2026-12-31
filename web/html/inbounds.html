@@ -10,13 +10,11 @@
   <a-layout id="content-layout">
     <a-layout-content>
       <a-spin :spinning="loadingStates.spinning" :delay="500" tip='{{ i18n "loading"}}' size="large">
-        <div v-if="loadingStates.fetched && !reportView" class="inbound-shortcuts" style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <a-button href="#users" icon="user">{{ i18n "nav.users" }}</a-button>
-          <a-button href="#diagnostics" icon="medicine-box">{{ i18n "nav.diagnostics" }}</a-button>
-          <a-button icon="profile" @click="presetOpen=true">[[healthText('Inbound presets','قالب‌های ورودی')]]</a-button>
-          <a-button icon="link" href="#accounts">{{ i18n "nav.accounts" }}</a-button>
-          <a-button icon="team"  href="#sessions">{{ i18n "nav.sessions" }}</a-button>
-          <a-button icon="pie-chart" href="#quotas">{{ i18n "nav.quotas" }}</a-button>
+        <transition name="list" appear>
+          <a-security-alert v-if="showAlert && loadingStates.fetched" class="mb-10" :items="['{{ i18n "secAlertSsl" }}']"></a-security-alert>
+        </transition>
+        <div v-if="loadingStates.fetched && !reportView && (!directory || quotaReport.alerts)" class="gap-row" style="margin-bottom:12px">
+          <a-button v-if="!directory" icon="profile" @click="presetOpen=true">[[healthText('Inbound presets','قالب‌های ورودی')]]</a-button>
           <a-button v-if="quotaReport.alerts" type="danger" ghost @click="quotaScope='alerts';quotaSearch='';quotaOpen=true">
             <span dir="auto"><bdi>[[ quotaReport.alerts ]]</bdi> · [[ healthText('Quota alerts','هشدار سهمیه') ]] <bdi dir="ltr">≥ [[quotaThreshold]]%</bdi></span>
           </a-button>
@@ -51,10 +49,12 @@
           </a-form>
         </a-modal>
         <component v-if="accountsOpen" :is="inboundView==='accounts' ? 'a-card' : 'a-modal'" :visible="accountsOpen" @cancel="accountsOpen=false;accountDraft=null;accountToken=''" :footer="null" :width="830"
-          :class="themeSwitcher.currentTheme" title='{{ i18n "nav.accounts" }}'>
+          class="stack" :class="themeSwitcher.currentTheme" :title="accountDraft && accountDraft.Name || '{{ i18n "nav.accounts" }}'">
           <div v-if="!accountDraft">
+            <div class="gap-row">
             <a-button type="primary" icon="plus" @click="accountEdit(null)">[[healthText('Link clients','پیوند کاربران')]]</a-button>
             <a-button icon="reload" :loading="accountLoading" @click="accountLoad" aria-label='{{ i18n "pages.inbounds.refresh" }}'></a-button>
+            </div>
             <a-alert v-if="accountError" type="error" style="margin-top:12px" :message="healthText('Data unavailable','داده در دسترس نیست')"></a-alert>
             <a-list v-if="accounts.length || !accountError" :loading="accountLoading && !accounts.length" :data-source="accounts" :pagination="{pageSize:8,hideOnSinglePage:true}"
               :locale="{emptyText:accountLoading?' ':healthText('No shared accounts yet. Use Link clients to give several clients one quota and expiry.','هنوز حساب مشترکی نیست. با «پیوند کاربران» چند کاربر را زیر یک سهمیه و انقضا ببرید.')}">
@@ -68,8 +68,15 @@
           </div>
           <a-form v-else layout="vertical">
             <a-form-item :label="healthText('Account name','نام حساب')"><a-input v-model.trim="accountDraft.Name"></a-input></a-form-item>
+            <div class="gap-row" style="column-gap:16px;margin-bottom:16px">
+              <label>[[healthText('Enabled','فعال')]] <a-switch v-model="accountDraft.Enabled"></a-switch></label>
+              <label>{{ i18n "pages.inbounds.traffic" }} · GiB <a-input-number v-model="accountDraft.Quota" :min="0"></a-input-number></label>
+              <label>[[healthText('Expiry · UTC','انقضا · UTC')]] <input class="ant-input" style="width:auto" type="datetime-local" v-model="accountDraft.Expiry"></label>
+              <label>[[healthText('Sessions','نشست‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.SessionLimit"></a-input-number></label>
+              <label>[[healthText('Devices','دستگاه‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.DeviceLimit"></a-input-number></label>
+            </div>
             <a-form-item :label="healthText('Members · existing inbound clients','اعضا · کاربران ورودی‌های موجود')">
-              <a-select mode="multiple" v-model="accountDraft.Members" option-filter-prop="title" @search="accountSearch=$event" @change="accountSearch=''" @blur="accountSearch=''">
+              <a-select mode="multiple" :max-tag-count="8" v-model="accountDraft.Members" option-filter-prop="title" @search="accountSearch=$event" @change="accountSearch=''" @blur="accountSearch=''">
                 <a-select-option v-for="c in accountOptions" :value="c.id" :key="c.id" :title="c.label">[[c.label]]</a-select-option>
               </a-select>
             </a-form-item>
@@ -78,13 +85,6 @@
                 <a-select-option v-for="p in accountProtocols" :key="p" :value="p">[[p]]</a-select-option>
               </a-select>
             </a-form-item>
-            <div style="display:flex;gap:14px;flex-wrap:wrap">
-              <label>[[healthText('Enabled','فعال')]] <a-switch v-model="accountDraft.Enabled"></a-switch></label>
-              <label>GiB <a-input-number v-model="accountDraft.Quota" :min="0"></a-input-number></label>
-              <label>[[healthText('Expiry · UTC','انقضا · UTC')]] <input style="color:inherit;background:transparent" type="datetime-local" v-model="accountDraft.Expiry"></label>
-              <label>[[healthText('Sessions','نشست‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.SessionLimit"></a-input-number></label>
-              <label>[[healthText('Devices','دستگاه‌ها')]] <a-input-number :min="0" :precision="0" v-model="accountDraft.DeviceLimit"></a-input-number></label>
-            </div>
             <p style="margin:12px 0">[[healthText('Usage starts at enrollment. Zero means unlimited. Device limits require one shared subscription ID. Only TUIC, Telemt and TrustTunnel provide session counts. Excess sessions pause the group for one minute.','مصرف از زمان پیوند حساب می‌شود. صفر نامحدود است. سقف دستگاه به شناسهٔ اشتراک مشترک نیاز دارد. شمارش نشست فقط برای TUIC، Telemt و TrustTunnel انجام می‌شود. عبور از سقف نشست، حساب را یک دقیقه متوقف می‌کند.')]]</p>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <a-button @click="accountDraft=null;accountToken=''">[[healthText('Back','بازگشت')]]</a-button>
@@ -102,7 +102,9 @@
             </div>
             <template v-if="accountDetail">
               <h4 style="margin-top:16px">[[healthText('Member usage','مصرف اعضا')]]</h4>
-              <p v-for="c in accountDetail.Clients" :key="c.TrafficID"><bdi>[[c.Email]]</bdi> · [[c.Protocol]] · [[SizeFormatter.sizeFormat(c.Used)]] · [[c.Held?healthText('Paused by policy','توقف با سیاست حساب'):c.Enabled?'✓':'—']]</p>
+              <div style="max-height:240px;overflow:auto">
+              <p v-for="c in accountDetail.Clients" :key="c.TrafficID" style="margin-bottom:6px"><bdi>[[c.Email]]</bdi> · [[c.Protocol]] · [[SizeFormatter.sizeFormat(c.Used)]] · [[c.Held?healthText('Paused by policy','توقف با سیاست حساب'):c.Enabled?'✓':'—']]</p>
+              </div>
               <details><summary>[[healthText('History','تاریخچه')]]</summary>
                 <p v-for="ev in accountDetail.Events" :key="ev.ID">[[new Date(ev.At).toLocaleString()]] · [[ev.Event]] · [[SizeFormatter.sizeFormat(ev.Used)]]</p>
               </details>
@@ -110,7 +112,7 @@
           </a-form>
         </component>
 
-        <component v-if="sessionsOpen" :is="inboundView==='sessions' ? 'a-card' : 'a-modal'" :visible="sessionsOpen" @cancel="sessionsOpen=false" :footer="null" :width="850" :class="themeSwitcher.currentTheme"
+        <component v-if="sessionsOpen" :is="inboundView==='sessions' ? 'a-card' : 'a-modal'" :visible="sessionsOpen" @cancel="sessionsOpen=false" :footer="null" :width="850" class="stack" :class="themeSwitcher.currentTheme"
           title='{{ i18n "nav.sessions" }}'>
           <p>[[healthText('TUIC shows individual QUIC sessions and payload rates sampled every 3 s. Telemt and TrustTunnel report counts only. Subscription devices are identified at subscription fetch time and cannot be mapped to live connections. sing-box shows live flows, which can share a session. Rates use consecutive samples.','در TUIC سرعت هر اتصال QUIC هر ۳ ثانیه نمونه‌برداری می‌شود. Telemt و TrustTunnel فقط تعداد اتصال را می‌دهد. شناسهٔ دستگاه هنگام دریافت اشتراک ثبت می‌شود و به اتصال زنده قابل انتساب نیست. در sing-box یک نشست می‌تواند چند جریان داشته باشد. سرعت هر جریان از دو نمونه محاسبه می‌شود.')]]</p>
           <div v-if="!pastSessions && activity.Gost && activity.Gost.length">
@@ -142,7 +144,7 @@
           <p v-if="!activity.History">[[healthText('Enable client history to keep recent sessions.','برای ثبت نشست‌های اخیر تاریخچهٔ کاربر را فعال کنید.')]]</p>
           <p v-else-if="pastSessions">[[healthText('Up to 512 recent records per listener in memory. Telegram timestamps mark sampled count changes.','حداکثر ۵۱۲ رکورد اخیر هر ورودی در حافظه. زمان تلگرام مربوط به تغییر تعداد اتصال در نمونه‌برداری است.')]]</p>
           <a-alert v-if="activityError" type="error" :message="healthText('Data unavailable','داده در دسترس نیست')"></a-alert>
-          <a-list v-else :data-source="sessionRows" :pagination="{pageSize:8}">
+          <a-list v-else :data-source="sessionRows" :pagination="{pageSize:8,hideOnSinglePage:true}">
             <a-list-item slot="renderItem" slot-scope="row">
               <div style="overflow-wrap:anywhere">
                 <strong>[[row.Email]]</strong> · #[[row.Inbound]] · [[row.Protocol]]
@@ -164,7 +166,7 @@
           </a-list>
         </component>
 
-        <component v-if="quotaOpen" :is="['quotas','traffic'].includes(inboundView) ? 'a-card' : 'a-modal'" :visible="quotaOpen" @cancel="quotaOpen=false" :footer="null" :width="720" :class="themeSwitcher.currentTheme"
+        <component v-if="quotaOpen" :is="['quotas','traffic'].includes(inboundView) ? 'a-card' : 'a-modal'" :visible="quotaOpen" @cancel="quotaOpen=false" :footer="null" :width="720" class="stack" :class="themeSwitcher.currentTheme"
            :title="inboundView==='traffic'?'{{ i18n "nav.traffic" }}':'{{ i18n "nav.quotas" }}'">
           <a-button icon="reload" @click="fetchActivity(true);if(inboundView==='traffic')loadTrafficSources()" aria-label='{{ i18n "nav.traffic" }}'></a-button>
           <a-alert v-if="activityError" type="error" :message="healthText('Hourly data unavailable','اطلاعات ساعتی در دسترس نیست')"></a-alert>
@@ -172,7 +174,7 @@
             <h4>{{ i18n "nav.outbound" }} · {{ i18n "nav.cores" }} · VPN</h4>
             <p>[[healthText('Xray per outbound since reset, sing-box and GOST since process start, VPN quotas as reported by providers. These counters overlap and are not added to usage below.', 'هر خروجی Xray از زمان ریست، sing-box و GOST از زمان اجرای فرایند و سهمیهٔ VPN طبق گزارش ارائه‌دهنده. این شمارنده‌ها هم‌پوشانی دارند و به مصرف پایین اضافه نمی‌شوند.')]]</p>
             <a-alert v-if="trafficError" type="warning" :message="healthText('Some counters are unavailable','بعضی شمارنده‌ها در دسترس نیستند')"></a-alert>
-            <a-list :loading="trafficLoading" :data-source="trafficSources" :pagination="{pageSize:8}" size="small">
+            <a-list :loading="trafficLoading" :data-source="trafficSources" :pagination="{pageSize:8,hideOnSinglePage:true}" size="small">
               <a-list-item slot="renderItem" slot-scope="row">
                 <div style="overflow-wrap:anywhere">
                   <bdi>[[row.name]]</bdi> ·
@@ -201,8 +203,10 @@
               </a-tooltip>
             </div>
             <div dir="ltr" style="display:flex;justify-content:space-between"><small>[[new Date(usageChart.bars[0].at).getHours()]]h</small><small>[[new Date(activity.Now).getHours()]]h</small></div>
+            <div class="gap-row" style="margin-top:12px">
             <a-button size="small" @click="chartProtocol=''">[[healthText('All','همه')]]</a-button>
             <a-button size="small" v-for="item in usageChart.totals" :key="item.name" :type="chartProtocol===item.name?'primary':'default'" @click="chartProtocol=item.name">[[item.name]] · [[SizeFormatter.sizeFormat(item.bytes)]]</a-button>
+            </div>
           </section>
           <p>[[healthText('Inbounds' ,'ورودی‌ها')]] · [[SizeFormatter.sizeFormat(quotaReport.inboundBytes)]] &nbsp;
              [[healthText('Clients','کاربران')]] · [[SizeFormatter.sizeFormat(quotaReport.clientBytes)]]</p>
@@ -219,7 +223,7 @@
               <a-select v-model="quotaThreshold" style="width:88px"><a-select-option v-for="n in [70,80,90,95,100]" :key="n" :value="n">[[n]]%</a-select-option></a-select>
             </label>
           </div>
-          <a-list :data-source="quotaRows" :pagination="{pageSize:8}" size="small">
+          <a-list :data-source="quotaRows" :pagination="{pageSize:8,hideOnSinglePage:true}" size="small">
             <a-list-item slot="renderItem" slot-scope="row">
               <div style="width:100%;overflow-wrap:anywhere">
                 <strong>[[row.label]]</strong> <small>[[row.parent]]</small>
@@ -233,19 +237,40 @@
             </a-list-item>
           </a-list>
         </component>
-        <a-card v-if="inboundView==='diagnostics'" title='{{ i18n "nav.diagnostics" }}'>
+        <a-card v-if="inboundView==='diagnostics'" class="stack" title='{{ i18n "nav.diagnostics" }}'>
           <a-space style="flex-wrap:wrap">
             <a-button href="{{ .base_path }}panel/xray#outbound-test">{{ i18n "nav.outboundTest" }}</a-button>
-            <a-button href="{{ .base_path }}panel/xray#config-tools">{{ i18n "nav.configTools" }}</a-button>
           </a-space>
-          <a-input v-model="diagnosticFilter" allow-clear placeholder='{{ i18n "search" }}' style="margin-top:12px"></a-input>
-          <a-list :data-source="diagnosticRows" :pagination="{pageSize:12}">
+          <a-input v-model="diagnosticFilter" allow-clear placeholder='{{ i18n "search" }}'></a-input>
+          <a-list :data-source="diagnosticRows" :pagination="{pageSize:12,hideOnSinglePage:true}">
             <a-list-item slot="renderItem" slot-scope="ib">
               <a-button icon="medicine-box" :disabled="healthBusy" @click="checkListener(ib)">{{ i18n "nav.diagnostics" }}</a-button>
               <span dir="auto">#[[ib.id]] · [[ib.remark || ib.tag]] · [[ib.protocol]] · [[ib.port]]</span>
             </a-list-item>
           </a-list>
         </a-card>
+        <a-modal :visible="!!person" :footer="null" class="stack" :class="themeSwitcher.currentTheme" :title="person ? person.email : ''" @cancel="personOpen=''">
+          <template v-if="person">
+            <div class="gap-row">
+              <a-tag :color="person.active ? 'green' : undefined">[[ personState(person) ]]</a-tag>
+              <bdi>[[ healthText(person.rows.length+' inbounds',person.rows.length+' ورودی') ]]</bdi>
+            </div>
+            <div><bdi>{{ i18n "pages.inbounds.traffic" }}: <bdi dir="ltr">[[ SizeFormatter.sizeFormat(person.used) ]] / [[ person.total ? SizeFormatter.sizeFormat(person.total) : '∞' ]]</bdi></bdi></div>
+            <div><bdi>{{ i18n "pages.inbounds.expireDate" }}: <bdi>[[ personExpiry(person) ]]</bdi></bdi></div>
+            <div v-for="sub in person.subs" :key="sub">
+              <b>{{ i18n "pages.settings.subSettings" }}</b>
+              <a-input readonly style="margin-top:4px" dir="ltr" :value="subLink(sub)" aria-label='{{ i18n "pages.settings.subSettings" }}' @focus="$event.target.select()"></a-input>
+              <div class="gap-row" style="margin-top:8px">
+                <a-button icon="copy" @click="copyText(subLink(sub))">{{ i18n "copy" }}</a-button>
+                <template v-if="subSettings.enable">
+                  <a-button icon="qrcode" @click="personQr(person.email,sub)">{{ i18n "qrCode" }}</a-button>
+                  <a-button icon="export" :href="subLink(sub)" target="_blank" rel="noopener noreferrer">[[ healthText('Open page','باز کردن صفحه') ]]</a-button>
+                </template>
+              </div>
+            </div>
+            <a-button type="primary" icon="edit" @click="editPerson(person);personOpen=''">[[ healthText('Edit the whole user','ویرایش کل کاربر') ]]</a-button>
+          </template>
+        </a-modal>
         <a-modal v-model="clientPicker" :footer="null" :class="themeSwitcher.currentTheme" title='{{ i18n "nav.selectInbound" }}'>
           <template v-if="clientDestinations.length">
             <p v-if="severalInbounds">[[healthText('One user can have several inbounds. They share one subscription.','یک کاربر می‌تواند چند ورودی داشته باشد. همه زیر یک اشتراک می‌آیند.')]]</p>
@@ -265,9 +290,6 @@
           </p>
         </a-modal>
 
-        <transition name="list" appear>
-          <a-security-alert v-if="showAlert && loadingStates.fetched" class="mb-10" :items="['{{ i18n "secAlertSsl" }}']"></a-security-alert>
-        </transition>
         <a-alert v-if="unreadable.length" type="warning" show-icon class="mb-10"
           :message="healthText('These inbounds could not be read','این اینباندها خوانده نشدند')+': '+unreadable.join(', ')"></a-alert>
         <transition name="list" appear>
@@ -282,7 +304,7 @@
             <a-col>
               <a-card size="small" :style="{ padding: '16px' }" hoverable>
                 <a-row>
-                  <a-col :xs="12" :md="5">
+                  <a-col :xs="24" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.totalDownUp" }}'
                       :value="`${SizeFormatter.sizeFormat(total.up)} / ${SizeFormatter.sizeFormat(total.down)}`">
                       <template #prefix>
@@ -292,7 +314,7 @@
                   </a-col>
                   <a-col :xs="12" :md="5">
                     <a-custom-statistic title='{{ i18n "pages.inbounds.totalUsage" }}'
-                      :value="SizeFormatter.sizeFormat(total.up + total.down)">
+                      :value="SizeFormatter.sizeFormat(total.up + total.down)" :style="{ marginTop: isMobile ? '10px' : 0 }">
                       <template #prefix>
                         <a-icon type="pie-chart"></a-icon>
                       </template>
@@ -501,7 +523,7 @@
                       <label>{{ i18n "pages.client.addTraffic" }} <a-input-number v-model="adjust.gb"></a-input-number></label>
                       <a-button size="small" :disabled="!adjust.days && !adjust.gb" @click="changeDirectoryUsers('adjust')">{{ i18n "pages.client.adjust" }}</a-button>
                     </div>
-                    <a-table :columns="directoryColumns" :data-source="directoryPeople" :row-selection="{selectedRowKeys:directoryPicked,onChange:keys=>directoryKeys=pickPeople(directoryPeople,directoryPicked,keys)}" :scroll="{x:980}" size="small"
+                    <a-table :columns="directoryColumns" :data-source="directoryPeople" :row-selection="{selectedRowKeys:directoryPicked,onChange:keys=>directoryKeys=pickPeople(directoryPeople,directoryPicked,keys)}" :scroll="{x:950}" size="small"
                       :expanded-row-keys.sync="directoryOpen" :pagination="{ pageSize: pageSize || 50, size: 'small' }" @change="(p,f,s) => setSort('directorySort',s)">
                       <template slot="email" slot-scope="text,row">
                         <a-button v-if="row.children" class="person-name" type="link" :title="row.email" :aria-expanded="String(directoryOpen.includes(row.key))" @click="directoryOpen=directoryOpen.includes(row.key)?directoryOpen.filter(k=>k!==row.key):[...directoryOpen,row.key]">[[ row.email ]]</a-button>
@@ -513,27 +535,32 @@
                       </template>
                       <template slot="subs" slot-scope="text,row">
                         <a-button v-for="(sub,n) in row.subs.slice(0,5)" :key="sub" icon="copy" size="small" :title="sub" :aria-label="'{{ i18n "subscription.copyLink" }} · '+sub"
-                          @click="copyText(subSettings.enable ? subSettings.subURI+sub : sub)">[[ row.subs.length>1 ? n+1 : '' ]]</a-button>
+                          @click="copyText(subLink(sub))">[[ row.subs.length>1 ? n+1 : '' ]]</a-button>
                         <span v-if="row.subs.length>5">+[[ row.subs.length-5 ]]</span>
                       </template>
                       <template slot="state" slot-scope="text,row">
                         <a-switch v-if="row.children" size="small" :checked="row.rows.some(r=>r.client.enable)" aria-label='{{ i18n "enable" }}' @change="changeDirectoryUsers($event?'enable':'disable',row.rows.map(r=>r.key),row.rows)"></a-switch>
                         <a-switch v-else size="small" :checked="row.client.enable" @change="switchEnableClient(row.inbound.id,row.client,$event)"></a-switch>
-                        <a-tag :color="row.active ? 'green' : undefined">[[ row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}' ]]</a-tag>
+                        <a-tag :color="row.active ? 'green' : undefined">[[ personState(row) ]]</a-tag>
                       </template>
                       <template slot="used" slot-scope="text,row">
                         <a-tag :color="ColorUtils.usageColor(row.used, usageMargin(row.total), row.total)">[[ SizeFormatter.sizeFormat(row.used) ]] / [[row.total ? SizeFormatter.sizeFormat(row.total) : '∞']]</a-tag>
                       </template>
-                      <template slot="actions" slot-scope="text,row">
+                      <div class="gap-row" slot="actions" slot-scope="text,row">
                         <template v-if="!row.children">
                           <a-button size="small" icon="info-circle" aria-label='{{ i18n "info" }}' @click="showInfo(row.inbound.id,row.client)"></a-button>
                           <a-button v-if="row.inbound.hasLink()" icon="qrcode" size="small" aria-label='{{ i18n "qrCode" }}' @click="showQrcode(row.inbound.id,row.client)"></a-button>
                           <a-button icon="mobile" size="small" aria-label='{{ i18n "pages.clientExtras.devices" }}' @click="sessionDevices(row.email)"></a-button>
                           <a-button icon="history" size="small" aria-label='{{ i18n "pages.clientExtras.history" }}' @click="openHistory(row.email)"></a-button>
                         </template>
+                        <template v-else>
+                          <a-button size="small" icon="info-circle" title='{{ i18n "info" }}' aria-label='{{ i18n "info" }}' @click="personOpen=row.key"></a-button>
+                          <a-button v-if="subSettings.enable && row.subs.length===1" size="small" icon="qrcode" title='{{ i18n "qrCode" }}' aria-label='{{ i18n "qrCode" }}' @click="personQr(row.email,row.subs[0])"></a-button>
+                          <a-button size="small" icon="edit" title='{{ i18n "edit" }}' aria-label='{{ i18n "edit" }}' @click="editPerson(row)"></a-button>
+                        </template>
                         <a-button v-if="row.subs.length" icon="plus" size="small" :title="healthText('Add to more inbounds','افزودن به ورودی‌های دیگر')" :aria-label="healthText('Add to more inbounds','افزودن به ورودی‌های دیگر')" @click="chooseClientAction('copy',row)"></a-button>
-                      </template>
-                      <template slot="expiry" slot-scope="text,row">[[ row.mixedExpiry ? '≥ ' : '' ]][[ row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞' ]]</template>
+                      </div>
+                      <template slot="expiry" slot-scope="text,row">[[ personExpiry(row) ]]</template>
                     </a-table>
                   </template>
                   <div v-if="!directory" :style="isMobile ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }">
@@ -562,7 +589,7 @@
                     <a-input v-if="enableFilter" v-model.lazy="searchKey" placeholder='{{ i18n "search" }}'
                       :style="isMobile ? { marginTop: '.5rem' } : { maxWidth: '200px', marginLeft: '.5rem' }"
                       :size="isMobile ? 'small' : ''"></a-input>
-                    <a-tag v-if="shownInbounds.length !== dbInbounds.length">[[ shownInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
+                    <a-tag style="margin:8px" v-if="shownInbounds.length !== dbInbounds.length">[[ shownInbounds.length ]] / [[ dbInbounds.length ]]</a-tag>
                   </div>
                   <a-button v-if="!directory && visibleSelection.length > 0" type="danger" icon="delete" @click="delSelectedInbounds">
                     {{ i18n "delete" }} ([[ visibleSelection.length ]])
@@ -1542,7 +1569,7 @@
       searchKey: '',
       selectedInboundIds: [],
       directory: false,
-      inboundView:'',diagnosticFilter:'',clientPicker:false,clientAction:'add',clientPicked:[],copyFrom:null,directoryKeys:[],directoryOpen:[],
+      inboundView:'',diagnosticFilter:'',clientPicker:false,clientAction:'add',clientPicked:[],copyFrom:null,personOpen:'',directoryKeys:[],directoryOpen:[],
       directoryFilter: { text:'', state:undefined, id:undefined, online:false },
       directorySort: JSON.parse(localStorage.getItem('directorySort')) || {},
       columnWidths: JSON.parse(localStorage.getItem('clientColumnWidths')) || {},
@@ -1646,13 +1673,21 @@
         const picked=new Set(this.directorySelected);
         const people=this.directoryPeople.filter(p=>(p.children||[p]).some(r=>picked.has(r.key)));
         const known=people.find(p=>p.account)?.account;
-        const rows=this.directoryRows.filter(r=>picked.has(r.key)&&r.id);
-        this.accountEdit(known||null);
-        this.accountDraft.Name=this.accountDraft.Name||people[0].email;
-        this.accountAdd(rows);
+        this.openAccount(known,people[0].email,this.directoryRows.filter(r=>picked.has(r.key)));
         this.directoryKeys=[];
+      },
+      openAccount(account,name,rows){
+        this.accountEdit(account||null);
+        this.accountDraft.Name=this.accountDraft.Name||name;
+        this.accountAdd(rows.filter(r=>r.id));
         this.accountsOpen=true;
       },
+      // quota, expiry and limits of all clients of a person are those of their shared account
+      editPerson(row){this.openAccount(row.account,row.email,row.rows);},
+      personQr(name,sub){qrModal.showSub(name,sub);},
+      subLink(sub){return this.subSettings.enable ? this.subSettings.subURI+sub : sub;},
+      personState(row){return row.spent ? '{{ i18n "depleted" }}' : !row.enabled ? '{{ i18n "disabled" }}' : row.active ? '{{ i18n "online" }}' : '{{ i18n "offline" }}';},
+      personExpiry(row){return (row.mixedExpiry ? '≥ ' : '')+(row.expiry > 0 ? new Date(row.expiry).toLocaleDateString() : row.expiry < 0 ? Math.ceil(-row.expiry/86400000)+'d' : '∞');},
       async changeDirectoryUsers(action,keys=this.directorySelected,rows=this.directoryRows){
         const groups=directoryGroups(rows,keys);
         const extra=action==='adjust'?this.clientAdjustment():{};
@@ -3241,6 +3276,7 @@
         return clientTargets(this.dbInbounds,this.clientAction==='copy'?'add':this.clientAction).filter(ib=>!has.has(ib.id));
       },
       people(){return clientPeople(clientDirectory(this.dbInbounds,{text:''},this.onlineClients,Date.now()),this.accounts);},
+      person(){return this.people.find(p=>p.key===this.personOpen);},
       personOf(){return new Map(this.people.flatMap(p=>p.rows.map(r=>[r.email,p.key])));},
       directoryPeople(){return directoryTree(this.dbInbounds,this.directoryFilter,this.onlineClients,Date.now(),this.accounts);},
       directoryPicked(){
@@ -3257,7 +3293,7 @@
       directoryColumns() {
         const headings = {email:'{{ i18n "pages.inbounds.client" }}', source:'{{ i18n "menu.inbounds" }}',
           subs:'{{ i18n "pages.settings.subSettings" }}', state:'{{ i18n "pages.inbounds.enable" }}', used:'{{ i18n "pages.inbounds.traffic" }}', expiry:'{{ i18n "pages.inbounds.expireDate" }}',actions:'{{ i18n "pages.inbounds.generalActions" }}'};
-        const columns = Object.keys(headings).map(key => ({ key, title: headings[key], width: {email:185,source:115,subs:115,state:120,used:130,expiry:110,actions:160}[key], scopedSlots: { customRender: key } }));
+        const columns = Object.keys(headings).map(key => ({ key, title: headings[key], width: {email:195,source:105,subs:105,state:110,used:130,expiry:95,actions:155}[key], scopedSlots: { customRender: key } }));
         return sortableColumns(columns, {
           email:r=>r.email, source:r=>r.source, state:r=>Number(r.enabled)+Number(r.active),
           used:r=>r.used, expiry:r=>expiryRank(r.expiry,Date.now()),
@@ -3358,7 +3394,7 @@
     text-align: left;
   }
 
-  .inbounds-page td .ant-btn-link {
+  .inbounds-page td .ant-btn-link:not(.person-name) {
     height: auto;
     padding-inline: 0;
     white-space: normal;
@@ -3383,16 +3419,9 @@
   }
 
   @media (max-width: 768px) {
-    /* the menu has the same links */
-    .inbounds-page .inbound-shortcuts > a {
-      display: none;
-    }
     .inbounds-page :is(.inbound-cards, .client-cards) td :is(.anticon-more, .anticon-ellipsis) {
       padding: 6px;
       margin: -6px;
-    }
-    .inbounds-page .ant-table-row-expand-icon {
-      transform: scale(1.5);
     }
   }
 

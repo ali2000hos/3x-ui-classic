@@ -20,9 +20,9 @@
 <a-col :span="24" v-if="dashboardSection !== 'quality' && overview">
   <a-card size="small" title='{{ i18n "nav.cores" }}'>
     <div class="dashboard-metrics" v-if="overview.coresAvailable">
-      <a href="{{ .base_path }}panel/xray#cores">{{ i18n "nav.running" }}<b>[[overview.running]]</b></a>
-      <a href="{{ .base_path }}panel/xray#cores">{{ i18n "nav.stopped" }}<b>[[overview.stopped]]</b></a>
-      <a href="{{ .base_path }}panel/xray#cores" :class="{fail:overview.failed}">{{ i18n "fail" }}<b>[[overview.failed]]</b></a>
+      <a href="{{ .base_path }}panel/xray#instances">{{ i18n "nav.running" }}<b>[[overview.running]]</b></a>
+      <a href="{{ .base_path }}panel/xray#instances">{{ i18n "nav.stopped" }}<b>[[overview.stopped]]</b></a>
+      <a href="{{ .base_path }}panel/xray#instances" :class="{fail:overview.failed}">{{ i18n "fail" }}<b>[[overview.failed]]</b></a>
       <a href="{{ .base_path }}panel/xray#versions" :class="{warn:overview.updates}">{{ i18n "nav.updates" }}<b>[[overview.updates]]</b></a>
       <a href="{{ .base_path }}panel/xray#vpn">{{ i18n "nav.vpn" }}<b dir="ltr">[[overview.vpnRunning]] / [[overview.vpn]]</b></a>
     </div>

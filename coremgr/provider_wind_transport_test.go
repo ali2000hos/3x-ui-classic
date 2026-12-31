@@ -41,7 +41,7 @@ func TestWindManualTransport(t *testing.T) {
 			t.Fatal("manual transport preflight", err)
 		}
 		extra := i.Options["extra"]
-		for _, invalid := range []string{strings.Replace(extra, "192.0.2.3", "127.0.0.1", 1), strings.Replace(extra, "outer.example.org", "", 1), strings.Replace(extra, "443", "70000", 1), strings.Replace(extra, "}", `,"insecure":true}`, 1)} {
+		for _, invalid := range []string{strings.Replace(extra, "192.0.2.3", "127.0.0.1", 1), strings.Replace(extra, "outer.example.org", "", 1), strings.Replace(extra, ":443", ":70000", 1), strings.Replace(extra, "}", `,"insecure":true}`, 1)} {
 			i.Options["extra"] = invalid
 			if _, _, err := providerConfig(i, false); err == nil {
 				t.Fatal("unsafe endpoint")

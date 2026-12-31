@@ -8,9 +8,8 @@
         <h3 v-else-if="coreSection==='smart'">{{ i18n "nav.smart" }}</h3>
         <h3 v-else>[[ ct('Core Manager','مدیریت هسته‌ها') ]]</h3>
         <a-tag v-if="coreData.OS" dir="ltr">[[coreData.OS]] / [[coreData.Arch]]</a-tag>
-        <a v-if="coreSection!=='audit'" href="#audit">{{ i18n "nav.audit" }}</a>
-        <a-button v-if="coreSection!=='audit'" icon="branches" @click="coreDetails('flows')">[[ct('sing-box flows','جریان‌های sing-box')]]</a-button>
-        <a-button v-if="coreSection!=='audit'" :type="corePaused('all')?'primary':'default'" @click="corePause('all')">[[corePaused('all')?ct('End global maintenance','پایان تعمیرات سراسری'):ct('Global maintenance','تعمیرات سراسری')]]</a-button>
+        <a-button v-if="['cores','instances'].includes(coreSection)" icon="branches" @click="coreDetails('flows')">[[ct('sing-box flows','جریان‌های sing-box')]]</a-button>
+        <a-button v-if="!['audit','smart'].includes(coreSection)" :type="corePaused('all')?'primary':'default'" @click="corePause('all')">[[corePaused('all')?ct('End global maintenance','پایان تعمیرات سراسری'):ct('Global maintenance','تعمیرات سراسری')]]</a-button>
         <a-button class="cores-end" icon="reload"  :loading="coreFetching" @click="coreSection==='audit'?coreDetails('audit'):coreRefresh()">[[ct('Refresh','به‌روزرسانی')]]</a-button>
     </div>
     <a-alert v-if="coreError" type="error" :message="coreError" show-icon></a-alert>
@@ -26,7 +25,7 @@
                 <a-button v-if="row.Email" :disabled="coreBusy" @click="coreConfirm('disconnect',row,ct('Disconnect','قطع اتصال'))">[[ct('Disconnect','قطع اتصال')]]</a-button>
         </article>
     </a-modal>
-    <div v-if="coreSection==='audit'">
+    <div v-if="coreSection==='audit'" class="cores-stack">
         <a-input-search v-model="coreSearch" placeholder='{{ i18n "nav.search" }}'></a-input-search>
         <a-spin v-if="coreRowsLoading"></a-spin>
         <a-empty v-else-if="!coreAuditRows.length" description='{{ i18n "noData" }}'></a-empty>
@@ -37,13 +36,12 @@
         </article>
     </div>
     <a-spin v-else :spinning="coreBusy">
-        <div class="cores-row core-nav" v-if="['cores','instances','versions','engines'].includes(coreSection)">
+        <div class="cores-row core-nav" v-if="['cores','instances','versions','engines','vpn'].includes(coreSection)">
             <a href="#cores" :class="{selected:coreSection==='cores'}">{{ i18n "nav.cores" }}</a>
             <a href="#instances" :class="{selected:coreSection==='instances'}">{{ i18n "nav.instances" }}</a>
             <a href="#versions" :class="{selected:coreSection==='versions'}">{{ i18n "nav.versions" }}</a>
             <a href="#engines" :class="{selected:coreSection==='engines'}">{{ i18n "nav.engines" }}</a>
-            <a href="#vpn">{{ i18n "nav.vpn" }}</a>
-            <a href="#smart">{{ i18n "nav.smart" }}</a>
+            <a href="#vpn" :class="{selected:coreSection==='vpn'}">{{ i18n "nav.vpn" }}</a>
         </div>
         <div v-if="['cores','versions','instances'].includes(coreSection)" class="cores-row">
             <a-select v-if="coreSection!=='instances'" v-model="coreGroup" aria-label='{{ i18n "nav.cores" }}' style="min-width:175px">
@@ -97,7 +95,7 @@
                 <span v-else>[[ct('The optional Hysteria 2 build is unavailable.','بیلد اختیاری Hysteria 2 در دسترس نیست.')]]</span>
             </div>
         </div>
-        <div v-if="['cores','engines'].includes(coreSection) && coreMatchKind('tuic','TUIC')" class="cores-row">
+        <div v-if="['cores','engines'].includes(coreSection) && coreMatchKind('tuic','TUIC')" class="cores-row cores-panel">
             <strong>TUIC</strong>
             <a-button size="small" :type="corePaused('tuic')?'primary':'default'" @click="corePause('tuic')">[[corePaused('tuic')?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
         </div>
@@ -198,8 +196,6 @@
                 </a-select>
                 <a-input-search v-model="coreSearch" @change="coreDirectory && (coreDirectory.page=1)" style="max-width:275px" placeholder='{{ i18n "nav.search" }}'></a-input-search>
                 <a-button v-if="vpnFilter" icon="plus" @click="coreCreateProvider(vpnFilter)">[[ct('New profile','پروفایل جدید')]]</a-button>
-                <a href="#smart">{{ i18n "nav.smart" }}</a>
-                <a href="{{ .base_path }}panel/inbounds">[[ct('Auto Failover','جابه‌جایی خودکار')]]</a>
             </div>
             <template v-if="vpnTab==='servers'">
                 <div class="cores-grid">
@@ -237,7 +233,7 @@
                         <a-button class="cores-end" type="primary" icon="plus" :disabled="coreBusy || !coreBy(p.Kind).Versions?.length"
                             @click="coreCreateProvider(p.ID)">[[ct('New profile','پروفایل جدید')]]</a-button>
                     </div>
-                    <div dir="ltr"><a-tag v-for="method in p.Methods" :key="method">[[method]]</a-tag></div>
+                    <div class="tag-row" dir="ltr"><a-tag v-for="method in p.Methods" :key="method">[[method]]</a-tag></div>
                     <div class="cores-row cores-metrics">
                         <a-button size="small" @click="coreChooseVPN('accounts',p.ID)">{{ i18n "nav.vpnAccounts" }}</a-button>
                         <a-button size="small" @click="coreChooseVPN('profiles',p.ID)">{{ i18n "nav.manage" }} · [[coreVPNProfiles.get(p.ID)?.length||0]]</a-button>
@@ -295,7 +291,7 @@
                     <h3>[[c.Title]]</h3>
                     <a-button size="small" :type="corePaused(c.Kind)?'primary':'default'" @click="corePause(c.Kind)">[[corePaused(c.Kind)?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]]</a-button>
                     <a v-if="c.Kind==='sing-box'" href="{{ .base_path }}panel/inbounds#sing-box">[[ct('Manage inbounds and outbounds','مدیریت ورودی‌ها و خروجی‌ها')]]</a>
-                    <a v-if="['trusttunnel-server','mieru-server','telemt'].includes(c.Kind)" href="{{ .base_path }}panel/inbounds">{{ i18n "nav.manage" }}</a>
+                    <a v-if="['trusttunnel-server','mieru-server','telemt'].includes(c.Kind)" href="{{ .base_path }}panel/inbounds">{{ i18n "menu.inbounds" }}</a>
                     <a v-if="['vpn','firefox'].includes(c.Kind)" href="#vpn">{{ i18n "nav.vpn" }}</a>
                     <a v-if="coreSection==='cores'" :href="'#core='+c.Kind">{{ i18n "nav.instances" }}</a>
                     <a-button v-if="coreSection!=='versions' && !['telemt','trusttunnel-server','mieru-server','sing-box','vpn','firefox'].includes(c.Kind)"  class="cores-end" type="primary" icon="plus"  :disabled="!c.Installed.length" @click="coreNewInstance(c)">
@@ -507,8 +503,10 @@
                             <img v-if="coreLogin.captcha" :src="coreLogin.captcha" :alt="ct('Mozilla verification image','تصویر تأیید موزیلا')" style="max-width:100%">
                             <a-input dir="ltr" type="password" autocomplete="off" :disabled="coreLogin.loading" v-model.trim="coreLogin.answer"></a-input>
                         </a-form-item>
+                        <div class="gap-row">
                         <a-button v-if="!['working','done'].includes(coreLogin.step)" type="primary" :loading="coreLogin.loading" @click="corePlanSignIn">[[coreLogin.step==='approve'?ct('I approved','تأیید کردم'):coreLogin.step==='need_email_link'?ct('I confirmed the link','لینک را تأیید کردم'):coreLogin.step?ct('Verify','تأیید کد'):ct('Sign in','ورود')]]</a-button>
                         <a-button v-if="coreLogin.step || coreLogin.loading" :disabled="coreBusy" @click="coreLoginMode(true)">[[ct('Cancel sign-in','لغو ورود')]]</a-button>
+                        </div>
                     </template>
                 </template>
                 <small v-if="corePlanMethod && coreProvider.ID==='windscribe' && !coreData.WindscribeWireGuardLogin">[[ct('WireGuard sign-in needs a compatible WSNet helper. Check the Windscribe card.','ورود WireGuard به نسخهٔ سازگار WSNet نیاز دارد. کارت Windscribe را بررسی کنید.')]]</small>

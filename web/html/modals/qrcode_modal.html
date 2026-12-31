@@ -4,7 +4,7 @@
   <template #title>
     <a-space direction="horizontal">
       <span>[[ qrModal.title ]]</span>
-      <a-popover :overlay-class-name="themeSwitcher.currentTheme" trigger="click" placement="bottom">
+      <a-popover v-if="qrModal.qrcodes.length" :overlay-class-name="themeSwitcher.currentTheme" trigger="click" placement="bottom">
         <template slot="content">
           <a-space direction="vertical">
             <template v-for="(row, index) in qrModal.qrcodes">
@@ -149,6 +149,9 @@
         });
       }
       this.visible = true;
+    },
+    showSub: function(title, subId) {
+      Object.assign(this, { title, client: { subId }, subId: '', qrcodes: [], visible: true });
     },
     close: function() {
       this.visible = false;

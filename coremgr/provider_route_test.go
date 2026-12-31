@@ -106,6 +106,13 @@ func TestProviderRelay(t *testing.T) {
 	set("a", true)
 	check(port, 0)
 	q := m.VPNQuality()
+	for range 100 { // the relay counts the last bytes just after the client has them
+		if q["up"] == 66 && q["down"] == 132 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+		q = m.VPNQuality()
+	}
 	if q["up"] != 66 || q["down"] != 132 {
 		t.Fatal(q)
 	}
