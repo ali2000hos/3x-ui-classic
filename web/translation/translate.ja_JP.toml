@@ -1389,6 +1389,7 @@
 "kindMore" = "グループと詳細設定"
 "psiphonDesc" = "アカウントは不要です。"
 "torDesc" = "アカウントは不要ですが、低速です。"
+"vpngateDesc" = "アカウントは不要です。日本と韓国のサーバー。"
 "firefoxDesc" = "Mozilla アカウントが必要です。ウェブサイト専用です。"
 "otherVpn" = "その他の VPN"
 "server" = "このサーバー"

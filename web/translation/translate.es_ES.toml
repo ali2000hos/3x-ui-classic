@@ -1389,6 +1389,7 @@
 "kindMore" = "Grupos y avanzado"
 "psiphonDesc" = "Sin cuenta."
 "torDesc" = "Sin cuenta. Más lento."
+"vpngateDesc" = "Sin cuenta. Servidores en Japón y Corea."
 "firefoxDesc" = "Con una cuenta de Mozilla. Solo para sitios web."
 "otherVpn" = "Otra VPN"
 "server" = "Este servidor"

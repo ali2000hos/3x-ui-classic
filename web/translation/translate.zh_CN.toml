@@ -1389,6 +1389,7 @@
 "kindMore" = "分组与高级"
 "psiphonDesc" = "无需账号。"
 "torDesc" = "无需账号，但速度较慢。"
+"vpngateDesc" = "无需账号。服务器位于日本和韩国。"
 "firefoxDesc" = "需要 Mozilla 账号。仅用于访问网站。"
 "otherVpn" = "其他 VPN"
 "server" = "本服务器"

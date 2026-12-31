@@ -40,6 +40,10 @@
                                 <a-icon type="eye-invisible"></a-icon>
                                 <span><b>Tor</b><small>{{ i18n "pages.xray.exits.torDesc" }}</small></span>
                             </a-menu-item>
+                            <a-menu-item key="vpngate" @click="coreAddExit('vpngate')">
+                                <a-icon type="team"></a-icon>
+                                <span><b>VPN Gate</b><small>{{ i18n "pages.xray.exits.vpngateDesc" }}</small></span>
+                            </a-menu-item>
                             <a-menu-item key="firefox" @click="coreAddExit('firefox')">
                                 <a-icon type="compass"></a-icon>
                                 <span><b>Firefox VPN</b><small>{{ i18n "pages.xray.exits.firefoxDesc" }}</small></span>

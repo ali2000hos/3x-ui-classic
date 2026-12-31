@@ -87,6 +87,8 @@ func (cmd CoreCommand) provision(ctx context.Context, m *coremgr.Manager, client
 			}
 		case "surfshark":
 			rows, err = coremgr.ListSurfsharkRelays(ctx, client)
+		case "vpngate":
+			rows, err = coremgr.ListVPNGateCountries(ctx, client)
 		default:
 			return "", bad
 		}
@@ -149,6 +151,8 @@ func (cmd CoreCommand) provision(ctx context.Context, m *coremgr.Manager, client
 		i, err = coremgr.ProvisionProton(ctx, client, i, a.Relay)
 	case provider == "nord" && method == "openvpn" && a.Secret == "":
 		i, err = coremgr.ProvisionNord(ctx, client, i, a.Relay)
+	case provider == "vpngate" && a.Secret == "":
+		i, err = coremgr.ProvisionVPNGate(ctx, client, i, a.Relay)
 	case provider == "surfshark" && method == "openvpn" && a.Secret == "":
 		i, err = coremgr.ProvisionSurfshark(ctx, client, i, a.Relay)
 	case (provider == "torguard" || provider == "custom") && method == "v2ray" && coremgr.ProviderFeed != nil:

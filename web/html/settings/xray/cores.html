@@ -276,7 +276,7 @@
                         <a-button size="small" @click="corePause(c.Kind)">[[corePaused(c.Kind)?ct('End maintenance','پایان تعمیرات'):ct('Maintenance','تعمیرات')]] · [[c.Title]]</a-button>
                         {{template "settings/xray/coreVersions" .}}
                     </details>
-                    <p v-if="corePortal(p)"><a :href="corePortal(p)" target="_blank" rel="noopener noreferrer">[[p.Kind==='firefox'?ct('Mozilla support','راهنمای موزیلا'):ct('Provider sign-in','ورود به سایت ارائه‌دهنده')]] ↗</a></p>
+                    <p v-if="corePortal(p)"><a :href="corePortal(p)" target="_blank" rel="noopener noreferrer">[[p.Kind==='firefox'?ct('Mozilla support','راهنمای موزیلا'):p.ID==='vpngate'?ct('Open provider site','باز کردن سایت ارائه‌دهنده'):ct('Provider sign-in','ورود به سایت ارائه‌دهنده')]] ↗</a></p>
                 </article>
             </div>
             </template>
@@ -538,7 +538,7 @@
                 <p v-else dir="auto">[[coreProviderLimit(coreProvider)]]</p>
                 <a-alert v-if="['http','socks5'].includes(coreForm.Options.method)" type="warning" show-icon
                     :message="ct('HTTP and SOCKS5 send proxy credentials in plaintext. Use a trusted private network or a TLS-protected proxy.','HTTP و SOCKS5 مشخصات ورود به پراکسی را بدون رمزگذاری می‌فرستند. از شبکهٔ خصوصی قابل اعتماد یا پراکسی دارای TLS استفاده کنید.')"></a-alert>
-                <small v-if="!coreAccess && coreProvider.Kind==='vpn'">[[ct('Account, country and city are visible labels. The uploaded profile selects the server.','حساب، کشور و شهر برچسب‌های قابل مشاهده‌اند. سرور را پروفایل بارگذاری‌شده تعیین می‌کند.')]]</small>
+                <small v-if="!coreAccess && coreProvider.Kind==='vpn' && coreProvider.ID!=='vpngate'">[[ct('Account, country and city are visible labels. The uploaded profile selects the server.','حساب، کشور و شهر برچسب‌های قابل مشاهده‌اند. سرور را پروفایل بارگذاری‌شده تعیین می‌کند.')]]</small>
             </template>
             <a-form-item :label="ct('Version','نسخه')">
                 <a-select :value="coreForm.Version" @change="coreVersion" :disabled="coreEditing">
@@ -586,13 +586,13 @@
                 <a-button v-if="coreForm.Kind==='tor' && f.Key==='exitCountry'" size="small" @click="coreTorRandom">[[ct('Pick a random country','انتخاب کشور تصادفی')]]</a-button>
             </a-form-item>
             <template v-if="coreAccessKind">
-                <a-checkbox v-if="coreAccessKind!=='gateway' && !corePlanLogin && !(coreLogin && coreForm.Options.method==='wireguard')" :checked="!coreAccess" :disabled="coreBusy" @change="coreStartAccess(!$event.target.checked)">[[ct('Use an existing profile instead','استفاده از پروفایل موجود')]]</a-checkbox>
+                <a-checkbox v-if="!['gateway','public'].includes(coreAccessKind) && !corePlanLogin && !(coreLogin && coreForm.Options.method==='wireguard')" :checked="!coreAccess" :disabled="coreBusy" @change="coreStartAccess(!$event.target.checked)">[[ct('Use an existing profile instead','استفاده از پروفایل موجود')]]</a-checkbox>
                 <template v-if="coreAccess">
                     <a-form-item v-if="['device','subscription'].includes(coreAccessKind)" :label="coreAccessKind==='device'?ct('Mullvad account number','شمارهٔ حساب Mullvad'):ct('HTTPS subscription URL','لینک HTTPS اشتراک')">
                         <a-input dir="ltr" type="password" autocomplete="new-password" v-model="coreAccess.secret" @input="coreAccessKind==='subscription' && (coreAccess.servers=[],coreAccess.relay='',coreAccess.updated='')"></a-input>
                         <a-checkbox v-if="coreAccessKind==='subscription'" v-model="coreAccess.refreshSubscription">[[ct('Save encrypted URL and allow Auto and Anti-403 to refresh all subscription servers','ذخیرهٔ رمزگذاری‌شدهٔ نشانی و اجازهٔ دریافت همهٔ سرورهای اشتراک در Auto و Anti-403')]]</a-checkbox>
                     </a-form-item>
-                    <template v-else-if="coreAccessKind!=='gateway' && !coreLogin">
+                    <template v-else-if="!['gateway','public'].includes(coreAccessKind) && !coreLogin">
                         <a-form-item v-if="coreAccountSources.length" :label="ct('OpenVPN account','حساب OpenVPN')">
                             <a-select :value="coreAccess.source" @change="coreAccess.source=$event;coreAccess.username=coreAccess.password=''">
                                 <a-select-option value="">[[ct('New credentials','اطلاعات ورود جدید')]]</a-select-option>
@@ -613,7 +613,7 @@
                         <a-input-number v-model="coreAccess.udpPort" placeholder="51820" :min="1" :max="65535" :precision="0"></a-input-number>
                     </a-form-item>
                     <a-form-item v-if="(!coreLogin||coreLogin.kind==='proton' && !corePlanLogin||coreLogin.step==='done') && (coreAccessKind!=='subscription'||coreAccess.secret)" :label="ct('Server','سرور')">
-                        <template v-if="['device','service','subscription'].includes(coreAccessKind)">
+                        <template v-if="['device','service','subscription','public'].includes(coreAccessKind)">
                             <p v-if="corePlanLogin">[[ct('Servers permitted at sign-in. Auto and Anti-403 use this list after saving.','سرورهای مجاز هنگام ورود. پس از ذخیره، Auto و Anti-403 از همین فهرست استفاده می‌کنند.')]]</p>
                             <p v-else-if="coreProvider.ID==='proton' && coreLogin">[[ct('Optional third-party directory from qdm12/gluetun-servers. Your plan may cover only some locations.','فهرست اختیاری از منبع ثالث qdm12/gluetun-servers دریافت می‌شود. ممکن است پلن شما تنها برخی از مقصدها را پوشش دهد.')]]</p>
                             <p v-else-if="coreProvider.ID==='proton'">[[ct('Optional third-party directory from qdm12/gluetun-servers. Loading servers does not sign you in or verify plan access. Proton OpenVPN credentials are still required.','فهرست اختیاری از منبع ثالث qdm12/gluetun-servers دریافت می‌شود. دریافت فهرست، ورود به حساب یا دسترسی پلن را تأیید نمی‌کند. اطلاعات اتصال OpenVPN پروتون همچنان لازم است.')]]</p>
@@ -627,7 +627,7 @@
                                 </ul>
                             </template>
                             <a-select v-else-if="coreAccess.servers.length && !coreAccess.protonManual" show-search :filter-option="false" :value="coreAccess.relay" @search="coreAccess.search=$event" @change="coreAccess.relay=$event;coreAccess.search=''">
-                                <a-select-option v-if="corePlanLogin && !coreForm.Options.country && !coreForm.Options.city || ['device','subscription'].includes(coreAccessKind)||!coreLogin && coreProvider.ID==='nord'" value="">Auto</a-select-option>
+                                <a-select-option v-if="corePlanLogin && !coreForm.Options.country && !coreForm.Options.city || ['device','subscription','public'].includes(coreAccessKind)||!coreLogin && coreProvider.ID==='nord'" value="">Auto</a-select-option>
                                 <a-select-option v-if="!coreLogin && coreProvider.ID==='nord'" value="auto/tcp">Auto TCP</a-select-option>
                                 <a-select-option v-for="s in coreVisibleRelays" :key="s" :value="s">[[coreRelayLabel(s)]]</a-select-option>
                             </a-select>

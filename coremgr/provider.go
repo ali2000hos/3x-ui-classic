@@ -33,6 +33,7 @@ func Providers() []VPNProvider {
 		{"firefox", "Firefox VPN", "firefox", "https://support.mozilla.org/en-US/kb/built-in-vpn", "Unofficial Arman. Firefox built-in VPN, separate from Mozilla VPN. TCP web ports only. Transport preference may fall back.", []string{"firefox-h2", "firefox-h1", "firefox-h3"}},
 		{"warp", "WARP", "aether", "", "Aether", slices.DeleteFunc(slices.Clone(aetherModes), func(m string) bool { return m == "psiphon" })},
 		{"psiphon", "Psiphon", "aether", "", "Aether", []string{"psiphon"}},
+		{"vpngate", "VPN Gate", VPN, "https://www.vpngate.net/en/", "No account. Relays of the University of Tsukuba project and of volunteers.", []string{"openvpn"}},
 	}
 }
 
@@ -197,8 +198,15 @@ func providerConfig(i Instance, start bool) (string, func(), error) {
 				ep[k] = v
 			}
 		}
+		if id == "vpngate" {
+			ep["auth_retry"] = "nointeract" // a full relay answers like a wrong password: try the next one
+			ep["data_ciphers"] = []string{"AES-128-GCM", "AES-256-GCM", "AES-128-CBC"}
+		}
 		cfg["endpoints"] = []any{ep}
 		dns := map[string]any{"tag": "inside", "type": "udp", "server": "1.1.1.1", "detour": "vpn"}
+		if id == "vpngate" {
+			dns["type"] = "tcp" // a busy relay drops packets, and a lost UDP question costs ten seconds
+		}
 		if base == "wireguard" {
 			if ip := providerDNS(raw); ip != "" {
 				dns["server"] = ip

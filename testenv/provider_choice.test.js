@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const Choice=vm.runInNewContext(fs.readFileSync(__dirname+'/../web/assets/js/model/dbinbound.js','utf8')+'\nVPNChoice');
-for(const id of ['mullvad','proton','windscribe','surfshark','nord','express','torguard','custom','firefox','warp','psiphon']){
+for(const id of ['mullvad','proton','windscribe','surfshark','nord','express','torguard','custom','firefox','warp','psiphon','vpngate']){
     const method=id==='psiphon'?'psiphon':id==='firefox'?'firefox-h2':'wireguard';
     const kind=['warp','psiphon'].includes(id)?'aether':id==='firefox'?id:'vpn';
     const row=(name,account,country,city)=>({Name:name,Kind:kind,Options:{account,country,city,mode:method,method,provider:id,profile:'private'}});

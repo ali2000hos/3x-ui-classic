@@ -1389,6 +1389,7 @@
 "kindMore" = "Grup dan lanjutan"
 "psiphonDesc" = "Tanpa akun."
 "torDesc" = "Tanpa akun. Lebih lambat."
+"vpngateDesc" = "Tanpa akun. Server di Jepang dan Korea."
 "firefoxDesc" = "Dengan akun Mozilla. Hanya untuk situs web."
 "otherVpn" = "VPN lain"
 "server" = "Server ini"

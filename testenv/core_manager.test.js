@@ -196,7 +196,8 @@ async function save() {
         {ID:'nord',Title:'NordVPN',Kind:'vpn',Methods:['openvpn','wireguard','ikev2']},
         {ID:'surfshark',Title:'Surfshark',Kind:'vpn',Methods:['openvpn']},
         {ID:'express',Title:'ExpressVPN',Kind:'vpn',Methods:['wireguard','openvpn'],Portal:'https://www.expressvpn.com/sign-in'},
-        {ID:'torguard',Title:'TorGuard',Kind:'vpn',Methods:['wireguard','openvpn','v2ray','socks5','openconnect']});
+        {ID:'torguard',Title:'TorGuard',Kind:'vpn',Methods:['wireguard','openvpn','v2ray','socks5','openconnect']},
+        {ID:'vpngate',Title:'VPN Gate',Kind:'vpn',Methods:['openvpn']});
     // The WSNet helper belongs to Windscribe alone; older servers omit WSNet.
     assert.doesNotMatch(textOf(view._render()),/WSNet/);
     const helper={Versions:[],Installed:[],Active:'',Previous:'',Busy:false,Invalid:false};
@@ -315,6 +316,31 @@ async function save() {
     assert.equal(view.coreAccess.allowTGRegistration,false);
     assert.equal(view.coreAccess.password,'');
     assert.deepEqual(Object.keys(view.coreAccess.labels),[]);
+    view.coreCancelForm();
+    // VPN Gate: no account, only the choice of a country
+    global.fetch=async (url,options)=>{
+        await previousFetch(url,options);
+        return {ok:true,json:async()=>({success:true,obj:'["KR","JP"]'})};
+    };
+    await view.coreCreateProvider('vpngate');
+    assert.equal(view.coreAccessKind,'public');
+    assert.deepEqual(Array.from(view.coreFields,f=>f.Key),['method']);
+    assert.doesNotMatch(rendered(),/Service password|existing profile/);
+    assert.match(rendered(),/No account or password/);
+    const gate=()=>view.coreAccessDraft({Options:{...view.coreForm.Options}},view.coreAccess);
+    assert.deepEqual(gate(),{Relay:''});
+    await view.coreLoadRelays();
+    assert.deepEqual(calls.shift(),{Action:'providerRelays',Confirm:true,Instance:{Kind:'vpn',Options:{provider:'vpngate',method:'openvpn'}}});
+    assert.equal(view.coreRelayLabel('KR'),'South Korea · KR');
+    view.coreAccess.relay='KR';
+    assert.deepEqual(gate(),{Relay:'KR'});
+    view.coreCancelForm();
+    assert.deepEqual(Array.from(view.coreDirectoryMethods({ID:'vpngate',Methods:['openvpn']})),['openvpn']);
+    // an existing profile has nothing to upload and no sign-in
+    view.coreEdit(view.coreBy('vpn'),{Kind:'vpn',Name:'gate',Version:'1.14.12',Port:20001,Options:{provider:'vpngate',method:'openvpn',country:'KR'}});
+    assert.deepEqual(Array.from(view.coreFields,f=>f.Key),['method']);
+    assert.match(rendered(),/create a new profile and delete this one/);
+    assert.doesNotMatch(rendered(),/2FA|uploaded profile/);
     view.coreCancelForm();
     global.fetch=previousFetch;
     await view.coreCreateProvider('nord','openvpn');

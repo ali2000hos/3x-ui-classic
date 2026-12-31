@@ -1389,6 +1389,7 @@
 "kindMore" = "Skupiny a pokročilé"
 "psiphonDesc" = "Bez účtu."
 "torDesc" = "Bez účtu, ale pomalšie."
+"vpngateDesc" = "Bez účtu. Servery v Japonsku a Kórei."
 "firefoxDesc" = "S účtom Mozilla. Iba pre webové stránky."
 "otherVpn" = "Iná VPN"
 "server" = "Tento server"

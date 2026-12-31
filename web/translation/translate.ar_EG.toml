@@ -1389,6 +1389,7 @@
 "kindMore" = "المجموعات والمتقدم"
 "psiphonDesc" = "بدون حساب."
 "torDesc" = "بدون حساب، لكنه أبطأ."
+"vpngateDesc" = "بدون حساب. خوادم في اليابان وكوريا."
 "firefoxDesc" = "بحساب Mozilla. للمواقع فقط."
 "otherVpn" = "VPN آخر"
 "server" = "هذا السيرفر"

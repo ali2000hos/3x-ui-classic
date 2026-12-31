@@ -23,6 +23,9 @@ func dynamicSupported(i Instance) bool {
 	}
 	switch i.Options["method"] {
 	case "openvpn":
+		if i.Options["provider"] == "vpngate" {
+			return false // the running core already changes its relay itself
+		}
 		return dynamicOpenVPNSupported(i) || len(openVPNRemotes(i)) > 1
 	case "socks5":
 		return nordSOCKSSupported(i)

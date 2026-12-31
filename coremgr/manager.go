@@ -73,6 +73,8 @@ type child struct {
 	access           vpnAccess
 	monitor          *process.Process
 	retry, started   time.Time
+	relayTried       time.Time // VPN Gate only, see vpnGateCheck
+	relaySeen        time.Time
 	ready, attempted bool
 	failures         int
 	events           []string
@@ -493,8 +495,9 @@ func (m *Manager) Tick() {
 		return
 	}
 	type check struct {
-		i   Instance
-		cmd *exec.Cmd
+		i     Instance
+		cmd   *exec.Cmd
+		relay bool
 	}
 	var checks []check
 	var due []string
@@ -517,7 +520,7 @@ func (m *Manager) Tick() {
 				c.failures = 0
 			}
 			if drivers[i.Kind].Proxy(i) || drivers[i.Kind].Ready != nil || hostVPN(i.Kind) || i.Kind == MieruServer {
-				checks = append(checks, check{i, c.cmd})
+				checks = append(checks, check{i, c.cmd, c.vpnGateDue(i)})
 			}
 			continue
 		}
@@ -546,6 +549,7 @@ func (m *Manager) Tick() {
 			} else {
 				ok = probe(t.i)
 			}
+			answers := t.relay && ok && vpnGateAnswers(t.i)
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			if c := m.jobs[t.i.Name]; c != nil && c.cmd == t.cmd && c.alive() {
@@ -553,6 +557,9 @@ func (m *Manager) Tick() {
 					c.event(fmt.Sprintf("listener ready: %t", ok))
 				}
 				c.ready = ok
+				if t.relay {
+					c.vpnGateChecked(answers)
+				}
 			}
 		})
 	}

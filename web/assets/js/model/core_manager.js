@@ -233,6 +233,7 @@ const CoreManagerMixin = {
             if(this.corePlanLogin)return 'service';
             if(this.coreEditing || this.coreForm?.Kind!=='vpn')return '';
             const {provider,method}=this.coreForm.Options;
+            if(provider==='vpngate')return 'public';
             if(provider==='nord' && method==='wireguard' && this.coreLogin)return 'service';
             if(provider==='mullvad')return 'device';
             if(provider==='windscribe' && ['socks5','http'].includes(method))return 'gateway';
@@ -411,6 +412,7 @@ const CoreManagerMixin = {
                     if(this.coreAccess?.source && f.Key==='account')return false;
                     if(i.Options.credentialSource && ['profile','extra'].includes(f.Key))return false;
                     if(this.coreAccess && ['profile','extra'].includes(f.Key))return false;
+                    if(i.Options.provider==='vpngate')return f.Key==='method'; // the server choice fills the rest
                     if(f.Key==='extra')return ['stealth','wstunnel','openvpn','openconnect','lwo','quic','udp2tcp','wg-tcp','shadowsocks'].includes(i.Options.method);
                 }
                 if(i.Kind==='gost'){
@@ -506,7 +508,7 @@ const CoreManagerMixin = {
         },
         coreDirectoryMethods(p){
             return p.Methods.filter(m=>p.ID==='mullvad'||p.ID==='firefox'||
-                m==='openvpn' && ['proton','windscribe','surfshark','nord','torguard','express'].includes(p.ID)||
+                m==='openvpn' && ['proton','windscribe','surfshark','nord','torguard','express','vpngate'].includes(p.ID)||
                 m==='wireguard' && ['nord','torguard','express'].includes(p.ID));
         },
         async coreBrowse(p,method,profile){
@@ -679,11 +681,13 @@ const CoreManagerMixin = {
                 nord:'WireGuard سازگار با NordLynx، OpenVPN، SOCKS یا درگاه جداگانهٔ IKEv2. بدون NordWhisper.',
                 express:'از خروجی دستی مجاز استفاده کنید. Lightway، Turbo و کلیدهای تحت مدیریت برنامه در دسترس نیستند.',
                 torguard:'اعتبارنامهٔ سرویس VPN برای WireGuard یا OpenVPN. V2Ray نشانی اشتراک HTTPS یا لینک اشتراک‌گذاری می‌پذیرد. محدودیت‌های پلن اعمال می‌شود.',
+                vpngate:'بدون حساب. سرورهای پروژهٔ دانشگاه تسوکوبا در ژاپن و افراد داوطلب.',
                 custom:'فقط پروفایل‌هایی که خودتان وارد می‌کنید.',
                 firefox:'کلاینت غیررسمی Arman. VPN داخلی Firefox که از Mozilla VPN جداست. فقط پورت‌های وب TCP. روش انتقال انتخابی ممکن است تغییر کند.',
             }[p.ID] || p.Limit;
         },
         coreProfileHelp(p) {
+            if(p.ID==='vpngate')return this.ct('No account needed. To change the country or renew the list of relays, create a new profile and delete this one.','حساب نمی‌خواهد. برای عوض کردن کشور یا تازه کردن فهرست سرورها، پروفایل تازه بسازید و این یکی را حذف کنید.');
             if(p.Kind==='aether')return this.ct('Managed by Aether. No account file needed.','با Aether مدیریت می‌شود و به فایل حساب نیاز ندارد.');
             if(p.Kind==='firefox')return this.ct('Use scripts/firefox-profile.sh locally. Import its private JSON file. Never upload browser sessions or passwords.','ابزار scripts/firefox-profile.sh را روی دستگاه خود اجرا و فایل خصوصی JSON را وارد کنید. رمز و نشست مرورگر را وارد نکنید.');
             if(!p.Portal)return this.ct('Import your own authorized client configuration.','پیکربندی مجاز کلاینت خود را وارد کنید.');
@@ -926,6 +930,9 @@ const CoreManagerMixin = {
             const row=this.coreAccess.locations?.[host];
             return [this.coreAccess.labels?.[host],row?.Country,row?.City,host].filter(Boolean).join(' · ');
         },
+        coreCountryName(code) {
+            try{return new Intl.DisplayNames([LanguageManager.getLanguage()],{type:'region'}).of(code);}catch{return '';}
+        },
         async coreLoadRelays() {
             const a=this.coreAccess, {provider,method}=this.coreForm.Options;
             if(!a || a.loading)return;
@@ -962,6 +969,7 @@ const CoreManagerMixin = {
                     }
                 }
                 a.servers=!detailed && provider==='windscribe'?list.flatMap(s=>[s+'/udp',s+'/tcp']):list;
+                if(provider==='vpngate')a.labels=Object.fromEntries(list.map(c=>[c,this.coreCountryName(c)]));
                 a.search='';
                 a.updated=new Date().toLocaleTimeString();
                 if(!a.protonManual&&a.relay&&!a.servers.includes(a.relay)&&!(provider==='nord'&&/^auto(\/(tcp|udp))?$/.test(a.relay))){
@@ -972,6 +980,7 @@ const CoreManagerMixin = {
             finally{a.loading=false;}
         },
         coreAccessHelp() {
+            if(this.coreAccessKind==='public')return this.ct('No account or password. Auto uses the relays of the project itself, in Japan. Volunteers run the relays of a chosen country, so these can be slow or disappear. Whoever runs a relay can see traffic that is not encrypted, and VPN Gate logs your server address and the site names for three months or more.','حساب و رمز نمی‌خواهد. گزینهٔ Auto سرورهای خود پروژه در ژاپن را به کار می‌برد. اگر کشور انتخاب کنید، سرورها را افراد داوطلب اداره می‌کنند و ممکن است کند باشند یا قطع شوند. گردانندهٔ سرور می‌تواند ترافیک رمزنشده را ببیند و VPN Gate نشانی سرور شما و نام سایت‌ها را سه ماه یا بیشتر نگه می‌دارد.');
             if(this.coreForm.Options.method==='ikev2')return this.ct('Start the isolated IKEv2 Compose tunnel first. Enter only the local SOCKS credentials and 127.0.0.1:11080. TCP only.','ابتدا تونل مستقل IKEv2 را با Compose راه‌اندازی کنید. فقط نام کاربری و رمز SOCKS محلی و آدرس 127.0.0.1:11080 را وارد کنید. فقط TCP.');
             if(this.corePlanLogin){
                 const notice=this.coreEditing
@@ -1011,6 +1020,7 @@ const CoreManagerMixin = {
             if(a.loading || (a.updated && !a.protonManual && relay && !a.servers.includes(relay) &&
                 !(o.provider==='nord' && /^auto(\/(tcp|udp))?$/.test(relay))))return null;
             switch(this.coreAccessKind) {
+                case 'public':return {Relay:relay};
                 case 'device':
                     if(!/^[0-9]{16}$/.test(secret.replaceAll(' ','')))return null;
                     return {Relay:o.method==='lwo' && a.udpPort?relay+':'+a.udpPort:relay,Secret:secret};
@@ -1084,7 +1094,7 @@ const CoreManagerMixin = {
             this.coreWaiting=state;
         },
         coreWatchType(p,method) {
-            if(typeof window==='undefined'||!window.isSecureContext||!window.showDirectoryPicker||!p?.Portal)return '';
+            if(typeof window==='undefined'||!window.isSecureContext||!window.showDirectoryPicker||!p?.Portal||p.ID==='vpngate')return '';
             if(p.Kind==='firefox')return '.json';
             if(['openvpn','stealth','wstunnel'].includes(method))return '.ovpn';
             return ['wireguard','wg-tcp','lwo','udp2tcp','shadowsocks','wg-socks','quic'].includes(method)?'.conf':'';

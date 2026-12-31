@@ -1389,6 +1389,7 @@
 "kindMore" = "Gruplar ve gelişmiş"
 "psiphonDesc" = "Hesap gerekmez."
 "torDesc" = "Hesap gerekmez, daha yavaştır."
+"vpngateDesc" = "Hesap gerekmez. Sunucular Japonya ve Kore’de."
 "firefoxDesc" = "Mozilla hesabıyla. Yalnızca web siteleri için."
 "otherVpn" = "Başka bir VPN"
 "server" = "Bu sunucu"

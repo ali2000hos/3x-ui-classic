@@ -1389,6 +1389,7 @@
 "kindMore" = "Groups and advanced"
 "psiphonDesc" = "No account needed."
 "torDesc" = "No account needed. Slower."
+"vpngateDesc" = "No account needed. Servers in Japan and Korea."
 "firefoxDesc" = "With a Mozilla account. For websites only."
 "otherVpn" = "Another VPN"
 "server" = "This server"

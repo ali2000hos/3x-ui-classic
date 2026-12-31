@@ -1389,6 +1389,7 @@
 "kindMore" = "Nhóm và nâng cao"
 "psiphonDesc" = "Không cần tài khoản."
 "torDesc" = "Không cần tài khoản, nhưng chậm hơn."
+"vpngateDesc" = "Không cần tài khoản. Máy chủ ở Nhật Bản và Hàn Quốc."
 "firefoxDesc" = "Dùng tài khoản Mozilla. Chỉ dành cho trang web."
 "otherVpn" = "VPN khác"
 "server" = "Máy chủ này"

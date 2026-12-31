@@ -1389,6 +1389,7 @@
 "kindMore" = "群組與進階"
 "psiphonDesc" = "無需帳號。"
 "torDesc" = "無需帳號，但速度較慢。"
+"vpngateDesc" = "無需帳號。伺服器位於日本和韓國。"
 "firefoxDesc" = "需要 Mozilla 帳號。僅用於瀏覽網站。"
 "otherVpn" = "其他 VPN"
 "server" = "本伺服器"
