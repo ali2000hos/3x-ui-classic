@@ -164,14 +164,17 @@ var (
 )
 
 // once runs f unless the last run for the same thing is still going.
-func (w *exitWatch) once(what string, f func()) {
+func (w *exitWatch) once(what string, f func()) (done <-chan struct{}) {
 	w.Lock()
 	defer w.Unlock()
+	end := make(chan struct{})
 	if w.busy[what] {
-		return
+		close(end)
+		return end
 	}
 	w.busy[what] = true
 	go func() {
+		defer close(end)
 		defer func() {
 			w.Lock()
 			defer w.Unlock()
@@ -179,6 +182,7 @@ func (w *exitWatch) once(what string, f func()) {
 		}()
 		f()
 	}()
+	return end
 }
 
 // WatchExits keeps every subscription exit on its best member until ctx ends.
@@ -208,22 +212,48 @@ func (s *XrayService) watchOnce(ctx context.Context) {
 	if len(subs) == 0 {
 		return
 	}
-	states, err := exitStates(subs)
-	if err != nil {
-		return
-	}
 	address, err := s.settingService.GetXrayOutboundTestUrl()
 	if err != nil {
 		return
 	}
-	at := newExitProbe(core, address)
+	at := newExitProbe(core, address) // before the states: a move in between makes it stale
+	states, err := exitStates(subs)
+	if err != nil {
+		return
+	}
+	// Subscriptions first: a group with one in it only leaves when that has nothing left that
+	// works. Once the subscription moved, this look of the group is stale and counts for nothing.
+	slices.SortStableFunc(subs, func(a, b subExit) int { return cmp.Compare(len(a.group), len(b.group)) })
+	watched := map[string]<-chan struct{}{}
 	for _, sub := range subs {
 		members := sub.members(states[sub.ID])
 		if len(members) == 0 {
 			continue
 		}
 		current := inUse(states[sub.ID], members)
-		exitWatcher.once(sub.ID, func() { s.watchExit(ctx, at, sub, members, current) })
+		exitWatcher.Lock()
+		if exitWatcher.selectors[sub.ID] == nil { // before the looks at all members, which go on by themselves
+			exitWatcher.selectors[sub.ID] = &exitSelector{}
+		}
+		exitWatcher.Unlock()
+		var before []<-chan struct{}
+		for _, m := range sub.group {
+			if done := watched[m.Name]; done != nil && m.Key == current {
+				before = append(before, done)
+			}
+		}
+		watched[sub.Tag] = exitWatcher.once(sub.ID, func() {
+			for _, done := range before {
+				<-done
+			}
+			// or a list that gets another beginning moves everybody to an exit nobody tried
+			if sub.group != nil && states[sub.ID].Choice != current {
+				if _, err := s.moveExit(sub.ID, current, current, false); err != nil {
+					logger.Warningf("exit %s: %v", sub.Tag, err)
+				}
+			}
+			s.watchExit(ctx, at, sub, members, current)
+		})
 		exitWatcher.Lock()
 		every := exitRound
 		if len(members) > 30 { // each look is a new connection, which adds up
@@ -293,9 +323,9 @@ func (p *exitProbe) look(ctx context.Context, sub subExit, m model.ExitMember) (
 func (s *XrayService) watchExit(ctx context.Context, at *exitProbe, sub subExit, members []model.ExitMember, current string) {
 	exitWatcher.Lock()
 	selector := exitWatcher.selectors[sub.ID]
-	if selector == nil {
-		selector = &exitSelector{}
-		exitWatcher.selectors[sub.ID] = selector
+	if selector == nil { // forgotten since: the exit is gone
+		exitWatcher.Unlock()
+		return
 	}
 	keys := make([]string, len(members))
 	names := map[string]string{}
@@ -303,15 +333,25 @@ func (s *XrayService) watchExit(ctx context.Context, at *exitProbe, sub subExit,
 		keys[i], names[m.Key] = m.Key, cmp.Or(m.Name, m.Key)
 	}
 	selector.keep(keys)
+	if (selector.order != nil) != sub.ordered {
+		selector.forgetLeads() // they mean something else now
+	}
+	selector.order = nil
+	if sub.ordered {
+		selector.order = keys
+	}
 	exitWatcher.Unlock()
 
 	begin := time.Now()
 	using := members[slices.Index(keys, current)]
 	ok, known := at.look(ctx, sub, using)
 	if known && !ok { // looked at again at once
-		if ok, known = at.look(ctx, sub, using); known && !ok {
+		if ok, known = at.look(ctx, sub, using); known && !ok && !sub.subWorks(using) {
 			at.replacement(ctx, sub, members, current)
 		}
+	}
+	if !ok && sub.subWorks(using) {
+		return
 	}
 	exitWatcher.Lock()
 	next, better := selector.next(time.Now(), current, begin)
@@ -336,15 +376,16 @@ func (s *XrayService) watchExit(ctx context.Context, at *exitProbe, sub subExit,
 }
 
 // replacement looks at all other members at once, and no longer than a second after the
-// first one that works: people are waiting.
+// first one that works: people are waiting. With an order it waits for the ones before that
+// too, or a slow tunnel would lose its turn to the server's own address.
 func (p *exitProbe) replacement(ctx context.Context, sub subExit, members []model.ExitMember, current string) {
 	limited, cancel := context.WithCancel(ctx)
 	defer cancel()
-	slots, results := make(chan struct{}, 16), make(chan bool, len(members))
-	for _, m := range members {
+	slots, results := make(chan struct{}, 16), make(chan exitAnswer, len(members))
+	for i, m := range members {
 		go func() {
 			if m.Key == current {
-				results <- false
+				results <- exitAnswer{i, false}
 				return
 			}
 			slots <- struct{}{}
@@ -353,20 +394,41 @@ func (p *exitProbe) replacement(ctx context.Context, sub subExit, members []mode
 			if limited.Err() == nil {
 				ok, _ = p.look(limited, sub, m)
 			}
-			results <- ok
+			results <- exitAnswer{i, ok}
 		}()
 	}
 	var enough <-chan time.Time
+	answers := make([]*exitAnswer, len(members))
 	for range members {
 		select {
-		case ok := <-results:
-			if ok && enough == nil {
+		case answer := <-results:
+			answers[answer.member] = &answer
+			if sub.ordered {
+				if firstAnswered(answers) {
+					return
+				}
+			} else if answer.ok && enough == nil {
 				enough = time.After(time.Second)
 			}
 		case <-enough:
 			return
 		}
 	}
+}
+
+type exitAnswer struct {
+	member int
+	ok     bool
+}
+
+// firstAnswered tells whether a member works and all before it are known not to.
+func firstAnswered(answers []*exitAnswer) bool {
+	for _, a := range answers {
+		if a == nil || a.ok {
+			return a != nil
+		}
+	}
+	return false
 }
 
 var speedTest sync.Mutex
@@ -384,6 +446,9 @@ func (s *XrayService) testSpeed(ctx context.Context) {
 	}
 	subs := appliedSubs(core.GetConfig())
 	if len(subs) == 0 {
+		return
+	}
+	if _, err := exitStates(subs); err != nil {
 		return
 	}
 	at := newExitProbe(core, "")
@@ -444,7 +509,7 @@ func dueForSpeed(subs []subExit, users map[string]string, now time.Time) (id, ke
 			late := now.Sub(selector.members[k].speedAt) - every
 			outbound := sub.Tag + "/" + k
 			if i := slices.IndexFunc(sub.group, func(m model.ExitMember) bool { return m.Key == k }); i >= 0 {
-				outbound = sub.group[i].Name
+				outbound = sub.outbound(sub.group[i])
 			}
 			if u := users[outbound]; u != "" && late > overdue {
 				id, key, user, overdue = sub.ID, k, u, late

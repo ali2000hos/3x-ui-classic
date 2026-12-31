@@ -869,6 +869,74 @@ async function save() {
     await view.coreCreateProvider('psiphon');
     assert.equal(view.coreForm.Options.mode,'psiphon');
     view.coreCancelForm();
+    {   // "Add exit" of a free VPN: the form, then a start, then the outbound in the draft
+        const {coreSend,xraySetting,coreRefresh}=view, providers=view.coreData.Providers;
+        view.coreData.Providers=[];
+        view.coreRefresh=async()=>{assert(view.coreData.Providers.length || !global.window.location.hash);view.coreData.Providers=providers;};
+        const hadWindow=global.window, sent=[];
+        const added=()=>JSON.parse(view.xraySetting).outbounds.filter(o=>o.tag==='core-free'), {info}=view.$message;
+        view.$message.info=()=>{view.xraySetting=JSON.stringify(view.templateSettings);}; // the page's own setter does this
+        global.window={...hadWindow,location:{hash:''}};
+        view.xraySetting=JSON.stringify({outbounds:[{tag:'direct',protocol:'freedom'}]});
+        view.coreData.Instances.push({Name:'free',Kind:'aether',Proxy:true,Port:41000,Options:{}});
+        let started=false;
+        view.coreSend=async(...a)=>{sent.push(a);view.coreData.Instances.at(-1).Enabled=started;return started;};
+        for(const step of ['refused','added','kept']){
+            await view.coreAddExit('psiphon');
+            assert.equal(global.window.location.hash,'vpn=psiphon');
+            assert.equal(view.coreForm.Options.mode,'psiphon');
+            view.coreFormSaved('free');
+            await new Promise(setImmediate);
+            assert.deepEqual(sent.pop(),['start',{Name:'free'},true]);
+            assert.deepEqual(added().map(o=>o.settings.port),step==='refused'?[]:[41000]);
+            started=true;
+        }
+        // Tor is no provider: its own form, and the start repeats what was confirmed
+        const tor={...aether,Kind:'tor',Installed:[],Fields:[{Key:'exitCountry'}]}, {error}=view.$message, said=[];
+        view.coreData.Cores.push(tor);
+        view.$message.error=m=>said.push(m);
+        view.coreCancelForm();
+        await view.coreAddExit('tor');
+        assert(!view.coreForm && /tor/.test(said[0]) && !sent.length);
+        tor.Installed.push('system');
+        await view.coreAddExit('tor');
+        assert.equal(global.window.location.hash,'cores');
+        assert.equal(view.coreForm.Kind,'tor');
+        Object.assign(view.coreData.Instances.at(-1),{Kind:'tor',Options:{exitCountry:'DE'}});
+        Object.assign(view.coreForm,{Name:'free',Port:41000});
+        view.coreForm.Options.exitCountry='de';
+        await view.coreSubmit();
+        await confirmation.onOk();
+        await new Promise(setImmediate);
+        assert.deepEqual(sent.map(a=>a[0]),['create','start']);
+        assert.deepEqual(sent.pop(),['start',{Name:'free',Kind:'tor',Port:41000,Options:{exitCountry:'DE'}},true]);
+        assert.equal(view.coreForm,null);
+        // a cancelled installation does not bring its form later
+        aether.Installed=[];
+        await view.coreAddExit('psiphon');
+        confirmation.onCancel();
+        aether.Installed=['v2.5.0'];
+        await confirmation.onOk();
+        assert.equal(view.coreForm,null);
+        aether.Installed=['v2.4.0','v2.5.0'];
+        view.coreError='offline';
+        await view.coreAddExit('tor');
+        assert(said.pop()==='offline' && !view.coreForm);
+        view.coreError='';
+        view.$message.error=error;
+        view.coreData.Cores.pop();
+        view.coreData.Instances.pop();
+        // every provider of the panel is in the menu
+        const read=f=>require('fs').readFileSync(`${__dirname}/../${f}`,'utf8'), menu=read('web/html/settings/xray/outbounds.html');
+        const known=[...read('coremgr/provider.go').split('func Providers()')[1].split('func ')[0].matchAll(/^\t\t\{"([a-z]+)"/gm)].map(m=>m[1]);
+        assert(known.length>9);
+        const keys=menu.split('exit-add-menu')[1].split('</a-menu>')[0].match(/<a-menu-item [^>]*>/g).map(t=>t.match(/ key="(\w+)"/)?.[1]); // the keyboard needs them
+        assert(keys.length>=known.length && keys.every(Boolean) && new Set(keys).size===keys.length);
+        for(const id of known)assert(menu.includes({nord:'showNord()',warp:'showWarp()'}[id]||`coreAddExit('${id}')`),id);
+        Object.assign(view,{coreSend,xraySetting,coreRefresh});
+        view.$message.info=info;
+        global.window=hadWindow;
+    }
     view.coreSection='cores';
     view.coreFA=true;
     console.log('VPN providers, secure file import, protocol isolation and confirmation passed');

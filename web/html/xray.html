@@ -126,7 +126,7 @@
                   </template>
                   {{ template "settings/xray/reverse" . }}
                 </a-tab-pane>
-                <a-tab-pane key="tpl-balancer" :style="{ paddingTop: '20px' }" force-render="true">
+                <a-tab-pane v-if="shownBalancers.length || xrayPane === 'tpl-balancer'" key="tpl-balancer" :style="{ paddingTop: '20px' }" force-render="true">
                   <template #tab>
                     <a-icon type="cluster"></a-icon>
                     <span>{{ i18n "pages.xray.Balancers"}}</span>
@@ -354,7 +354,7 @@
       portalChanges: [],
       outboundsTraffic: [],
       selectedOutbounds: [], // table keys, which are positions
-      exitInfo: { exits: [], users: {}, subs: [], testUsedMB: 0, testLimitMB: 0 },
+      exitInfo: { exits: [], users: {}, subs: [], addresses: [], testUsedMB: 0, testLimitMB: 0, directHint: false },
       expandedExits: [],
       exitSearch: {},
       exitLimit: 0,
@@ -705,13 +705,14 @@
         const msg = await HttpUtil.get('/panel/xray/exits');
         if (!msg.success) return false;
         const obj = msg.obj;
-        this.exitInfo = { ...obj, exits: obj.exits || [], users: obj.users || {}, subs: obj.subs || [] };
+        this.exitInfo = { ...obj, exits: obj.exits || [], users: obj.users || {}, subs: obj.subs || [], addresses: obj.addresses || [] };
         return true;
       },
-      // names the panel already uses elsewhere; a new tag must not repeat one
+      // names the panel already uses elsewhere; a new tag must not repeat one. The saved exits
+      // count too: one may be deleted but not saved yet, and its clients still hold its id.
       takenTags() {
         const template = this.templateSettings;
-        return ['api', template.dns?.tag, ...(template.inbounds || []).map(i => i.tag), ...this.inboundTags,
+        return ['api', 'IPv4', 'warp', ...this.exitInfo.exits.map(e => e.tag), template.dns?.tag, ...(template.inbounds || []).map(i => i.tag), ...this.inboundTags,
           ...this.clientReverseTags, ...this.reverseData.map(r => r.tag)];
       },
       addLink() {
@@ -722,17 +723,40 @@
         this.changePage('tpl-reverse');
         this.addReverse();
       },
-      async showSubExit(row, group = !!row?.source.tags) {
+      async hideExitHint() {
+        this.exitInfo.directHint = exitModal.hint = false;
+        await HttpUtil.post('/panel/xray/exits/hideHint');
+      },
+      // Opens the form of a group filled with what the balancer has. Nothing changes until it is saved.
+      async balancerToGroup({ tag, strategy }) {
+        if (!await this.loadExits()) return; // the id clients hold
+        const source = ExitList.fromBalancer(this.templateSettings, tag, this.reverseData.filter(r => r.type === 'portal').map(r => r.tag));
+        if (source.error) return this.$message.error(source.error === 'tunnel' ? '{{ i18n "pages.xray.balancer.deleteTunnel" }}' : '{{ i18n "pages.xray.exits.toGroupTag" }}', 8);
+        this.showSubExit({ tag, source, balancer: true, id: ExitList.claimId(this.templateSettings, this.exitInfo.exits, tag),
+          name: ExitList.nameOf(this.templateSettings, tag) || tag }, true, ['{{ i18n "pages.xray.exits.toGroupDesc" }}',
+          ...(['random', 'roundRobin'].includes(strategy) ? ['{{ i18n "pages.xray.exits.toGroupSpread" }}'] : [])]);
+      },
+      async showSubExit(row, group = !!row?.source.tags, notes = []) {
         if (group && !this.coreData.Connection) await this.coreRefresh();
+        if (group && !this.exitInfo.directHint) await this.loadExits(); // from another tab it may not be loaded
+        const outbounds = this.templateSettings.outbounds, had = row?.source.tags || [];
         exitModal.show({
-          title: row ? '{{ i18n "edit" }}' : group ? '{{ i18n "pages.xray.exits.group" }}' : '{{ i18n "pages.xray.exits.sub" }}',
-          choices: group && [...new Set([...ExitList.groupable(this.templateSettings.outbounds).map(o => o.tag),
-            ...this.reverseData.filter(r => r.type === 'portal').map(r => r.tag), ...this.coreCandidates.map(i => 'core-' + i.Name), ...(row?.source.tags || [])])],
+          title: row?.balancer ? '{{ i18n "pages.xray.exits.toGroup" }}' : row ? '{{ i18n "edit" }}' : group ? '{{ i18n "pages.xray.exits.group" }}' : '{{ i18n "pages.xray.exits.sub" }}',
+          choices: group && [...new Set([...ExitList.subs(this.templateSettings).filter(e => e.source.url).map(e => e.tag),
+            ...ExitList.groupable(outbounds, true).map(o => o.tag),
+            ...this.reverseData.filter(r => r.type === 'portal').map(r => r.tag), ...this.coreCandidates.map(i => 'core-' + i.Name), ...had])],
+          plain: outbounds.filter(o => ExitList.plainWay(o) && !(had.includes(o.tag) && !row.source.ordered)).map(o => o.tag),
+          own: outbounds.filter(ExitList.ownAddress).map(o => o.tag),
+          notes,
+          hint: this.exitInfo.directHint,
+          hideHint: () => this.hideExitHint(),
+          names: Object.fromEntries((this.templateSettings.exits || []).map(e => [e.tag, e.name])),
           form: {
             name: row?.name || '',
             url: row?.source.url || '',
             hours: row?.source.hours || 12,
-            tags: [...(row?.source.tags || [])],
+            tags: [...had],
+            ordered: !!row?.source.ordered,
             isDefault: !!row && ExitList.isDefault(this.templateSettings, row.tag, 'balancer'),
           },
           confirm: form => this.saveSubExit(form, row),
@@ -744,23 +768,70 @@
           this.portalChanges.length === 0;
       },
       async saveSubExit(form, row) {
-        const clean = this.nothingUnsaved();
-        const template = JSON.parse(this.xraySetting);
+        const clean = this.nothingUnsaved(), before = this.xraySetting;
+        const template = JSON.parse(before);
         const id = row?.id || ExitList.newId();
-        const tag = row ? row.tag : ExitList.newTag(template, form.name, this.takenTags(), id);
+        const tag = row ? row.tag : ExitList.newTag(template, form.name, [...this.takenTags(), ...this.coreCandidates.map(i => 'core-' + i.Name)], id);
         if (!tag) return this.$message.error('{{ i18n "pages.xray.exits.noTag" }}', 8);
         const group = exitModal.choices;
         // a core of the Core Manager gets its outbound when it is first needed
         this.coreCandidates.filter(i => group && form.tags.includes('core-' + i.Name) && CoreOutbound.inspect(template, i) === 'add')
           .forEach(i => CoreOutbound.change(template, i));
-        ExitList.putSub(template, { ...form, id, tag, source: group ? { tags: form.tags } : { url: form.url, hours: form.hours } });
+        // the stub of the group takes the place of the balancer, without its strategy
+        if (row?.balancer) ExitList.dropBalancer(template, tag);
+        ExitList.putSub(template, { ...form, id, tag, source: group ? { tags: form.tags, ...(form.ordered && { ordered: true }) } : { url: form.url, hours: form.hours } });
+        this.templateSettings = template;
+        if (row?.balancer) this.updateObservatorySelectors();
+        exitModal.close();
+        if (!clean) return this.$message.info('{{ i18n "pages.xray.exits.saveFinishes" }}', 8);
+        if (!await this.updateXraySetting()) {
+          this.xraySetting = before; // refused: nothing else was unsaved
+          return;
+        }
+        if (!group) await this.refreshSubExit({ id });
+        // what measured for the balancer goes too, which only a restart can do
+        if (!await this.applyLive() && row?.balancer) this.restartXray(); // asks first
+        if (group) await this.loadExits();
+      },
+      async showServerExit() {
+        if (!await this.loadExits()) return; // the addresses
+        exitModal.show({
+          title: '{{ i18n "pages.xray.exits.server" }}',
+          via: ExitList.viaChoices(this.exitInfo.addresses, this.templateSettings.dns?.queryStrategy),
+          form: { name: '', via: '', isDefault: false },
+          confirm: form => {
+            const template = JSON.parse(this.xraySetting);
+            const tag = ExitList.newTag(template, form.name, this.takenTags(), ExitList.newId());
+            if (!tag) return this.$message.error('{{ i18n "pages.xray.exits.noTag" }}', 8);
+            template.outbounds.push(ExitList.serverOutbound(template.outbounds, tag, form.via));
+            if (form.isDefault) ExitList.setDefault(template, tag, 'outbound');
+            return this.saveNamed(template, tag, form.name, form.isDefault ? 'restart' : 'live');
+          },
+        });
+      },
+      // a member of a group is another exit, which may have a name
+      exitMemberName(row, m) { return row.source.tags && ExitList.nameOf(this.templateSettings, m.name) || m.name || m.address; },
+      canNameExit: outbound => ExitList.canName(outbound),
+      async showExitName(tag) {
+        if (!await this.loadExits()) return; // a client may have it by now, and its id must stay
+        exitModal.show({
+          title: '{{ i18n "pages.xray.exits.rename" }}',
+          via: [],
+          form: { name: ExitList.nameOf(this.templateSettings, tag) || tag },
+          confirm: form => this.saveNamed(JSON.parse(this.xraySetting), tag, form.name),
+        });
+      },
+      // the core knows nothing of names, so only a new outbound has to be applied
+      async saveNamed(template, tag, name, apply) {
+        const clean = this.nothingUnsaved();
+        ExitList.setName(template, this.exitInfo.exits, tag, name);
         this.templateSettings = template;
         exitModal.close();
         if (!clean) return this.$message.info('{{ i18n "pages.xray.exits.saveFinishes" }}', 8);
         if (!await this.updateXraySetting()) return;
-        if (!group) await this.refreshSubExit({ id });
-        await this.applyLive();
-        if (group) await this.loadExits();
+        if (apply === 'live') await this.applyLive();
+        await this.loadExits();
+        if (apply === 'restart') this.restartXray(); // asks first
       },
       async refreshSubExit(row) {
         this.exitBusy = row.id;
@@ -779,7 +850,8 @@
         await this.loadExits();
       },
       deleteSubExit(row) {
-        const plan = ExitList.removeSub(this.templateSettings, row.tag);
+        let plan = ExitList.removeSub(this.templateSettings, row.tag);
+        if (!plan.error) plan = ExitList.leaveGroups(plan, [row.tag]);
         if (plan.error) return this.$message.error('{{ i18n "pages.xray.balancer.deleteTunnel" }}', 8);
         this.confirmDelete(plan, [row.name || row.tag], true, () => {});
       },
@@ -805,10 +877,12 @@
       },
       exitMembers(row) {
         const search = (this.exitSearch[row.id] || '').trim().toLowerCase();
-        const outbounds = this.templateSettings.outbounds;
-        return ExitList.sortMembers(row.info?.members || [])
-          .map(m => row.source.tags ? { ...m, protocol: outbounds.find(o => o.tag === m.name)?.protocol || 'reverse' } : m)
-          .filter(m => !search || `${m.name} ${m.address} ${m.protocol}`.toLowerCase().includes(search));
+        const outbounds = this.templateSettings.outbounds, subs = ExitList.subs(this.templateSettings);
+        const members = row.info?.members || [];
+        return (row.source.ordered ? members : ExitList.sortMembers(members))
+          .map(m => row.source.tags ? { ...m, protocol: outbounds.find(o => o.tag === m.name)?.protocol ||
+            (subs.some(e => e.tag === m.name) ? '{{ i18n "pages.xray.exits.sub" }}' : 'reverse') } : m)
+          .filter(m => !search || `${m.name} ${this.exitMemberName(row, m)} ${m.address} ${m.protocol}`.toLowerCase().includes(search));
       },
       // before the first answer, or after a failed one, a saved subscription has no data either
       exitSaved(row) {
@@ -993,6 +1067,7 @@
           }
 
           result = JSON.parse(msg.obj);
+          ExitList.asLists(result.xraySetting);
           xs = JSON.stringify(result.xraySetting, null, 2);
           this.oldXraySetting = xs;
           this.xraySetting = xs;
@@ -1028,14 +1103,17 @@
         try {
           template = JSON.parse(this.xraySetting);
         } catch (e) { /* the server reports it */ }
-        if (template?.routing && template.outbounds) {
+        if (template) {
           const before = JSON.stringify(template);
-          ExitList.normalize(template);
-          const error = BalancerLoopback.sync(template);
-          if (error) {
-            this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
-              : '{{ i18n "pages.xray.balancer.fallbackTaken" }}', 8);
-            return false;
+          if (!await this.readByHand(template)) return false;
+          if (template.routing && template.outbounds) {
+            ExitList.normalize(template);
+            const error = BalancerLoopback.sync(template);
+            if (error) {
+              this.$message.error(error == 'cycle' ? '{{ i18n "pages.xray.balancer.fallbackCycle" }}'
+                : '{{ i18n "pages.xray.balancer.fallbackTaken" }}', 8);
+              return false;
+            }
           }
           if (JSON.stringify(template) !== before) this.templateSettings = template;
         }
@@ -1053,6 +1131,15 @@
         }
         this.loading(false);
         return msg.success;
+      },
+      // Brings what was typed in the editor into the form the panel works with. The id an exit
+      // was left without can be one its clients hold, which the server knows.
+      async readByHand(template) {
+        ExitList.asLists(template);
+        if (!(template.exits || []).some(e => e.tag && !e.id)) return true;
+        if (!await this.loadExits()) return false;
+        ExitList.fillIds(template, this.exitInfo.exits);
+        return true;
       },
       async applyLive() {
         this.loading(true);
@@ -1236,7 +1323,7 @@
       // returns from findOutboundAddress() into an empty array so the template
       // can rely on .length and v-for without extra guards.
       outboundAddresses(o) {
-        return this.findOutboundAddress(o) || [];
+        return this.findOutboundAddress(o) || (o.protocol === Protocols.Freedom && o.sendThrough ? [o.sendThrough] : []);
       },
       // countryFlag turns a two-letter code into its flag and the code.
       countryFlag(code) {
@@ -1854,8 +1941,12 @@
     },
     watch: {
       // the other tabs delete and rename exits too, and must know who has them
-      xrayPane(pane) {
+      async xrayPane(pane) {
         if (['tpl-outbound', 'tpl-balancer', 'tpl-reverse', 'tpl-routing'].includes(pane)) this.loadExits();
+        const text = this.xraySetting, template = this.templateSettings;
+        if (!template) return;
+        const before = JSON.stringify(template);
+        if (await this.readByHand(template) && JSON.stringify(template) !== before && this.xraySetting === text) this.templateSettings = template;
       },
       xraySetting() {
         this.stopProbes();
@@ -1920,7 +2011,11 @@
           ...e, key: 'sub:' + e.id, exitKind: 'sub', info: this.exitInfo.subs.find(s => s.id === e.id) || null,
         }));
         const portals = this.reverseData.filter(r => r.type === 'portal').map(r => ({ ...r, exitKind: 'portal' }));
-        return [...this.outboundData, ...subs, ...portals];
+        const outbounds = this.outboundData.map(o => ({ ...o, name: ExitList.nameOf(this.templateSettings, o.tag) }));
+        return [...outbounds, ...subs, ...portals];
+      },
+      directDefault() {
+        return this.exitInfo.directHint ? ExitList.directDefault(this.templateSettings, this.reverseData.filter(r => r.type === 'portal')) : '';
       },
       // without the stubs of subscriptions; the key stays the index in the template
       shownBalancers() {
@@ -1983,7 +2078,8 @@
               data.push({
                 'key': index,
                 'tag': o.tag ? o.tag : "",
-                'strategy': o.strategy?.type ?? "random",
+                // the core reads it in any case
+                'strategy': ['random', 'leastPing', 'leastLoad', 'roundRobin'].find(s => s.toLowerCase() === o.strategy?.type?.toLowerCase()) ?? o.strategy?.type ?? "random",
                 'selector': o.selector ? o.selector : [],
                 'fallbackTag': o.fallbackTag ?? '',
               });

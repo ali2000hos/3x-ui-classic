@@ -74,7 +74,7 @@ const method = name => {
 };
 const computed = name => new RegExp(`      ${name}: {\\s+get: function ?\\(\\) {([\\s\\S]*?)\\n?\\s*},?\\n      }`).exec(html)[1];
 const ExitList = new Function(fs.readFileSync(`${__dirname}/../web/assets/js/model/exits.js`, 'utf8') + ';return ExitList;')();
-const methods = ['reverseTagError', 'saveBridge', 'savePortal', 'deleteReverse', 'lostGroupLines', 'getReverseInbounds', 'getXraySetting', 'applyPortalChanges', 'updateXraySetting'];
+const methods = ['reverseTagError', 'saveBridge', 'savePortal', 'deleteReverse', 'lostGroupLines', 'getReverseInbounds', 'getXraySetting', 'applyPortalChanges', 'updateXraySetting', 'readByHand'];
 const open = () => {
     let stored = { revision: 'r1', xraySetting: template(), inboundTags: ['in', 'other'], clientReverseTags: ['p'] };
     const modal = { close() { this.closed = true; }, outboundJson: () => page.link };

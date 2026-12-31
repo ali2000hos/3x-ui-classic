@@ -22,8 +22,8 @@ const items = state.groups.flatMap(group => group.items);
 assert.equal(items.length, 9);
 assert.equal(items.filter(item => !item.children).length, 3);
 const pages = items.flatMap(item => item.children || [item]);
-assert.equal(pages.length, 37);
-assert.equal(new Set(pages.map(page => page.url)).size, 37);
+assert.equal(pages.length, 36);
+assert.equal(new Set(pages.map(page => page.url)).size, 36);
 for (const page of pages) {
     assert.ok(page.url.startsWith('/custom/panel/'), page.url);
     assert.ok(page.title, page.id);
@@ -48,6 +48,7 @@ assert.equal(search('2FA')[0].url, '/custom/panel/settings#security=security-2')
 assert.equal(search('trusted proxies')[0].url, '/custom/panel/settings#security=security-3');
 assert.equal(search('LDAP')[0].url, '/custom/panel/settings#system=system-6');
 for (const pane of ['basic', 'advanced']) assert.equal(search(pane + 'Template')[0].url, '/custom/panel/xray#' + pane);
+assert.equal(search('balancer')[0].url, '/custom/panel/xray#balancer');
 assert.equal(search('SMTP')[0].url, '/custom/panel/settings#notifications=notifications-email');
 for (const page of pages.slice(0, 6)) sidebar.methods.pin.call(state, page.id);
 assert.equal(state.pinned.length, 5);

@@ -109,6 +109,9 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if strings.Contains(XrayTemplateConfig, `"`+exitPrefix) {
 		return common.NewError("names that start with", exitPrefix, "belong to the panel")
 	}
+	if err := checkExitEntries(XrayTemplateConfig); err != nil {
+		return err
+	}
 	if err := checkObservatories(xrayConfig); err != nil {
 		return err
 	}
@@ -118,6 +121,10 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	if routing, found, err := localLua(xrayConfig.RouterConfig, true); err != nil {
 		return err
 	} else if found {
+		// one that is stored like that must stay editable
+		if scriptWithExits(XrayTemplateConfig) && !scriptWithExits(UnwrapXrayTemplateConfig(stored)) {
+			return errExitScript
+		}
 		inbounds, err := (&InboundService{}).GetAllInbounds()
 		if err != nil {
 			return err
@@ -137,6 +144,14 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 	}
 	// a file that is not there yet is left out when the config is built, so check the same
 	return testGeodata(xray.GetBinaryPath(), dropMissingGeoAssets(xrayConfig.Geodata, config.GetBinFolderPath()))
+}
+
+// scriptWithExits tells whether a script replaces the rules that subscriptions and groups need.
+func scriptWithExits(template string) bool {
+	var source exitSource
+	var config xray.Config
+	return json.Unmarshal([]byte(template), &source) == nil && len(source.subs()) > 0 &&
+		json.Unmarshal([]byte(template), &config) == nil && usesRoutingScript(config.RouterConfig)
 }
 
 // testGeodata refuses a geodata section the core would not start with.

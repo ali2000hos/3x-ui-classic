@@ -7,43 +7,96 @@
                     <a-button type="primary" icon="plus" aria-haspopup="menu">
                         {{ i18n "pages.xray.exits.add" }}
                     </a-button>
+                    {{- /* without keys the items of all groups are one for the keyboard */}}
                     <a-menu slot="overlay" :theme="themeSwitcher.currentTheme" class="exit-add-menu exit-lines">
-                        <a-menu-item @click="showSubExit(null)">
-                            <a-icon type="cloud-download"></a-icon>
-                            <span><b>{{ i18n "pages.xray.exits.sub" }}</b><small>{{ i18n "pages.xray.exits.subDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="showSubExit(null, true)">
-                            <a-icon type="cluster"></a-icon>
-                            <span><b>{{ i18n "pages.xray.exits.group" }}</b><small>{{ i18n "pages.xray.exits.groupDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="addLink()">
-                            <a-icon type="link"></a-icon>
-                            <span><b>{{ i18n "pages.xray.exits.link" }}</b><small>{{ i18n "pages.xray.exits.linkDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="addReverseExit()">
-                            <a-icon type="import"></a-icon>
-                            <span><b>{{ i18n "pages.xray.outbound.reverse" }}</b><small>{{ i18n "pages.xray.exits.reverseDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="showWarp()">
-                            <a-icon type="cloud"></a-icon>
-                            <span><b>WARP</b><small>{{ i18n "pages.xray.exits.warpDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="showNord()">
-                            <a-icon type="api"></a-icon>
-                            <span><b>NordVPN</b><small>{{ i18n "pages.xray.exits.nordDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="showPia()">
-                            <a-icon type="safety"></a-icon>
-                            <span><b>PIA</b><small>{{ i18n "pages.xray.exits.piaDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="changePage('tpl-cores')">
-                            <a-icon type="control"></a-icon>
-                            <span><b>{{ i18n "pages.xray.exits.core" }}</b><small>{{ i18n "pages.xray.exits.coreDesc" }}</small></span>
-                        </a-menu-item>
-                        <a-menu-item @click="addOutbound()">
-                            <a-icon type="edit"></a-icon>
-                            <span><b>{{ i18n "pages.xray.exits.manual" }}</b><small>{{ i18n "pages.xray.exits.manualDesc" }}</small></span>
-                        </a-menu-item>
+                        <a-menu-item-group title='{{ i18n "pages.xray.exits.kindServer" }}'>
+                            <a-menu-item key="sub" @click="showSubExit(null)">
+                                <a-icon type="cloud-download"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.sub" }}</b><small>{{ i18n "pages.xray.exits.subDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="link" @click="addLink()">
+                                <a-icon type="link"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.link" }}</b><small>{{ i18n "pages.xray.exits.linkDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="reverse" @click="addReverseExit()">
+                                <a-icon type="import"></a-icon>
+                                <span><b>{{ i18n "pages.xray.outbound.reverse" }}</b><small>{{ i18n "pages.xray.exits.reverseDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="server" @click="showServerExit()">
+                                <a-icon type="home"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.server" }}</b><small>{{ i18n "pages.xray.exits.serverDesc" }}</small></span>
+                            </a-menu-item>
+                        </a-menu-item-group>
+                        <a-menu-item-group title='{{ i18n "pages.xray.exits.kindFree" }}'>
+                            <a-menu-item key="warp" @click="showWarp()">
+                                <a-icon type="cloud"></a-icon>
+                                <span><b>WARP</b><small>{{ i18n "pages.xray.exits.warpDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="psiphon" @click="coreAddExit('psiphon')">
+                                <a-icon type="global"></a-icon>
+                                <span><b>Psiphon</b><small>{{ i18n "pages.xray.exits.psiphonDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="tor" @click="coreAddExit('tor')">
+                                <a-icon type="eye-invisible"></a-icon>
+                                <span><b>Tor</b><small>{{ i18n "pages.xray.exits.torDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="firefox" @click="coreAddExit('firefox')">
+                                <a-icon type="compass"></a-icon>
+                                <span><b>Firefox VPN</b><small>{{ i18n "pages.xray.exits.firefoxDesc" }}</small></span>
+                            </a-menu-item>
+                        </a-menu-item-group>
+                        <a-menu-item-group title='{{ i18n "pages.xray.exits.kindAccount" }}'>
+                            <a-menu-item key="nord" @click="showNord()">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>NordVPN</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="proton" @click="coreAddExit('proton')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>Proton VPN</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="mullvad" @click="coreAddExit('mullvad')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>Mullvad</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="surfshark" @click="coreAddExit('surfshark')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>Surfshark</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="express" @click="coreAddExit('express')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>ExpressVPN</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="windscribe" @click="coreAddExit('windscribe')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>Windscribe</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="pia" @click="showPia()">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>PIA</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="torguard" @click="coreAddExit('torguard')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>TorGuard</b></span>
+                            </a-menu-item>
+                            <a-menu-item key="custom" @click="coreAddExit('custom')">
+                                <a-icon type="safety"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.otherVpn" }}</b></span>
+                            </a-menu-item>
+                        </a-menu-item-group>
+                        <a-menu-item-group title='{{ i18n "pages.xray.exits.kindMore" }}'>
+                            <a-menu-item key="group" @click="showSubExit(null, true)">
+                                <a-icon type="cluster"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.group" }}</b><small>{{ i18n "pages.xray.exits.groupDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="manual" @click="addOutbound()">
+                                <a-icon type="edit"></a-icon>
+                                <span><b>{{ i18n "pages.xray.exits.manual" }}</b><small>{{ i18n "pages.xray.exits.manualDesc" }}</small></span>
+                            </a-menu-item>
+                            <a-menu-item key="cores" @click="changePage('tpl-cores')">
+                                <a-icon type="control"></a-icon>
+                                <span><b>{{ i18n "nav.cores" }}</b></span>
+                            </a-menu-item>
+                        </a-menu-item-group>
                     </a-menu>
                 </a-dropdown>
                 <a-button v-if="selectedOutbounds.length" type="danger" icon="delete" @click="deleteSelectedOutbounds()">
@@ -94,6 +147,10 @@
                 <span v-if="outboundTestResult(key).bytes"> · [[outboundTestResult(key).bytes]] B / [[outboundTestResult(key).elapsedMs]] ms</span>
             </span>
         </div>
+    </div>
+    <div v-if="directDefault" class="exit-hint" role="status">
+        <span dir="auto">[[ `{{ i18n "pages.xray.exits.directDefault" }}`.replace('{name}', `\u2068${directDefault}\u2069`) ]]</span>
+        <a-button type="link" size="small" @click="hideExitHint()">{{ i18n "pages.xray.exits.hideHint" }}</a-button>
     </div>
     <div v-if="exitInfo.subs.length" class="exit-meter">
         <span dir="auto">[[ `{{ i18n "pages.xray.exits.meter" }}`.replace('{used}', exitInfo.testUsedMB).replace('{limit}', exitInfo.testLimitMB) ]]</span>
@@ -164,6 +221,10 @@
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
                         </a-menu-item>
+                        <a-menu-item v-if="canNameExit(outbound)" @click="showExitName(outbound.tag)">
+                            <a-icon type="tag"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.rename" }}</span>
+                        </a-menu-item>
                         <a-menu-item @click="resetOutboundTraffic(index)">
                             <a-icon type="retweet"></a-icon>
                             <span>{{ i18n "pages.inbounds.resetTraffic"}}</span>
@@ -182,7 +243,7 @@
             <div class="outbound-identity-cell" v-if="outbound.exitKind">
                 <span class="outbound-tag"><bdi>[[ outbound.name || outbound.tag ]]</bdi></span>
                 <div class="outbound-protocol-cell">
-                    <span class="outbound-pill tone-emerald" v-if="outbound.exitKind === 'sub' && outbound.source.tags">{{ i18n "pages.xray.exits.group" }}</span>
+                    <span class="outbound-pill tone-emerald" v-if="outbound.exitKind === 'sub' && outbound.source.tags">{{ i18n "pages.xray.exits.group" }}<template v-if="outbound.source.ordered"> · {{ i18n "pages.xray.exits.pickOrder" }}</template></span>
                     <span class="outbound-pill tone-emerald" v-else-if="outbound.exitKind === 'sub'">{{ i18n "pages.xray.exits.sub" }}</span>
                     <span class="outbound-pill tone-emerald" v-else>{{ i18n "pages.xray.outbound.reverse" }}</span>
                     <span class="outbound-pill tone-slate" v-if="outbound.name && outbound.name !== outbound.tag"><bdi>[[ outbound.tag ]]</bdi></span>
@@ -197,9 +258,10 @@
             </div>
             <div class="outbound-identity-cell" v-else>
                 <a-tooltip :title="outbound.tag" :overlay-class-name="themeSwitcher.currentTheme">
-                    <span class="outbound-tag">[[ outbound.tag ]]</span>
+                    <span class="outbound-tag"><bdi>[[ outbound.name || outbound.tag ]]</bdi></span>
                 </a-tooltip>
                 <div class="outbound-protocol-cell">
+                    <span class="outbound-pill tone-slate" v-if="outbound.name && outbound.name !== outbound.tag"><bdi>[[ outbound.tag ]]</bdi></span>
                     <span class="outbound-pill tone-violet" v-if="isDefaultExit(outbound, index)">
                         <a-icon type="star" theme="filled"></a-icon> {{ i18n "pages.xray.exits.default" }}
                     </span>
@@ -231,7 +293,7 @@
                         <a-icon type="warning"></a-icon> [[ exitError(outbound.info.error) ]]
                     </span>
                     <span v-if="activeMember(outbound)" dir="auto">
-                        {{ i18n "pages.xray.exits.inUse" }}: <bdi>[[ activeMember(outbound).name || activeMember(outbound).address ]]</bdi>
+                        {{ i18n "pages.xray.exits.inUse" }}: <bdi>[[ exitMemberName(outbound, activeMember(outbound)) ]]</bdi>
                     </span>
                     <span v-else-if="!outbound.info.error" dir="auto">{{ i18n "pages.xray.exits.noList" }}</span>
                     <small dir="auto">
@@ -358,7 +420,7 @@
                     <ul>
                         <li v-for="m in exitMembers(row)" :key="m.key">
                             <div class="exit-member-name">
-                                <bdi>[[ m.name || m.address ]]</bdi>
+                                <bdi>[[ exitMemberName(row, m) ]]</bdi>
                                 <small><bdi dir="ltr">[[ [m.protocol, m.network, m.security].filter(Boolean).join(' · ') ]]</bdi></small>
                             </div>
                             <span dir="auto">

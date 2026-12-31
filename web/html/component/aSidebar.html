@@ -155,7 +155,7 @@
         routingGroup: '{{ i18n "nav.routingGroup" }}',
         outbound: '{{ i18n "nav.outbound" }}',
         routing: '{{ i18n "nav.routing" }}',
-        balancer: '{{ i18n "nav.balancer" }}',
+        balancer: 'Xray · {{ i18n "nav.balancer" }}',
         smart: '{{ i18n "nav.smart" }}',
         reverse: '{{ i18n "nav.reverse" }}',
         forward: '{{ i18n "nav.forward" }}',
@@ -225,7 +225,6 @@
         "children": [
           {id:'outbound',path:'xray#outbound'},
           {id:'routing',path:'xray#routing'},
-          {id:'balancer',path:'xray#balancer'},
           {id:'smart',path:'xray#smart'},
           {id:'reverse',path:'xray#reverse'},
           {id:'forward',path:'xray#forward'},
@@ -307,7 +306,7 @@
         }
     }
     const actions = {addInbound:'inbounds#add-inbound',addClient:'inbounds#add-client',addOutbound:'xray#add-outbound',
-        outboundTest:'xray#outbound-test',backups:'xray#backups',xrayVersion:'#xray-version',basic:'xray#basic',advanced:'xray#advanced'};
+        outboundTest:'xray#outbound-test',backups:'xray#backups',xrayVersion:'#xray-version',basic:'xray#basic',advanced:'xray#advanced',balancer:'xray#balancer'};
     const shortcuts = Object.entries(actions).map(([id,path])=>({id,title:labels[id],path,url:base+path,icon:'thunderbolt'}));
     const topics = [
         ['general-1','{{ i18n "pages.settings.panelPort" }}','ip domain port url path language public ip page size theme'],
@@ -400,7 +399,7 @@
             route(){
                 const path=location.pathname.slice(base.length);
                 const hash=location.hash.split('=')[0];
-                const aliases={'#gost-reverse':'reverse','#maintenance':'engines','#user':'users','#search':'inbounds','#core':'cores','#domain':'domains','#basic':'engines','#advanced':'engines',
+                const aliases={'#gost-reverse':'reverse','#maintenance':'engines','#user':'users','#search':'inbounds','#core':'cores','#domain':'domains','#basic':'engines','#advanced':'engines','#balancer':'outbound',
                     '#add-inbound':'inbounds','#add-client':'users','#add-outbound':'outbound','#outbound-test':'outbound',
                     '#backups':'backup','#xray-version':'versions','#sing-box':'engines','#amneziawg':'engines','#wireguard':'engines'};
                 this.active=pages.find(p=>p.path===path+hash)?.id || aliases[hash] ||

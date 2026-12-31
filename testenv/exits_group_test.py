@@ -4,20 +4,8 @@ reverse tunnel. Real panel, real Xray, real tunnel. Runs like exits_test.py."""
 import json, os, re, subprocess, sys, time, uuid
 import exits_test as t
 
-alive = {"A": True}
-def fragile(port, letter):
-    """like serve(), but it can go down"""
-    import socket, threading
-    s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", port)); s.listen(64)
-    def one(c):
-        try:
-            while (d := c.recv(65536)) and alive[letter]: c.sendall(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n" if d[:4] == b"GET " else letter.encode() * 1000)
-        except OSError: pass
-        c.close()
-    def loop():
-        while True: threading.Thread(target=one, args=(s.accept()[0],), daemon=True).start()
-    threading.Thread(target=loop, daemon=True).start()
-fragile(9011, "A")
+alive, until = t.alive, t.until
+t.fragile(9011, "A")
 
 bridge = None
 def reverse(on, cred):
@@ -28,10 +16,6 @@ def reverse(on, cred):
     json.dump({"log": {"loglevel": "none"}, "outbounds": [t.free("out", 9103), {"tag": "up", "protocol": "vless", "settings": {"address": "127.0.0.1", "port": 2444, "id": cred, "encryption": "none", "reverse": {"tag": "back"}}, "streamSettings": {"network": "raw", "security": "none"}}],
                "routing": {"rules": [{"type": "field", "inboundTag": ["back"], "outboundTag": "out"}]}}, open("/tmp/bridge.json", "w"))
     bridge = subprocess.Popen([t.APP + "/bin/xray-linux-arm64", "run", "-c", "/tmp/bridge.json"], stdout=open("/tmp/bridge.log", "w"), stderr=subprocess.STDOUT); t.clients.append(bridge)
-def until(name, want, get, limit):
-    end = time.time() + limit; begin = time.time()
-    while (got := get()) != want and time.time() < end: time.sleep(0.5)
-    t.check(f"{name} ({time.time() - begin:.0f} s)", got, want)
 def info(): return t.call("/panel/xray/exits")["obj"]["subs"][0]
 def choose(tag, gid): t.call("/panel/xray/exits/choose", {"id": gid, "key": t.exit_id(tag)} if tag else {"id": gid})
 

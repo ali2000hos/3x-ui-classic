@@ -213,7 +213,8 @@ func (a *XraySettingController) exits(c *gin.Context) {
 	exits, listErr := a.XrayService.Exits()
 	users, usersErr := a.XrayService.ExitUsers()
 	used, limit := a.XrayService.ExitTestMeter()
-	jsonObj(c, gin.H{"subs": subs, "exits": exits, "users": users, "testUsedMB": used, "testLimitMB": limit}, errors.Join(err, listErr, usersErr))
+	hint, hintErr := a.SettingService.GetExitDirectHint()
+	jsonObj(c, gin.H{"subs": subs, "exits": exits, "users": users, "addresses": service.ServerAddresses(), "testUsedMB": used, "testLimitMB": limit, "directHint": hint}, errors.Join(err, listErr, usersErr, hintErr))
 }
 
 func (a *XraySettingController) changeExit(c *gin.Context) {
@@ -232,6 +233,8 @@ func (a *XraySettingController) changeExit(c *gin.Context) {
 		if mb, err = strconv.Atoi(c.PostForm("mb")); err == nil {
 			err = a.SettingService.SetExitTestDailyMB(mb)
 		}
+	case "hideHint":
+		err = a.SettingService.HideExitDirectHint()
 	default:
 		c.Status(http.StatusNotFound)
 		return

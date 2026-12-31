@@ -80,11 +80,13 @@ const ExitList = {
     // the form asks for a name only; the tag comes from it
     newTag(template, name, taken, id) {
         const base = name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'exit';
+        // the entry of a deleted exit still has the id its clients hold: a new exit must not get it
+        taken = [...taken, ...(template.exits || []).map(e => e.tag)];
         return [base, base + '-2', base + '-3', base + '-4', 'exit-' + id, 'x' + id]
             .find(tag => !ExitList.tagError(template, tag, taken)) || '';
     },
 
-    // source: { url, hours } or { tags }
+    // source: { url, hours } or { tags, ordered }
     putSub(template, { id, tag, name, source, isDefault }) {
         const entry = { id, tag, name, source };
         const exits = template.exits ??= [];
@@ -95,17 +97,68 @@ const ExitList = {
         else if (ExitList.isDefault(template, tag, 'balancer')) ExitList.clearDefault(template);
     },
 
-    // a plan like OutboundCleanup's, for confirmDelete
+    // a plan like OutboundCleanup's; leaveGroups takes the exit out of the groups
     removeSub(template, tag) {
         const plan = OutboundCleanup.planBalancer(template, tag);
         if (!plan.error) plan.template.exits = plan.template.exits.filter(e => e.tag !== tag);
         return plan;
     },
 
-    // outbounds a group can choose from: not one that blocks, and not the plain way out of this
-    // server, which would always be the fastest
-    groupable: outbounds => outbounds.filter(o => o.tag && !['blackhole', 'dns', 'loopback'].includes(o.protocol) &&
-        !(o.protocol === 'freedom' && !o.streamSettings?.sockopt && !o.sendThrough)),
+    plainWay: o => o.protocol === 'freedom' && !o.streamSettings?.sockopt && !o.sendThrough,
+
+    // outbounds a group can choose from: not one that blocks, and the plain way out of this
+    // server, which would always be the fastest, only where the order decides
+    groupable: (outbounds, ordered) => outbounds.filter(o => o.tag && !['blackhole', 'dns', 'loopback'].includes(o.protocol) &&
+        (ordered || !ExitList.plainWay(o))),
+
+    // Outbounds that show the server's own address.
+    ownAddress: o => o?.protocol === 'freedom' && !o.streamSettings?.sockopt,
+
+    // The tag of the server default when that is this server itself although there is another
+    // way out, else ''.
+    directDefault(template, portals) {
+        const tag = ExitList.defaultTag(template);
+        const outbounds = template?.outbounds || [];
+        const other = ExitList.subs(template).length || portals.length ||
+            ExitList.groupable(outbounds, true).some(o => !ExitList.ownAddress(o));
+        return other && ExitList.ownAddress(outbounds.find(o => o.tag === tag)) ? tag : '';
+    },
+
+    // What a balancer of Xray is as a group: { tags, ordered }. Its selectors are beginnings of
+    // tags. What it falls back to comes after them, and another balancer there with all it has.
+    fromBalancer(template, tag, portals) {
+        if (OutboundCleanup.planBalancer(template, tag).error) return { error: 'tunnel' };
+        if (/[\/~]/.test(tag) || new TextEncoder().encode(tag).length > 64 || template.outbounds.some(o => o.tag === tag)) return { error: 'tag' };
+        const all = template.routing.balancers, exits = ExitList.subs(template);
+        const outbounds = ExitList.groupable(template.outbounds, true);
+        const known = [...outbounds.filter(o => !ExitList.plainWay(o)).map(o => o.tag), ...portals,
+            ...exits.filter(e => e.source.url).map(e => e.tag), ...outbounds.filter(ExitList.plainWay).map(o => o.tag)];
+        const tags = [], seen = new Set();
+        let ordered = false;
+        for (let next = tag; next && !seen.has(next);) {
+            seen.add(next);
+            const exit = exits.find(e => e.tag === next);
+            const balancer = all.find(b => b.tag === next);
+            const selector = [].concat(balancer?.selector || []).flatMap(s => s.split(',')).filter(s => s);
+            const found = exit ? exit.source.tags || [exit.tag] : known.filter(t => selector.some(s => t.startsWith(s)));
+            ordered = ordered || next !== tag && found.length > 0;
+            tags.push(...found);
+            const fallback = exit ? '' : balancer?.fallbackTag || '';
+            next = BalancerLoopback.target(fallback);
+            if (known.includes(fallback)) {
+                tags.push(fallback);
+                ordered = true;
+            }
+        }
+        return { tags: [...new Set(tags)], ordered: ordered || outbounds.some(o => ExitList.plainWay(o) && tags.includes(o.tag)) };
+    },
+
+    // Makes room for a group with the tag of the balancer. A rule that has an outboundTag too never
+    // reached the balancer, but it would reach the group.
+    dropBalancer(template, tag) {
+        template.routing.balancers = template.routing.balancers.filter(b => b.tag !== tag);
+        for (const r of template.routing.rules || []) if (r.outboundTag && r.balancerTag === tag) delete r.balancerTag;
+    },
 
     // Takes outbounds or portals out of the groups; a group that is empty then goes too.
     // plan: like OutboundCleanup's, changed in place
@@ -143,9 +196,38 @@ const ExitList = {
     // saved: the exits of GET /panel/xray/exits
     idOf: (template, saved, tag) => (template?.exits || []).find(e => e.tag === tag)?.id || saved.find(e => e.tag === tag)?.id,
 
+    // The id for a new entry of a tag: the one its clients hold, unless an entry took it along to
+    // another tag.
+    claimId(template, saved, tag) {
+        const id = ExitList.idOf(template, saved, tag);
+        return id && !(template.exits || []).some(e => e.id === id && e.tag !== tag) ? id : ExitList.newId();
+    },
+
+    // The core also reads these lists as one text, "a,b". The panel works with lists.
+    asLists(template) {
+        for (const o of [...(template.routing?.balancers || []), template.observatory, template.burstObservatory]) {
+            for (const key of ['selector', 'subjectSelector']) if (typeof o?.[key] === 'string') o[key] = o[key].split(',');
+        }
+    },
+
+    // Gives entries that were written by hand without an id the one that is due, and joins such an
+    // entry with the one its tag already has. A tag with two sources is left for the server to refuse.
+    fillIds(template, saved) {
+        for (const entry of (template.exits || []).filter(e => e.tag && !e.id)) {
+            const known = template.exits.find(e => e !== entry && e.tag === entry.tag && e.id);
+            if (known && !(known.source && entry.source)) {
+                Object.assign(known, entry, { id: known.id });
+                template.exits.splice(template.exits.indexOf(entry), 1);
+            } else entry.id = known ? ExitList.newId() : ExitList.claimId(template, saved, entry.tag);
+        }
+    },
+
     // a renamed outbound or balancer keeps its id, so the clients that have it keep it
     keepId(template, saved, users, from, to) {
         if (!from || !to || from === to) return;
+        // the entry of a deleted exit that had the new tag: its id must not come back
+        const stale = (template.exits || []).some(e => e.tag === to);
+        if (stale) template.exits = template.exits.filter(e => e.tag !== to);
         const entry = (template.exits || []).find(e => e.tag === from);
         if (entry) {
             entry.tag = to;
@@ -153,6 +235,48 @@ const ExitList = {
         }
         const id = saved.find(e => e.tag === from)?.id;
         if (users[id] && !(template.exits || []).some(e => e.id === id)) (template.exits ??= []).push({ id, tag: to });
+        else if (stale) template.exits.push({ id: ExitList.newId(), tag: to });
+    },
+
+    // what a client can be given, as in exits() on the server
+    canName: outbound => !!outbound.tag && !outbound.tag.startsWith('~') && !outbound.settings?.reverse &&
+        !['blackhole', 'dns', 'loopback'].includes(outbound.protocol),
+
+    nameOf: (template, tag) => (template?.exits || []).find(e => e.tag === tag)?.name || '',
+
+    // The name users see for an ordinary outbound. The tag stays, and so does the id that
+    // clients already hold.
+    setName(template, saved, tag, name) {
+        const exits = template.exits ??= [];
+        const entry = exits.find(e => e.tag === tag);
+        if (entry) {
+            entry.name = name;
+            return;
+        }
+        exits.push({ id: ExitList.claimId(template, saved, tag), tag, name });
+    },
+
+    // A way straight out of this server. via: '' (the system decides), '4' or '6' (that kind of
+    // address for names), or an address of this server. It blocks what "direct" blocks.
+    serverOutbound(outbounds, tag, via) {
+        const direct = outbounds.find(o => o.tag === 'direct' && o.protocol === 'freedom')?.settings;
+        const firewall = direct?.firewall || direct?.finalRules || [{ action: 'block', ip: ['geoip:private'] }];
+        const family = via.length > 1 ? (via.includes(':') ? '6' : '4') : via;
+        return {
+            tag, protocol: 'freedom',
+            settings: { firewall: JSON.parse(JSON.stringify(firewall)) },
+            ...(family && { targetStrategy: 'ForceIPv' + family }),
+            ...(via.length > 1 && { sendThrough: via }),
+        };
+    },
+
+    // the choices for via; one address of a kind is what the system takes anyway. Names are
+    // resolved by the core for these, so its DNS must be allowed to answer with that kind.
+    viaChoices(addresses, queryStrategy) {
+        const never = { UseIPv4: ':', UseIPv6: '.' }[queryStrategy];
+        addresses = addresses.filter(a => !never || !a.includes(never));
+        const six = addresses.filter(a => a.includes(':')), four = addresses.filter(a => !a.includes(':'));
+        return ['', ...(six.length && four.length ? ['4', '6'] : []), ...(addresses.length > 1 ? [...four, ...six] : [])];
     },
 
     renameMember(template, from, to) {
@@ -200,7 +324,7 @@ const ExitList = {
         if (!entry || next.outbounds.some(o => o.tag === tag) ||
             (next.routing.balancers || []).some(b => (b.fallbackTag || '').endsWith(tag)) || ExitList.selected(next, tag)) return { error: 'linked' };
         const main = ExitList.isDefault(next, tag, 'balancer');
-        next.exits.splice(next.exits.indexOf(entry), 1, { id: entry.id, tag });
+        next.exits.splice(next.exits.indexOf(entry), 1, { id: entry.id, tag, name: entry.name });
         next.outbounds.push({ tag, protocol: 'socks', settings: { address: '127.0.0.1', port } });
         next.routing.balancers = next.routing.balancers.filter(b => b.tag !== tag);
         if (!next.routing.balancers.length) delete next.routing.balancers;

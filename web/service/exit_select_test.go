@@ -125,3 +125,71 @@ func TestExitDecisions(t *testing.T) {
 		t.Error("an old answer says nothing:", key)
 	}
 }
+
+func TestExitOrder(t *testing.T) {
+	start := time.Unix(1_800_000_000, 0)
+	e := &exitSelector{order: []string{"a", "b", "c"}}
+
+	// a later one is never taken for being better
+	current, now, moves := feed(e, start, "a", time.Hour, map[string]float64{"a": 900, "b": 90, "c": 10})
+	if len(moves) != 0 {
+		t.Fatal("moved for quality:", moves)
+	}
+	// another order: at once, since the new first one has worked all the time
+	e.order = []string{"b", "a", "c"}
+	if key, _ := e.next(now, "a", now); key != "b" {
+		t.Error("not to the new first one:", key)
+	}
+	e.order = []string{"a", "b", "c"}
+	// down: the next in the list, not the fastest
+	current, now, moves = feed(e, now, current, time.Minute, map[string]float64{"a": 0, "b": 90, "c": 10})
+	if len(moves) != 1 || moves[0] != "12s b" {
+		t.Fatal(moves)
+	}
+	// down as well: the next again
+	current, now, moves = feed(e, now, current, time.Minute, map[string]float64{"a": 0, "b": 0, "c": 10})
+	if len(moves) != 1 || moves[0] != "12s c" {
+		t.Fatal(moves)
+	}
+	// everything fails: nothing moves
+	current, now, moves = feed(e, now, current, 10*time.Minute, map[string]float64{"a": 0, "b": 0, "c": 0})
+	if len(moves) != 0 {
+		t.Fatal("moved while offline:", moves)
+	}
+	// all are back: straight to the first, after five steady minutes
+	current, now, moves = feed(e, now, current, 20*time.Minute, map[string]float64{"a": 90, "b": 90, "c": 90})
+	if len(moves) != 1 || moves[0] != "5m0s a" {
+		t.Fatal(moves)
+	}
+	// it goes down again: left at once, but the way back has to wait for the pause
+	current, now, moves = feed(e, now, current, time.Minute, map[string]float64{"a": 0, "b": 90, "c": 90})
+	if len(moves) != 1 || current != "b" {
+		t.Fatal(moves)
+	}
+	if current, now, moves = feed(e, now, current, 10*time.Minute, map[string]float64{"a": 90, "b": 90, "c": 90}); len(moves) != 0 {
+		t.Fatal("back too early:", moves)
+	}
+	if current, _, moves = feed(e, now, current, 10*time.Minute, map[string]float64{"a": 90, "b": 90, "c": 90}); len(moves) != 1 || current != "a" {
+		t.Fatal("not back after the pause:", moves)
+	}
+	// the search for a replacement waits for the ones before the first that works
+	no, yes := &exitAnswer{}, &exitAnswer{ok: true}
+	for _, c := range []struct {
+		answers []*exitAnswer
+		want    bool
+	}{{[]*exitAnswer{no, nil, yes}, false}, {[]*exitAnswer{no, no, yes}, true}, {[]*exitAnswer{no, yes, nil}, true}, {[]*exitAnswer{no, no, no}, false}} {
+		if firstAnswered(c.answers) != c.want {
+			t.Error(c)
+		}
+	}
+	// a replacement must have answered just now
+	e = &exitSelector{order: []string{"a", "b", "c"}}
+	for _, ok := range []bool{false, false} {
+		e.stats("a").add(exitSample{at: now, ok: ok})
+	}
+	e.stats("b").add(exitSample{at: now.Add(-time.Minute), ok: true})
+	e.stats("c").add(exitSample{at: now, ok: true})
+	if key, _ := e.next(now, "a", now.Add(-time.Second)); key != "c" {
+		t.Error("an old answer says nothing:", key)
+	}
+}

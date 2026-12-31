@@ -715,10 +715,11 @@ const CoreManagerMixin = {
             if(!version){
                 const release=c.Versions?.find(allowed);
                 if(!release)return this.$message.error(this.ct('No verified build for this host.','نسخهٔ سازگار موجود نیست.'));
-                return this.$confirm({title:p.Title+' · '+c.Title+' '+release,
+                let wanted=true; // Cancel also works while the download runs
+                return this.$confirm({title:p.Title+' · '+c.Title+' '+release,onCancel:()=>{wanted=false;},
                     content:this.ct('Install the verified build before creating this profile?','برای ایجاد پروفایل، نسخهٔ تأییدشده نصب شود؟'),
                     okText:this.ct('Install','نصب'),cancelText:this.ct('Cancel','انصراف'),
-                    onOk:async()=>{if(await this.coreSend('install',{Kind:c.Kind,Version:release},true) && this.coreBy(c.Kind).Installed.includes(release))
+                    onOk:async()=>{if(await this.coreSend('install',{Kind:c.Kind,Version:release},true) && this.coreBy(c.Kind).Installed.includes(release) && wanted)
                         await this.coreCreateProvider(id,method,onCreated);},
                 });
             }
@@ -730,6 +731,27 @@ const CoreManagerMixin = {
             if(p.Kind==='vpn')i.Options.provider=id;
             i.Options[p.Kind==='aether'?'mode':'method']=p.Methods.includes(method)?method:p.Methods[0];
             this.coreStartAccess(!!this.coreAccessKind);
+        },
+        // "Add exit" of a VPN: the form of Core Manager, then started, with its outbound in the draft.
+        async coreAddExit(id) {
+            await this.coreRefresh(); // before the new page: it refreshes too and would drop this answer
+            if(this.coreError)return this.$message.error(this.coreError);
+            const tor=id==='tor' && this.coreBy(id);
+            window.location.hash=tor?'cores':'vpn='+id;
+            const start=async name=>{
+                const find=()=>this.coreData.Instances.find(i=>i.Name===name);
+                if(!find())await this.coreRefresh();
+                const i=find();
+                if(!i)return this.$message.error(this.ct('Created. Start it here and add its outbound.','ساخته شد. آن را همین‌جا روشن و خروجی‌اش را اضافه کنید.'),8);
+                // the panel starts Tor only with the settings that were confirmed
+                await this.coreSend('start',tor?{Name:name,Kind:i.Kind,Port:i.Port,Options:{exitCountry:i.Options.exitCountry}}:{Name:name},true);
+                const now=find(); // after a slow first start the panel goes on trying
+                if(now?.Enabled && this.coreLink(now)==='add')this.coreToggleLink(now);
+            };
+            if(!tor)return this.coreCreateProvider(id,'',start);
+            if(!tor.Installed.length)return this.$message.error(this.ct('Install the "tor" package on the server first.','ابتدا بستهٔ tor را روی سرور نصب کنید.'),8);
+            this.coreEdit(tor);
+            this._coreCreated=start;
         },
         coreStartAccess(enabled) {
             if(this.coreLogin)this.coreLoginMode(false);
@@ -1275,7 +1297,7 @@ const CoreManagerMixin = {
                 const draft = {...i,Port:Number(i.Port || 0),Options:{...i.Options}};
                 const action = this.coreEditing ? 'edit':'create';
                 return this.coreTorPreview(draft, async () => {
-                    if (await this.coreSend(action,draft,true)) this.coreForm = null;
+                    if (await this.coreSend(action,draft,true)) this.coreFormSaved(draft.Name);
                 });
             }
             if (await this.coreSend(this.coreEditing ? 'edit':'create',{...i,Port:Number(i.Port || 0)})) this.coreFormSaved(i.Name);
@@ -1348,9 +1370,10 @@ const CoreManagerMixin = {
             if (!this.nothingUnsaved()) return this.$message.warning(this.ct('Save or discard your other Xray changes first.','اول تغییرات دیگر Xray را ذخیره کنید یا کنار بگذارید.'),8);
             // the id clients hold comes from the server: without it the move would cut them off
             if (!await this.loadExits()) return;
-            const id = ExitList.idOf(this.templateSettings, this.exitInfo.exits, tag) || ExitList.newId();
+            const id = ExitList.claimId(this.templateSettings, this.exitInfo.exits, tag);
             const plan = back ? ExitList.groupToSmart(this.templateSettings, config.Port)
-                : ExitList.smartToGroup(this.templateSettings, config, this.coreData.Instances, id, this.ct('Smart connection','اتصال هوشمند'));
+                : ExitList.smartToGroup(this.templateSettings, config, this.coreData.Instances, id,
+                    ExitList.nameOf(this.templateSettings, tag) || this.ct('Smart connection','اتصال هوشمند'));
             if (plan.error) return this.$message.error(plan.error === 'core'
                 ? `${plan.core}: ` + this.ct('its outbound cannot be made. Check this core and its port.','خروجی این هسته ساخته نمی‌شود. خود هسته و پورتش را بررسی کنید.')
                 : this.ct('Another outbound or balancer depends on smart-connection. Change that first.','یک خروجی یا بالانسر دیگر به smart-connection وابسته است. اول آن را تغییر دهید.'),8);

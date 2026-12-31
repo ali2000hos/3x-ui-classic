@@ -54,7 +54,7 @@ bash testenv/install_test.sh /pkg/x-ui-linux-arm64.tar.gz
 پوشهٔ برنامه باید `x-ui` ساخته‌شده برای Linux و پوشهٔ `bin` با هستهٔ `xray-linux-arm64` و فایل‌های geo را داشته باشد. تصویر به `python3`، `openssl` و `iproute2` نیاز دارد. هر آزمون کانتینر موقت خودش را دارد و به پنل دیگری وصل نمی‌شود.
 
 ```bash
-for t in exits_test exits_sub_test exits_group_test exits_load_test; do docker run --rm --memory 512m --cap-add NET_ADMIN -v "$APP":/app:ro -v "$PWD/testenv":/t:ro "$IMAGE" python3 -u /t/$t.py /app; done
+for t in exits_test exits_sub_test exits_group_test exits_order_test exits_line_test exits_load_test; do docker run --rm --memory 512m --cap-add NET_ADMIN -v "$APP":/app:ro -v "$PWD/testenv":/t:ro "$IMAGE" python3 -u /t/$t.py /app; done
 ```
 
 آزمون تغییرهای ذخیره‌شده ولی اعمال‌نشده و جابه‌جایی قانون‌ها زیر ترافیک، در دو بخش مستقل:

@@ -2,6 +2,10 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -188,6 +192,82 @@ func TestGroupExits(t *testing.T) {
 	}
 }
 
+// A subscription in a group stands for the configuration it uses now.
+func TestSubInGroup(t *testing.T) {
+	source := &exitSource{}
+	raw := `{"outbounds":[{"tag":"direct","protocol":"freedom"}],"routing":{"rules":[{"port":"1","balancerTag":"line"}]},"exits":[
+		{"id":"0123abcd","tag":"line","source":{"tags":["germany","direct"],"ordered":true}},
+		{"id":"0123abce","tag":"germany","source":{"url":"https://x.example/s"}}]}`
+	if err := json.Unmarshal([]byte(raw), source); err != nil {
+		t.Fatal(err)
+	}
+	members, _ := readMembers([]string{tlsLink("1.2.3.4", memberID, "one"), tlsLink("1.2.3.5", memberID, "two")})
+	list, _ := json.Marshal(members)
+	for want, state := range map[string]model.ExitState{
+		"germany/" + members[1].Key: {Source: "https://x.example/s", Members: string(list), Choice: members[1].Key},
+		exitBlock:                   {},
+	} {
+		cfg, subs := &xray.Config{}, source.subs()
+		_ = json.Unmarshal([]byte(raw), cfg)
+		states := map[string]model.ExitState{"0123abce": state}
+		linkSubs(subs, states)
+		if err := addSubExits(cfg, subs, states); err != nil {
+			t.Fatal(err)
+		}
+		if err := addExitProbe(cfg, subs, states, func(string) bool { return true }); err != nil {
+			t.Fatal(err)
+		}
+		var routing struct {
+			Rules []struct{ OutboundTag, BalancerTag string }
+		}
+		_ = json.Unmarshal(cfg.RouterConfig, &routing)
+		if last := routing.Rules[len(routing.Rules)-1]; last.BalancerTag != "line" || last.OutboundTag != want {
+			t.Error(want, last)
+		}
+		if probeUsers(cfg)[want] == "" {
+			t.Error("not measured:", want)
+		}
+		// the group leaves when the subscription found its own configuration dead, not before
+		selector := &exitSelector{}
+		exitWatcher.selectors["0123abce"] = selector
+		defer delete(exitWatcher.selectors, "0123abce")
+		selector.stats(state.Choice).add(exitSample{at: time.Now()})
+		if works := subs[0].subWorks(subs[0].group[0]); works != (state.Choice != "") {
+			t.Error("one failure:", want, works)
+		}
+		selector.stats(state.Choice).add(exitSample{at: time.Now()})
+		if subs[0].subWorks(subs[0].group[0]) || subs[0].subWorks(subs[0].group[1]) {
+			t.Error("dead, or no subscription:", want)
+		}
+	}
+}
+
+func TestCheckExitEntries(t *testing.T) {
+	const out = `{"outbounds":[{"tag":"de-1"},{"tag":"de-2"}],"exits":[`
+	for entries, want := range map[string]string{
+		`{"id":"0000000a","tag":"g","source":{"tags":["de-1","de-2"],"ordered":true}},{"id":"0000000b","tag":"s","source":{"url":"https://x.example/s"}}`: "",
+		`{"tag":"de-1","name":"only a name"},{"tag":"de-1"}`:                                                            "",
+		`{"tag":"g","source":{"tags":["de-1"]}}`:                                                                        "8 hex",
+		`{"id":"germany","tag":"g","source":{"tags":["de-1"]}}`:                                                         "8 hex",
+		`{"id":"0000000a","tag":"g","source":{"tags":["de-1"]}},{"id":"0000000a","tag":"h","source":{"tags":["de-2"]}}`: "0000000a",
+		`{"id":"0000000a","tag":"de-2"},{"id":"0000000a","tag":"h","source":{"tags":["de-2"]}}`:                         "0000000a",
+		`{"id":"0000000a","tag":"g","source":{"tags":["de-1"]}},{"id":"0000000b","tag":"g","source":{"tags":["de-2"]}}`: "used twice",
+		`{"id":"0000000a","tag":"de-1","source":{"tags":["de-2"]}}`:                                                     "used twice",
+		`{"id":"0000000a","tag":"a/b","source":{"tags":["de-2"]}}`:                                                      "usable tag",
+		`{"id":"0000000a","tag":"g","source":{"tags":[]}}`:                                                              "no members",
+		`{"id":"0000000a","tag":"g","source":{"tags":["de-1"]}},{"id":"0000000b","tag":"h","source":{"tags":["g"]}}`:    "another group",
+		`{"id":"0000000a","tag":"g","source":{"tags":"de-1"}}`:                                                          "exits:",
+	} {
+		err := checkExitEntries(out + entries + `]}`)
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v, want %q", entries, err, want)
+		}
+	}
+	if err := checkExitEntries(`{"outbounds":"left to the other checks"}`); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestDueForSpeed(t *testing.T) {
 	now := time.Now()
 	stats := func(tested time.Duration, ok bool) *memberStats {
@@ -210,5 +290,27 @@ func TestDueForSpeed(t *testing.T) {
 	}
 	if got := probeUsers(&xray.Config{RouterConfig: []byte(`{"rules":[{"ruleTag":"` + exitProbeTag + `-0","user":["~probe0"],"outboundTag":"de/a"},{"user":["x"],"outboundTag":"de/b"}]}`)}); len(got) != 1 || got["de/a"] != "~probe0" {
 		t.Error(got)
+	}
+}
+
+func TestScriptRefusesGroups(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("XUI_BIN_FOLDER", bin)
+	if err := os.WriteFile(filepath.Join(bin, "routing.lua"), []byte("function HandleRoute() end"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.InitDB(filepath.Join(t.TempDir(), "x.db")); err != nil {
+		t.Fatal(err)
+	}
+	const group = `{"outbounds":[{"tag":"de-1"}],"routing":{"script":"routing.lua"},"exits":[{"id":"0000000a","tag":"g","source":{"tags":["de-1"]}}]}`
+	if err := (&XraySettingService{}).CheckXrayConfig(group); !errors.Is(err, errExitScript) {
+		t.Error(err)
+	}
+	// stored by an older version: other changes to it must still be possible
+	if err := (&SettingService{}).saveSetting("xrayTemplateConfig", group); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&XraySettingService{}).CheckXrayConfig(group); errors.Is(err, errExitScript) {
+		t.Error("a stored one is refused")
 	}
 }

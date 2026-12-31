@@ -111,4 +111,4 @@ def main():
     abroad((), new); time.sleep(20); check("everything abroad is down: blocked, not direct", germany.way(), "-")
     for p in t.clients: p.kill()
     panel.terminate(); print("panel log:", *[l for l in open("/tmp/panel.log") if re.search("panic|ERROR|exit ", l)][-8:]); print("FAILED: " + ", ".join(t.FAILED) if t.FAILED else "all passed"); sys.exit(bool(t.FAILED))
-main()
+if __name__ == "__main__": main()

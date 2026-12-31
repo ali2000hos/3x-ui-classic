@@ -1,9 +1,16 @@
+{{define "settings/xray/balancersTop"}}
+<div>
+    <p dir="auto">{{ i18n "pages.xray.exits.advancedBalancer" }}</p>
+    <div class="xray-actions">
+        <a-button type="primary" icon="cluster" @click="showSubExit(null, true)">{{ i18n "pages.xray.exits.group" }}</a-button>
+        <a-button icon="plus" @click="addBalancer()">{{ i18n "pages.xray.balancer.addBalancer" }}</a-button>
+    </div>
+</div>
+{{end}}
 {{define "settings/xray/balancers"}}
 <template v-if="shownBalancers.length > 0">
     <a-space direction="vertical" size="middle">
-        <a-button type="primary" icon="plus" @click="addBalancer()">
-            <span>{{ i18n "pages.xray.balancer.addBalancer"}}</span>
-        </a-button>
+        {{ template "settings/xray/balancersTop" . }}
         <a-table :columns="balancerColumns" bordered :row-key="r => r.key" :data-source="shownBalancers"
             :scroll="isMobile ? {} : { x: 200 }" :pagination="false" :indent-size="0"
             :locale='{ filterConfirm: `{{ i18n "confirm" }}`, filterReset: `{{ i18n "reset" }}` }'>
@@ -16,6 +23,10 @@
                         <a-menu-item @click="editBalancer(balancer.key)">
                             <a-icon type="edit"></a-icon>
                             <span>{{ i18n "edit" }}</span>
+                        </a-menu-item>
+                        <a-menu-item @click="balancerToGroup(balancer)">
+                            <a-icon type="cluster"></a-icon>
+                            <span>{{ i18n "pages.xray.exits.toGroup" }}</span>
                         </a-menu-item>
                         <a-menu-item v-if="!isDefaultExit({ ...balancer, exitKind: 'sub' })" @click="makeDefault(balancer.tag, 'balancer')">
                             <a-icon type="vertical-align-top"></a-icon>
@@ -146,9 +157,7 @@
 </template>
 <template v-else>
     <a-empty description='{{ i18n "emptyBalancersDesc" }}' :style="{ margin: '10px' }">
-        <a-button type="primary" icon="plus" @click="addBalancer()" :style="{ marginTop: '10px' }">
-            <span>{{ i18n "pages.xray.balancer.addBalancer"}}</span>
-        </a-button>
+        {{ template "settings/xray/balancersTop" . }}
     </a-empty>
 </template>
 {{end}}

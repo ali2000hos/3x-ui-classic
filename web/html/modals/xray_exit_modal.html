@@ -2,19 +2,52 @@
 <a-modal id="exit-modal" v-model="exitModal.visible" :title="exitModal.title" @ok="exitModal.ok"
     :mask-closable="false" :ok-button-props="{ props: { disabled: !exitModal.isValid() } }"
     ok-text='{{ i18n "sure" }}' cancel-text='{{ i18n "close" }}' :class="themeSwitcher.currentTheme">
+    <div v-if="exitModal.notes.length" class="exit-lines exit-notes">
+        <div v-for="note in exitModal.notes" :key="note" dir="auto">[[ note ]]</div>
+    </div>
     <a-form layout="vertical">
         <a-form-item label='{{ i18n "pages.xray.exits.name" }}'>
             <a-input v-model.trim="exitModal.form.name" dir="auto" :max-length="64"
                 aria-label='{{ i18n "pages.xray.exits.name" }}'></a-input>
+            <div v-if="!exitModal.choices && !exitModal.hasUrl()" dir="auto">{{ i18n "pages.xray.exits.nameDesc" }}</div>
         </a-form-item>
         <a-form-item v-if="exitModal.choices" label='{{ i18n "pages.xray.exits.members" }}'>
-            <a-select mode="multiple" v-model="exitModal.form.tags" :dropdown-class-name="themeSwitcher.currentTheme"
+            <a-select mode="multiple" v-model="exitModal.form.tags" option-filter-prop="title" :dropdown-class-name="themeSwitcher.currentTheme"
                 aria-label='{{ i18n "pages.xray.exits.members" }}'>
-                <a-select-option v-for="tag in exitModal.choices" :key="tag" :value="tag"><bdi>[[ tag ]]</bdi></a-select-option>
+                <a-select-option v-for="tag in exitModal.offered()" :key="tag" :value="tag" :title="exitModal.label(tag)"><bdi>[[ exitModal.label(tag) ]]</bdi></a-select-option>
             </a-select>
-            <div dir="auto">{{ i18n "pages.xray.exits.membersDesc" }}</div>
+            <div v-if="!exitModal.form.ordered" dir="auto">{{ i18n "pages.xray.exits.membersDesc" }}</div>
         </a-form-item>
-        <template v-else>
+        <a-form-item v-if="exitModal.choices" label='{{ i18n "pages.xray.exits.pick" }}'>
+            <a-radio-group :value="exitModal.form.ordered" @change="e => exitModal.setOrdered(e.target.value)"
+                aria-label='{{ i18n "pages.xray.exits.pick" }}'>
+                <a-radio :value="false">{{ i18n "pages.xray.exits.pickBest" }}</a-radio>
+                <a-radio :value="true">{{ i18n "pages.xray.exits.pickOrder" }}</a-radio>
+            </a-radio-group>
+            <template v-if="exitModal.form.ordered">
+                <div dir="auto">{{ i18n "pages.xray.exits.pickOrderDesc" }}</div>
+                <ol class="exit-order exit-lines">
+                    <li v-for="(tag, i) in exitModal.form.tags" :key="tag">
+                        <span>[[ i + 1 ]].</span> <bdi>[[ exitModal.label(tag) ]]</bdi>
+                        <a-button size="small" icon="arrow-up" :disabled="i === 0" @click="exitModal.move(i, -1)"
+                            title='{{ i18n "pages.xray.dns.moveUp" }}' :aria-label="tag + ': {{ i18n "pages.xray.dns.moveUp" }}'"></a-button>
+                        <a-button size="small" icon="arrow-down" :disabled="i === exitModal.form.tags.length - 1" @click="exitModal.move(i, 1)"
+                            title='{{ i18n "pages.xray.dns.moveDown" }}' :aria-label="tag + ': {{ i18n "pages.xray.dns.moveDown" }}'"></a-button>
+                    </li>
+                </ol>
+            </template>
+            <div v-if="exitModal.hint && exitModal.form.tags.some(tag => exitModal.own.includes(tag))" class="exit-hint" role="status">
+                <span dir="auto">[[ `{{ i18n "pages.xray.exits.directMember" }}`.replace('{tag}', () => '\u2068' + exitModal.form.tags.filter(tag => exitModal.own.includes(tag)).map(tag => exitModal.label(tag)).join(', ') + '\u2069') ]]</span>
+                <a-button type="link" size="small" @click="exitModal.hideHint()">{{ i18n "pages.xray.exits.hideHint" }}</a-button>
+            </div>
+        </a-form-item>
+        <a-form-item v-if="exitModal.via && exitModal.via.length > 1" label='{{ i18n "pages.xray.exits.via" }}'>
+            <a-select v-model="exitModal.form.via" :dropdown-class-name="themeSwitcher.currentTheme"
+                aria-label='{{ i18n "pages.xray.exits.via" }}'>
+                <a-select-option v-for="v in exitModal.via" :key="v" :value="v"><bdi>[[ exitModal.viaLabel(v) ]]</bdi></a-select-option>
+            </a-select>
+        </a-form-item>
+        <template v-if="exitModal.hasUrl()">
         <a-form-item label='{{ i18n "pages.xray.exits.url" }}'>
             <a-input v-model.trim="exitModal.form.url" type="url" dir="ltr" autocomplete="off" spellcheck="false"
                 placeholder="https://" aria-label='{{ i18n "pages.xray.exits.url" }}'
@@ -33,9 +66,9 @@
             </a-select>
         </a-form-item>
         </template>
-        <a-form-item label='{{ i18n "pages.xray.exits.serverDefault" }}'>
+        <a-form-item v-if="!exitModal.nameOnly()" label='{{ i18n "pages.xray.exits.serverDefault" }}'>
             <a-switch v-model="exitModal.form.isDefault" aria-label='{{ i18n "pages.xray.exits.serverDefault" }}'></a-switch>
-            <div dir="auto">{{ i18n "pages.xray.exits.serverDefaultDesc" }}</div>
+            <div dir="auto">{{ i18n "pages.xray.exits.serverDefaultDesc" }}<template v-if="exitModal.via"> {{ i18n "pages.xray.exits.defaultRestart" }}</template></div>
         </a-form-item>
     </a-form>
 </a-modal>
@@ -46,12 +79,40 @@
         checking: false,
         result: null,
         choices: null, // for a group: the tags to choose from
-        form: { name: '', url: '', hours: 12, tags: [], isDefault: false },
+        plain: [], // of these, the ones that only a group with an order can have
+        names: {}, // what the exits are called, by tag
+        own: [], // the choices that leave with the address of this server
+        notes: [], // what the admin should know first
+        hint: false,
+        hideHint: null,
+        via: null, // for this server: the ways out to choose from; [] when only the name is asked
+        form: { name: '', url: '', hours: 12, tags: [], ordered: false, isDefault: false, via: '' },
         confirm: null,
         urlValid: () => /^https?:\/\/[^\s]+$/i.test(exitModal.form.url),
-        isValid: () => !!exitModal.form.name && (exitModal.choices ? exitModal.form.tags.length > 0 : exitModal.urlValid()),
-        show({ title, form, confirm, choices }) {
-            Object.assign(exitModal, { title, confirm, choices, form: { ...form }, checking: false, result: null, visible: true });
+        hasUrl: () => !exitModal.choices && !exitModal.via,
+        nameOnly: () => !!exitModal.via && !exitModal.via.length,
+        label: tag => exitModal.names[tag] && exitModal.names[tag] !== tag ? `${exitModal.names[tag]} (${tag})` : tag,
+        offered: () => exitModal.choices.filter(tag => exitModal.form.ordered || !exitModal.plain.includes(tag)),
+        setOrdered(ordered) {
+            exitModal.form.ordered = ordered;
+            exitModal.form.tags = exitModal.form.tags.filter(tag => exitModal.offered().includes(tag));
+        },
+        move(i, step) {
+            const tags = [...exitModal.form.tags];
+            tags.splice(i + step, 0, ...tags.splice(i, 1));
+            exitModal.form.tags = tags;
+            // the row is moved in the page, which can take the focus from its button
+            const button = document.activeElement;
+            Vue.nextTick(() => (button.disabled ? button.parentNode.querySelector('button:not([disabled])') : button)?.focus());
+        },
+        viaLabel: v => ({
+            '': '{{ i18n "pages.xray.exits.viaAuto" }}',
+            4: '{{ i18n "pages.xray.exits.viaFamily" }}'.replace('{family}', 'IPv4'),
+            6: '{{ i18n "pages.xray.exits.viaFamily" }}'.replace('{family}', 'IPv6'),
+        })[v] || v,
+        isValid: () => !!exitModal.form.name && (exitModal.choices ? exitModal.form.tags.length > 0 : !exitModal.hasUrl() || exitModal.urlValid()),
+        show({ title, form, confirm, choices, plain = [], names = {}, own = [], notes = [], hint = false, hideHint = null, via }) {
+            Object.assign(exitModal, { title, confirm, choices, plain, names, own, notes, hint, hideHint, via, form: { ...form }, checking: false, result: null, visible: true });
         },
         close() { exitModal.visible = false; },
         ok() {

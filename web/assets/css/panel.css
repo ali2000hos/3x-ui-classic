@@ -125,7 +125,12 @@ a, .ant-btn-link, .ant-tabs-nav .ant-tabs-tab-active { color:#007462; }
 @media (max-width:767px) {
     .ant-modal:is(:lang(fa),:lang(ar)) .client-exits { direction:rtl; }
 }
-.exit-add-menu .ant-dropdown-menu-item { display:flex; align-items:flex-start; gap:4px; height:auto; white-space:normal; max-width:min(360px,90vw); }
+.exit-add-menu { width:min(600px,92vw); max-height:calc(100vh - 32px); overflow-y:auto; }
+.exit-add-menu .ant-dropdown-menu-item-group-title { font-weight:600; }
+.dark .exit-add-menu .ant-dropdown-menu-item-group-title { color:#ffffffa6; }
+.exit-add-menu .ant-dropdown-menu-item-group-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr)); margin:0; padding:0; }
+.exit-add-menu .ant-dropdown-menu-item-group:nth-child(3) .ant-dropdown-menu-item-group-list { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } /* names only */
+.exit-add-menu .ant-dropdown-menu-item { display:flex; align-items:flex-start; gap:4px; height:auto; white-space:normal; }
 .exit-add-menu .anticon { margin-top:4px; }
 .exit-add-menu b, .exit-add-menu small { display:block; line-height:1.5; }
 .exit-add-menu small { opacity:.75; }
@@ -142,6 +147,12 @@ a, .ant-btn-link, .ant-tabs-nav .ant-tabs-tab-active { color:#007462; }
 .exit-members-head .ant-input-affix-wrapper { width:220px; max-width:100%; }
 .exit-members ul { list-style:none; margin:0; padding:0; max-height:420px; overflow-y:auto; }
 .exit-members li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; padding:8px 0; border-top:1px solid #8884; overflow-wrap:anywhere; }
+.exit-notes { margin-bottom:16px; }
+.exit-notes div + div { margin-top:4px; }
+.exit-hint { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; opacity:.8; }
+.exit-order { list-style:none; margin:4px 0 0; padding:0; }
+.exit-order li { display:flex; align-items:center; gap:8px; padding:4px 0; }
+.exit-order bdi { flex:1; min-width:0; overflow-wrap:anywhere; }
 .exit-member-name { display:flex; flex-direction:column; min-width:180px; flex:1; }
 /* sentences that may begin with a Latin name */
 .exit-lines:is(:lang(fa),:lang(ar)) { direction:rtl; text-align:right; }

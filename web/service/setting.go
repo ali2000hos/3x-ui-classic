@@ -141,6 +141,7 @@ var defaultValueMap = map[string]string{
 	"warpScanDevice":              "",
 	"exitTestDailyMB":             "500",
 	"exitTestUsed":                "",
+	"exitDirectHint":              "true",
 	"nord":                        "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
@@ -383,6 +384,12 @@ func (s *SettingService) SetExitTestDailyMB(mb int) error {
 	}
 	return s.setInt("exitTestDailyMB", mb)
 }
+
+// GetExitDirectHint tells whether the panel may still point out that traffic leaves with the
+// server's own address.
+func (s *SettingService) GetExitDirectHint() (bool, error) { return s.getBool("exitDirectHint") }
+
+func (s *SettingService) HideExitDirectHint() error { return s.setBool("exitDirectHint", false) }
 
 func (s *SettingService) GetXrayOutboundTestUrl() (string, error) {
 	return s.getString("xrayOutboundTestUrl")

@@ -87,6 +87,7 @@ func (m *memberStats) score(withSpeed bool) float64 {
 type exitSelector struct {
 	members map[string]*memberStats
 	changed time.Time // last change for a better member
+	order   []string  // a list in this order decides, not quality; nil without one
 }
 
 func (e *exitSelector) stats(key string) *memberStats {
@@ -141,6 +142,9 @@ func (e *exitSelector) best(now time.Time, except string, speed bool, since time
 // only better. When everything fails, the server itself is probably offline: the choice stays.
 func (e *exitSelector) next(now time.Time, current string, since time.Time) (key string, better bool) {
 	using := e.stats(current)
+	if e.order != nil {
+		return e.nextInOrder(now, current, since)
+	}
 	if using.failedInARow() >= exitDeadRuns {
 		e.forgetLeads()
 		return cmp.Or(e.best(now, current, e.bySpeed(now, ""), since), current), false
@@ -161,6 +165,38 @@ func (e *exitSelector) next(now time.Time, current string, since time.Time) (key
 		if s, top := m.score(speed), e.members[key].score(speed); key == current || s > top || s == top && other < key {
 			key = other
 		}
+	}
+	return key, key != current
+}
+
+// nextInOrder leaves a dead member for the first one that works, and goes back to an earlier
+// one when that has worked for a while. The pause after going back keeps a first choice that
+// comes and goes from cutting people off every few minutes.
+func (e *exitSelector) nextInOrder(now time.Time, current string, since time.Time) (key string, better bool) {
+	dead := e.stats(current).failedInARow() >= exitDeadRuns
+	key = current
+	for i, other := range e.order {
+		m := e.stats(other)
+		switch {
+		case other == current || !m.alive(now):
+			m.lead = time.Time{}
+		case m.lead.IsZero():
+			m.lead = now
+		}
+		if key != current || other == current || !m.alive(now) || dead && m.samples[len(m.samples)-1].at.Before(since) {
+			continue
+		}
+		if dead || i < slices.Index(e.order, current) {
+			key = other
+		}
+	}
+	if dead {
+		e.forgetLeads()
+		return key, false
+	}
+	// only the first that works counts: moving to a later one now would delay it by the pause
+	if key != current && (now.Sub(e.stats(key).lead) < exitSteady || now.Sub(e.changed) < exitCooldown) {
+		key = current
 	}
 	return key, key != current
 }

@@ -45,9 +45,27 @@ var FetchShareLinks func(address string) ([]string, error)
 
 type subExit struct {
 	Exit
-	URL   string
-	Hours int
-	group []model.ExitMember // instead of a subscription
+	URL     string
+	Hours   int
+	group   []model.ExitMember // instead of a subscription
+	ordered bool               // the group uses the first member that works, not the best
+	via     map[string]subVia  // of a group: what its members that are subscriptions use now
+}
+
+type subVia struct{ exit, key, outbound string }
+
+// subWorks tells whether a member of a group is a subscription that still has something to go
+// on with. That is for its own watch to say: a group that judged it by its own looks could
+// leave before the other configurations were tried.
+func (e *subExit) subWorks(m model.ExitMember) bool {
+	via := e.via[m.Name]
+	if via.key == "" {
+		return false
+	}
+	exitWatcher.Lock()
+	defer exitWatcher.Unlock()
+	selector := exitWatcher.selectors[via.exit]
+	return selector != nil && selector.stats(via.key).failedInARow() < exitDeadRuns
 }
 
 // stateID keeps what is known of each address apart: a new one is downloaded before it is
@@ -84,7 +102,7 @@ func groupMembers(tags []string) (members []model.ExitMember) {
 // outbound is the tag a member has in the core.
 func (e *subExit) outbound(m model.ExitMember) string {
 	if e.URL == "" {
-		return m.Name
+		return cmp.Or(e.via[m.Name].outbound, m.Name)
 	}
 	return e.Tag + "/" + m.Key
 }
@@ -125,12 +143,54 @@ func (s *exitSource) subs() (out []subExit) {
 		if (e.Source.URL != "" || len(e.Source.Tags) > 0) && destination.ValidID(e.ID) && validExitTag(e.Tag) {
 			sub := subExit{Exit: Exit{ID: e.ID, Tag: e.Tag, Name: e.Name, Balancer: true}, URL: e.Source.URL, Hours: max(e.Source.Hours, 1)}
 			if sub.URL == "" {
-				sub.group = groupMembers(e.Source.Tags)
+				sub.group, sub.ordered = groupMembers(e.Source.Tags), e.Source.Ordered
 			}
 			out = append(out, sub)
 		}
 	}
 	return out
+}
+
+// checkExitEntries refuses a subscription or group that was written by hand in a way subs
+// would pass over without a word.
+func checkExitEntries(template string) error {
+	if !strings.Contains(template, `"exits"`) {
+		return nil
+	}
+	var source exitSource
+	if err := json.Unmarshal([]byte(template), &source); err != nil {
+		return common.NewError("exits:", err)
+	}
+	ids := map[string]int{}
+	tags, groups := map[string]bool{}, map[string]bool{}
+	for _, e := range source.Exits {
+		ids[e.ID]++
+		groups[e.Tag] = groups[e.Tag] || e.Source.URL == "" && e.Source.Tags != nil
+	}
+	for _, o := range source.Outbounds {
+		tags[o.Tag] = true
+	}
+	for _, e := range source.Exits {
+		if e.Source.URL == "" && e.Source.Tags == nil {
+			continue
+		}
+		switch {
+		case !validExitTag(e.Tag):
+			return common.NewErrorf("exits: %q is not a usable tag: 1 to 64 bytes, without / and ~", e.Tag)
+		case tags[e.Tag]:
+			return common.NewErrorf("exits: the tag %q is used twice", e.Tag)
+		case !destination.ValidID(e.ID):
+			return common.NewErrorf("exits: %q needs an id of 8 hex digits in small letters; the page Advanced makes one when it is left out", e.Tag)
+		case ids[e.ID] > 1:
+			return common.NewErrorf("exits: the id %s of %q is used twice, leave it out in the new one", e.ID, e.Tag)
+		case e.Source.URL == "" && len(groupMembers(e.Source.Tags)) == 0:
+			return common.NewErrorf("exits: the group %q has no members", e.Tag)
+		case e.Source.URL == "" && slices.ContainsFunc(e.Source.Tags, func(t string) bool { return groups[t] }):
+			return common.NewErrorf("exits: the group %q holds another group, which is not possible", e.Tag)
+		}
+		tags[e.Tag] = true
+	}
+	return nil
 }
 
 func validExitTag(tag string) bool {
@@ -142,6 +202,8 @@ func exitMembers(state model.ExitState) (members []model.ExitMember) {
 	return members
 }
 
+// exitStates reads what is stored about exits, and with it finds the outbounds behind the
+// subscriptions in groups.
 func exitStates(subs []subExit) (map[string]model.ExitState, error) {
 	ids := make([]string, len(subs))
 	for i, sub := range subs {
@@ -156,7 +218,20 @@ func exitStates(subs []subExit) (map[string]model.ExitState, error) {
 		id, _, _ := strings.Cut(row.ID, "/")
 		states[id] = row
 	}
+	linkSubs(subs, states)
 	return states, nil
+}
+
+func linkSubs(subs []subExit, states map[string]model.ExitState) {
+	for i := range subs {
+		subs[i].via = map[string]subVia{}
+		for _, m := range subs[i].group {
+			if at := slices.IndexFunc(subs, func(e subExit) bool { return e.URL != "" && e.Tag == m.Name }); at >= 0 {
+				key, outbound := subs[at].using(states[subs[at].ID])
+				subs[i].via[m.Name] = subVia{subs[at].ID, key, outbound}
+			}
+		}
+	}
 }
 
 // inUse is the member an exit sends its traffic to: the choice, or the first one while
@@ -772,13 +847,19 @@ func (s *XrayService) moveExit(id, key, from string, pin bool) (moved bool, err 
 	if err := rows.Updates(map[string]any{"choice": key, "pinned": pin}).Error; err != nil {
 		return false, err
 	}
+	if key == from {
+		return false, nil // only stored: it is in use already
+	}
 	if !s.IsXrayRunning() {
 		return true, nil
 	}
-	if subs[i].URL == "" {
-		err = s.syncExits()
-	} else {
+	if subs[i].URL != "" {
 		err = s.switchExit(subs[i].Tag, key)
+	}
+	if err == nil && (subs[i].URL == "" || slices.ContainsFunc(subs, func(e subExit) bool {
+		return slices.ContainsFunc(e.group, func(m model.ExitMember) bool { return m.Name == subs[i].Tag })
+	})) {
+		err = s.syncExits()
 	}
 	if err != nil {
 		s.SetToNeedRestart() // the choice is stored, a new start uses it

@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -291,5 +292,16 @@ func TestSelectorAsText(t *testing.T) {
 	var source exitSource
 	if err := json.Unmarshal([]byte(`{"routing":{"balancers":[{"tag":"b","selector":"a,c"}]}}`), &source); err != nil || len(source.Routing.Balancers[0].Selector) != 2 {
 		t.Fatal(source, err)
+	}
+}
+
+func TestUsableAddress(t *testing.T) {
+	for address, want := range map[string]bool{
+		"203.0.113.7": true, "10.0.0.9": true, "2001:db8::7": true,
+		"127.0.0.1": false, "169.254.1.1": false, "::1": false, "fe80::1": false, "fd00::1": false,
+	} {
+		if got := usableAddress(netip.MustParseAddr(address)); got != want {
+			t.Errorf("%s: got %v", address, got)
+		}
 	}
 }

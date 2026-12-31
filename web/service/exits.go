@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"net/netip"
 	"reflect"
 	"regexp"
@@ -91,9 +92,10 @@ type exitSource struct {
 	Exits []struct {
 		ID, Tag, Name string
 		Source        struct {
-			URL   string
-			Hours int
-			Tags  []string // or a group: outbounds and portals that lead to the same place
+			URL     string
+			Hours   int
+			Tags    []string // or a group: outbounds and portals
+			Ordered bool     // the first of them that works, instead of the best
 		}
 	}
 }
@@ -139,6 +141,33 @@ func (s *exitSource) exits(portals []string) []Exit {
 		add(Exit{Tag: tag, Protocol: "reverse"})
 	}
 	return out
+}
+
+// addresses of tunnels and bridges are not ways out of the server
+var virtualInterfaces = []string{"docker", "br-", "veth", "virbr", "cni", "podman", "xui-", "wg", "tun", "tap", "tailscale"}
+
+// ServerAddresses lists the addresses traffic can leave this server from. Behind NAT, as with
+// most clouds, they are the private ones: the public address is not on the server itself.
+func ServerAddresses() (out []string) {
+	interfaces, _ := net.Interfaces()
+	for _, i := range interfaces {
+		if i.Flags&net.FlagUp == 0 || slices.ContainsFunc(virtualInterfaces, func(name string) bool { return strings.HasPrefix(i.Name, name) }) {
+			continue
+		}
+		addresses, _ := i.Addrs()
+		for _, a := range addresses {
+			if prefix, err := netip.ParsePrefix(a.String()); err == nil && usableAddress(prefix.Addr()) {
+				out = append(out, prefix.Addr().String())
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// usableAddress: a private IPv6 address leads nowhere, a private IPv4 one is often behind NAT.
+func usableAddress(a netip.Addr) bool {
+	return a.IsGlobalUnicast() && !(a.Is6() && a.IsPrivate())
 }
 
 func portalTags(clients []model.Client) (tags []string) {
@@ -547,7 +576,7 @@ func usesRoutingScript(routing json_util.RawMessage) bool {
 	return found || err != nil
 }
 
-var errExitScript = errors.New("destinations of clients need routing rules, which a routing script replaces: remove the script or the destinations")
+var errExitScript = errors.New("destinations of clients, subscriptions and groups need routing rules, which a routing script replaces: remove the script or them")
 
 // checkDestinations refuses destinations and Geo rules the core could not apply.
 // What a client already has stays editable.

@@ -106,6 +106,24 @@ def login():
     found = re.search(r'name="csrf-token" content="([^"]*)"', page); csrf = found.group(1) if found else ""
     call("/login", {"username": "labadmin", "password": "labpass-only-local"})
 
+alive, delay = {}, {}
+def fragile(port, letter):
+    """like serve(), but it can go down, or be slow to answer the panel"""
+    alive[letter] = True
+    s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", port)); s.listen(64)
+    def one(c):
+        try:
+            while (d := c.recv(65536)) and alive[letter]: time.sleep(delay.get(letter, 0) if d[:4] == b"GET " else 0); c.sendall(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n" if d[:4] == b"GET " else letter.encode() * 1000)
+        except OSError: pass
+        c.close()
+    def loop():
+        while True: threading.Thread(target=one, args=(s.accept()[0],), daemon=True).start()
+    threading.Thread(target=loop, daemon=True).start()
+def until(name, want, get, limit):
+    end = time.time() + limit; begin = time.time()
+    while (got := get()) != want and time.time() < end: time.sleep(0.5)
+    check(f"{name} ({time.time() - begin:.0f} s)", got, want)
+
 def main():
     panel = start()
     def setup(x):
